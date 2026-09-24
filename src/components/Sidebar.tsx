@@ -1,9 +1,9 @@
-import NotificationBell from "./NotificationBell"
 'use client'
 
 import { usePathname } from 'next/navigation'
 import Logo from './Logo'
 import Avatar from './Avatar'
+import NotificationBell from './NotificationBell'
 import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles } from 'lucide-react'
 
 type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard'
