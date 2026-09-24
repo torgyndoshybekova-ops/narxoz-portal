@@ -18,6 +18,7 @@ type Message = {
 type Member = { id: string; full_name: string | null; email: string; role: string; avatar_url: string | null }
 
 function formatTime(iso: string) {
+  if (!iso) return ''
   return new Date(iso).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
 }
 
@@ -254,14 +255,14 @@ export default function ChatRoom({
               <div className={`group flex items-end gap-2.5 ${mine ? 'flex-row-reverse' : ''} ${isGroupStart ? 'mt-3' : 'mt-0.5'}`}>
                 {!mine && (isGroupStart ? <Avatar name={m.profiles?.full_name || '?'} size={28} /> : <div className="w-7 shrink-0" />)}
 
-                <div className={`max-w-[70%] flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
+                <div className={`max-w-[75%] flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
                   {!mine && isGroupStart && (
-                    <p className="text-xs font-medium text-gray-500 mb-1 px-1">{m.profiles?.full_name || 'Пользователь'}</p>
+                    <p className="text-[11px] font-semibold text-red-400 mb-0.5 px-1">{m.profiles?.full_name || 'Пользователь'}</p>
                   )}
 
                   <div className={`flex items-center gap-1.5 ${mine ? 'flex-row-reverse' : ''}`}>
                     <div
-                      className="px-3.5 py-2.5 text-sm"
+                      className="px-3 py-2 text-sm relative"
                       style={{
                         opacity: m.pending ? 0.6 : 1,
                         ...(mine
@@ -269,24 +270,30 @@ export default function ChatRoom({
                           : { background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '14px 14px 14px 4px' }),
                       }}
                     >
-                      {m.content}
+                      <span className="pr-12 inline-block whitespace-pre-wrap break-words">{m.content}</span>
+                      
+                      {/* Время и галочки WhatsApp-style внутри облачка */}
+                      <span className={`absolute bottom-1 right-2 flex items-center gap-0.5 text-[10px] select-none ${mine ? 'text-white/80' : 'text-gray-400'}`}>
+                        {formatTime(m.created_at)}
+                        {mine && (
+                          <CheckCheck
+                            size={12}
+                            className={readByAll ? 'text-red-200' : 'text-white/60'}
+                          />
+                        )}
+                      </span>
                     </div>
+
                     {mine && !m.pending && (
                       <button
                         onClick={() => deleteMessage(m.id)}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity text-gray-300 hover:text-red-600 shrink-0"
+                        className="opacity-0 group-hover:opacity-100 transition-opacity text-gray-400 hover:text-red-500 shrink-0 p-1"
                         aria-label="Удалить сообщение"
                       >
                         <Trash2 size={14} />
                       </button>
                     )}
                   </div>
-                  <span className="flex items-center gap-1 text-[0.7rem] text-gray-400 mt-1 px-1">
-                    {formatTime(m.created_at)}
-                    {mine && (
-                      <CheckCheck size={13} color={readByAll ? '#C41230' : undefined} className={readByAll ? '' : 'text-gray-400'} />
-                    )}
-                  </span>
                 </div>
               </div>
             </div>
