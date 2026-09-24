@@ -313,7 +313,7 @@ export default function ChatRoom({
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Написать сообщение..."
-          className="flex-1 border rounded-full px-4 py-2.5 text-sm focus:outline-none focus:ring-2 max-sm:py-3"
+          className="flex-1 border rounded-full px-4 py-2.5 text-sm focus:outline-none focus:ring-2 max-sm:py-3 max-sm:text-base"
           style={{ borderColor: 'var(--color-border)', ['--tw-ring-color' as string]: 'var(--color-primary)' }}
         />
         <button
