@@ -121,6 +121,12 @@ export default function LoginPage() {
                 Зарегистрироваться по коду
               </a>
             </p>
+
+        <p className="text-sm text-center text-gray-500 mt-3">
+          <a href="/forgot-password" className="font-medium hover:underline" style={{ color: "var(--color-primary)" }}>
+            Забыли пароль?
+          </a>
+        </p>
           </form>
         </div>
       </div>
