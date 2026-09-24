@@ -1,0 +1,317 @@
+import { createClient } from '@/lib/supabase/server'
+import { revalidatePath } from 'next/cache'
+import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
+import AutoSubmitSelect from '@/components/AutoSubmitSelect'
+import Avatar from '@/components/Avatar'
+import { PageIntro, Empty, anim, stagger, plural } from '@/components/adminUi'
+import { Users, FolderX, Star, Plus, ChevronDown, ShieldCheck } from 'lucide-react'
+
+const NARXOZ_RED = '#C41230'
+
+async function addGroup(formData: FormData) {
+  'use server'
+  const name = formData.get('name') as string
+  if (!name) return
+  const supabase = await createClient()
+  await supabase.from('groups').insert({ name })
+  revalidatePath('/admin/groups')
+}
+
+async function changeStudentGroup(formData: FormData) {
+  'use server'
+  const studentId = formData.get('student_id') as string
+  const groupId = formData.get('group_id') as string
+  if (!studentId) return
+  const supabase = await createClient()
+  await supabase
+    .from('profiles')
+    .update({ group_id: groupId || null })
+    .eq('id', studentId)
+  revalidatePath('/admin/groups')
+}
+
+async function setMonitor(formData: FormData) {
+  'use server'
+  const studentId = formData.get('student_id') as string
+  const groupId = formData.get('group_id') as string
+  const makeMonitor = formData.get('make_monitor') === '1'
+  const supabase = await createClient()
+
+  if (makeMonitor) {
+    // сначала снимаем старосту с остальных в этой группе, затем назначаем нового
+    await supabase.from('profiles').update({ is_group_monitor: false }).eq('group_id', groupId).eq('is_group_monitor', true)
+    await supabase.from('profiles').update({ is_group_monitor: true }).eq('id', studentId)
+  } else {
+    await supabase.from('profiles').update({ is_group_monitor: false }).eq('id', studentId)
+  }
+  revalidatePath('/admin/groups')
+}
+
+async function setHomeroomTeacher(formData: FormData) {
+  'use server'
+  const groupId = formData.get('group_id') as string
+  const teacherId = formData.get('teacher_id') as string
+  if (!groupId) return
+  const supabase = await createClient()
+  await supabase
+    .from('groups')
+    .update({ homeroom_teacher_id: teacherId || null })
+    .eq('id', groupId)
+  revalidatePath('/admin/groups')
+}
+
+type StudentRow = {
+  id: string
+  full_name: string | null
+  email: string
+  group_id: string | null
+  is_group_monitor: boolean | null
+  avatar_url: string | null
+}
+
+type TeacherRow = {
+  id: string
+  full_name: string | null
+  email: string
+}
+
+function StudentRowItem({
+  student,
+  groups,
+  muted,
+}: {
+  student: StudentRow
+  groups: { id: string; name: string }[]
+  muted?: boolean
+}) {
+  const isMonitor = !!student.is_group_monitor
+  const name = student.full_name || student.email
+
+  return (
+    <div
+      className="admin-row flex flex-wrap items-center gap-3 px-4 py-3"
+      style={{ borderTop: '1px solid var(--color-border)' }}
+    >
+      <Avatar name={name} role="student" avatarUrl={student.avatar_url} size={36} />
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <span className="truncate text-sm">{name}</span>
+        {isMonitor && (
+          <span
+            className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium"
+            style={{ background: 'var(--tint-red)', color: NARXOZ_RED }}
+          >
+            <Star size={10} fill={NARXOZ_RED} />
+            Староста
+          </span>
+        )}
+      </div>
+
+      {!muted && student.group_id && (
+        <form action={setMonitor} className="shrink-0">
+          <input type="hidden" name="student_id" value={student.id} />
+          <input type="hidden" name="group_id" value={student.group_id} />
+          <input type="hidden" name="make_monitor" value={isMonitor ? '0' : '1'} />
+          <button
+            type="submit"
+            className="rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors"
+            style={
+              isMonitor
+                ? { borderColor: 'var(--color-border)', color: '#8A8681' }
+                : { borderColor: NARXOZ_RED, color: NARXOZ_RED }
+            }
+          >
+            {isMonitor ? 'Снять' : 'Назначить старостой'}
+          </button>
+        </form>
+      )}
+
+      <form action={changeStudentGroup} className="shrink-0">
+        <input type="hidden" name="student_id" value={student.id} />
+        <AutoSubmitSelect
+          name="group_id"
+          defaultValue={student.group_id ?? ''}
+          options={[{ value: '', label: 'Без группы' }, ...groups.map((g) => ({ value: g.id, label: g.name }))]}
+        />
+      </form>
+    </div>
+  )
+}
+
+export default async function GroupsPage() {
+  const supabase = await createClient()
+  const { data: groups } = await supabase.from('groups').select('*').order('name')
+  const { data: students } = await supabase
+    .from('profiles')
+    .select('id, full_name, email, group_id, is_group_monitor, avatar_url')
+    .eq('role', 'student')
+    .order('full_name')
+  const { data: teachers } = await supabase
+    .from('profiles')
+    .select('id, full_name, email')
+    .eq('role', 'teacher')
+    .order('full_name')
+
+  const groupList = (groups ?? []) as unknown as { id: string; name: string; homeroom_teacher_id: string | null }[]
+  const studentList = (students ?? []) as unknown as StudentRow[]
+  const teacherList = (teachers ?? []) as unknown as TeacherRow[]
+  const teacherName = new Map(teacherList.map((t) => [t.id, t.full_name || t.email]))
+
+  const studentsByGroup = new Map<string, StudentRow[]>()
+  const unassigned: StudentRow[] = []
+  studentList.forEach((s) => {
+    if (!s.group_id) {
+      unassigned.push(s)
+      return
+    }
+    const list = studentsByGroup.get(s.group_id) || []
+    list.push(s)
+    studentsByGroup.set(s.group_id, list)
+  })
+
+  const gN = groupList.length
+  const sN = studentList.length
+
+  return (
+    <div className="max-w-3xl">
+      <PageIntro
+        icon={Users}
+        title="Группы"
+        hint={`${gN} ${plural(gN, ['группа', 'группы', 'групп'])} · ${sN} ${plural(sN, ['студент', 'студента', 'студентов'])}`}
+      />
+
+      <form
+        action={addGroup}
+        className="admin-rise mb-6 flex flex-col gap-2 rounded-xl border p-4 sm:flex-row"
+        style={{ ...cardStyle, ...anim(80) }}
+      >
+        <input
+          name="name"
+          required
+          placeholder="Название группы, например ИТ-21"
+          className={inputClass + ' min-h-[44px]'}
+          style={inputStyle}
+        />
+        <button
+          className={buttonClass + ' inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap'}
+          style={buttonStyle}
+        >
+          <Plus size={16} />
+          Добавить группу
+        </button>
+      </form>
+
+      {gN === 0 && <Empty>Пока нет ни одной группы. Добавьте первую выше.</Empty>}
+
+      {gN > 0 && (
+        <p className="admin-rise mb-3 text-xs text-gray-500" style={anim(140)}>
+          Староста может лично писать любому преподавателю (не только предметникам своей группы).
+        </p>
+      )}
+
+      <div className="space-y-4">
+        {groupList.map((g, i) => {
+          const list = studentsByGroup.get(g.id) || []
+          const monitor = list.find((s) => s.is_group_monitor)
+          return (
+            <details
+              key={g.id}
+              open
+              className="admin-rise overflow-hidden rounded-xl border"
+              style={{ ...cardStyle, ...stagger(i, 180, 70) }}
+            >
+              <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 [&::-webkit-details-marker]:hidden">
+                <div
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                  style={{ background: 'var(--tint-red)', color: NARXOZ_RED }}
+                >
+                  <Users size={18} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="font-display font-semibold leading-tight">{g.name}</div>
+                  <div className="truncate text-xs text-gray-500">
+                    {monitor ? `Староста: ${monitor.full_name || monitor.email}` : 'Староста не назначен'}
+                  </div>
+                </div>
+                <span
+                  className="shrink-0 rounded-full px-2.5 py-1 text-xs font-medium"
+                  style={{ background: 'var(--tint-red)', color: NARXOZ_RED }}
+                >
+                  {list.length} {plural(list.length, ['студент', 'студента', 'студентов'])}
+                </span>
+                <ChevronDown size={16} className="chev shrink-0 text-gray-400" />
+              </summary>
+
+              <div
+                className="flex flex-wrap items-center gap-3 px-4 py-3"
+                style={{ borderTop: '1px solid var(--color-border)', background: 'var(--color-bg)' }}
+              >
+                <div
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md"
+                  style={{ background: 'var(--tint-blue)', color: '#1D4E89' }}
+                >
+                  <ShieldCheck size={15} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs text-gray-500">Классный руководитель</p>
+                  <p className="truncate text-sm font-medium">
+                    {g.homeroom_teacher_id ? teacherName.get(g.homeroom_teacher_id) ?? '—' : 'Не назначен'}
+                  </p>
+                </div>
+                <form action={setHomeroomTeacher} className="shrink-0">
+                  <input type="hidden" name="group_id" value={g.id} />
+                  <AutoSubmitSelect
+                    name="teacher_id"
+                    defaultValue={g.homeroom_teacher_id ?? ''}
+                    options={[{ value: '', label: 'Не назначен' }, ...teacherList.map((t) => ({ value: t.id, label: t.full_name || t.email }))]}
+                  />
+                </form>
+              </div>
+
+              {list.length === 0 ? (
+                <p
+                  className="px-4 py-5 text-center text-sm text-gray-500"
+                  style={{ borderTop: '1px solid var(--color-border)' }}
+                >
+                  В этой группе пока нет студентов
+                </p>
+              ) : (
+                list.map((s) => <StudentRowItem key={s.id} student={s} groups={groupList} />)
+              )}
+            </details>
+          )
+        })}
+
+        {unassigned.length > 0 && (
+          <details
+            open
+            className="admin-rise overflow-hidden rounded-xl border"
+            style={{ ...cardStyle, ...stagger(gN, 180, 70) }}
+          >
+            <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 [&::-webkit-details-marker]:hidden">
+              <div
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                style={{ background: 'var(--tint-neutral)', color: '#8A8681' }}
+              >
+                <FolderX size={18} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="font-semibold leading-tight">Без группы</div>
+                <div className="text-xs text-gray-500">Назначьте группу в списке справа</div>
+              </div>
+              <span
+                className="shrink-0 rounded-full px-2.5 py-1 text-xs font-medium"
+                style={{ background: 'var(--tint-neutral)', color: 'var(--color-ink)' }}
+              >
+                {unassigned.length}
+              </span>
+              <ChevronDown size={16} className="chev shrink-0 text-gray-400" />
+            </summary>
+            {unassigned.map((s) => (
+              <StudentRowItem key={s.id} student={s} groups={groupList} muted />
+            ))}
+          </details>
+        )}
+      </div>
+    </div>
+  )
+}

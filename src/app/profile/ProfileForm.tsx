@@ -1,0 +1,105 @@
+'use client'
+
+import { useRef, useState } from 'react'
+import { createClient } from '@/lib/supabase/client'
+import { useRouter } from 'next/navigation'
+import Avatar from '@/components/Avatar'
+import { Camera } from 'lucide-react'
+
+export default function ProfileForm({
+  userId,
+  fullName,
+  role,
+  avatarUrl,
+}: {
+  userId: string
+  fullName: string
+  role: string
+  avatarUrl: string | null
+}) {
+  const supabase = createClient()
+  const router = useRouter()
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const [preview, setPreview] = useState<string | null>(avatarUrl)
+  const [uploading, setUploading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    if (file.size > 3 * 1024 * 1024) {
+      setError('Файл слишком большой (максимум 3 МБ)')
+      return
+    }
+
+    setError(null)
+    setUploading(true)
+
+    const ext = file.name.split('.').pop()
+    const path = `${userId}/avatar.${ext}`
+
+    const { error: uploadError } = await supabase.storage
+      .from('avatars')
+      .upload(path, file, { upsert: true })
+
+    if (uploadError) {
+      setError('Не удалось загрузить: ' + uploadError.message)
+      setUploading(false)
+      return
+    }
+
+    const { data: publicUrlData } = supabase.storage.from('avatars').getPublicUrl(path)
+    const url = `${publicUrlData.publicUrl}?t=${Date.now()}`
+
+    const { error: updateError } = await supabase
+      .from('profiles')
+      .update({ avatar_url: url })
+      .eq('id', userId)
+
+    setUploading(false)
+
+    if (updateError) {
+      setError('Не удалось сохранить: ' + updateError.message)
+      return
+    }
+
+    setPreview(url)
+    router.refresh()
+  }
+
+  return (
+    <div className="rounded-md border p-6 space-y-4" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
+      <div className="flex items-center gap-4">
+        <div className="relative">
+          <Avatar name={fullName} role={role} size={72} avatarUrl={preview} />
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploading}
+            className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full flex items-center justify-center text-white shadow"
+            style={{ background: 'var(--color-primary)' }}
+            aria-label="Изменить фото"
+          >
+            <Camera size={14} />
+          </button>
+        </div>
+        <div>
+          <p className="font-medium">{fullName}</p>
+          <p className="text-sm text-gray-500">{uploading ? 'Загрузка...' : 'Нажмите на камеру, чтобы изменить фото'}</p>
+        </div>
+      </div>
+
+      {error && (
+        <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-md px-3 py-2">{error}</p>
+      )}
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleFileChange}
+        className="hidden"
+      />
+    </div>
+  )
+}

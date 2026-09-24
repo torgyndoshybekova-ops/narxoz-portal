@@ -1,0 +1,330 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #C41230;
+  --color-primary-dark: #8F0D22;
+  --color-ink: #1C1B1A;
+  --color-bg: #FAF9F7;
+  --color-surface: #FFFFFF;
+  --color-border: #E7E4DE;
+  --font-display: var(--font-space-grotesk);
+  --font-sans: var(--font-inter);
+}
+
+:root {
+  --tint-red: var(--tint-red);
+  --tint-green: var(--tint-green);
+  --tint-amber: var(--tint-amber);
+  --tint-blue: var(--tint-blue);
+  --tint-neutral: var(--tint-neutral);
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --color-primary: #D9233F;
+  --color-primary-dark: #A30F27;
+  --color-ink: #F1EEE9;
+  --color-bg: #121110;
+  --color-surface: #1C1B1A;
+  --color-border: #2E2C29;
+
+  --tint-red: #3A1A20;
+  --tint-green: #163222;
+  --tint-amber: #3A2C12;
+  --tint-blue: #172A44;
+  --tint-neutral: #2A2825;
+
+  --color-gray-50: #232120;
+  --color-gray-100: #2A2826;
+  --color-gray-200: #3A3835;
+  --color-gray-300: #4B4843;
+  --color-gray-400: #8C877F;
+  --color-gray-500: #A29D95;
+  --color-gray-600: #B9B4AC;
+  --color-gray-700: #CFCAC2;
+  --color-gray-800: #E3DFD8;
+  --color-gray-900: #F1EEE9;
+}
+
+html[data-theme='dark'] .bg-white {
+  background-color: var(--color-surface);
+}
+
+html[data-theme='dark'] .text-black {
+  color: var(--color-ink);
+}
+
+html {
+  overflow-x: hidden;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  overflow-x: hidden;
+}
+
+.channel-card:hover {
+  border-color: var(--color-primary) !important;
+}
+
+@keyframes logo-x-pulse {
+  0%, 100% {
+    transform: scale(1);
+    text-shadow: 0 0 0 rgba(196, 18, 48, 0);
+  }
+  50% {
+    transform: scale(1.08);
+    text-shadow: 0 0 10px rgba(196, 18, 48, 0.35);
+  }
+}
+
+@keyframes logo-x-spin {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(180deg) scale(1.15); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+.logo-x {
+  animation: logo-x-pulse 2.6s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.group:hover .logo-x {
+  animation: logo-x-spin 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  main {
+    padding-top: 0 !important;
+    overflow: visible !important;
+  }
+  body {
+    background: #fff !important;
+  }
+}
+
+@keyframes streak-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(196,18,48,0.35); }
+  50% { box-shadow: 0 0 0 10px rgba(196,18,48,0); }
+}
+
+.streak-badge {
+  animation: streak-pulse 2.2s ease-out infinite;
+}
+
+@keyframes streak-flame {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  25% { transform: scale(1.08) rotate(-3deg); }
+  75% { transform: scale(1.05) rotate(3deg); }
+}
+
+.streak-x {
+  animation: streak-flame 2.4s ease-in-out infinite;
+  transform-origin: center;
+  display: inline-block;
+}
+
+/* ===== Админ-панель: анимации ===== */
+@keyframes admin-rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.admin-rise {
+  animation: admin-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  animation-delay: var(--d, 0ms);
+}
+
+@keyframes admin-float {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-12px) rotate(4deg); }
+}
+
+.admin-float {
+  animation: admin-float 7s ease-in-out infinite;
+}
+
+@keyframes admin-shine {
+  0% { transform: translateX(-150%) skewX(-20deg); }
+  22%, 100% { transform: translateX(450%) skewX(-20deg); }
+}
+
+.admin-shine {
+  animation: admin-shine 9s ease-in-out 1s infinite;
+}
+
+.admin-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.admin-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--color-primary) !important;
+  box-shadow: 0 10px 24px rgba(196, 18, 48, 0.14);
+}
+
+/* ===== Админ: внутренние страницы ===== */
+.admin-row {
+  transition: background-color 0.15s ease;
+}
+
+.admin-row:hover {
+  background: var(--tint-neutral);
+}
+
+details > summary .chev {
+  transition: transform 0.25s ease;
+}
+
+details[open] > summary .chev {
+  transform: rotate(180deg);
+}
+
+/* ===== Заставка при входе ===== */
+@keyframes intro-x-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes intro-x-fill {
+  to { fill-opacity: 1; }
+}
+
+@keyframes intro-x-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+@keyframes intro-fade-out {
+  to { opacity: 0; visibility: hidden; }
+}
+
+.intro-loader {
+  animation: intro-fade-out 0.5s ease forwards;
+  animation-delay: 900ms;
+}
+
+.intro-x-path {
+  stroke-dasharray: 130;
+  stroke-dashoffset: 130;
+  animation: intro-x-draw 0.7s cubic-bezier(0.4, 0, 0.2, 1) forwards, intro-x-fill 0.3s ease forwards 0.55s;
+}
+
+.intro-x-wrap {
+  animation: intro-x-pulse 1.4s ease-in-out infinite;
+  animation-delay: 0.85s;
+}
+
+/* ===== Заставка входа: логотип NARXOZ ===== */
+@keyframes auth-letter-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes auth-x-glow {
+  0%, 100% { opacity: 0.35; transform: scale(0.9); }
+  50% { opacity: 0.9; transform: scale(1.15); }
+}
+
+@keyframes auth-bar-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes auth-fade-out {
+  to { opacity: 0; visibility: hidden; }
+}
+
+.auth-letter {
+  display: inline-block;
+  opacity: 0;
+  animation: auth-letter-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+
+.auth-x-glow {
+  animation: auth-x-glow 1.6s ease-in-out infinite;
+  animation-delay: 0.5s;
+}
+
+.auth-bar-track {
+  overflow: hidden;
+}
+
+.auth-bar-fill {
+  transform-origin: left;
+  animation: auth-bar-grow 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation-delay: 0.35s;
+}
+
+.auth-loader-exit {
+  animation: auth-fade-out 0.45s ease forwards;
+}
+
+/* .auth-letter-spin-in-block (маркер применения) */
+@keyframes auth-letter-spin-in {
+  0% { opacity: 0; transform: perspective(700px) rotateY(-100deg) translateZ(-30px); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: perspective(700px) rotateY(0deg) translateZ(0); }
+}
+
+@keyframes auth-letter-wobble {
+  0%, 100% { transform: perspective(700px) rotateY(0deg); }
+  50% { transform: perspective(700px) rotateY(20deg); }
+}
+
+@keyframes auth-x-bw-glow {
+  0%, 100% { color: #050505; text-shadow: 0 0 16px rgba(0,0,0,0.65), 0 0 3px rgba(0,0,0,0.9); }
+  50% { color: #ffffff; text-shadow: 0 0 24px rgba(255,255,255,0.95), 0 0 6px rgba(255,255,255,1); }
+}
+
+.auth-letter-3d {
+  display: inline-block;
+  opacity: 0;
+  animation-name: auth-letter-spin-in, auth-letter-wobble;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1), ease-in-out;
+  animation-duration: 0.7s, 3.2s;
+  animation-fill-mode: forwards, none;
+  animation-iteration-count: 1, infinite;
+}
+
+.auth-x-bw-glow {
+  animation-name: auth-letter-spin-in, auth-x-bw-glow;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1), ease-in-out;
+  animation-duration: 0.7s, 1.8s;
+  animation-fill-mode: forwards, none;
+  animation-iteration-count: 1, infinite;
+}
+
+/* ===== Заставка входа: фон и акцентная буква ===== */
+.auth-pattern-bg {
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.05) 0px,
+    rgba(255, 255, 255, 0.05) 1px,
+    transparent 1px,
+    transparent 42px
+  );
+}
+
+.auth-ghost-x {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.07);
+  user-select: none;
+  pointer-events: none;
+}
+
+/* ===== Похвалы ===== */
+@keyframes praise-pop {
+  0% { opacity: 0; transform: translateY(10px) scale(0.92); }
+  60% { opacity: 1; transform: translateY(-2px) scale(1.03); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.praise-pop {
+  animation: praise-pop 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  animation-delay: var(--d, 0ms);
+}

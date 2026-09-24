@@ -1,0 +1,266 @@
+import ScheduleViewSwitch from '@/components/ScheduleViewSwitch'
+import { lessonNumber } from '@/lib/bells'
+import { createClient } from '@/lib/supabase/server'
+import { redirect } from 'next/navigation'
+import { revalidatePath } from 'next/cache'
+import AppShell from '@/components/AppShell'
+import { Clock, MapPin, X, CalendarPlus, BookOpen } from 'lucide-react'
+import PrintButton from '@/components/PrintButton'
+import { inputClass, inputStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
+
+const dayNames = ['', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота']
+
+const SUBJECT_PALETTE = [
+  { bg: 'rgba(196,18,48,0.08)', text: '#C41230' },
+  { bg: 'rgba(15,118,110,0.08)', text: '#0F766E' },
+  { bg: 'rgba(180,83,9,0.08)', text: '#B45309' },
+  { bg: 'rgba(30,64,175,0.08)', text: '#1E40AF' },
+  { bg: 'rgba(107,33,168,0.08)', text: '#6B21A8' },
+  { bg: 'rgba(21,128,61,0.08)', text: '#15803D' },
+]
+
+function subjectColor(name: string | null | undefined) {
+  const str = name || '?'
+  let hash = 0
+  for (let i = 0; i < str.length; i++) hash = (hash * 31 + str.charCodeAt(i)) % 997
+  return SUBJECT_PALETTE[hash % SUBJECT_PALETTE.length]
+}
+
+async function addLesson(formData: FormData) {
+  'use server'
+  const teacherSubjectId = formData.get('teacher_subject_id') as string
+  const dayOfWeek = Number(formData.get('day_of_week'))
+  const startTime = formData.get('start_time') as string
+  const endTime = formData.get('end_time') as string
+  const room = formData.get('room') as string
+  if (!teacherSubjectId || !dayOfWeek || !startTime || !endTime) return
+
+  const supabase = await createClient()
+  await supabase.from('lessons').insert({
+    teacher_subject_id: teacherSubjectId,
+    day_of_week: dayOfWeek,
+    start_time: startTime,
+    end_time: endTime,
+    room: room || null,
+  })
+  revalidatePath('/schedule')
+}
+
+async function deleteLesson(formData: FormData) {
+  'use server'
+  const id = formData.get('id') as string
+  const supabase = await createClient()
+  await supabase.from('lessons').delete().eq('id', id)
+  revalidatePath('/schedule')
+}
+
+export default async function SchedulePage() {
+  const supabase = await createClient()
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) redirect('/login')
+
+  const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
+  if (!profile) redirect('/login')
+
+  const { data: allLessons } = await supabase
+    .from('lessons')
+    .select('*, teacher_subjects(*, subjects(name), groups(name), profiles!teacher_subjects_teacher_id_fkey(full_name))')
+    .order('day_of_week')
+    .order('start_time')
+
+  let lessons = allLessons || []
+
+  let parentGroupId: string | null = null
+  if (profile.role === 'parent' && profile.child_id) {
+    const { data: child } = await supabase.from('profiles').select('group_id').eq('id', profile.child_id).single()
+    parentGroupId = child?.group_id ?? null
+  }
+
+  let myAssignments: { id: string; subjects: { name: string } | null; groups: { name: string } | null }[] = []
+
+  if (profile.role === 'student') {
+    lessons = lessons.filter((l) => l.teacher_subjects?.groups && l.teacher_subjects?.group_id === profile.group_id)
+  } else if (profile.role === 'teacher') {
+    lessons = lessons.filter((l) => l.teacher_subjects?.teacher_id === user.id)
+    const { data } = await supabase
+      .from('teacher_subjects')
+      .select('id, subjects(name), groups(name)')
+      .eq('teacher_id', user.id)
+    myAssignments = data || []
+  } else if (profile.role === 'parent') {
+    lessons = lessons.filter((l) => l.teacher_subjects?.groups && l.teacher_subjects?.group_id === parentGroupId)
+  }
+
+  const byDay: Record<number, typeof lessons> = {}
+  for (const l of lessons) {
+    byDay[l.day_of_week] = byDay[l.day_of_week] || []
+    byDay[l.day_of_week].push(l)
+  }
+
+  return (
+    <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
+      <div className="p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+          <div>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold">Расписание</h1>
+            <p className="text-gray-500 mt-1 text-sm sm:text-base">
+              {profile.role === 'admin' ? 'Все занятия колледжа.' : 'Ваши занятия на неделю.'}
+            </p>
+          </div>
+          <div className="no-print">
+            <div className="flex flex-wrap items-center gap-2"><ScheduleViewSwitch active="list" /><PrintButton /></div>
+          </div>
+        </div>
+
+        {profile.role === 'teacher' && (
+          <div className="no-print">
+            {myAssignments.length === 0 ? (
+              <p className="text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm">
+                Вас пока не назначили ни на один предмет/группу. Обратитесь к администратору.
+              </p>
+            ) : (
+              <div
+                className="rounded-2xl border overflow-hidden shadow-sm"
+                style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
+              >
+                <div
+                  className="flex items-center gap-2 px-5 py-4 border-b"
+                  style={{ borderColor: 'var(--color-border)', background: 'rgba(196,18,48,0.05)' }}
+                >
+                  <CalendarPlus size={18} style={{ color: 'var(--color-primary)' }} />
+                  <h2 className="font-display font-semibold text-sm sm:text-base">Добавить занятие</h2>
+                </div>
+
+                <form action={addLesson} className="p-5 space-y-4">
+                  <div className="space-y-1">
+                    <label className="block text-sm font-medium">Предмет / группа</label>
+                    <select name="teacher_subject_id" required className={inputClass} style={inputStyle}>
+                      {myAssignments.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.subjects?.name} — {a.groups?.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="space-y-1">
+                      <label className="block text-sm font-medium">День</label>
+                      <select name="day_of_week" required className={inputClass} style={inputStyle}>
+                        {dayNames.slice(1).map((d, i) => (
+                          <option key={i + 1} value={i + 1}>
+                            {d}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="space-y-1">
+                      <label className="block text-sm font-medium">Начало</label>
+                      <input type="time" name="start_time" required className={inputClass} style={inputStyle} />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="block text-sm font-medium">Конец</label>
+                      <input type="time" name="end_time" required className={inputClass} style={inputStyle} />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-sm font-medium">Аудитория (необязательно)</label>
+                    <input name="room" className={inputClass} style={inputStyle} />
+                  </div>
+
+                  <button className={`${buttonClass} w-full sm:w-auto`} style={buttonStyle}>
+                    Добавить занятие
+                  </button>
+                </form>
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="space-y-6">
+          {[1, 2, 3, 4, 5, 6].map((day) => {
+            const dayLessons = byDay[day]
+            if (!dayLessons || dayLessons.length === 0) return null
+
+            return (
+              <div key={day}>
+                <div
+                  className="inline-flex items-center gap-2 px-3 py-1 rounded-full mb-3 font-display font-semibold text-xs sm:text-sm"
+                  style={{ background: 'rgba(28,27,26,0.06)', color: 'var(--color-ink)' }}
+                >
+                  {dayNames[day]}
+                </div>
+                <div className="space-y-2.5">
+                  {dayLessons.map((l) => {
+                    const color = subjectColor(l.teacher_subjects?.subjects?.name)
+                    return (
+                      <div
+                        key={l.id}
+                        className="flex flex-wrap items-center gap-3 sm:gap-4 rounded-xl border p-4 transition-shadow hover:shadow-sm"
+                        style={{
+                          borderColor: 'var(--color-border)',
+                          borderLeftWidth: 4,
+                          borderLeftColor: color.text,
+                          background: 'var(--color-surface)',
+                        }}
+                      >
+                        <div
+                          className="flex flex-col items-center justify-center w-16 shrink-0 text-xs font-medium rounded-lg py-2"
+                          style={{ background: color.bg, color: color.text }}
+                        >
+                          <Clock size={14} className="mb-1" />
+                          {l.start_time?.slice(0, 5)}
+                          <span className="opacity-60">{l.end_time?.slice(0, 5)}</span>
+{lessonNumber(l.start_time) !== null && (<span className="mt-0.5 text-[10px] font-semibold">{lessonNumber(l.start_time)} урок</span>)}
+                        </div>
+
+                        <div className="flex-1 min-w-[140px]">
+                          <p className="font-medium text-sm flex items-center gap-1.5">
+                            <BookOpen size={14} style={{ color: color.text }} className="shrink-0" />
+                            <span className="truncate">{l.teacher_subjects?.subjects?.name}</span>
+                          </p>
+                          <p className="text-xs text-gray-500 mt-0.5">
+                            {profile.role === 'student'
+                              ? l.teacher_subjects?.profiles?.full_name
+                              : `Группа ${l.teacher_subjects?.groups?.name}`}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-3 ml-auto shrink-0">
+                          {l.room && (
+                            <div className="flex items-center gap-1 text-xs text-gray-500">
+                              <MapPin size={14} />
+                              Ауд. {l.room}
+                            </div>
+                          )}
+
+                          {profile.role === 'teacher' && l.teacher_subjects?.teacher_id === user.id && (
+                            <form action={deleteLesson} className="no-print">
+                              <input type="hidden" name="id" value={l.id} />
+                              <button className="text-gray-300 hover:text-red-600 transition-colors">
+                                <X size={16} />
+                              </button>
+                            </form>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+
+        {lessons.length === 0 && (
+          <p className="text-gray-400 text-sm py-12 text-center">Расписание пока пустое</p>
+        )}
+      </div>
+    </AppShell>
+  )
+}

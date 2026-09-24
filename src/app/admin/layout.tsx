@@ -1,0 +1,44 @@
+import { redirect } from 'next/navigation'
+import { createClient } from '@/lib/supabase/server'
+import AppShell from '@/components/AppShell'
+import AdminTabs from '@/components/AdminTabs'
+import { ShieldCheck } from 'lucide-react'
+
+export default async function AdminLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  const supabase = await createClient()
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) redirect('/login')
+
+  const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
+
+  if (profile?.role !== 'admin') redirect('/dashboard')
+
+  return (
+    <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
+      <div className="pt-5 sm:pt-8">
+        <div className="admin-rise mb-4 flex items-center gap-3 px-4 sm:px-8">
+          <div
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
+            style={{ background: 'var(--tint-red)', color: 'var(--color-primary)' }}
+          >
+            <ShieldCheck size={22} />
+          </div>
+          <div>
+            <h1 className="font-display text-xl font-bold leading-tight sm:text-2xl">Админ-панель</h1>
+            <p className="text-sm text-gray-500">Управление колледжем, группами и доступом.</p>
+          </div>
+        </div>
+        <AdminTabs />
+        <div className="w-full max-w-6xl p-4 sm:p-8">{children}</div>
+      </div>
+    </AppShell>
+  )
+}

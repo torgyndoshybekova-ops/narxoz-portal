@@ -1,0 +1,240 @@
+import Link from 'next/link'
+import { BELLS, LUNCH, bellByNumber, lessonNumber } from '@/lib/bells'
+import { createClient } from '@/lib/supabase/server'
+import { revalidatePath } from 'next/cache'
+import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
+import { PageIntro, Empty, Notice, anim, stagger, plural, one, type One } from '@/components/adminUi'
+import { X, Clock, CalendarDays, Plus, Table2 } from 'lucide-react'
+
+const dayNames = ['', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье']
+
+async function addLesson(formData: FormData) {
+  'use server'
+  const teacherSubjectId = formData.get('teacher_subject_id') as string
+  const dayOfWeek = Number(formData.get('day_of_week'))
+  const bell = bellByNumber(Number(formData.get('lesson_n')))
+  const startTime = bell?.start ?? ''
+  const endTime = bell?.end ?? ''
+  const room = formData.get('room') as string
+
+  const supabase = await createClient()
+  await supabase.from('lessons').insert({
+    teacher_subject_id: teacherSubjectId,
+    day_of_week: dayOfWeek,
+    start_time: startTime,
+    end_time: endTime,
+    room: room || null,
+  })
+  revalidatePath('/admin/schedule')
+}
+
+async function deleteLesson(formData: FormData) {
+  'use server'
+  const id = formData.get('id') as string
+  const supabase = await createClient()
+  await supabase.from('lessons').delete().eq('id', id)
+  revalidatePath('/admin/schedule')
+}
+
+type TS = {
+  subjects: One<{ name: string }>
+  groups: One<{ name: string }>
+  profiles: One<{ full_name: string | null }>
+}
+
+type AssignmentRow = TS & { id: string }
+
+type LessonRow = {
+  id: string
+  day_of_week: number
+  start_time: string
+  end_time: string
+  room: string | null
+  teacher_subjects: One<TS>
+}
+
+export default async function ScheduleAdminPage() {
+  const supabase = await createClient()
+
+  const { data: assignments } = await supabase
+    .from('teacher_subjects')
+    .select('*, subjects(name), groups(name), profiles!teacher_subjects_teacher_id_fkey(full_name)')
+
+  const { data: lessons } = await supabase
+    .from('lessons')
+    .select('*, teacher_subjects(*, subjects(name), groups(name), profiles!teacher_subjects_teacher_id_fkey(full_name))')
+    .order('day_of_week')
+    .order('start_time')
+
+  const assignList = (assignments ?? []) as unknown as AssignmentRow[]
+  const lessonList = (lessons ?? []) as unknown as LessonRow[]
+
+  const byDay = new Map<number, LessonRow[]>()
+  for (const l of lessonList) {
+    const cur = byDay.get(l.day_of_week) ?? []
+    cur.push(l)
+    byDay.set(l.day_of_week, cur)
+  }
+  const days = Array.from(byDay.keys()).sort((a, b) => a - b)
+  const total = lessonList.length
+
+  return (
+    <div className="max-w-3xl">
+      <PageIntro
+        icon={CalendarDays}
+        title="Расписание"
+        hint={`${total} ${plural(total, ['занятие', 'занятия', 'занятий'])} в неделю`}
+        right={
+          <Link
+            href="/schedule/week"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors hover:border-[var(--color-primary)]"
+            style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
+          >
+            <Table2 size={14} />
+            Таблица недели
+          </Link>
+        }
+      />
+
+      {assignList.length === 0 && (
+        <Notice>Сначала назначьте преподавателей на предметы и группы во вкладке «Назначения».</Notice>
+      )}
+
+      {assignList.length > 0 && (
+        <form
+          action={addLesson}
+          className="admin-rise mb-6 space-y-3 rounded-xl border p-4 sm:p-5"
+          style={{ ...cardStyle, ...anim(80) }}
+        >
+          <div className="space-y-1">
+            <label className="block text-sm font-medium">Предмет / группа / преподаватель</label>
+            <select name="teacher_subject_id" required className={inputClass + ' min-h-[44px]'} style={inputStyle}>
+              {assignList.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {one(a.subjects)?.name} — {one(a.groups)?.name} ({one(a.profiles)?.full_name})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="space-y-1">
+              <label className="block text-sm font-medium">День</label>
+              <select name="day_of_week" required className={inputClass + ' min-h-[44px]'} style={inputStyle}>
+                {dayNames.slice(1, 7).map((name, i) => (
+                  <option key={i + 1} value={i + 1}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1 sm:col-span-2">
+              <label className="block text-sm font-medium">Урок</label>
+              <select
+                name="lesson_n"
+                required
+                defaultValue=""
+                className={inputClass + ' min-h-[44px]'}
+                style={inputStyle}
+              >
+                <option value="" disabled>
+                  Выберите урок
+                </option>
+                {BELLS.map((b) => (
+                  <option key={b.n} value={b.n}>
+                    {b.n} урок · {b.start}–{b.end}
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-gray-500">
+                Обед {LUNCH.start}–{LUNCH.end}
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <label className="block text-sm font-medium">Аудитория (необязательно)</label>
+            <input name="room" className={inputClass + ' min-h-[44px]'} style={inputStyle} />
+          </div>
+
+          <button
+            className={buttonClass + ' inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 sm:w-auto'}
+            style={buttonStyle}
+          >
+            <Plus size={16} />
+            Добавить занятие
+          </button>
+        </form>
+      )}
+
+      {total === 0 && assignList.length > 0 && <Empty>Пока нет занятий. Добавьте первое выше.</Empty>}
+
+      <div className="space-y-5">
+        {days.map((day, di) => {
+          const items = byDay.get(day) ?? []
+          return (
+            <section key={day} className="admin-rise" style={stagger(di, 160, 70)}>
+              <div className="mb-2 flex items-center gap-2">
+                <h3 className="text-sm font-semibold" style={{ fontFamily: 'var(--font-display)' }}>
+                  {dayNames[day] ?? `День ${day}`}
+                </h3>
+                <span
+                  className="rounded-full px-2 py-0.5 text-[11px] font-medium"
+                  style={{ background: 'var(--tint-red)', color: 'var(--color-primary)' }}
+                >
+                  {items.length} {plural(items.length, ['занятие', 'занятия', 'занятий'])}
+                </span>
+              </div>
+              <div className="overflow-hidden rounded-xl border" style={cardStyle}>
+                {items.map((l, i) => {
+                  const ts = one(l.teacher_subjects)
+                  const num = lessonNumber(l.start_time)
+                  return (
+                    <div
+                      key={l.id}
+                      className="admin-row flex items-center gap-3 px-4 py-3"
+                      style={i > 0 ? { borderTop: '1px solid var(--color-border)' } : undefined}
+                    >
+                      <div
+                        className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-lg text-white"
+                        style={{ background: 'var(--color-primary)' }}
+                      >
+                        {num !== null ? (
+                          <>
+                            <span className="text-base font-bold leading-none">{num}</span>
+                            <span className="mt-0.5 text-[9px] leading-none opacity-80">урок</span>
+                          </>
+                        ) : (
+                          <Clock size={18} />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-semibold">{one(ts?.subjects)?.name ?? '—'}</div>
+                        <div className="truncate text-xs text-gray-500">
+                          {one(ts?.groups)?.name ?? '—'} · {one(ts?.profiles)?.full_name ?? '—'}
+                        </div>
+                        <div className="truncate text-xs text-gray-500">
+                          {l.start_time?.slice(0, 5)}–{l.end_time?.slice(0, 5)}
+                          {l.room ? ` · ауд. ${l.room}` : ''}
+                        </div>
+                      </div>
+                      <form action={deleteLesson}>
+                        <input type="hidden" name="id" value={l.id} />
+                        <button
+                          aria-label="Удалить занятие"
+                          className="rounded-md p-2 text-gray-400 transition-colors hover:bg-[var(--tint-red)] hover:text-[var(--color-primary)]"
+                        >
+                          <X size={16} />
+                        </button>
+                      </form>
+                    </div>
+                  )
+                })}
+              </div>
+            </section>
+          )
+        })}
+      </div>
+    </div>
+  )
+}

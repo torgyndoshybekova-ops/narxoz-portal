@@ -1,0 +1,55 @@
+'use client'
+
+import { useState } from 'react'
+import Sidebar from './Sidebar'
+import { Menu, X } from 'lucide-react'
+import Logo from './Logo'
+
+type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard'
+
+export default function AppShell({
+  children,
+  role,
+  userName,
+  avatarUrl,
+}: {
+  children: React.ReactNode
+  role: Role
+  userName: string
+  avatarUrl?: string | null
+}) {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <div className="min-h-screen flex" style={{ background: 'var(--color-bg)' }}>
+      <div
+        className="lg:hidden fixed top-0 left-0 right-0 z-30 flex items-center justify-between px-4 h-14 border-b no-print"
+        style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
+      >
+        <Logo />
+        <button onClick={() => setOpen(true)} className="p-2" aria-label="Открыть меню">
+          <Menu size={22} />
+        </button>
+      </div>
+
+      {open && <div className="lg:hidden fixed inset-0 bg-black/30 z-40" onClick={() => setOpen(false)} />}
+
+      <div
+        className={`no-print fixed lg:static inset-y-0 left-0 z-50 transition-transform duration-300 ${
+          open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        }`}
+      >
+        <div className="lg:hidden flex justify-end p-3">
+          <button onClick={() => setOpen(false)} className="p-1" aria-label="Закрыть меню">
+            <X size={20} />
+          </button>
+        </div>
+        <Sidebar role={role} userName={userName} avatarUrl={avatarUrl} />
+      </div>
+
+      <main className="flex-1 overflow-y-auto pt-14 lg:pt-0">
+        <div className="page-enter">{children}</div>
+      </main>
+    </div>
+  )
+}

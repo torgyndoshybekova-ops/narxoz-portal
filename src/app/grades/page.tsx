@@ -1,0 +1,304 @@
+import { createClient } from '@/lib/supabase/server'
+import { redirect } from 'next/navigation'
+import AppShell from '@/components/AppShell'
+import GradeBadge from '@/components/GradeBadge'
+import ProgressChart from '@/components/ProgressChart'
+import GradesGrid from '@/components/GradesGrid'
+import { Trophy, AlertTriangle, GraduationCap, BarChart3 } from 'lucide-react'
+
+function MiniStat({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: React.ElementType
+  label: string
+  value: React.ReactNode
+}) {
+  return (
+    <div
+      className="rounded-md border p-4 sm:p-5 flex items-center gap-4"
+      style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
+    >
+      <div
+        className="w-11 h-11 rounded-md flex items-center justify-center shrink-0"
+        style={{ background: 'var(--color-primary)', color: '#fff' }}
+      >
+        <Icon size={20} />
+      </div>
+      <div className="min-w-0">
+        <div className="text-2xl font-display font-bold leading-none">{value}</div>
+        <p className="text-sm text-gray-500 mt-1 truncate">{label}</p>
+      </div>
+    </div>
+  )
+}
+
+export default async function GradesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ a?: string }>
+}) {
+  const { a: selectedAssignmentId } = await searchParams
+  const supabase = await createClient()
+
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect('/login')
+
+  const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
+  if (!profile) redirect('/login')
+
+  // ===== СТУДЕНТ =====
+  if (profile.role === 'student') {
+    const { data: grades } = await supabase
+      .from('grades')
+      .select('*, subjects(name), profiles!grades_teacher_id_fkey(full_name)')
+      .eq('student_id', user.id)
+      .order('lesson_date', { ascending: true })
+
+    const chartData = (grades || []).map((g) => ({
+      date: new Date(g.lesson_date).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }),
+      value: Number(g.value),
+    }))
+
+    const sortedDesc = [...(grades || [])].reverse()
+
+    return (
+      <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
+        <div className="p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold">Мои оценки</h1>
+
+          <div>
+            <h2 className="font-medium mb-3 text-sm text-gray-500">Динамика</h2>
+            <ProgressChart data={chartData} />
+          </div>
+
+          <div className="rounded-md border overflow-hidden overflow-x-auto" style={{ borderColor: 'var(--color-border)' }}>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left border-b" style={{ borderColor: 'var(--color-border)', background: 'var(--color-bg)' }}>
+                  <th className="px-4 py-3 font-medium text-gray-600">Дата</th>
+                  <th className="px-4 py-3 font-medium text-gray-600">Предмет</th>
+                  <th className="px-4 py-3 font-medium text-gray-600">Оценка</th>
+                  <th className="px-4 py-3 font-medium text-gray-600">Преподаватель</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sortedDesc.map((g) => (
+                  <tr key={g.id} className="border-b last:border-0" style={{ borderColor: 'var(--color-border)' }}>
+                    <td className="px-4 py-3 text-gray-500 whitespace-nowrap">
+                      {new Date(g.lesson_date).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                    </td>
+                    <td className="px-4 py-3">{g.subjects?.name}</td>
+                    <td className="px-4 py-3"><GradeBadge value={Number(g.value)} /></td>
+                    <td className="px-4 py-3 text-gray-600">{g.profiles?.full_name}</td>
+                  </tr>
+                ))}
+                {sortedDesc.length === 0 && (
+                  <tr><td className="px-4 py-6 text-gray-400 text-center" colSpan={4}>Пока нет оценок</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </AppShell>
+    )
+  }
+
+  // ===== ПРЕПОДАВАТЕЛЬ: журнал группы (сетка) =====
+  if (profile.role === 'teacher') {
+    const { data: myAssignments } = await supabase
+      .from('teacher_subjects')
+      .select('*, subjects(name), groups(name)')
+      .eq('teacher_id', user.id)
+
+    if (!myAssignments || myAssignments.length === 0) {
+      return (
+        <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
+          <div className="p-5 sm:p-8 max-w-xl">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold mb-4">Журнал</h1>
+            <p className="text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-4 py-3 text-sm">
+              Вам ещё не назначили ни одного предмета/группы. Обратитесь к администратору.
+            </p>
+          </div>
+        </AppShell>
+      )
+    }
+
+    const activeAssignment = myAssignments.find((a) => a.id === selectedAssignmentId) || myAssignments[0]
+
+    const { data: students } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('group_id', activeAssignment.group_id)
+      .eq('role', 'student')
+      .order('full_name')
+
+    const { data: grades } = await supabase
+      .from('grades')
+      .select('*')
+      .eq('teacher_id', user.id)
+      .eq('subject_id', activeAssignment.subject_id)
+      .eq('group_id', activeAssignment.group_id)
+      .order('lesson_date', { ascending: true })
+
+    const groupAvg = grades?.length
+      ? Math.round(grades.reduce((sum, g) => sum + Number(g.value), 0) / grades.length)
+      : null
+
+    return (
+      <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
+        <div className="p-5 sm:p-8 max-w-5xl space-y-6">
+          <div className="flex items-start justify-between gap-4 flex-wrap">
+            <div>
+              <h1 className="font-display text-2xl sm:text-3xl font-bold">Журнал</h1>
+              <p className="text-gray-500 mt-1 text-sm">Выставляйте оценки прямо в сетке.</p>
+            </div>
+            {groupAvg !== null && (
+              <div className="text-right">
+                <p className="text-xs text-gray-500">Средний балл группы</p>
+                <GradeBadge value={groupAvg} />
+              </div>
+            )}
+          </div>
+
+          {myAssignments.length > 1 && (
+            <div className="flex gap-2 flex-wrap">
+              {myAssignments.map((a) => (
+                <a
+                  key={a.id}
+                  href={`/grades?a=${a.id}`}
+                  className="px-3 py-1.5 rounded-full text-sm font-medium"
+                  style={
+                    a.id === activeAssignment.id
+                      ? { background: 'var(--color-primary)', color: '#fff' }
+                      : { background: 'var(--color-surface)', border: '1px solid var(--color-border)', color: '#4B4A47' }
+                  }
+                >
+                  {a.subjects?.name} — {a.groups?.name}
+                </a>
+              ))}
+            </div>
+          )}
+
+          {myAssignments.length === 1 && (
+            <p className="text-sm text-gray-500">
+              {activeAssignment.subjects?.name} — группа {activeAssignment.groups?.name}
+            </p>
+          )}
+
+          <GradesGrid
+            key={activeAssignment.id}
+            students={students || []}
+            initialGrades={grades || []}
+            subjectId={activeAssignment.subject_id}
+            groupId={activeAssignment.group_id}
+          />
+        </div>
+      </AppShell>
+    )
+  }
+
+  // ===== АДМИН: статистика по колледжу =====
+  const { data: allGrades } = await supabase
+    .from('grades')
+    .select('value, group_id, groups(name)')
+
+  const byGroup: Record<string, { name: string; total: number; count: number }> = {}
+  for (const g of allGrades || []) {
+    const gid = g.group_id as string
+    if (!byGroup[gid]) byGroup[gid] = { name: (g.groups as { name: string } | null)?.name || '—', total: 0, count: 0 }
+    byGroup[gid].total += Number(g.value)
+    byGroup[gid].count += 1
+  }
+
+  const groupStats = Object.values(byGroup)
+    .map((s) => ({ name: s.name, count: s.count, avg: Math.round(s.total / s.count) }))
+    .sort((a, b) => b.avg - a.avg)
+
+  const overallCount = allGrades?.length || 0
+  const overallAvg = overallCount
+    ? Math.round((allGrades || []).reduce((sum, g) => sum + Number(g.value), 0) / overallCount)
+    : null
+
+  const topGroup = groupStats[0]
+  const laggingGroup = groupStats.length > 1 ? groupStats[groupStats.length - 1] : null
+
+  return (
+    <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
+      <div className="p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
+        <div>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold">Оценки</h1>
+          <p className="text-gray-500 mt-1 text-sm">Общая статистика успеваемости по колледжу.</p>
+        </div>
+
+        {overallCount === 0 ? (
+          <p className="text-gray-400 text-sm py-6 text-center rounded-md border" style={{ borderColor: 'var(--color-border)' }}>
+            Оценок пока нет — они появятся, как только преподаватели начнут выставлять их в журнале.
+          </p>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <MiniStat icon={BarChart3} label="Всего оценок" value={overallCount} />
+              <MiniStat icon={GraduationCap} label="Средний балл по колледжу" value={<GradeBadge value={overallAvg!} />} />
+            </div>
+
+            {(topGroup || laggingGroup) && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {topGroup && (
+                  <div
+                    className="rounded-md border p-4 flex items-center gap-3"
+                    style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
+                  >
+                    <div className="w-10 h-10 rounded-md flex items-center justify-center shrink-0" style={{ background: '#EAF7EF', color: '#16803D' }}>
+                      <Trophy size={18} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs text-gray-500">Топ-группа</p>
+                      <p className="font-medium text-sm truncate">{topGroup.name}</p>
+                    </div>
+                    <div className="ml-auto"><GradeBadge value={topGroup.avg} size="sm" /></div>
+                  </div>
+                )}
+                {laggingGroup && (
+                  <div
+                    className="rounded-md border p-4 flex items-center gap-3"
+                    style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
+                  >
+                    <div className="w-10 h-10 rounded-md flex items-center justify-center shrink-0" style={{ background: '#FCE9E9', color: '#B91C2C' }}>
+                      <AlertTriangle size={18} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs text-gray-500">Нужно внимание</p>
+                      <p className="font-medium text-sm truncate">{laggingGroup.name}</p>
+                    </div>
+                    <div className="ml-auto"><GradeBadge value={laggingGroup.avg} size="sm" /></div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div>
+              <h2 className="font-medium mb-3 text-sm text-gray-500">Средний балл по группам</h2>
+              <div className="rounded-md border overflow-hidden" style={{ borderColor: 'var(--color-border)' }}>
+                {groupStats.map((g) => (
+                  <div
+                    key={g.name}
+                    className="flex items-center justify-between px-4 py-3 border-b last:border-0"
+                    style={{ borderColor: 'var(--color-border)' }}
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium truncate">{g.name}</p>
+                      <p className="text-xs text-gray-400">{g.count} {g.count === 1 ? 'оценка' : 'оценок'}</p>
+                    </div>
+                    <GradeBadge value={g.avg} size="sm" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    </AppShell>
+  )
+}

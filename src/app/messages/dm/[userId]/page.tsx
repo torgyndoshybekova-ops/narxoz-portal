@@ -1,0 +1,55 @@
+import { createClient } from '@/lib/supabase/server'
+import { redirect } from 'next/navigation'
+import AppShell from '@/components/AppShell'
+import DmRoom from './DmRoom'
+
+export default async function DmPage({
+  params,
+}: {
+  params: Promise<{ userId: string }>
+}) {
+  const { userId } = await params
+  const supabase = await createClient()
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) redirect('/login')
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', user.id)
+    .single()
+
+  if (!profile) redirect('/login')
+
+  const { data: contact } = await supabase
+    .from('profiles')
+    .select('id, full_name, email, role')
+    .eq('id', userId)
+    .single()
+
+  if (!contact) redirect('/messages')
+
+  const { data: messages } = await supabase
+    .from('direct_messages')
+    .select('*')
+    .or(
+      `and(sender_id.eq.${user.id},recipient_id.eq.${userId}),and(sender_id.eq.${userId},recipient_id.eq.${user.id})`
+    )
+    .order('created_at', { ascending: true })
+
+  return (
+    <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
+      <DmRoom
+        currentUserId={user.id}
+        contactId={userId}
+        contactName={contact.full_name || contact.email}
+        contactRole={contact.role}
+        initialMessages={messages || []}
+      />
+    </AppShell>
+  )
+}

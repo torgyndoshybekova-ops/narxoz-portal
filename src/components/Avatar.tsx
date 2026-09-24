@@ -1,0 +1,50 @@
+import Image from 'next/image'
+
+const roleColors: Record<string, { bg: string; text: string }> = {
+  admin: { bg: '#1C1B1A', text: '#fff' },
+  teacher: { bg: '#FCE4E8', text: 'var(--color-primary)' },
+  student: { bg: '#EFEDE8', text: '#4B4A47' },
+  parent: { bg: 'var(--tint-amber)', text: '#B45309' },
+  guard: { bg: 'var(--tint-blue)', text: '#1D4E89' },
+}
+
+export default function Avatar({
+  name,
+  role,
+  size = 40,
+  avatarUrl,
+}: {
+  name: string
+  role?: string
+  size?: number
+  avatarUrl?: string | null
+}) {
+  if (avatarUrl) {
+    return (
+      <div
+        className="rounded-full overflow-hidden shrink-0 relative"
+        style={{ width: size, height: size }}
+      >
+        <Image src={avatarUrl} alt={name} fill className="object-cover" sizes={`${size}px`} />
+      </div>
+    )
+  }
+
+  const initials = name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join('')
+
+  const colors = roleColors[role || 'student'] || roleColors.student
+
+  return (
+    <div
+      className="rounded-full flex items-center justify-center font-medium shrink-0"
+      style={{ width: size, height: size, background: colors.bg, color: colors.text, fontSize: size * 0.38 }}
+    >
+      {initials || '?'}
+    </div>
+  )
+}

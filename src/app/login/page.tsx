@@ -1,0 +1,129 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { createClient } from '@/lib/supabase/client'
+import Logo from '@/components/Logo'
+import RoleShowcase from '@/components/RoleShowcase'
+import AuthLoader from '@/components/AuthLoader'
+
+export default function LoginPage() {
+  const router = useRouter()
+  const supabase = createClient()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+
+  const [showIntro, setShowIntro] = useState(true)
+  const [introExiting, setIntroExiting] = useState(false)
+
+  useEffect(() => {
+    const startExit = setTimeout(() => setIntroExiting(true), 950)
+    const unmount = setTimeout(() => setShowIntro(false), 1400)
+    return () => {
+      clearTimeout(startExit)
+      clearTimeout(unmount)
+    }
+  }, [])
+
+  async function handleLogin(e: React.FormEvent) {
+    e.preventDefault()
+    setError(null)
+    setLoading(true)
+
+    const { error } = await supabase.auth.signInWithPassword({ email, password })
+
+    if (error) {
+      setLoading(false)
+      setError('Неверный email или пароль')
+      return
+    }
+
+    router.push('/dashboard')
+    router.refresh()
+  }
+
+  return (
+    <>
+      {showIntro && <AuthLoader exiting={introExiting} />}
+      {loading && <AuthLoader />}
+
+      <div className="min-h-screen flex">
+        {/* Левая панель */}
+        <div
+          className="hidden lg:flex w-1/2 flex-col justify-between p-12"
+          style={{ background: 'var(--color-primary)' }}
+        >
+          <div className="self-start">
+            <Logo dark />
+          </div>
+          <RoleShowcase />
+          <p className="text-white/60 text-sm">Narxoz College · Внутренний портал</p>
+        </div>
+
+        {/* Форма */}
+        <div className="flex-1 min-w-0 flex items-center justify-center p-8">
+          <form onSubmit={handleLogin} className="w-full max-w-sm space-y-5">
+            <div className="lg:hidden mb-8">
+              <Logo />
+            </div>
+
+            <RoleShowcase variant="compact" />
+
+            <div>
+              <h2 className="font-display text-2xl font-bold">Вход</h2>
+              <p className="text-sm text-gray-500 mt-1">Введите данные вашего аккаунта</p>
+            </div>
+
+            {error && (
+              <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-md px-3 py-2">
+                {error}
+              </p>
+            )}
+
+            <div className="space-y-1">
+              <label className="block text-sm font-medium">Email</label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full border rounded-md px-3 py-2.5 focus:outline-none focus:ring-2"
+                style={{ borderColor: 'var(--color-border)', ['--tw-ring-color' as string]: 'var(--color-primary)' }}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-sm font-medium">Пароль</label>
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full border rounded-md px-3 py-2.5 focus:outline-none focus:ring-2"
+                style={{ borderColor: 'var(--color-border)', ['--tw-ring-color' as string]: 'var(--color-primary)' }}
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full text-white py-2.5 rounded-md font-medium transition-colors disabled:opacity-50"
+              style={{ background: 'var(--color-primary)' }}
+            >
+              {loading ? 'Входим...' : 'Войти'}
+            </button>
+
+            <p className="text-sm text-center text-gray-500">
+              Нет аккаунта?{' '}
+              <a href="/register" className="font-medium" style={{ color: 'var(--color-primary)' }}>
+                Зарегистрироваться по коду
+              </a>
+            </p>
+          </form>
+        </div>
+      </div>
+    </>
+  )
+}
