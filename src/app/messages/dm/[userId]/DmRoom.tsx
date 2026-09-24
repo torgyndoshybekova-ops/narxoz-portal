@@ -164,7 +164,7 @@ export default function DmRoom({
 
   return (
     <div className="h-screen flex flex-col max-w-2xl">
-      <div className="flex items-center gap-3 p-5 sm:p-8 pb-4 shrink-0">
+      <div className="flex items-center gap-3 p-5 sm:p-8 pb-4 shrink-0 max-sm:p-3 max-sm:pb-3 max-sm:border-b max-sm:border-[var(--color-border)] max-sm:bg-[var(--color-surface)]/95 max-sm:backdrop-blur-sm">
         <a href="/messages" className="lg:hidden -ml-1 p-1 text-gray-400" aria-label="Назад">
           <ArrowLeft size={20} />
         </a>
@@ -175,7 +175,7 @@ export default function DmRoom({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-5 sm:px-8 space-y-1">
+      <div className="flex-1 overflow-y-auto px-5 sm:px-8 space-y-1 max-sm:px-3 max-sm:bg-[var(--color-bg)]">
         {messages.map((m, i) => {
           const mine = m.sender_id === currentUserId
           const prev = messages[i - 1]
@@ -196,10 +196,10 @@ export default function DmRoom({
               <div className={`group flex items-end gap-2.5 ${mine ? 'flex-row-reverse' : ''} ${isGroupStart ? 'mt-3' : 'mt-0.5'}`}>
                 {!mine && (isGroupStart ? <Avatar name={contactName} role={contactRole || undefined} size={28} /> : <div className="w-7 shrink-0" />)}
 
-                <div className={`max-w-[70%] flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
+                <div className={`max-w-[70%] max-sm:max-w-[78%] flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
                   <div className={`flex items-center gap-1.5 ${mine ? 'flex-row-reverse' : ''}`}>
                     <div
-                      className="px-3.5 py-2.5 text-sm"
+                      className="px-3.5 py-2.5 text-sm relative max-sm:shadow-sm"
                       style={{
                         opacity: m.pending ? 0.6 : 1,
                         ...(mine
@@ -207,7 +207,26 @@ export default function DmRoom({
                           : { background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '14px 14px 14px 4px' }),
                       }}
                     >
-                      {m.content}
+                      <span className="max-sm:pr-12 inline-block whitespace-pre-wrap break-words">{m.content}</span>
+
+                      {/* Мобильный вариант: время + галочки внутри пузыря, как в Телеграме */}
+                      <span
+                        className={`hidden max-sm:flex absolute bottom-1 right-2 items-center gap-0.5 text-[10px] select-none ${
+                          mine ? 'text-white/80' : 'text-gray-400'
+                        }`}
+                      >
+                        {formatTime(m.created_at)}
+                        {mine &&
+                          (m.pending ? (
+                            <Check size={11} className="text-white/60" />
+                          ) : m.read_at ? (
+                            <CheckCheck size={11} className="text-red-100" />
+                          ) : m.delivered_at ? (
+                            <CheckCheck size={11} className="text-white/70" />
+                          ) : (
+                            <Check size={11} className="text-white/70" />
+                          ))}
+                      </span>
                     </div>
                     {mine && !m.pending && (
                       <button
@@ -219,7 +238,8 @@ export default function DmRoom({
                       </button>
                     )}
                   </div>
-                  <span className="flex items-center gap-1 text-[0.7rem] text-gray-400 mt-1 px-1">
+                  {/* Десктопный вариант: время под пузырём, как было */}
+                  <span className="max-sm:hidden flex items-center gap-1 text-[0.7rem] text-gray-400 mt-1 px-1">
                     {formatTime(m.created_at)}
                     {mine && <MessageTicks m={m} />}
                   </span>
@@ -234,16 +254,19 @@ export default function DmRoom({
         <div ref={bottomRef} />
       </div>
 
-      <form onSubmit={sendMessage} className="flex gap-2 p-5 sm:p-8 pt-4 shrink-0">
+      <form
+        onSubmit={sendMessage}
+        className="flex gap-2 p-5 sm:p-8 pt-4 shrink-0 max-sm:p-3 max-sm:border-t max-sm:border-[var(--color-border)] max-sm:bg-[var(--color-surface)] max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+      >
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Написать сообщение..."
-          className="flex-1 border rounded-full px-4 py-2.5 text-sm focus:outline-none focus:ring-2"
+          className="flex-1 border rounded-full px-4 py-2.5 text-sm focus:outline-none focus:ring-2 max-sm:py-3"
           style={{ borderColor: 'var(--color-border)', ['--tw-ring-color' as string]: 'var(--color-primary)' }}
         />
         <button
-          className="w-10 h-10 rounded-full flex items-center justify-center text-white shrink-0 disabled:opacity-40"
+          className="w-10 h-10 rounded-full flex items-center justify-center text-white shrink-0 disabled:opacity-40 max-sm:w-11 max-sm:h-11"
           style={{ background: 'var(--color-primary)' }}
           disabled={!text.trim()}
         >

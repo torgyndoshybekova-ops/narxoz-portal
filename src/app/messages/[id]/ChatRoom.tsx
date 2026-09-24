@@ -207,7 +207,7 @@ export default function ChatRoom({
       <button
         onClick={() => isCustom && setShowInfo(true)}
         disabled={!isCustom}
-        className="p-5 sm:p-8 pb-4 shrink-0 text-left flex items-center justify-between gap-2 disabled:cursor-default"
+        className="p-5 sm:p-8 pb-4 shrink-0 text-left flex items-center justify-between gap-2 disabled:cursor-default max-sm:p-3 max-sm:pb-3 max-sm:border-b max-sm:border-[var(--color-border)] max-sm:bg-[var(--color-surface)]/95 max-sm:backdrop-blur-sm"
       >
         <div className="min-w-0">
           <h1 className="font-display text-xl sm:text-2xl font-bold truncate">{channelName}</h1>
@@ -232,7 +232,7 @@ export default function ChatRoom({
         />
       )}
 
-      <div className="flex-1 overflow-y-auto px-5 sm:px-8 space-y-1">
+      <div className="flex-1 overflow-y-auto px-5 sm:px-8 space-y-1 max-sm:px-3 max-sm:bg-[var(--color-bg)]">
         {messages.map((m, i) => {
           const mine = m.sender_id === currentUserId
           const prev = messages[i - 1]
@@ -262,7 +262,7 @@ export default function ChatRoom({
 
                   <div className={`flex items-center gap-1.5 ${mine ? 'flex-row-reverse' : ''}`}>
                     <div
-                      className="px-3 py-2 text-sm relative"
+                      className="px-3 py-2 text-sm relative max-sm:shadow-sm"
                       style={{
                         opacity: m.pending ? 0.6 : 1,
                         ...(mine
@@ -305,16 +305,19 @@ export default function ChatRoom({
         <div ref={bottomRef} />
       </div>
 
-      <form onSubmit={sendMessage} className="flex gap-2 p-5 sm:p-8 pt-4 shrink-0">
+      <form
+        onSubmit={sendMessage}
+        className="flex gap-2 p-5 sm:p-8 pt-4 shrink-0 max-sm:p-3 max-sm:border-t max-sm:border-[var(--color-border)] max-sm:bg-[var(--color-surface)] max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+      >
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Написать сообщение..."
-          className="flex-1 border rounded-full px-4 py-2.5 text-sm focus:outline-none focus:ring-2"
+          className="flex-1 border rounded-full px-4 py-2.5 text-sm focus:outline-none focus:ring-2 max-sm:py-3"
           style={{ borderColor: 'var(--color-border)', ['--tw-ring-color' as string]: 'var(--color-primary)' }}
         />
         <button
-          className="w-10 h-10 rounded-full flex items-center justify-center text-white shrink-0 disabled:opacity-40"
+          className="w-10 h-10 rounded-full flex items-center justify-center text-white shrink-0 disabled:opacity-40 max-sm:w-11 max-sm:h-11"
           style={{ background: 'var(--color-primary)' }}
           disabled={!text.trim()}
         >
