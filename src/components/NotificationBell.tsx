@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { Bell, Check, ExternalLink } from 'lucide-react'
+import { Bell, Check, ExternalLink, X } from 'lucide-react'
 
 type Notification = {
   id: string
@@ -91,10 +91,10 @@ export default function NotificationBell({ userId }: { userId?: string }) {
   }
 
   return (
-    <div className="relative">
+    <div className="relative z-50">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="relative p-2 text-gray-400 hover:text-gray-200 transition-colors focus:outline-none rounded-lg"
+        className="relative p-2 text-gray-400 hover:text-gray-200 transition-colors focus:outline-none rounded-lg hover:bg-white/5"
         aria-label="Уведомления"
       >
         <Bell size={20} />
@@ -112,25 +112,40 @@ export default function NotificationBell({ userId }: { userId?: string }) {
             onClick={() => setIsOpen(false)}
           />
           <div
-            className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-80 sm:w-96 rounded-xl border p-4 shadow-xl z-50"
+            className="fixed inset-x-4 top-16 sm:absolute sm:left-full sm:top-0 sm:ml-4 sm:inset-x-auto w-auto sm:w-80 md:w-96 rounded-xl border p-4 shadow-2xl z-50"
             style={{
               background: 'var(--color-surface, #18181b)',
               borderColor: 'var(--color-border, #27272a)',
             }}
           >
             <div className="flex items-center justify-between pb-3 mb-3 border-b border-gray-800">
-              <h3 className="font-semibold text-sm text-gray-200">Уведомления</h3>
-              {unreadCount > 0 && (
+              <div className="flex items-center gap-2">
+                <h3 className="font-semibold text-sm text-gray-200">Уведомления</h3>
+                {unreadCount > 0 && (
+                  <span className="text-[10px] bg-red-500/20 text-red-400 px-1.5 py-0.5 rounded-full font-medium">
+                    {unreadCount}
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                {unreadCount > 0 && (
+                  <button
+                    onClick={markAllAsRead}
+                    className="text-xs text-red-500 hover:underline flex items-center gap-1"
+                  >
+                    <Check size={12} /> Прочитать все
+                  </button>
+                )}
                 <button
-                  onClick={markAllAsRead}
-                  className="text-xs text-red-500 hover:underline flex items-center gap-1"
+                  onClick={() => setIsOpen(false)}
+                  className="text-gray-400 hover:text-white p-1 rounded"
                 >
-                  <Check size={12} /> Прочитать все
+                  <X size={14} />
                 </button>
-              )}
+              </div>
             </div>
 
-            <div className="max-h-80 overflow-y-auto space-y-2">
+            <div className="max-h-80 overflow-y-auto space-y-2 pr-1">
               {notifications.map((n) => (
                 <div
                   key={n.id}
