@@ -90,7 +90,11 @@ export default async function SchedulePage() {
       .from('teacher_subjects')
       .select('id, subjects(name), groups(name)')
       .eq('teacher_id', user.id)
-    myAssignments = data || []
+    myAssignments = ((data || []) as any[]).map((a) => ({
+      id: a.id,
+      subjects: Array.isArray(a.subjects) ? a.subjects[0] || null : a.subjects,
+      groups: Array.isArray(a.groups) ? a.groups[0] || null : a.groups,
+    }))
   } else if (profile.role === 'parent') {
     lessons = lessons.filter((l) => l.teacher_subjects?.groups && l.teacher_subjects?.group_id === parentGroupId)
   }

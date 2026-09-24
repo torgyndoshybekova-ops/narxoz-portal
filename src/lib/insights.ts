@@ -1,8 +1,13 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import type { SupabaseClient } from '@supabase/supabase-js'
+
 export type Insight = {
   key: string
   text: string
   href?: string
 }
+
+export type SupaLike = any
 
 const FALL_THRESHOLD = 15
 const ABSENCE_STREAK = 3
@@ -51,15 +56,7 @@ function absenceStreak(rows: AttRow[]): number {
   return streak
 }
 
-type SupaLike = {
-  from: (table: string) => {
-    select: (q: string) => {
-      eq: (col: string, val: string) => Promise<{ data: unknown[] | null }>
-    }
-  }
-}
-
-export async function studentInsights(supabase: SupaLike, studentId: string): Promise<Insight[]> {
+export async function studentInsights(supabase: any, studentId: string): Promise<Insight[]> {
   const [gradesRes, attRes] = await Promise.all([
     supabase.from('grades').select('subject_id, value, lesson_date, subjects(name)').eq('student_id', studentId),
     supabase.from('attendance').select('subject_id, status, lesson_date, subjects(name)').eq('student_id', studentId),
@@ -121,7 +118,7 @@ export async function studentInsights(supabase: SupaLike, studentId: string): Pr
   return insights
 }
 
-export async function teacherInsights(supabase: SupaLike, teacherId: string): Promise<Insight[]> {
+export async function teacherInsights(supabase: any, teacherId: string): Promise<Insight[]> {
   const { data: assignments } = await supabase
     .from('teacher_subjects')
     .select('id, subject_id, group_id, subjects(name), groups(name)')
