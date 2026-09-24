@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { createClient } from '@/lib/supabase/client'
 import { Bell, Check, ExternalLink, X, MessageSquare } from 'lucide-react'
 
@@ -19,10 +20,15 @@ export default function NotificationBell({ userId }: { userId?: string }) {
   const [isOpen, setIsOpen] = useState(false)
   const [activeUserId, setActiveUserId] = useState<string | null>(userId || null)
   const [activeToasts, setActiveToasts] = useState<Notification[]>([])
+  const [mounted, setMounted] = useState(false)
 
   const unreadCount = notifications.filter((n) => !n.is_read).length
 
-  // Воспроизведение звука с помощью Web Audio API (работает мгновенно)
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  // Чистый звуковой сигнал Web Audio API
   const playNotificationSound = () => {
     try {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof window.AudioContext }).webkitAudioContext
@@ -36,16 +42,16 @@ export default function NotificationBell({ userId }: { userId?: string }) {
       osc.frequency.setValueAtTime(523.25, ctx.currentTime) // C5
       osc.frequency.exponentialRampToValueAtTime(659.25, ctx.currentTime + 0.1) // E5
       
-      gain.gain.setValueAtTime(0.15, ctx.currentTime)
-      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.35)
+      gain.gain.setValueAtTime(0.12, ctx.currentTime)
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3)
 
       osc.connect(gain)
       gain.connect(ctx.destination)
 
       osc.start()
-      osc.stop(ctx.currentTime + 0.35)
+      osc.stop(ctx.currentTime + 0.3)
     } catch {
-      // Игнорируем блокировку браузером при отсутствии активности
+      // Игнорируем автоблокировку звука
     }
   }
 
@@ -92,19 +98,14 @@ export default function NotificationBell({ userId }: { userId?: string }) {
         (payload) => {
           const newNotif = payload.new as Notification
           
-          // 1. Добавляем в общий список в колокольчике
           setNotifications((prev) => [newNotif, ...prev.slice(0, 9)])
-          
-          // 2. Добавляем во всплывающие тосты
           setActiveToasts((prev) => [...prev, newNotif])
-
-          // 3. Воспроизводим звук
           playNotificationSound()
 
-          // Автоматически скрываем плашку через 5 секунд
+          // Авто-скрытие через 4.5 секунды
           setTimeout(() => {
             setActiveToasts((prev) => prev.filter((t) => t.id !== newNotif.id))
-          }, 5000)
+          }, 4500)
         }
       )
       .subscribe()
@@ -238,45 +239,76 @@ export default function NotificationBell({ userId }: { userId?: string }) {
         )}
       </div>
 
-      {/* Всплывающие плашки (Toasts) в правом нижнем углу */}
-      <div className="fixed bottom-5 right-5 z-[100] flex flex-col gap-3 max-w-sm w-full pointer-events-none px-4 sm:px-0">
-        {activeToasts.map((toast) => (
-          <div
-            key={toast.id}
-            className="pointer-events-auto p-4 rounded-xl border shadow-2xl transition-all animate-in slide-in-from-bottom-5 duration-300 flex items-start gap-3"
-            style={{
-              background: 'var(--color-surface, #18181b)',
-              borderColor: 'var(--color-primary, #dc2626)',
-            }}
-          >
-            <div className="p-2 rounded-lg bg-red-500/10 text-red-500 shrink-0">
-              <MessageSquare size={18} />
-            </div>
-            <div className="flex-1 min-w-0">
-              <h4 className="text-xs font-semibold text-gray-200 truncate">{toast.title}</h4>
-              <p className="text-xs text-gray-400 mt-0.5 line-clamp-2 leading-relaxed">{toast.message}</p>
-              {toast.link && (
-                <a
-                  href={toast.link}
-                  onClick={() => {
-                    markAsRead(toast.id)
-                    removeToast(toast.id)
-                  }}
-                  className="mt-2 text-xs text-red-400 hover:underline inline-flex items-center gap-1 font-medium"
-                >
-                  Открыть <ExternalLink size={10} />
-                </a>
-              )}
-            </div>
-            <button
-              onClick={() => removeToast(toast.id)}
-              className="text-gray-500 hover:text-gray-300 p-1 rounded"
+      {/* Всплывающие плашки WhatsApp-style в правом верхнем углу (вынесены через Portal) */}
+      {mounted && createPortal(
+        <div className="fixed top-5 right-5 z-[9999] flex flex-col gap-3 max-w-sm w-full pointer-events-none px-4 sm:px-0">
+          <style>{`
+            @keyframes whatsappSlideIn {
+              0% {
+                opacity: 0;
+                transform: translateX(120%) scale(0.9);
+              }
+              100% {
+                opacity: 1;
+                transform: translateX(0) scale(1);
+              }
+            }
+            .animate-whatsapp-toast {
+              animation: whatsappSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            }
+          `}</style>
+          {activeToasts.map((toast) => (
+            <div
+              key={toast.id}
+              className="animate-whatsapp-toast pointer-events-auto p-4 rounded-2xl border shadow-2xl flex items-start gap-3 relative overflow-hidden"
+              style={{
+                background: 'rgba(24, 24, 27, 0.92)',
+                backdropFilter: 'blur(16px)',
+                WebkitBackdropFilter: 'blur(16px)',
+                borderColor: 'rgba(255, 255, 255, 0.12)',
+                boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5)'
+              }}
             >
-              <X size={14} />
-            </button>
-          </div>
-        ))}
-      </div>
+              {/* Красная вертикальная полоска акцента */}
+              <div className="absolute left-0 top-0 bottom-0 w-1 bg-red-600 rounded-l-full" />
+
+              <div className="p-2 rounded-xl bg-red-500/15 text-red-500 shrink-0 mt-0.5 border border-red-500/20">
+                <MessageSquare size={18} />
+              </div>
+
+              <div className="flex-1 min-w-0 pr-2">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="text-xs font-bold text-white truncate">{toast.title}</h4>
+                  <span className="text-[10px] text-gray-400 shrink-0">сейчас</span>
+                </div>
+                <p className="text-xs text-gray-300 mt-1 line-clamp-2 leading-relaxed font-normal">
+                  {toast.message}
+                </p>
+                {toast.link && (
+                  <a
+                    href={toast.link}
+                    onClick={() => {
+                      markAsRead(toast.id)
+                      removeToast(toast.id)
+                    }}
+                    className="mt-2 text-[11px] text-red-400 hover:text-red-300 transition-colors inline-flex items-center gap-1 font-semibold"
+                  >
+                    Открыть чат <ExternalLink size={10} />
+                  </a>
+                )}
+              </div>
+
+              <button
+                onClick={() => removeToast(toast.id)}
+                className="text-gray-400 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors shrink-0"
+              >
+                <X size={14} />
+              </button>
+            </div>
+          ))}
+        </div>,
+        document.body
+      )}
     </>
   )
 }
