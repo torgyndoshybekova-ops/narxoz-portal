@@ -1,3 +1,4 @@
+import NotificationBell from "./NotificationBell"
 'use client'
 
 import { usePathname } from 'next/navigation'
@@ -74,8 +75,9 @@ export default function Sidebar({
       className="w-64 shrink-0 h-full flex flex-col p-5 border-r"
       style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
     >
-      <div className="mb-8 px-1">
+      <div className="mb-8 px-1 flex items-center justify-between">
         <Logo />
+        <NotificationBell />
       </div>
 
       <nav className="flex-1 min-h-0 overflow-y-auto space-y-1 pr-1">

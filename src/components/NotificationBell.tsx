@@ -1,0 +1,180 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { createClient } from '@/lib/supabase/client'
+import { Bell, Check, ExternalLink } from 'lucide-react'
+
+type Notification = {
+  id: string
+  title: string
+  message: string
+  link: string
+  is_read: boolean
+  created_at: string
+}
+
+export default function NotificationBell({ userId }: { userId?: string }) {
+  const supabase = createClient()
+  const [notifications, setNotifications] = useState<Notification[]>([])
+  const [isOpen, setIsOpen] = useState(false)
+  const [activeUserId, setActiveUserId] = useState<string | null>(userId || null)
+
+  const unreadCount = notifications.filter((n) => !n.is_read).length
+
+  useEffect(() => {
+    async function resolveUser() {
+      if (userId) {
+        setActiveUserId(userId)
+        return
+      }
+      const { data: { user } } = await supabase.auth.getUser()
+      if (user) {
+        setActiveUserId(user.id)
+      }
+    }
+    resolveUser()
+  }, [userId, supabase])
+
+  useEffect(() => {
+    if (!activeUserId) return
+
+    async function fetchNotifications() {
+      const { data } = await supabase
+        .from('notifications')
+        .select('*')
+        .eq('user_id', activeUserId)
+        .order('created_at', { ascending: false })
+        .limit(10)
+
+      if (data) setNotifications(data)
+    }
+
+    fetchNotifications()
+
+    const channel = supabase
+      .channel(`user-notifications-${activeUserId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'notifications',
+          filter: `user_id=eq.${activeUserId}`,
+        },
+        (payload) => {
+          const newNotif = payload.new as Notification
+          setNotifications((prev) => [newNotif, ...prev.slice(0, 9)])
+        }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [activeUserId, supabase])
+
+  async function markAsRead(id: string) {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))
+    )
+    await supabase.from('notifications').update({ is_read: true }).eq('id', id)
+  }
+
+  async function markAllAsRead() {
+    if (!activeUserId) return
+    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })))
+    await supabase
+      .from('notifications')
+      .update({ is_read: true })
+      .eq('user_id', activeUserId)
+      .eq('is_read', false)
+  }
+
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="relative p-2 text-gray-400 hover:text-gray-200 transition-colors focus:outline-none rounded-lg"
+        aria-label="Уведомления"
+      >
+        <Bell size={20} />
+        {unreadCount > 0 && (
+          <span className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white">
+            {unreadCount > 9 ? '9+' : unreadCount}
+          </span>
+        )}
+      </button>
+
+      {isOpen && (
+        <>
+          <div
+            className="fixed inset-0 z-40"
+            onClick={() => setIsOpen(false)}
+          />
+          <div
+            className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-80 sm:w-96 rounded-xl border p-4 shadow-xl z-50"
+            style={{
+              background: 'var(--color-surface, #18181b)',
+              borderColor: 'var(--color-border, #27272a)',
+            }}
+          >
+            <div className="flex items-center justify-between pb-3 mb-3 border-b border-gray-800">
+              <h3 className="font-semibold text-sm text-gray-200">Уведомления</h3>
+              {unreadCount > 0 && (
+                <button
+                  onClick={markAllAsRead}
+                  className="text-xs text-red-500 hover:underline flex items-center gap-1"
+                >
+                  <Check size={12} /> Прочитать все
+                </button>
+              )}
+            </div>
+
+            <div className="max-h-80 overflow-y-auto space-y-2">
+              {notifications.map((n) => (
+                <div
+                  key={n.id}
+                  className={`p-3 rounded-lg text-xs flex flex-col gap-1 transition-colors ${
+                    !n.is_read ? 'bg-red-500/10 border border-red-500/20' : 'bg-white/5 border border-transparent'
+                  }`}
+                >
+                  <div className="flex items-center justify-between font-medium text-gray-200">
+                    <span>{n.title}</span>
+                    {!n.is_read && (
+                      <button
+                        onClick={() => markAsRead(n.id)}
+                        className="text-gray-400 hover:text-white"
+                        title="Отметить как прочитанное"
+                      >
+                        <Check size={14} />
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-gray-400 leading-relaxed">{n.message}</p>
+                  {n.link && (
+                    <a
+                      href={n.link}
+                      onClick={() => {
+                        markAsRead(n.id)
+                        setIsOpen(false)
+                      }}
+                      className="mt-1 text-red-400 hover:underline flex items-center gap-1 font-medium"
+                    >
+                      Перейти <ExternalLink size={10} />
+                    </a>
+                  )}
+                </div>
+              ))}
+
+              {notifications.length === 0 && (
+                <p className="text-gray-500 text-center py-6">
+                  Нет новых уведомлений
+                </p>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
