@@ -35,16 +35,18 @@ export default function AppShell({
       {open && <div className="lg:hidden fixed inset-0 bg-black/30 z-40" onClick={() => setOpen(false)} />}
 
       <div
-        className={`no-print fixed lg:static inset-y-0 left-0 z-50 transition-transform duration-300 ${
+        className={`no-print fixed lg:static inset-y-0 left-0 z-50 h-dvh lg:h-auto flex flex-col transition-transform duration-300 ${
           open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
-        <div className="lg:hidden flex justify-end p-3">
+        <div className="lg:hidden flex justify-end p-3 shrink-0">
           <button onClick={() => setOpen(false)} className="p-1" aria-label="Закрыть меню">
             <X size={20} />
           </button>
         </div>
-        <Sidebar role={role} userName={userName} avatarUrl={avatarUrl} />
+        <div className="flex-1 min-h-0">
+          <Sidebar role={role} userName={userName} avatarUrl={avatarUrl} />
+        </div>
       </div>
 
       <main className="flex-1 overflow-y-auto pt-14 lg:pt-0">
