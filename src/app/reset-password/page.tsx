@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import Logo from '@/components/Logo'
@@ -13,6 +13,23 @@ export default function ResetPasswordPage() {
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [sessionReady, setSessionReady] = useState(false)
+
+  useEffect(() => {
+    // Слушаем событие восстановления пароля от Supabase
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY' || event === 'SIGNED_IN') {
+        setSessionReady(true)
+      }
+    })
+
+    // Проверяем текущую сессию
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) setSessionReady(true)
+    })
+
+    return () => subscription.unsubscribe()
+  }, [supabase])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -76,7 +93,7 @@ export default function ResetPasswordPage() {
               />
             </div>
             <div className="space-y-1">
-              <label className="block text-sm font-medium">Повторите пароль</label>
+              <label className="block text-sm font-medium font-sans">Повторите пароль</label>
               <input
                 type="password"
                 required
