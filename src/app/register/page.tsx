@@ -48,7 +48,9 @@ export default function RegisterPage() {
         className="hidden lg:flex w-1/2 flex-col justify-between p-12"
         style={{ background: 'var(--color-primary)' }}
       >
-        <Logo dark />
+        <div className="self-start">
+          <Logo dark />
+        </div>
         <div className="text-white space-y-3 max-w-sm">
           <h1 className="font-display text-4xl font-bold leading-tight">
             Добро пожаловать в колледж
@@ -61,7 +63,7 @@ export default function RegisterPage() {
         <p className="text-white/60 text-sm">Narxoz College · Внутренний портал</p>
       </div>
 
-      <div className="flex-1 flex items-center justify-center p-8">
+      <div className="flex-1 min-w-0 flex items-center justify-center p-8">
         <form onSubmit={handleRegister} className="w-full max-w-sm space-y-4">
           <div className="lg:hidden mb-8">
             <Logo />
@@ -80,28 +82,54 @@ export default function RegisterPage() {
 
           <div className="space-y-1">
             <label className="block text-sm font-medium">Полное имя</label>
-            <input required value={fullName} onChange={(e) => setFullName(e.target.value)} className={fieldClass} style={fieldStyle} />
+            <input
+              required
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              className={fieldClass}
+              style={fieldStyle}
+            />
           </div>
 
           <div className="space-y-1">
             <label className="block text-sm font-medium">Email</label>
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={fieldClass} style={fieldStyle} />
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className={fieldClass}
+              style={fieldStyle}
+            />
           </div>
 
           <div className="space-y-1">
             <label className="block text-sm font-medium">Пароль</label>
-            <input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} className={fieldClass} style={fieldStyle} />
+            <input
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className={fieldClass}
+              style={fieldStyle}
+            />
           </div>
 
           <div className="space-y-1">
             <label className="block text-sm font-medium">Код приглашения</label>
-            <input required value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} className={fieldClass} style={fieldStyle} />
+            <input
+              required
+              value={inviteCode}
+              onChange={(e) => setInviteCode(e.target.value)}
+              className={fieldClass}
+              style={fieldStyle}
+            />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full text-white py-2.5 rounded-md font-medium disabled:opacity-50"
+            className="w-full text-white py-2.5 rounded-md font-medium transition-colors disabled:opacity-50"
             style={{ background: 'var(--color-primary)' }}
           >
             {loading ? 'Регистрируем...' : 'Зарегистрироваться'}
