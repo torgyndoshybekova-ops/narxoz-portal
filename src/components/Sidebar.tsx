@@ -71,7 +71,7 @@ export default function Sidebar({
 
   return (
     <aside
-      className="w-64 shrink-0 h-screen flex flex-col p-5 border-r"
+      className="w-64 shrink-0 h-dvh flex flex-col p-5 border-r"
       style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
     >
       <div className="mb-8 px-1">
