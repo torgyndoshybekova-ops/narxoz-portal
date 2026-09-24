@@ -71,14 +71,14 @@ export default function Sidebar({
 
   return (
     <aside
-      className="w-64 shrink-0 flex flex-col p-5 pb-16 border-r"
+      className="w-64 shrink-0 h-screen flex flex-col p-5 border-r"
       style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
     >
       <div className="mb-8 px-1">
         <Logo />
       </div>
 
-      <nav className="flex-1 space-y-1">
+      <nav className="flex-1 min-h-0 overflow-y-auto space-y-1 pr-1">
         {navItems.map((item) => {
           const isActive =
             item.href === '/dashboard' ? pathname === item.href : pathname.startsWith(item.href)
@@ -112,7 +112,7 @@ export default function Sidebar({
         })}
       </nav>
 
-      <div className="border-t pt-4 mt-4 space-y-3" style={{ borderColor: 'var(--color-border)' }}>
+      <div className="border-t pt-4 mt-4 space-y-3 shrink-0" style={{ borderColor: 'var(--color-border)' }}>
         <a href="/profile" className="flex items-center gap-2.5 px-1 hover:opacity-80 transition-opacity">
           <Avatar name={userName} role={role} size={32} avatarUrl={avatarUrl} />
           <div className="min-w-0">
