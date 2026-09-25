@@ -1,7 +1,7 @@
 'use client'
 
-const LETTERS = ['N', 'A', 'R', 'X', 'O', 'Z']
-const RADIUS = 150
+const ORBIT_LETTERS = ['N', 'A', 'R', 'O', 'Z']
+const RADIUS = 88
 
 export default function AuthLoader({ exiting = false }: { exiting?: boolean }) {
   return (
@@ -20,30 +20,39 @@ export default function AuthLoader({ exiting = false }: { exiting?: boolean }) {
       </span>
 
       <div className="relative flex flex-col items-center gap-10">
-        <div style={{ perspective: '760px', width: 1, height: '1.1em' }}>
-          <div
-            className="auth-carousel"
-            style={{ transformStyle: 'preserve-3d', position: 'relative', width: 1, height: '100%' }}
-          >
-            {LETTERS.map((ch, i) => {
-              const angle = i * (360 / LETTERS.length)
-              const isX = ch === 'X'
+        <div className="relative" style={{ width: RADIUS * 2 + 60, height: RADIUS * 2 + 60 }}>
+          <div className="auth-orbit-ring absolute inset-0">
+            {ORBIT_LETTERS.map((ch, i) => {
+              const angle = i * (360 / ORBIT_LETTERS.length)
               return (
                 <span
                   key={i}
-                  className={'auth-carousel-letter' + (isX ? ' auth-x-glow-pulse' : '')}
+                  className="auth-orbit-letter"
                   style={{
-                    transform: `translate(-50%, -50%) rotateY(${angle}deg) translateZ(${RADIUS}px)`,
+                    transform: `translate(-50%, -50%) rotate(${angle}deg) translateY(-${RADIUS}px) rotate(-${angle}deg)`,
                     fontFamily: 'var(--font-display)',
                     fontWeight: 700,
-                    fontSize: 'clamp(2.5rem, 8vw, 4.5rem)',
-                    color: isX ? 'var(--color-bg)' : '#fff',
+                    fontSize: '2.1rem',
+                    color: '#fff',
                   }}
                 >
                   {ch}
                 </span>
               )
             })}
+          </div>
+
+          <div
+            className="auth-x-glow-pulse absolute left-1/2 top-1/2"
+            style={{
+              transform: 'translate(-50%, -50%)',
+              fontFamily: 'var(--font-display)',
+              fontWeight: 700,
+              fontSize: '4.5rem',
+              color: 'var(--color-bg)',
+            }}
+          >
+            X
           </div>
         </div>
 

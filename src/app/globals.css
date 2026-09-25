@@ -400,3 +400,23 @@ details[open] > summary .chev {
 .auth-x-glow-pulse {
   animation: auth-x-glow-pulse 1.7s ease-in-out infinite;
 }
+
+/* ===== Заставка входа: буквы по орбите вокруг центральной X ===== */
+@keyframes auth-orbit-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.auth-orbit-ring {
+  animation: auth-orbit-spin 6s linear infinite;
+}
+
+.auth-orbit-letter {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  text-shadow:
+    1px 1px 0 rgba(0,0,0,0.22),
+    2px 2px 0 rgba(0,0,0,0.18),
+    3px 3px 4px rgba(0,0,0,0.22);
+}
