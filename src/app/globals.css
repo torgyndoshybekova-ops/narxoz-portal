@@ -372,10 +372,11 @@ details[open] > summary .chev {
 }
 
 .auth-carousel {
-  animation: auth-carousel-spin 3.2s linear infinite;
+  animation: auth-carousel-spin 4.2s linear infinite;
 }
 
 .auth-carousel-letter {
+  backface-visibility: hidden;
   position: absolute;
   left: 0;
   top: 0;

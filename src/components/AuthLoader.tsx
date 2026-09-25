@@ -1,7 +1,7 @@
 'use client'
 
 const LETTERS = ['N', 'A', 'R', 'X', 'O', 'Z']
-const RADIUS = 62
+const RADIUS = 150
 
 export default function AuthLoader({ exiting = false }: { exiting?: boolean }) {
   return (
@@ -20,7 +20,7 @@ export default function AuthLoader({ exiting = false }: { exiting?: boolean }) {
       </span>
 
       <div className="relative flex flex-col items-center gap-10">
-        <div style={{ perspective: '620px', width: 1, height: '1.1em' }}>
+        <div style={{ perspective: '760px', width: 1, height: '1.1em' }}>
           <div
             className="auth-carousel"
             style={{ transformStyle: 'preserve-3d', position: 'relative', width: 1, height: '100%' }}
