@@ -365,3 +365,39 @@ details[open] > summary .chev {
     auth-x-glow-pulse 1.7s ease-in-out infinite;
   animation-delay: 240ms, 850ms;
 }
+
+/* ===== Заставка входа: карусель букв вокруг общей оси ===== */
+@keyframes auth-carousel-spin {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(360deg); }
+}
+
+.auth-carousel {
+  animation: auth-carousel-spin 3.2s linear infinite;
+}
+
+.auth-carousel-letter {
+  position: absolute;
+  left: 0;
+  top: 0;
+  backface-visibility: hidden;
+  text-shadow:
+    1px 1px 0 rgba(0,0,0,0.22),
+    2px 2px 0 rgba(0,0,0,0.19),
+    3px 3px 0 rgba(0,0,0,0.16),
+    4px 4px 0 rgba(0,0,0,0.12),
+    5px 5px 6px rgba(0,0,0,0.28);
+}
+
+@keyframes auth-x-glow-pulse {
+  0%, 100% {
+    filter: drop-shadow(0 0 14px rgba(255,255,255,0.9)) drop-shadow(0 0 3px rgba(255,255,255,0.6));
+  }
+  50% {
+    filter: drop-shadow(0 0 16px rgba(0,0,0,0.9)) drop-shadow(0 0 4px rgba(0,0,0,0.7));
+  }
+}
+
+.auth-x-glow-pulse {
+  animation: auth-x-glow-pulse 1.7s ease-in-out infinite;
+}

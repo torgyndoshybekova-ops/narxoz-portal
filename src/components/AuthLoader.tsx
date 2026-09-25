@@ -1,6 +1,7 @@
 'use client'
 
 const LETTERS = ['N', 'A', 'R', 'X', 'O', 'Z']
+const RADIUS = 92
 
 export default function AuthLoader({ exiting = false }: { exiting?: boolean }) {
   return (
@@ -18,27 +19,34 @@ export default function AuthLoader({ exiting = false }: { exiting?: boolean }) {
         X
       </span>
 
-      <div className="relative flex flex-col items-center gap-6">
-        <div
-          className="flex items-baseline text-6xl font-bold tracking-tight sm:text-7xl"
-          style={{ fontFamily: 'var(--font-display)', fontWeight: 700, perspective: '600px' }}
-        >
-          {LETTERS.map((ch, i) => {
-            const isX = ch === 'X'
-            return (
-              <span
-                key={i}
-                className={isX ? 'auth-x-pulse' : 'auth-letter-3d'}
-                style={{
-                  animationDelay: isX ? undefined : `${i * 110}ms`,
-                  color: isX ? 'var(--color-bg)' : '#fff',
-                }}
-              >
-                {ch}
-              </span>
-            )
-          })}
+      <div className="relative flex flex-col items-center gap-10">
+        <div style={{ perspective: '900px', width: 1, height: '1.1em' }}>
+          <div
+            className="auth-carousel"
+            style={{ transformStyle: 'preserve-3d', position: 'relative', width: 1, height: '100%' }}
+          >
+            {LETTERS.map((ch, i) => {
+              const angle = i * (360 / LETTERS.length)
+              const isX = ch === 'X'
+              return (
+                <span
+                  key={i}
+                  className={'auth-carousel-letter' + (isX ? ' auth-x-glow-pulse' : '')}
+                  style={{
+                    transform: `translate(-50%, -50%) rotateY(${angle}deg) translateZ(${RADIUS}px)`,
+                    fontFamily: 'var(--font-display)',
+                    fontWeight: 700,
+                    fontSize: 'clamp(2.5rem, 8vw, 4.5rem)',
+                    color: isX ? 'var(--color-bg)' : '#fff',
+                  }}
+                >
+                  {ch}
+                </span>
+              )
+            })}
+          </div>
         </div>
+
         <div className="auth-bar-track h-[3px] w-40 rounded-full" style={{ background: 'rgba(255,255,255,0.22)' }}>
           <div className="auth-bar-fill h-full w-full rounded-full bg-white" />
         </div>
