@@ -340,8 +340,7 @@ details[open] > summary .chev {
   display: inline-block;
   opacity: 0;
   transform-style: preserve-3d;
-  backface-visibility: hidden;
-  text-shadow:
+    text-shadow:
     1px 1px 0 rgba(0,0,0,0.22),
     2px 2px 0 rgba(0,0,0,0.19),
     3px 3px 0 rgba(0,0,0,0.16),
@@ -380,8 +379,7 @@ details[open] > summary .chev {
   position: absolute;
   left: 0;
   top: 0;
-  backface-visibility: hidden;
-  text-shadow:
+    text-shadow:
     1px 1px 0 rgba(0,0,0,0.22),
     2px 2px 0 rgba(0,0,0,0.19),
     3px 3px 0 rgba(0,0,0,0.16),
