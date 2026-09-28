@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation'
 import Logo from './Logo'
 import Avatar from './Avatar'
+import NotificationBell from './NotificationBell'
 import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked } from 'lucide-react'
 
 type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library'
@@ -89,8 +90,9 @@ export default function Sidebar({
       className="w-64 shrink-0 h-full flex flex-col p-5 border-r"
       style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
     >
-      <div className="mb-8 px-1">
+      <div className="mb-8 px-1 flex items-center justify-between">
         <Logo />
+        <NotificationBell />
       </div>
 
       <nav className="flex-1 min-h-0 overflow-y-auto space-y-1 pr-1">
