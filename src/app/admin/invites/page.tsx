@@ -40,6 +40,7 @@ const FILTERS = [
   { key: 'student', label: 'Студенты' },
   { key: 'teacher', label: 'Преподаватели' },
   { key: 'guard', label: 'Охранники' },
+  { key: 'library', label: 'Библиотекари' },
   { key: 'parent', label: 'Родители' },
   { key: 'admin', label: 'Админы' },
 ]
@@ -91,6 +92,7 @@ export default async function InvitesPage({ searchParams }: { searchParams: Prom
               <option value="student">Студент</option>
               <option value="teacher">Преподаватель</option>
               <option value="guard">Охранник</option>
+              <option value="library">Библиотекарь</option>
               <option value="admin">Администратор</option>
             </select>
           </div>

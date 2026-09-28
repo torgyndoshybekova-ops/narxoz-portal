@@ -3,10 +3,9 @@
 import { usePathname } from 'next/navigation'
 import Logo from './Logo'
 import Avatar from './Avatar'
-import NotificationBell from './NotificationBell'
-import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles } from 'lucide-react'
+import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked } from 'lucide-react'
 
-type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard'
+type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library'
 
 const roleLabel: Record<Role, string> = {
   admin: 'Администратор',
@@ -14,6 +13,7 @@ const roleLabel: Record<Role, string> = {
   student: 'Студент',
   parent: 'Родитель',
   guard: 'Охранник',
+  library: 'Библиотекарь',
 }
 
 const baseNavItems = [
@@ -26,6 +26,7 @@ const baseNavItems = [
   { href: '/grades/history', label: 'История оценок', icon: HistoryIcon },
   { href: '/praises', label: 'Похвалы', icon: Sparkles },
   { href: '/thesis', label: 'Дипломные', icon: FileText },
+  { href: '/library', label: 'Библиотека', icon: BookMarked },
   { href: '/contacts', label: 'Контакты', icon: Users },
   { href: '/messages', label: 'Сообщения', icon: MessageSquare },
 ]
@@ -40,6 +41,7 @@ const parentNavItems = [
   { href: '/grades/history', label: 'История оценок', icon: HistoryIcon },
   { href: '/praises', label: 'Похвалы', icon: Sparkles },
   { href: '/thesis', label: 'Дипломные', icon: FileText },
+  { href: '/library', label: 'Библиотека', icon: BookMarked },
   { href: '/messages', label: 'Сообщения', icon: MessageSquare },
 ]
 
@@ -47,6 +49,12 @@ const guardNavItems = [
   { href: '/dashboard', label: 'Главная', icon: LayoutDashboard },
   { href: '/guard/keys', label: 'Ключи', icon: Key },
   { href: '/guard/shift', label: 'Смена', icon: ClipboardList },
+  { href: '/messages', label: 'Сообщения', icon: MessageSquare },
+]
+
+const libraryNavItems = [
+  { href: '/dashboard', label: 'Главная', icon: LayoutDashboard },
+  { href: '/library', label: 'Библиотека', icon: BookMarked },
   { href: '/messages', label: 'Сообщения', icon: MessageSquare },
 ]
 
@@ -61,13 +69,19 @@ export default function Sidebar({
 }) {
   const pathname = usePathname()
 
-  const navItems = role === 'parent' ? [...parentNavItems] : role === 'guard' ? [...guardNavItems] : [...baseNavItems]
+  const navItems =
+    role === 'parent' ? [...parentNavItems] :
+    role === 'guard' ? [...guardNavItems] :
+    role === 'library' ? [...libraryNavItems] :
+    [...baseNavItems]
+
   if (role === 'teacher') {
     navItems.splice(1, 0, { href: '/brief', label: 'Брифинг', icon: ClipboardList })
   }
   if (role === 'admin') {
     navItems.push({ href: '/admin', label: 'Админ-панель', icon: Settings })
     navItems.push({ href: '/guard/keys', label: 'Ключи', icon: Key })
+    navItems.push({ href: '/library', label: 'Библиотека', icon: BookMarked })
   }
 
   return (
@@ -75,9 +89,8 @@ export default function Sidebar({
       className="w-64 shrink-0 h-full flex flex-col p-5 border-r"
       style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
     >
-      <div className="mb-8 px-1 flex items-center justify-between">
+      <div className="mb-8 px-1">
         <Logo />
-        <NotificationBell />
       </div>
 
       <nav className="flex-1 min-h-0 overflow-y-auto space-y-1 pr-1">

@@ -6,6 +6,7 @@ const roleColors: Record<string, { bg: string; text: string }> = {
   student: { bg: '#EFEDE8', text: '#4B4A47' },
   parent: { bg: 'var(--tint-amber)', text: '#B45309' },
   guard: { bg: 'var(--tint-blue)', text: '#1D4E89' },
+  library: { bg: '#E0F2E9', text: '#0F6B4A' },
 }
 
 export default function Avatar({

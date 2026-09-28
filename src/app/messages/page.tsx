@@ -16,6 +16,7 @@ const roleLabel: Record<string, string> = {
   student: 'Студент',
   parent: 'Родитель',
   guard: 'Охранник',
+  library: 'Библиотекарь',
   admin: 'Администратор',
 }
 

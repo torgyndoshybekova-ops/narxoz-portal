@@ -30,6 +30,7 @@ export const ROLE_TONE: Record<string, { label: string; bg: string; fg: string }
   teacher: { label: 'Преподаватель', bg: 'var(--tint-red)', fg: '#C41230' },
   parent: { label: 'Родитель', bg: 'var(--tint-amber)', fg: '#B45309' },
   guard: { label: 'Охранник', bg: 'var(--tint-blue)', fg: '#1D4E89' },
+  library: { label: 'Библиотекарь', bg: 'var(--tint-green)', fg: '#0F6B4A' },
   admin: { label: 'Администратор', bg: 'var(--tint-neutral)', fg: 'var(--color-ink)' },
 }
 

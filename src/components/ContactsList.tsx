@@ -8,7 +8,7 @@ type Person = {
   id: string
   full_name: string | null
   email: string
-  role: 'admin' | 'teacher' | 'student' | 'parent' | 'guard'
+  role: 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library'
   avatar_url?: string | null
   groups?: { name: string } | null
 }
@@ -19,6 +19,7 @@ const sections: { role: Person['role']; label: string }[] = [
   { role: 'student', label: 'Студенты' },
   { role: 'parent', label: 'Родители' },
   { role: 'guard', label: 'Охрана' },
+  { role: 'library', label: 'Библиотека' },
 ]
 
 const accentColors: Record<string, string> = {
@@ -27,6 +28,7 @@ const accentColors: Record<string, string> = {
   student: '#8A8681',
   parent: '#B45309',
   guard: '#1D4E89',
+  library: '#0F6B4A',
 }
 
 const roleBadgeLabel: Record<string, string> = {
@@ -35,6 +37,7 @@ const roleBadgeLabel: Record<string, string> = {
   student: 'Студент',
   parent: 'Родитель',
   guard: 'Охранник',
+  library: 'Библиотекарь',
 }
 
 export default function ContactsList({

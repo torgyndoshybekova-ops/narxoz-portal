@@ -5,7 +5,7 @@ import Sidebar from './Sidebar'
 import { Menu, X } from 'lucide-react'
 import Logo from './Logo'
 
-type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard'
+type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library'
 
 export default function AppShell({
   children,
