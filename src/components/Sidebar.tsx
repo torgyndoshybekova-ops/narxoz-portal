@@ -82,7 +82,6 @@ export default function Sidebar({
   if (role === 'admin') {
     navItems.push({ href: '/admin', label: 'Админ-панель', icon: Settings })
     navItems.push({ href: '/guard/keys', label: 'Ключи', icon: Key })
-    navItems.push({ href: '/library', label: 'Библиотека', icon: BookMarked })
   }
 
   return (
