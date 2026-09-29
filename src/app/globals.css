@@ -420,3 +420,13 @@ details[open] > summary .chev {
     2px 2px 0 rgba(0,0,0,0.18),
     3px 3px 4px rgba(0,0,0,0.22);
 }
+
+/* ===== Иконка "показать пароль" ===== */
+@keyframes password-eye-pop {
+  from { opacity: 0; transform: scale(0.55) rotate(-18deg); }
+  to { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+.password-eye-pop {
+  animation: password-eye-pop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}

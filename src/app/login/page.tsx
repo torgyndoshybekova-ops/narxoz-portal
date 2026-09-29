@@ -6,13 +6,14 @@ import { createClient } from '@/lib/supabase/client'
 import Logo from '@/components/Logo'
 import RoleShowcase from '@/components/RoleShowcase'
 import AuthLoader from '@/components/AuthLoader'
+import { Eye, EyeOff } from 'lucide-react'
 
 export default function LoginPage() {
-  const [showPassword, setShowPassword] = useState(false);
   const router = useRouter()
   const supabase = createClient()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -85,45 +86,39 @@ export default function LoginPage() {
 
             <div className="space-y-1">
               <label className="block text-sm font-medium">Email</label>
-              <div className="relative">
-          <input
+              <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="pr-10 w-full border rounded-md px-3 py-2.5 focus:outline-none focus:ring-2"
+                className="w-full border rounded-md px-3 py-2.5 focus:outline-none focus:ring-2"
                 style={{ borderColor: 'var(--color-border)', ['--tw-ring-color' as string]: 'var(--color-primary)' }}
               />
             </div>
 
             <div className="space-y-1">
               <label className="block text-sm font-medium">Пароль</label>
-              <input
-                type={showPassword ? "text" : "password"}
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full border rounded-md px-3 py-2.5 focus:outline-none focus:ring-2"
-                style={{ borderColor: 'var(--color-border)', ['--tw-ring-color' as string]: 'var(--color-primary)' }}
-              />
-          <button
-            type="button"
-            onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-200 focus:outline-none"
-            tabIndex={-1}
-          >
-            {showPassword ? (
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858-5.908a10.007 10.007 0 012.122-.063c4.478 0 8.268 2.943 9.542 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21M3 3l18 18" />
-              </svg>
-            ) : (
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-              </svg>
-            )}
-          </button>
-        </div>
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full border rounded-md pl-3 pr-10 py-2.5 focus:outline-none focus:ring-2"
+                  style={{ borderColor: 'var(--color-border)', ['--tw-ring-color' as string]: 'var(--color-primary)' }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[var(--color-primary)] focus:outline-none transition-colors"
+                  tabIndex={-1}
+                  aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
+                >
+                  <span key={showPassword ? 'off' : 'on'} className="password-eye-pop inline-flex">
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </span>
+                </button>
+              </div>
             </div>
 
             <button
@@ -142,11 +137,11 @@ export default function LoginPage() {
               </a>
             </p>
 
-        <p className="text-sm text-center text-gray-500 mt-3">
-          <a href="/forgot-password" className="font-medium hover:underline" style={{ color: "var(--color-primary)" }}>
-            Забыли пароль?
-          </a>
-        </p>
+            <p className="text-sm text-center text-gray-500 mt-3">
+              <a href="/forgot-password" className="font-medium hover:underline" style={{ color: 'var(--color-primary)' }}>
+                Забыли пароль?
+              </a>
+            </p>
           </form>
         </div>
       </div>
