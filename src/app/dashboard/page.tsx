@@ -5,6 +5,7 @@ import DashboardHero from '@/components/DashboardHero'
 import GradeBadge from '@/components/GradeBadge'
 import InsightList from '@/components/InsightList'
 import PraiseCard from '@/components/PraiseCard'
+import PortalBackground from '@/components/PortalBackground'
 import { studentInsights, teacherInsights } from '@/lib/insights'
 import {
   GraduationCap,
@@ -15,110 +16,6 @@ import {
   UserCog,
   CalendarDays,
 } from 'lucide-react'
-
-function BackgroundX() {
-  return (
-    <div
-      className="fixed inset-0 pointer-events-none overflow-hidden z-0 select-none flex items-center justify-center p-4"
-      style={{ perspective: '1000px' }}
-    >
-      <style>{`
-        /* Фоновый объемный свет */
-        .ambient-glow {
-          position: absolute;
-          top: 30%;
-          left: 50%;
-          transform: translate(-50%, -30%);
-          width: 80vw;
-          height: 80vw;
-          max-width: 600px;
-          max-height: 600px;
-          background: radial-gradient(circle, var(--color-primary) 0%, transparent 70%);
-          opacity: 0.12;
-          filter: blur(90px);
-          pointer-events: none;
-        }
-
-        /* 3D траектории: перемещение по осям X, Y, Z + вращение + размытие глубины */
-        @keyframes floatDepth1 {
-          0%, 100% {
-            transform: translate3d(0, 0, -150px) rotateX(20deg) rotateY(-25deg) rotateZ(0deg) scale(0.85);
-            opacity: 0.08;
-            filter: blur(5px);
-          }
-          50% {
-            transform: translate3d(50px, -70px, 120px) rotateX(-20deg) rotateY(30deg) rotateZ(35deg) scale(1.15);
-            opacity: 0.28;
-            filter: blur(0px);
-          }
-        }
-
-        @keyframes floatDepth2 {
-          0%, 100% {
-            transform: translate3d(0, 0, 100px) rotateX(-15deg) rotateY(20deg) rotateZ(0deg) scale(1.1);
-            opacity: 0.25;
-            filter: blur(0px);
-          }
-          50% {
-            transform: translate3d(-70px, 60px, -180px) rotateX(25deg) rotateY(-35deg) rotateZ(-25deg) scale(0.8);
-            opacity: 0.06;
-            filter: blur(6px);
-          }
-        }
-
-        @keyframes floatDepth3 {
-          0%, 100% {
-            transform: translate3d(0, 0, -80px) rotateX(10deg) rotateY(15deg) rotateZ(0deg) scale(0.9);
-            opacity: 0.10;
-            filter: blur(3px);
-          }
-          50% {
-            transform: translate3d(80px, 80px, 80px) rotateX(-30deg) rotateY(-20deg) rotateZ(50deg) scale(1.2);
-            opacity: 0.30;
-            filter: blur(0px);
-          }
-        }
-
-        .soldier-3d {
-          will-change: transform, opacity, filter;
-          font-family: system-ui, -apple-system, sans-serif;
-          font-weight: 900;
-          transform-style: preserve-3d;
-          color: var(--color-primary);
-          text-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-        }
-
-        .anim-depth-1 { animation: floatDepth1 18s ease-in-out infinite; }
-        .anim-depth-2 { animation: floatDepth2 22s ease-in-out infinite; }
-        .anim-depth-3 { animation: floatDepth3 20s ease-in-out infinite; }
-      `}</style>
-
-      {/* Мягкое неоновое пятно света */}
-      <div className="ambient-glow" />
-
-      {/* 3D Сетка с разной глубиной погружения */}
-      <div className="grid grid-cols-3 sm:grid-cols-4 gap-8 sm:gap-20 md:gap-28 max-w-6xl w-full justify-items-center items-center">
-        {/* Ряд 1 */}
-        <div className="soldier-3d text-6xl sm:text-8xl md:text-9xl anim-depth-1">X</div>
-        <div className="soldier-3d text-6xl sm:text-8xl md:text-9xl anim-depth-2">X</div>
-        <div className="soldier-3d text-6xl sm:text-8xl md:text-9xl anim-depth-3">X</div>
-        <div className="soldier-3d text-6xl sm:text-8xl md:text-9xl anim-depth-1 hidden sm:block">X</div>
-
-        {/* Ряд 2 */}
-        <div className="soldier-3d text-6xl sm:text-8xl md:text-9xl anim-depth-3">X</div>
-        <div className="soldier-3d text-6xl sm:text-8xl md:text-9xl anim-depth-1">X</div>
-        <div className="soldier-3d text-6xl sm:text-8xl md:text-9xl anim-depth-2">X</div>
-        <div className="soldier-3d text-6xl sm:text-8xl md:text-9xl anim-depth-3 hidden sm:block">X</div>
-
-        {/* Ряд 3 */}
-        <div className="soldier-3d text-6xl sm:text-8xl md:text-9xl anim-depth-2">X</div>
-        <div className="soldier-3d text-6xl sm:text-8xl md:text-9xl anim-depth-3">X</div>
-        <div className="soldier-3d text-6xl sm:text-8xl md:text-9xl anim-depth-1">X</div>
-        <div className="soldier-3d text-6xl sm:text-8xl md:text-9xl anim-depth-2 hidden sm:block">X</div>
-      </div>
-    </div>
-  )
-}
 
 function StatCard({
   icon: Icon,
@@ -252,7 +149,7 @@ export default async function DashboardPage() {
 
     return (
       <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
-        <BackgroundX />
+        <PortalBackground type="narxoz-x" />
         <div className="relative z-10 p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
           <DashboardHero name={firstName} subtitle="Вот как обстоят дела с учёбой." />
 
@@ -331,7 +228,7 @@ export default async function DashboardPage() {
 
     return (
       <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
-        <BackgroundX />
+        <PortalBackground type="narxoz-x" />
         <div className="relative z-10 p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
           <DashboardHero name={firstName} subtitle={`Сводка по учёбе: ${childName}${child?.groups?.name ? ` · группа ${child.groups.name}` : ''}`} />
 
@@ -398,7 +295,7 @@ export default async function DashboardPage() {
 
     return (
       <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
-        <BackgroundX />
+        <PortalBackground type="narxoz-x" />
         <div className="relative z-10 p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
           <DashboardHero name={firstName} subtitle="Вот сводка по вашим группам." />
 
@@ -453,7 +350,7 @@ export default async function DashboardPage() {
 
   return (
     <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
-      <BackgroundX />
+      <PortalBackground type="narxoz-x" />
       <div className="relative z-10 p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
         <DashboardHero name={firstName} subtitle="Общая сводка по порталу." />
 
