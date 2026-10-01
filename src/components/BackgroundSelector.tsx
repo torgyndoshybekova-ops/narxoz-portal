@@ -1,5 +1,5 @@
 'use client'
-
+export type { BackgroundType } from "./PortalBackground"
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Sparkles, Moon, Sun, Gem, Check } from 'lucide-react'
