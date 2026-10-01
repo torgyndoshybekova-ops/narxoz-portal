@@ -430,3 +430,22 @@ details[open] > summary .chev {
 .password-eye-pop {
   animation: password-eye-pop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
+
+/* ===== Индикатор "печатает" ===== */
+@keyframes typing-bubble-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.typing-bubble {
+  animation: typing-bubble-in 0.25s ease-out;
+}
+
+@keyframes typing-dot-bounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+.typing-dot {
+  animation: typing-dot-bounce 1.1s ease-in-out infinite;
+}

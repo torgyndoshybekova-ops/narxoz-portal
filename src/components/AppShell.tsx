@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Sidebar from './Sidebar'
 import { Menu, X } from 'lucide-react'
 import Logo from './Logo'
+import PortalBackground from './PortalBackground'
 
 type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library'
 
@@ -21,7 +22,10 @@ export default function AppShell({
   const [open, setOpen] = useState(false)
 
   return (
-    <div className="min-h-screen flex" style={{ background: 'var(--color-bg)' }}>
+    <div className="min-h-screen flex relative">
+      {/* Глобальный фон с 3D-анимацией X на всех страницах */}
+      <PortalBackground />
+
       <div
         className="lg:hidden fixed top-0 left-0 right-0 z-30 flex items-center justify-between px-4 h-14 border-b no-print"
         style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
@@ -49,7 +53,7 @@ export default function AppShell({
         </div>
       </div>
 
-      <main className="flex-1 overflow-y-auto pt-14 lg:pt-0">
+      <main className="flex-1 overflow-y-auto pt-14 lg:pt-0 relative z-10">
         <div className="page-enter">{children}</div>
       </main>
     </div>

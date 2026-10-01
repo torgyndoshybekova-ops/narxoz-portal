@@ -16,6 +16,110 @@ import {
   CalendarDays,
 } from 'lucide-react'
 
+function BackgroundX() {
+  return (
+    <div
+      className="fixed inset-0 pointer-events-none overflow-hidden z-0 select-none flex items-center justify-center p-4"
+      style={{ perspective: '1000px' }}
+    >
+      <style>{`
+        /* Фоновый объемный свет */
+        .ambient-glow {
+          position: absolute;
+          top: 30%;
+          left: 50%;
+          transform: translate(-50%, -30%);
+          width: 80vw;
+          height: 80vw;
+          max-width: 600px;
+          max-height: 600px;
+          background: radial-gradient(circle, var(--color-primary) 0%, transparent 70%);
+          opacity: 0.12;
+          filter: blur(90px);
+          pointer-events: none;
+        }
+
+        /* 3D траектории: перемещение по осям X, Y, Z + вращение + размытие глубины */
+        @keyframes floatDepth1 {
+          0%, 100% {
+            transform: translate3d(0, 0, -150px) rotateX(20deg) rotateY(-25deg) rotateZ(0deg) scale(0.85);
+            opacity: 0.08;
+            filter: blur(5px);
+          }
+          50% {
+            transform: translate3d(50px, -70px, 120px) rotateX(-20deg) rotateY(30deg) rotateZ(35deg) scale(1.15);
+            opacity: 0.28;
+            filter: blur(0px);
+          }
+        }
+
+        @keyframes floatDepth2 {
+          0%, 100% {
+            transform: translate3d(0, 0, 100px) rotateX(-15deg) rotateY(20deg) rotateZ(0deg) scale(1.1);
+            opacity: 0.25;
+            filter: blur(0px);
+          }
+          50% {
+            transform: translate3d(-70px, 60px, -180px) rotateX(25deg) rotateY(-35deg) rotateZ(-25deg) scale(0.8);
+            opacity: 0.06;
+            filter: blur(6px);
+          }
+        }
+
+        @keyframes floatDepth3 {
+          0%, 100% {
+            transform: translate3d(0, 0, -80px) rotateX(10deg) rotateY(15deg) rotateZ(0deg) scale(0.9);
+            opacity: 0.10;
+            filter: blur(3px);
+          }
+          50% {
+            transform: translate3d(80px, 80px, 80px) rotateX(-30deg) rotateY(-20deg) rotateZ(50deg) scale(1.2);
+            opacity: 0.30;
+            filter: blur(0px);
+          }
+        }
+
+        .soldier-3d {
+          will-change: transform, opacity, filter;
+          font-family: system-ui, -apple-system, sans-serif;
+          font-weight: 900;
+          transform-style: preserve-3d;
+          color: var(--color-primary);
+          text-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .anim-depth-1 { animation: floatDepth1 18s ease-in-out infinite; }
+        .anim-depth-2 { animation: floatDepth2 22s ease-in-out infinite; }
+        .anim-depth-3 { animation: floatDepth3 20s ease-in-out infinite; }
+      `}</style>
+
+      {/* Мягкое неоновое пятно света */}
+      <div className="ambient-glow" />
+
+      {/* 3D Сетка с разной глубиной погружения */}
+      <div className="grid grid-cols-3 sm:grid-cols-4 gap-8 sm:gap-20 md:gap-28 max-w-6xl w-full justify-items-center items-center">
+        {/* Ряд 1 */}
+        <div className="soldier-3d text-6xl sm:text-8xl md:text-9xl anim-depth-1">X</div>
+        <div className="soldier-3d text-6xl sm:text-8xl md:text-9xl anim-depth-2">X</div>
+        <div className="soldier-3d text-6xl sm:text-8xl md:text-9xl anim-depth-3">X</div>
+        <div className="soldier-3d text-6xl sm:text-8xl md:text-9xl anim-depth-1 hidden sm:block">X</div>
+
+        {/* Ряд 2 */}
+        <div className="soldier-3d text-6xl sm:text-8xl md:text-9xl anim-depth-3">X</div>
+        <div className="soldier-3d text-6xl sm:text-8xl md:text-9xl anim-depth-1">X</div>
+        <div className="soldier-3d text-6xl sm:text-8xl md:text-9xl anim-depth-2">X</div>
+        <div className="soldier-3d text-6xl sm:text-8xl md:text-9xl anim-depth-3 hidden sm:block">X</div>
+
+        {/* Ряд 3 */}
+        <div className="soldier-3d text-6xl sm:text-8xl md:text-9xl anim-depth-2">X</div>
+        <div className="soldier-3d text-6xl sm:text-8xl md:text-9xl anim-depth-3">X</div>
+        <div className="soldier-3d text-6xl sm:text-8xl md:text-9xl anim-depth-1">X</div>
+        <div className="soldier-3d text-6xl sm:text-8xl md:text-9xl anim-depth-2 hidden sm:block">X</div>
+      </div>
+    </div>
+  )
+}
+
 function StatCard({
   icon: Icon,
   label,
@@ -27,11 +131,14 @@ function StatCard({
 }) {
   return (
     <div
-      className="rounded-md border p-4 sm:p-5 flex items-center gap-4"
-      style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
+      className="rounded-xl border p-4 sm:p-5 flex items-center gap-4 backdrop-blur-xl shadow-lg transition-all"
+      style={{
+        borderColor: 'var(--color-border)',
+        background: 'var(--color-surface)',
+      }}
     >
       <div
-        className="w-11 h-11 rounded-md flex items-center justify-center shrink-0"
+        className="w-11 h-11 rounded-lg flex items-center justify-center shrink-0 shadow-md"
         style={{ background: 'var(--color-primary)', color: '#fff' }}
       >
         <Icon size={20} />
@@ -56,11 +163,14 @@ function QuickAction({
   return (
     <a
       href={href}
-      className="flex flex-col items-center gap-2 rounded-md border p-4 text-center hover:border-[var(--color-primary)] transition-colors"
-      style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
+      className="flex flex-col items-center gap-2 rounded-xl border p-4 text-center hover:border-[var(--color-primary)] transition-all backdrop-blur-xl shadow-sm hover:shadow-md hover:-translate-y-0.5"
+      style={{
+        borderColor: 'var(--color-border)',
+        background: 'var(--color-surface)',
+      }}
     >
       <div
-        className="w-10 h-10 rounded-md flex items-center justify-center"
+        className="w-10 h-10 rounded-lg flex items-center justify-center"
         style={{ background: 'var(--color-bg)', color: 'var(--color-primary)' }}
       >
         <Icon size={18} />
@@ -142,7 +252,8 @@ export default async function DashboardPage() {
 
     return (
       <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
-        <div className="p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
+        <BackgroundX />
+        <div className="relative z-10 p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
           <DashboardHero name={firstName} subtitle="Вот как обстоят дела с учёбой." />
 
           <InsightList insights={insights} title="Требует внимания" />
@@ -161,7 +272,7 @@ export default async function DashboardPage() {
                 Все оценки →
               </a>
             </div>
-            <div className="rounded-md border overflow-hidden" style={{ borderColor: 'var(--color-border)' }}>
+            <div className="rounded-xl border overflow-hidden backdrop-blur-xl shadow-lg" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
               {grades?.slice(0, 5).map((g) => (
                 <div
                   key={g.id}
@@ -220,7 +331,8 @@ export default async function DashboardPage() {
 
     return (
       <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
-        <div className="p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
+        <BackgroundX />
+        <div className="relative z-10 p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
           <DashboardHero name={firstName} subtitle={`Сводка по учёбе: ${childName}${child?.groups?.name ? ` · группа ${child.groups.name}` : ''}`} />
 
           <InsightList insights={insights} title={`Требует внимания: ${childName}`} />
@@ -239,7 +351,7 @@ export default async function DashboardPage() {
                 Все оценки →
               </a>
             </div>
-            <div className="rounded-md border overflow-hidden" style={{ borderColor: 'var(--color-border)' }}>
+            <div className="rounded-xl border overflow-hidden backdrop-blur-xl shadow-lg" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
               {grades?.slice(0, 5).map((g) => (
                 <div
                   key={g.id}
@@ -258,7 +370,7 @@ export default async function DashboardPage() {
 
           <a
             href="/schedule"
-            className="inline-flex items-center gap-2 text-white px-4 py-2.5 rounded-md text-sm font-medium"
+            className="inline-flex items-center gap-2 text-white px-4 py-2.5 rounded-xl text-sm font-medium shadow-md transition-all hover:opacity-90"
             style={{ background: 'var(--color-primary)' }}
           >
             <CalendarDays size={16} />
@@ -286,7 +398,8 @@ export default async function DashboardPage() {
 
     return (
       <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
-        <div className="p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
+        <BackgroundX />
+        <div className="relative z-10 p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
           <DashboardHero name={firstName} subtitle="Вот сводка по вашим группам." />
 
           <InsightList insights={insights} title="Требует внимания" />
@@ -298,7 +411,7 @@ export default async function DashboardPage() {
 
           <div>
             <h2 className="font-medium mb-3">Ваши назначения</h2>
-            <div className="rounded-md border overflow-hidden" style={{ borderColor: 'var(--color-border)' }}>
+            <div className="rounded-xl border overflow-hidden backdrop-blur-xl shadow-lg" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
               {assignments?.map((a) => (
                 <div
                   key={a.id}
@@ -314,7 +427,7 @@ export default async function DashboardPage() {
 
           <a
             href="/grades"
-            className="inline-flex items-center gap-2 text-white px-4 py-2.5 rounded-md text-sm font-medium"
+            className="inline-flex items-center gap-2 text-white px-4 py-2.5 rounded-xl text-sm font-medium shadow-md transition-all hover:opacity-90"
             style={{ background: 'var(--color-primary)' }}
           >
             <GraduationCap size={16} />
@@ -340,7 +453,8 @@ export default async function DashboardPage() {
 
   return (
     <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
-      <div className="p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
+      <BackgroundX />
+      <div className="relative z-10 p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
         <DashboardHero name={firstName} subtitle="Общая сводка по порталу." />
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -366,7 +480,7 @@ export default async function DashboardPage() {
               Все коды →
             </a>
           </div>
-          <div className="rounded-md border overflow-hidden" style={{ borderColor: 'var(--color-border)' }}>
+          <div className="rounded-xl border overflow-hidden backdrop-blur-xl shadow-lg" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
             {recentInvites?.map((inv) => (
               <div
                 key={inv.id}

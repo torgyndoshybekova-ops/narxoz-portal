@@ -1,9 +1,18 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { Send, Trash2, ArrowLeft, Check, CheckCheck } from 'lucide-react'
+import { Send, Trash2, ArrowLeft, Check, CheckCheck, Paperclip, Reply, X, FileText, Download } from 'lucide-react'
 import Avatar from '@/components/Avatar'
+import TypingIndicator from '@/components/TypingIndicator'
+import ChatBackground, { BackgroundType } from '@/components/ChatBackground'
+import EmojiPicker from '@/components/EmojiPicker'
+
+type Reaction = {
+  emoji: string
+  count: number
+  users: string[]
+}
 
 type DirectMessage = {
   id: string
@@ -13,6 +22,12 @@ type DirectMessage = {
   created_at: string
   delivered_at?: string | null
   read_at?: string | null
+  reply_to_id?: string | null
+  reply_to?: { id: string; content: string } | null
+  file_url?: string | null
+  file_type?: string | null
+  file_name?: string | null
+  reactions?: Reaction[]
   pending?: boolean
 }
 
@@ -34,13 +49,6 @@ function formatDateLabel(iso: string) {
   return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })
 }
 
-function MessageTicks({ m }: { m: DirectMessage }) {
-  if (m.pending) return <Check size={14} className="text-gray-300" />
-  if (m.read_at) return <CheckCheck size={14} color="#C41230" />
-  if (m.delivered_at) return <CheckCheck size={14} className="text-gray-400" />
-  return <Check size={14} className="text-gray-400" />
-}
-
 export default function DmRoom({
   currentUserId,
   contactId,
@@ -57,7 +65,87 @@ export default function DmRoom({
   const supabase = createClient()
   const [messages, setMessages] = useState<DirectMessage[]>(initialMessages)
   const [text, setText] = useState('')
+  const [contactIsTyping, setContactIsTyping] = useState(false)
+  const [chatBg, setChatBg] = useState<BackgroundType>('narxoz-x')
+
+  const [replyingTo, setReplyingTo] = useState<DirectMessage | null>(null)
+  const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const [activeEmojiPickerMsgId, setActiveEmojiPickerMsgId] = useState<string | null>(null)
+
   const bottomRef = useRef<HTMLDivElement>(null)
+  const typingStopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const lastTypingSentRef = useRef<number>(0)
+
+  const typingKey = [currentUserId, contactId].sort().join('-')
+
+  useEffect(() => {
+    supabase
+      .from('profiles')
+      .select('chat_background')
+      .eq('id', currentUserId)
+      .single()
+      .then(({ data }) => {
+        if (data?.chat_background) setChatBg(data.chat_background as BackgroundType)
+      })
+  }, [currentUserId, supabase])
+
+  const fetchReactions = useCallback(async () => {
+    const { data } = await supabase
+      .from('direct_message_reactions')
+      .select('message_id, user_id, emoji')
+
+    if (!data) return
+
+    setMessages((prev) =>
+      prev.map((m) => {
+        const mReactions = data.filter((r) => r.message_id === m.id)
+        const grouped: { [emoji: string]: string[] } = {}
+        mReactions.forEach((r) => {
+          if (!grouped[r.emoji]) grouped[r.emoji] = []
+          grouped[r.emoji].push(r.user_id)
+        })
+
+        const reactions: Reaction[] = Object.keys(grouped).map((emoji) => ({
+          emoji,
+          count: grouped[emoji].length,
+          users: grouped[emoji],
+        }))
+
+        return { ...m, reactions }
+      })
+    )
+  }, [supabase])
+
+  useEffect(() => {
+    fetchReactions()
+  }, [fetchReactions])
+
+  async function toggleReaction(messageId: string, emoji: string) {
+    setActiveEmojiPickerMsgId(null)
+
+    const targetMsg = messages.find((m) => m.id === messageId)
+    if (!targetMsg) return
+
+    const existingReaction = targetMsg.reactions?.find((r) => r.emoji === emoji && r.users.includes(currentUserId))
+
+    if (existingReaction) {
+      await supabase
+        .from('direct_message_reactions')
+        .delete()
+        .eq('message_id', messageId)
+        .eq('user_id', currentUserId)
+        .eq('emoji', emoji)
+    } else {
+      await supabase.from('direct_message_reactions').insert({
+        message_id: messageId,
+        user_id: currentUserId,
+        emoji,
+      })
+    }
+  }
 
   async function markAsReadAndDelivered() {
     await supabase
@@ -68,11 +156,23 @@ export default function DmRoom({
       .is('read_at', null)
   }
 
+  function handleTextChange(value: string) {
+    setText(value)
+    const now = Date.now()
+    if (now - lastTypingSentRef.current > 2000) {
+      lastTypingSentRef.current = now
+      supabase.from('typing_status').upsert(
+        { scope: 'dm', scope_id: typingKey, user_id: currentUserId, updated_at: new Date().toISOString() },
+        { onConflict: 'scope,scope_id,user_id' }
+      ).then(() => {})
+    }
+  }
+
   useEffect(() => {
     markAsReadAndDelivered()
 
     const channel = supabase
-      .channel(`dm-${[currentUserId, contactId].sort().join('-')}`)
+      .channel(`dm-realtime-${typingKey}`)
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'direct_messages' },
@@ -81,11 +181,13 @@ export default function DmRoom({
           const isThisConversation =
             (m.sender_id === currentUserId && m.recipient_id === contactId) ||
             (m.sender_id === contactId && m.recipient_id === currentUserId)
+
           if (!isThisConversation) return
 
           setMessages((prev) => {
             if (prev.some((existing) => existing.id === m.id)) return prev
-            return [...prev, m]
+            const filtered = prev.filter((item) => !item.id.startsWith('temp-') || item.content !== m.content)
+            return [...filtered, m]
           })
           if (m.recipient_id === currentUserId) markAsReadAndDelivered()
         }
@@ -105,24 +207,85 @@ export default function DmRoom({
           setMessages((prev) => prev.filter((m) => m.id !== payload.old.id))
         }
       )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'direct_message_reactions' },
+        () => {
+          fetchReactions()
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'typing_status', filter: `scope_id=eq.${typingKey}` },
+        (payload) => {
+          const row = (payload.new ?? payload.old) as any
+          if (!row || row.user_id === currentUserId) return
+
+          if (payload.eventType === 'DELETE') {
+            setContactIsTyping(false)
+            return
+          }
+
+          setContactIsTyping(true)
+          if (typingStopTimerRef.current) clearTimeout(typingStopTimerRef.current)
+          typingStopTimerRef.current = setTimeout(() => setContactIsTyping(false), 3000)
+        }
+      )
       .subscribe()
 
     return () => {
       supabase.removeChannel(channel)
+      if (typingStopTimerRef.current) clearTimeout(typingStopTimerRef.current)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUserId, contactId, supabase])
+  }, [currentUserId, contactId, typingKey, fetchReactions, supabase])
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages])
+  }, [messages, contactIsTyping])
+
+  async function uploadSelectedFile(): Promise<{ url: string; type: string; name: string } | null> {
+    if (!selectedFile) return null
+    setUploading(true)
+
+    try {
+      const ext = selectedFile.name.split('.').pop()
+      const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
+      const filePath = `dm-${typingKey}/${fileName}`
+
+      const { error } = await supabase.storage.from('chat-attachments').upload(filePath, selectedFile)
+      if (error) throw error
+
+      const { data: publicUrlData } = supabase.storage.from('chat-attachments').getPublicUrl(filePath)
+
+      return {
+        url: publicUrlData.publicUrl,
+        type: selectedFile.type.startsWith('image/') ? 'image' : 'file',
+        name: selectedFile.name,
+      }
+    } catch (err: any) {
+      alert('Ошибка загрузки: ' + err.message)
+      return null
+    } finally {
+      setUploading(false)
+    }
+  }
 
   async function sendMessage(e: React.FormEvent) {
     e.preventDefault()
-    if (!text.trim()) return
+    if (!text.trim() && !selectedFile) return
+
+    let fileData = null
+    if (selectedFile) {
+      fileData = await uploadSelectedFile()
+    }
 
     const content = text
+    const replyTarget = replyingTo
     setText('')
+    setSelectedFile(null)
+    setReplyingTo(null)
+
+    supabase.from('typing_status').delete().eq('scope', 'dm').eq('scope_id', typingKey).eq('user_id', currentUserId).then(() => {})
 
     const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2)}`
     const optimisticMsg: DirectMessage = {
@@ -131,25 +294,29 @@ export default function DmRoom({
       sender_id: currentUserId,
       recipient_id: contactId,
       created_at: new Date().toISOString(),
-      delivered_at: null,
-      read_at: null,
+      reply_to_id: replyTarget?.id || null,
+      reply_to: replyTarget ? { id: replyTarget.id, content: replyTarget.content } : null,
+      file_url: fileData?.url || null,
+      file_type: fileData?.type || null,
+      file_name: fileData?.name || null,
       pending: true,
     }
     setMessages((prev) => [...prev, optimisticMsg])
 
-    const { data, error } = await supabase
-      .from('direct_messages')
-      .insert({ sender_id: currentUserId, recipient_id: contactId, content })
-      .select()
-      .single()
+    const { error } = await supabase.from('direct_messages').insert({
+      sender_id: currentUserId,
+      recipient_id: contactId,
+      content,
+      reply_to_id: replyTarget?.id || null,
+      file_url: fileData?.url || null,
+      file_type: fileData?.type || null,
+      file_name: fileData?.name || null,
+    })
 
-    if (error || !data) {
+    if (error) {
       setMessages((prev) => prev.filter((m) => m.id !== tempId))
-      alert('Не удалось отправить: ' + (error?.message || 'неизвестная ошибка'))
-      return
+      alert('Не удалось отправить: ' + error.message)
     }
-
-    setMessages((prev) => prev.map((m) => (m.id === tempId ? { ...data, pending: false } : m)))
   }
 
   async function deleteMessage(id: string) {
@@ -159,116 +326,207 @@ export default function DmRoom({
     if (error) alert('Не удалось удалить: ' + error.message)
   }
 
-  const roleLabel =
-    contactRole === 'teacher' ? 'Преподаватель' : contactRole === 'student' ? 'Студент' : contactRole === 'parent' ? 'Родитель' : contactRole === 'guard' ? 'Охранник' : ''
-
   return (
-    <div className="h-screen flex flex-col max-w-2xl">
-      <div className="flex items-center gap-3 p-5 sm:p-8 pb-4 shrink-0 max-sm:p-3 max-sm:pb-3 max-sm:border-b max-sm:border-[var(--color-border)] max-sm:bg-[var(--color-surface)]/95 max-sm:backdrop-blur-sm">
-        <a href="/messages" className="lg:hidden -ml-1 p-1 text-gray-400" aria-label="Назад">
+    <div className="h-screen flex flex-col w-full relative overflow-hidden bg-transparent">
+      <ChatBackground type={chatBg} />
+
+      {/* Шапка чата — стеклянный полупрозрачный стиль */}
+      <div className="flex items-center gap-3 p-4 sm:p-5 shrink-0 relative z-10 bg-black/20 backdrop-blur-xl border-b border-white/10 text-white">
+        <a href="/messages" className="lg:hidden -ml-1 p-1 text-gray-300 hover:text-white" aria-label="Назад">
           <ArrowLeft size={20} />
         </a>
-        <Avatar name={contactName} role={contactRole || undefined} size={36} />
+        <Avatar name={contactName} role={contactRole || undefined} size={38} />
         <div className="min-w-0">
-          <h1 className="font-display text-lg sm:text-xl font-bold truncate">{contactName}</h1>
-          {roleLabel && <p className="text-xs text-gray-500">{roleLabel}</p>}
+          <h1 className="font-display text-base sm:text-lg font-bold truncate text-white drop-shadow-sm">{contactName}</h1>
+          {contactRole && <p className="text-[11px] text-gray-300 truncate">{contactRole}</p>}
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-5 sm:px-8 space-y-1 max-sm:px-3 max-sm:bg-[var(--color-bg)]">
+      {/* Область сообщений */}
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-1 relative z-10">
         {messages.map((m, i) => {
           const mine = m.sender_id === currentUserId
           const prev = messages[i - 1]
           const showDateSeparator = !prev || formatDateLabel(prev.created_at) !== formatDateLabel(m.created_at)
           const sameSenderAsPrev = prev && prev.sender_id === m.sender_id && !showDateSeparator
           const isGroupStart = !sameSenderAsPrev
+          const replyTargetMsg = m.reply_to_id ? messages.find((item) => item.id === m.reply_to_id) : null
 
           return (
-            <div key={m.id}>
+            <div key={m.id} className="relative">
               {showDateSeparator && (
-                <div className="flex items-center gap-3 my-4">
-                  <div className="flex-1 h-px" style={{ background: 'var(--color-border)' }} />
-                  <span className="text-xs font-medium text-gray-400">{formatDateLabel(m.created_at)}</span>
-                  <div className="flex-1 h-px" style={{ background: 'var(--color-border)' }} />
+                <div className="flex items-center gap-3 my-5">
+                  <div className="flex-1 h-px bg-white/10" />
+                  <span className="text-[11px] font-semibold text-gray-300 bg-black/30 px-3 py-1 rounded-full backdrop-blur-md border border-white/10">
+                    {formatDateLabel(m.created_at)}
+                  </span>
+                  <div className="flex-1 h-px bg-white/10" />
                 </div>
               )}
 
               <div className={`group flex items-end gap-2.5 ${mine ? 'flex-row-reverse' : ''} ${isGroupStart ? 'mt-3' : 'mt-0.5'}`}>
                 {!mine && (isGroupStart ? <Avatar name={contactName} role={contactRole || undefined} size={28} /> : <div className="w-7 shrink-0" />)}
 
-                <div className={`max-w-[70%] max-sm:max-w-[78%] flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
-                  <div className={`flex items-center gap-1.5 ${mine ? 'flex-row-reverse' : ''}`}>
+                <div className={`max-w-[75%] max-sm:max-w-[85%] flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
+                  <div className={`flex items-center gap-1.5 relative ${mine ? 'flex-row-reverse' : ''}`}>
                     <div
-                      className="px-3.5 py-2.5 text-sm relative max-sm:shadow-sm"
-                      style={{
-                        opacity: m.pending ? 0.6 : 1,
-                        ...(mine
-                          ? { background: 'var(--color-primary)', color: '#fff', borderRadius: '14px 14px 4px 14px' }
-                          : { background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '14px 14px 14px 4px' }),
-                      }}
+                      className={`px-4 py-2.5 text-sm relative shadow-md transition-all ${
+                        mine
+                          ? 'bg-[#C41230] text-white rounded-[18px] rounded-br-[4px]'
+                          : 'bg-black/40 backdrop-blur-md text-white border border-white/15 rounded-[18px] rounded-bl-[4px]'
+                      }`}
+                      style={{ opacity: m.pending ? 0.6 : 1 }}
                     >
-                      <span className="max-sm:pr-12 inline-block whitespace-pre-wrap break-words">{m.content}</span>
+                      {(replyTargetMsg || m.reply_to) && (
+                        <div className={`mb-1.5 pl-2.5 border-l-2 text-xs rounded py-1 ${mine ? 'border-white/80 bg-black/20 text-white' : 'border-[#C41230] bg-white/10 text-gray-200'}`}>
+                          <p className="truncate max-w-[200px] text-[11px] font-medium opacity-90">
+                            {replyTargetMsg?.content || m.reply_to?.content || 'Сообщение'}
+                          </p>
+                        </div>
+                      )}
 
-                      {/* Мобильный вариант: время + галочки внутри пузыря, как в Телеграме */}
-                      <span
-                        className={`hidden max-sm:flex absolute bottom-1 right-2 items-center gap-0.5 text-[10px] select-none ${
-                          mine ? 'text-white/80' : 'text-gray-400'
-                        }`}
-                      >
-                        {formatTime(m.created_at)}
-                        {mine &&
-                          (m.pending ? (
-                            <Check size={11} className="text-white/60" />
-                          ) : m.read_at ? (
-                            <CheckCheck size={11} className="text-red-100" />
-                          ) : m.delivered_at ? (
-                            <CheckCheck size={11} className="text-white/70" />
+                      {m.file_url && (
+                        <div className="mb-2">
+                          {m.file_type === 'image' ? (
+                            <a href={m.file_url} target="_blank" rel="noreferrer">
+                              <img src={m.file_url} alt="Вложение" className="max-w-[220px] max-h-[220px] rounded-lg object-cover border border-white/10" />
+                            </a>
                           ) : (
-                            <Check size={11} className="text-white/70" />
-                          ))}
-                      </span>
+                            <a href={m.file_url} target="_blank" rel="noreferrer" className="flex items-center gap-2 p-2 rounded-lg bg-black/30 border border-white/10 text-xs text-white hover:bg-black/50">
+                              <FileText size={16} />
+                              <span className="truncate max-w-[130px]">{m.file_name || 'Файл'}</span>
+                              <Download size={14} className="ml-auto opacity-70" />
+                            </a>
+                          )}
+                        </div>
+                      )}
+
+                      {m.content && <span className="inline-block whitespace-pre-wrap break-words leading-relaxed">{m.content}</span>}
                     </div>
-                    {mine && !m.pending && (
-                      <button
-                        onClick={() => deleteMessage(m.id)}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity text-gray-300 hover:text-red-600 shrink-0"
-                        aria-label="Удалить сообщение"
-                      >
-                        <Trash2 size={14} />
+
+                    <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 shrink-0">
+                      <button onClick={() => setReplyingTo(m)} className="p-1.5 rounded-full text-gray-400 hover:text-white hover:bg-white/10" title="Ответить">
+                        <Reply size={14} />
                       </button>
+                      <button onClick={() => setActiveEmojiPickerMsgId(activeEmojiPickerMsgId === m.id ? null : m.id)} className="p-1.5 rounded-full text-gray-400 hover:text-white hover:bg-white/10 text-xs" title="Реакция">
+                        😊
+                      </button>
+                      {mine && !m.pending && (
+                        <button onClick={() => deleteMessage(m.id)} className="p-1.5 rounded-full text-gray-400 hover:text-red-400 hover:bg-white/10" title="Удалить">
+                          <Trash2 size={14} />
+                        </button>
+                      )}
+                    </div>
+
+                    {activeEmojiPickerMsgId === m.id && (
+                      <div className={`absolute bottom-full mb-1 z-30 ${mine ? 'right-0' : 'left-0'}`}>
+                        <EmojiPicker onSelect={(emoji) => toggleReaction(m.id, emoji)} onClose={() => setActiveEmojiPickerMsgId(null)} />
+                      </div>
                     )}
                   </div>
-                  {/* Десктопный вариант: время под пузырём, как было */}
-                  <span className="max-sm:hidden flex items-center gap-1 text-[0.7rem] text-gray-400 mt-1 px-1">
+
+                  {m.reactions && m.reactions.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {m.reactions.map((r) => (
+                        <button
+                          key={r.emoji}
+                          onClick={() => toggleReaction(m.id, r.emoji)}
+                          className={`flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full border backdrop-blur-md transition-all ${
+                            r.users.includes(currentUserId)
+                              ? 'bg-[#C41230]/40 border-[#C41230] text-white'
+                              : 'bg-black/30 border-white/10 text-gray-200 hover:bg-black/50'
+                          }`}
+                        >
+                          <span>{r.emoji}</span>
+                          <span className="text-[10px] font-bold">{r.count}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <span className="flex items-center gap-1 text-[0.68rem] text-gray-400 mt-1 px-1">
                     {formatTime(m.created_at)}
-                    {mine && <MessageTicks m={m} />}
+                    {mine && (m.read_at ? <CheckCheck size={13} className="text-[#C41230]" /> : <Check size={13} />)}
                   </span>
                 </div>
               </div>
             </div>
           )
         })}
-        {messages.length === 0 && (
-          <p className="text-gray-400 text-center py-12 text-sm">Пока нет сообщений — начните разговор</p>
+
+        {contactIsTyping && (
+          <div className="flex items-end gap-2.5 mt-3 mb-1">
+            <Avatar name={contactName} role={contactRole || undefined} size={28} />
+            <div className="flex flex-col items-start">
+              <p className="text-[11px] font-semibold text-red-400 mb-0.5 px-1">{contactName} печатает...</p>
+              <div className="bg-black/40 backdrop-blur-md border border-white/10 p-2 rounded-2xl">
+                <TypingIndicator />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {messages.length === 0 && !contactIsTyping && (
+          <p className="text-gray-400 text-center py-16 text-sm">Пока нет сообщений — начните разговор</p>
         )}
         <div ref={bottomRef} />
       </div>
 
-      <form
-        onSubmit={sendMessage}
-        className="flex gap-2 p-5 sm:p-8 pt-4 shrink-0 max-sm:p-3 max-sm:border-t max-sm:border-[var(--color-border)] max-sm:bg-[var(--color-surface)] max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-      >
+      {replyingTo && (
+        <div className="px-5 py-2.5 bg-black/40 backdrop-blur-md border-t border-white/10 flex items-center justify-between z-10 text-white">
+          <div className="flex items-center gap-2 border-l-2 border-[#C41230] pl-2.5 overflow-hidden">
+            <Reply size={14} className="text-[#C41230] shrink-0" />
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-red-400">Ответ на сообщение</p>
+              <p className="text-xs text-gray-300 truncate max-w-md">{replyingTo.content}</p>
+            </div>
+          </div>
+          <button onClick={() => setReplyingTo(null)} className="text-gray-400 hover:text-white p-1">
+            <X size={16} />
+          </button>
+        </div>
+      )}
+
+      {selectedFile && (
+        <div className="px-5 py-2.5 bg-black/40 backdrop-blur-md border-t border-white/10 flex items-center justify-between z-10 text-white">
+          <div className="flex items-center gap-2 text-xs text-gray-200 truncate">
+            <Paperclip size={14} className="text-[#C41230] shrink-0" />
+            <span className="font-medium truncate">{selectedFile.name}</span>
+          </div>
+          <button onClick={() => setSelectedFile(null)} className="text-gray-400 hover:text-white p-1">
+            <X size={16} />
+          </button>
+        </div>
+      )}
+
+      {/* Форма отправки сообщения */}
+      <form onSubmit={sendMessage} className="flex items-center gap-2 p-4 sm:p-5 shrink-0 relative z-10 bg-black/20 backdrop-blur-xl border-t border-white/10">
         <input
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Написать сообщение..."
-          className="flex-1 border rounded-full px-4 py-2.5 text-sm focus:outline-none focus:ring-2 max-sm:py-3 max-sm:text-base"
-          style={{ borderColor: 'var(--color-border)', ['--tw-ring-color' as string]: 'var(--color-primary)' }}
+          type="file"
+          ref={fileInputRef}
+          className="hidden"
+          onChange={(e) => {
+            if (e.target.files?.[0]) setSelectedFile(e.target.files[0])
+          }}
         />
         <button
-          className="w-10 h-10 rounded-full flex items-center justify-center text-white shrink-0 disabled:opacity-40 max-sm:w-11 max-sm:h-11"
-          style={{ background: 'var(--color-primary)' }}
-          disabled={!text.trim()}
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          className="w-10 h-10 rounded-full flex items-center justify-center text-gray-300 hover:text-white hover:bg-white/10 shrink-0 transition-colors"
+          title="Прикрепить файл"
+        >
+          <Paperclip size={18} />
+        </button>
+
+        <input
+          value={text}
+          onChange={(e) => handleTextChange(e.target.value)}
+          placeholder={selectedFile ? 'Добавить подпись...' : 'Написать сообщение...'}
+          className="flex-1 bg-black/40 border border-white/15 rounded-full px-4 py-2.5 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-[#C41230] transition-colors"
+        />
+        <button
+          className="w-10 h-10 rounded-full flex items-center justify-center bg-[#C41230] text-white shrink-0 hover:bg-[#a00e26] transition-colors disabled:opacity-40"
+          disabled={(!text.trim() && !selectedFile) || uploading}
         >
           <Send size={16} />
         </button>

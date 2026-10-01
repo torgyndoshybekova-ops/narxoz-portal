@@ -6,6 +6,7 @@ import ProfileForm from './ProfileForm'
 import AccountSettingsForm from '@/components/AccountSettingsForm'
 import StreakCard from '@/components/StreakCard'
 import CopyCodeButton from '@/components/CopyCodeButton'
+import BackgroundSelector, { BackgroundType } from '@/components/BackgroundSelector'
 import { generateInviteCode } from '@/lib/inviteCode'
 import { UserPlus, KeyRound, TrendingUp } from 'lucide-react'
 import GradeBadge from '@/components/GradeBadge'
@@ -138,6 +139,12 @@ export default async function ProfilePage() {
         />
 
         <StreakCard streak={profile.streak_count || 0} longest={profile.longest_streak || 0} />
+
+        {/* Блок выбора фона профиля и портала */}
+        <BackgroundSelector
+          userId={user.id}
+          initialBg={(profile.chat_background as BackgroundType) || 'narxoz-x'}
+        />
 
         {statsSection}
 
