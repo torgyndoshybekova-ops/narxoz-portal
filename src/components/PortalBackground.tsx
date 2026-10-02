@@ -38,8 +38,7 @@ const ARMY: [number, number, 1 | 2 | 3, number][] = [
 const GATHER_START = 26 // армия начинает лететь к логотипу (до этого свободно плавает)
 const GATHER_END = 39 // первая X долетает; сбор длится GATHER_END - GATHER_START секунд
 const ARRIVAL_GAP = 0.5 // пауза между прилётами соседних X
-const SUNRISE_START = 21 // название начинает подниматься «как рассвет»
-const SUNRISE_END = 31 // название поднялось полностью
+const SUNRISE_END = 14 // название поднялось полностью
 const DISSOLVE = 0.8 // за сколько секунд X растворяется при касании
 
 const LAST_ARRIVAL = GATHER_END + (ARMY.length - 1) * ARRIVAL_GAP
@@ -80,9 +79,9 @@ const GATHER_STEPS = 20
 function gatherCss(): string {
   let css =
     '@keyframes armyGather{' +
-    '0%{opacity:0;transform:translate3d(0,0,0) scale(1) rotate(0deg);filter:blur(var(--b))}' +
+    '0%{opacity:0;transform:translate3d(0,0,0) scale(1) rotate(0deg)}' +
     `${t(3)}{opacity:var(--o)}` +
-    `${t(GATHER_START)}{opacity:var(--o);transform:translate3d(0,0,0) scale(1) rotate(0deg);filter:blur(var(--b))}`
+    `${t(GATHER_START)}{opacity:var(--o);transform:translate3d(0,0,0) scale(1) rotate(0deg)}`
   for (let i = 1; i <= GATHER_STEPS; i++) {
     const u = i / GATHER_STEPS
     const f = Math.pow(u, 1.8) // мягкий разгон
@@ -93,10 +92,10 @@ function gatherCss(): string {
       `opacity:calc(var(--o) + (1 - var(--o)) * ${u.toFixed(4)});` +
       `transform:translate3d(calc(var(--tx) * ${f.toFixed(4)} + var(--px) * ${w.toFixed(4)}), calc(var(--ty) * ${f.toFixed(4)} + var(--py) * ${w.toFixed(4)}), 0) ` +
       `scale(calc(1 + (var(--ts) - 1) * ${f.toFixed(4)})) rotate(calc(var(--spin) * ${r.toFixed(4)} * 1deg));` +
-      `filter:blur(calc(var(--b) * ${(1 - f).toFixed(4)}))}`
+      `}`
   }
   const end =
-    'opacity:0;transform:translate3d(var(--tx),var(--ty),0) scale(calc(var(--ts) * 0.8)) rotate(calc(var(--spin) * 1deg));filter:blur(2px)'
+    'opacity:0;transform:translate3d(var(--tx),var(--ty),0) scale(calc(var(--ts) * 0.8)) rotate(calc(var(--spin) * 1deg))'
   css += `${t(GATHER_END + DISSOLVE)}{${end}}100%{${end}}}`
   return css
 }
@@ -105,25 +104,12 @@ function gatherCss(): string {
 function timelineCss(): string {
   const Z = 'var(--glow-zero)'
   return (
-    // Буквы поднимаются из-за линии горизонта
+    // Название просто проявляется в начале цикла
     `@keyframes logoRise{` +
-    `0%,${t(SUNRISE_START)}{transform:translateY(150px);fill:#ffb48a;animation-timing-function:cubic-bezier(0.22,0.7,0.2,1)}` +
-    `${t(SUNRISE_END)}{transform:translateY(0);fill:#C8323B;opacity:1}` +
-    `${t(HOLD_END)}{transform:translateY(0);fill:#C8323B;opacity:1}` +
-    `${t(OUT_END)},100%{transform:translateY(-14px);fill:#C8323B;opacity:0}}` +
-    // Зарево за буквами
-    `@keyframes sunGlow{` +
-    `0%,${t(SUNRISE_START - 1)}{opacity:0;transform:scale(0.4)}` +
-    `${t(SUNRISE_END - 2)}{opacity:calc(var(--sun-k) * 1);transform:scale(1)}` +
-    `${t(SUNRISE_END + 3)}{opacity:calc(var(--sun-k) * 0.4);transform:scale(1.04)}` +
-    `${t(FLASH - 1)}{opacity:calc(var(--sun-k) * 0.3);transform:scale(1.04)}` +
-    `${t(OUT_END)},100%{opacity:0;transform:scale(1.04)}}` +
-    // Тонкая светящаяся линия горизонта
-    `@keyframes horizonLine{` +
-    `0%,${t(SUNRISE_START)}{opacity:0}` +
-    `${t(SUNRISE_START + 1.5)}{opacity:0.95}` +
-    `${t(SUNRISE_END)}{opacity:0.95}` +
-    `${t(SUNRISE_END + 2.5)},100%{opacity:0}}` +
+    `0%{opacity:0;animation-timing-function:ease-in-out}` +
+    `${t(12)}{opacity:1}` +
+    `${t(HOLD_END)}{opacity:1}` +
+    `${t(OUT_END)},100%{opacity:0}}` +
     // Бледный контур места для X
     `@keyframes logoGhost{` +
     `0%,${t(SUNRISE_END - 3)}{opacity:0}` +
@@ -144,12 +130,6 @@ function timelineCss(): string {
     `${t(FLASH + 2)}{opacity:1;transform:scale(1);fill:#ff4d63}` +
     `${t(FLASH + 4)},${t(HOLD_END)}{opacity:1;transform:scale(1);fill:#C8323B}` +
     `${t(OUT_END)},100%{opacity:0;transform:scale(1);fill:#C8323B}}` +
-    // Свечение логотипа
-    `@keyframes logoGlow{` +
-    `0%,${t(FLASH - 1)}{filter:drop-shadow(0 0 0 ${Z})}` +
-    `${t(FLASH + 0.6)}{filter:drop-shadow(0 0 45px var(--glow-peak))}` +
-    `${t(FLASH + 4)},${t(HOLD_END)}{filter:drop-shadow(0 0 22px var(--glow-hold))}` +
-    `${t(OUT_END)},100%{filter:drop-shadow(0 0 0 ${Z})}}` +
     // Ядро и ударная волна
     `@keyframes coreCharge{` +
     `0%,${t(GATHER_START + 4)}{opacity:0;transform:translate(-50%,-50%) scale(0.2)}` +
@@ -171,26 +151,23 @@ function timelineCss(): string {
 }
 
 const STATIC_CSS = `
-.army-gather{animation:armyGather ${CYCLE}s linear infinite backwards;will-change:transform,opacity,filter}
-.anim-depth-1{animation:floatDepth1 ${CYCLE}s ease-in-out infinite backwards;will-change:transform}
-.anim-depth-2{animation:floatDepth2 ${CYCLE}s ease-in-out infinite backwards;will-change:transform}
-.anim-depth-3{animation:floatDepth3 ${CYCLE}s ease-in-out infinite backwards;will-change:transform}
-.logo-letters{fill:#C8323B;animation:logoRise ${CYCLE}s linear infinite backwards;will-change:transform}
-.logo-letters-2{animation-delay:0.5s}
-.sun-glow{opacity:0;transform-box:fill-box;transform-origin:center;animation:sunGlow ${CYCLE}s ease-in-out infinite backwards}
-.horizon{opacity:0;animation:horizonLine ${CYCLE}s ease-in-out infinite backwards}
+.army-gather{animation:armyGather ${CYCLE}s linear infinite backwards;will-change:transform,opacity}
+.anim-depth-1{animation:floatDepth1 ${CYCLE}s ease-in-out infinite backwards}
+.anim-depth-2{animation:floatDepth2 ${CYCLE}s ease-in-out infinite backwards}
+.anim-depth-3{animation:floatDepth3 ${CYCLE}s ease-in-out infinite backwards}
+.logo-letters{fill:#C8323B;animation:logoRise ${CYCLE}s linear infinite backwards;will-change:opacity}
+.logo-letters-2{animation-delay:0.2s}
 .logo-ghost{animation:logoGhost ${CYCLE}s ease-in-out infinite backwards}
 .logo-fill{fill:#C8323B;opacity:0;animation:logoFill ${CYCLE}s ease-in-out infinite backwards}
 .logo-x{fill:#C8323B;transform-box:fill-box;transform-origin:center;animation:logoX ${CYCLE}s cubic-bezier(0.16,1,0.3,1) infinite backwards}
-.logo-glow{animation:logoGlow ${CYCLE}s ease-in-out infinite backwards}
 .core-charge{animation:coreCharge ${CYCLE}s cubic-bezier(0.2,0.7,0.2,1) infinite backwards}
 .shockwave{animation:shockwave ${CYCLE}s cubic-bezier(0.1,0.7,0.3,1) infinite backwards}
 .bg-wave{animation:bgWave ${CYCLE}s ease-in-out infinite backwards;will-change:transform,opacity}
 @media (prefers-reduced-motion:reduce){
-.army-gather,.anim-depth-1,.anim-depth-2,.anim-depth-3,.logo-letters,.sun-glow,.horizon,
-.logo-ghost,.logo-fill,.logo-x,.logo-glow,.core-charge,.shockwave,.bg-wave{animation:none!important}
+.army-gather,.anim-depth-1,.anim-depth-2,.anim-depth-3,.logo-letters,
+.logo-ghost,.logo-fill,.logo-x,.core-charge,.shockwave,.bg-wave{animation:none!important}
 .logo-letters,.logo-x{opacity:1}
-.sun-glow,.horizon,.logo-ghost,.logo-fill,.core-charge,.shockwave,.bg-wave{opacity:0}
+.logo-ghost,.logo-fill,.core-charge,.shockwave,.bg-wave{opacity:0}
 .army-gather{opacity:0.2}
 }
 `
@@ -273,9 +250,21 @@ export default function PortalBackground({ type = 'narxoz-x' }: PortalBackground
       )
       setWave({ x: cx, y: cy, size: 2 * Math.hypot(W, H) })
     }
+    let raf = 0
+    const schedule = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(measure)
+    }
     measure()
-    window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
+    const late = window.setTimeout(schedule, 400)
+    window.addEventListener('resize', schedule)
+    window.addEventListener('orientationchange', schedule)
+    return () => {
+      cancelAnimationFrame(raf)
+      clearTimeout(late)
+      window.removeEventListener('resize', schedule)
+      window.removeEventListener('orientationchange', schedule)
+    }
   }, [mounted, type])
 
   if (type === 'light') {
@@ -350,7 +339,7 @@ export default function PortalBackground({ type = 'narxoz-x' }: PortalBackground
     '--wave-a': isLight ? 'rgba(200,50,59,0.16)' : 'rgba(140,10,30,0.50)',
     '--wave-b': isLight ? 'rgba(200,50,59,0.12)' : 'rgba(105,8,24,0.42)',
     '--wave-c': isLight ? 'rgba(200,50,59,0.22)' : 'rgba(170,18,42,0.55)',
-    '--sun-k': isLight ? '0.5' : '1',
+    height: '100lvh',
   } as CSSProperties
 
   return (
@@ -366,10 +355,9 @@ export default function PortalBackground({ type = 'narxoz-x' }: PortalBackground
 
       {/* Мягкие подложки */}
       <div
-        className={`absolute -top-40 -right-40 w-[42rem] h-[42rem] rounded-full blur-[140px] animate-pulse ${
+        className={`absolute -top-40 -right-40 w-[42rem] h-[42rem] rounded-full blur-[140px] ${
           isLight ? 'bg-[#C41230]/8' : 'bg-[#C41230]/15'
         }`}
-        style={{ animationDuration: '6s' }}
       />
       <div
         className={`absolute top-1/2 -left-40 w-[36rem] h-[36rem] rounded-full blur-[130px] ${
@@ -396,28 +384,13 @@ export default function PortalBackground({ type = 'narxoz-x' }: PortalBackground
           {/* Логотип NAR_OZ с пустым местом под X */}
           <div className="absolute inset-0 flex items-center justify-center">
             <div className="relative" style={{ width: 'min(70vw, 46rem)' }}>
-              <svg className="logo-glow block w-full h-auto" viewBox="0 0 870 250" role="img" aria-label="NARXOZ">
+              <svg className="block w-full h-auto" viewBox="0 0 870 250" role="img" aria-label="NARXOZ">
                 <defs>
                   {/* Горизонт: всё, что ниже y=182, скрыто */}
                   <clipPath id="narxozHorizon">
                     <rect x="-50" y="-100" width="970" height="282" />
                   </clipPath>
-                  <radialGradient id="narxozSun">
-                    <stop offset="0%" stopColor="#ff9a5a" stopOpacity="0.9" />
-                    <stop offset="40%" stopColor="#e8503f" stopOpacity="0.4" />
-                    <stop offset="100%" stopColor="#c8323b" stopOpacity="0" />
-                  </radialGradient>
-                  <linearGradient id="narxozHorizonLine" x1="0" x2="1" y1="0" y2="0">
-                    <stop offset="0%" stopColor="#ff9a5a" stopOpacity="0" />
-                    <stop offset="50%" stopColor="#ffc08a" stopOpacity="1" />
-                    <stop offset="100%" stopColor="#ff9a5a" stopOpacity="0" />
-                  </linearGradient>
-                </defs>
-
-                {/* Зарево над горизонтом */}
-                <g clipPath="url(#narxozHorizon)">
-                  <ellipse className="sun-glow" cx="435" cy="182" rx="470" ry="150" fill="url(#narxozSun)" />
-                </g>
+                  </defs>
 
                 {/* Буквы поднимаются из-за горизонта */}
                 <g clipPath="url(#narxozHorizon)">
@@ -431,9 +404,6 @@ export default function PortalBackground({ type = 'narxoz-x' }: PortalBackground
                     <path d={P_Z} />
                   </g>
                 </g>
-
-                {/* Светящаяся линия горизонта */}
-                <rect className="horizon" x="0" y="181" width="870" height="2.2" fill="url(#narxozHorizonLine)" />
 
                 {/* Бледный контур места, куда летит армия */}
                 <path className="logo-ghost" d={P_X} fill="none" stroke={BRAND} strokeWidth="2.5" strokeLinejoin="round" style={{ opacity: 0 }} />
