@@ -1,10 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { createClient } from '@/lib/supabase/client'
 import {
-  Bell, Check, ExternalLink, X, MessageSquare,
+  Bell, BellOff, Check, ExternalLink, X, MessageSquare,
   GraduationCap, ClipboardCheck, BookOpenCheck, FileText, BookMarked, Sparkles,
 } from 'lucide-react'
 
@@ -40,6 +40,42 @@ function kindOf(n: Notification): { Icon: typeof Bell; bg: string; fg: string; a
   return { Icon: MessageSquare, bg: 'var(--tint-neutral)', fg: 'var(--color-ink)', action: 'Открыть чат' }
 }
 
+function timeAgo(iso: string): string {
+  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
+  if (s < 60) return 'только что'
+  const m = Math.floor(s / 60)
+  if (m < 60) return `${m} мин назад`
+  const h = Math.floor(m / 60)
+  if (h < 24) return `${h} ч назад`
+  return `${Math.floor(h / 24)} дн назад`
+}
+
+const TOAST_MS = 4500
+
+const CSS = `
+@keyframes toastSlideIn{0%{opacity:0;transform:translateX(120%) scale(.9)}100%{opacity:1;transform:translateX(0) scale(1)}}
+@keyframes panelIn{0%{opacity:0;transform:translate3d(-8px,6px,0) scale(.96)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes itemIn{0%{opacity:0;transform:translate3d(0,10px,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes overlayIn{0%{opacity:0}100%{opacity:1}}
+@keyframes bellRing{0%,100%{transform:rotate(0)}15%{transform:rotate(16deg)}30%{transform:rotate(-14deg)}45%{transform:rotate(10deg)}60%{transform:rotate(-8deg)}75%{transform:rotate(4deg)}}
+@keyframes badgePop{0%{transform:scale(.4)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+@keyframes dotPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(1.5)}}
+@keyframes toastBar{0%{transform:scaleX(1)}100%{transform:scaleX(0)}}
+.animate-notif-toast{animation:toastSlideIn .4s cubic-bezier(.16,1,.3,1) forwards}
+.notif-panel{animation:panelIn .28s cubic-bezier(.16,1,.3,1) both;transform-origin:left top}
+.notif-overlay{animation:overlayIn .2s ease both}
+.notif-item{animation:itemIn .35s cubic-bezier(.16,1,.3,1) both}
+.bell-ring{animation:bellRing .9s ease-in-out;transform-origin:50% 10%}
+.badge-pop{animation:badgePop .4s cubic-bezier(.16,1,.3,1)}
+.notif-dot{animation:dotPulse 1.8s ease-in-out infinite}
+.toast-bar{transform-origin:left;animation:toastBar ${TOAST_MS}ms linear forwards}
+@media (prefers-reduced-motion:reduce){
+.animate-notif-toast,.notif-panel,.notif-overlay,.notif-item,.bell-ring,.badge-pop,.notif-dot,.toast-bar{animation:none!important}
+}
+`
+
+type Pos = { mobile: boolean; left: number; top: number }
+
 export default function NotificationBell({ userId }: { userId?: string }) {
   const supabase = createClient()
   const [notifications, setNotifications] = useState<Notification[]>([])
@@ -47,6 +83,9 @@ export default function NotificationBell({ userId }: { userId?: string }) {
   const [activeUserId, setActiveUserId] = useState<string | null>(userId || null)
   const [activeToasts, setActiveToasts] = useState<Notification[]>([])
   const [mounted, setMounted] = useState(false)
+  const [ringing, setRinging] = useState(false)
+  const [pos, setPos] = useState<Pos>({ mobile: true, left: 16, top: 80 })
+  const btnRef = useRef<HTMLButtonElement>(null)
 
   const unreadCount = notifications.filter((n) => !n.is_read).length
 
@@ -54,26 +93,20 @@ export default function NotificationBell({ userId }: { userId?: string }) {
     setMounted(true)
   }, [])
 
-  // Чистый звуковой сигнал Web Audio API
   const playNotificationSound = () => {
     try {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof window.AudioContext }).webkitAudioContext
       if (!AudioCtx) return
       const ctx = new AudioCtx()
-
       const osc = ctx.createOscillator()
       const gain = ctx.createGain()
-
       osc.type = 'sine'
-      osc.frequency.setValueAtTime(523.25, ctx.currentTime) // C5
-      osc.frequency.exponentialRampToValueAtTime(659.25, ctx.currentTime + 0.1) // E5
-
+      osc.frequency.setValueAtTime(523.25, ctx.currentTime)
+      osc.frequency.exponentialRampToValueAtTime(659.25, ctx.currentTime + 0.1)
       gain.gain.setValueAtTime(0.12, ctx.currentTime)
       gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3)
-
       osc.connect(gain)
       gain.connect(ctx.destination)
-
       osc.start()
       osc.stop(ctx.currentTime + 0.3)
     } catch {
@@ -88,9 +121,7 @@ export default function NotificationBell({ userId }: { userId?: string }) {
         return
       }
       const { data: { user } } = await supabase.auth.getUser()
-      if (user) {
-        setActiveUserId(user.id)
-      }
+      if (user) setActiveUserId(user.id)
     }
     resolveUser()
   }, [userId, supabase])
@@ -105,7 +136,6 @@ export default function NotificationBell({ userId }: { userId?: string }) {
         .eq('user_id', activeUserId)
         .order('created_at', { ascending: false })
         .limit(10)
-
       if (data) setNotifications(data)
     }
 
@@ -128,10 +158,13 @@ export default function NotificationBell({ userId }: { userId?: string }) {
           setActiveToasts((prev) => [...prev, newNotif])
           playNotificationSound()
 
-          // Авто-скрытие через 4.5 секунды
+          setRinging(false)
+          requestAnimationFrame(() => setRinging(true))
+          setTimeout(() => setRinging(false), 1000)
+
           setTimeout(() => {
             setActiveToasts((prev) => prev.filter((t) => t.id !== newNotif.id))
-          }, 4500)
+          }, TOAST_MS)
         }
       )
       .subscribe()
@@ -142,9 +175,7 @@ export default function NotificationBell({ userId }: { userId?: string }) {
   }, [activeUserId, supabase])
 
   async function markAsRead(id: string) {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))
-    )
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)))
     await supabase.from('notifications').update({ is_read: true }).eq('id', id)
   }
 
@@ -162,195 +193,264 @@ export default function NotificationBell({ userId }: { userId?: string }) {
     setActiveToasts((prev) => prev.filter((t) => t.id !== id))
   }
 
+  const toggle = () => {
+    if (!isOpen && btnRef.current) {
+      const r = btnRef.current.getBoundingClientRect()
+      const mobile = window.innerWidth < 640
+      setPos({
+        mobile,
+        left: Math.max(12, Math.min(r.right + 16, window.innerWidth - 400)),
+        top: Math.max(12, mobile ? r.bottom + 12 : r.top),
+      })
+    }
+    setIsOpen((v) => !v)
+  }
+
+  const panelStyle = pos.mobile
+    ? { left: 16, right: 16, top: pos.top }
+    : { left: pos.left, top: pos.top, width: 384 }
+
   return (
     <>
-      <div className="relative z-50">
+      <div className="relative">
         <button
-          onClick={() => setIsOpen(!isOpen)}
+          ref={btnRef}
+          onClick={toggle}
           className="relative p-2 rounded-lg transition-colors focus:outline-none"
           style={{ color: 'var(--color-ink)' }}
           aria-label="Уведомления"
         >
-          <Bell size={20} />
+          <span className={`block ${ringing ? 'bell-ring' : ''}`}>
+            <Bell size={20} />
+          </span>
           {unreadCount > 0 && (
             <span
-              className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold text-white"
-              style={{ background: 'var(--color-primary)' }}
+              key={unreadCount}
+              className="badge-pop absolute top-1 right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full text-[10px] font-bold text-white"
+              style={{ background: 'var(--color-primary)', boxShadow: '0 0 0 2px var(--color-surface)' }}
             >
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}
         </button>
+      </div>
 
-        {isOpen && (
-          <>
-            <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-            <div
-              className="fixed inset-x-4 top-16 sm:absolute sm:left-full sm:top-0 sm:ml-4 sm:inset-x-auto w-auto sm:w-80 md:w-96 rounded-xl border p-4 shadow-2xl z-50"
-              style={{ background: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
-            >
+      {mounted && createPortal(
+        <>
+          <style>{CSS}</style>
+
+          {isOpen && (
+            <>
               <div
-                className="flex items-center justify-between pb-3 mb-3 border-b"
-                style={{ borderColor: 'var(--color-border)' }}
+                className="notif-overlay fixed inset-0 z-[9990]"
+                style={{ background: 'rgba(0,0,0,0.25)' }}
+                onClick={() => setIsOpen(false)}
+              />
+              <div
+                className="notif-panel fixed z-[9991] rounded-2xl border overflow-hidden"
+                style={{
+                  ...panelStyle,
+                  background: 'var(--color-surface)',
+                  borderColor: 'var(--color-border)',
+                  boxShadow: '0 24px 48px -12px rgba(0,0,0,0.45), 0 8px 16px -8px rgba(0,0,0,0.3)',
+                }}
               >
-                <div className="flex items-center gap-2">
-                  <h3 className="font-semibold text-sm" style={{ color: 'var(--color-ink)' }}>
-                    Уведомления
-                  </h3>
-                  {unreadCount > 0 && (
-                    <span
-                      className="text-[10px] px-1.5 py-0.5 rounded-full font-medium"
-                      style={{ background: 'var(--tint-red)', color: 'var(--color-primary)' }}
-                    >
-                      {unreadCount}
-                    </span>
-                  )}
+                <div
+                  className="h-[3px]"
+                  style={{ background: 'linear-gradient(90deg, var(--color-primary), #ff6b7a, var(--color-primary))' }}
+                />
+
+                <div className="flex items-center justify-between px-4 pt-4 pb-3">
+                  <div className="flex items-center gap-2.5">
+                    <h3 className="font-semibold text-[15px]" style={{ color: 'var(--color-ink)' }}>
+                      Уведомления
+                    </h3>
+                    {unreadCount > 0 && (
+                      <span
+                        className="text-[11px] px-2 py-0.5 rounded-full font-semibold"
+                        style={{ background: 'var(--tint-red)', color: 'var(--color-primary)' }}
+                      >
+                        {unreadCount} новых
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    onClick={() => setIsOpen(false)}
+                    className="p-1.5 rounded-lg text-gray-400 hover:text-[var(--color-ink)] transition-colors"
+                    aria-label="Закрыть"
+                  >
+                    <X size={16} />
+                  </button>
                 </div>
-                <div className="flex items-center gap-2">
-                  {unreadCount > 0 && (
+
+                {unreadCount > 0 && (
+                  <div className="px-4 pb-3">
                     <button
                       onClick={markAllAsRead}
-                      className="text-xs flex items-center gap-1 hover:underline"
-                      style={{ color: 'var(--color-primary)' }}
+                      className="text-xs font-medium flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition-opacity hover:opacity-80"
+                      style={{ background: 'var(--tint-red)', color: 'var(--color-primary)' }}
                     >
                       <Check size={12} /> Прочитать все
                     </button>
+                  </div>
+                )}
+
+                <div
+                  className="overflow-y-auto space-y-2 px-3 pb-3"
+                  style={{ maxHeight: 'min(60vh, 26rem)' }}
+                >
+                  {notifications.map((n, i) => {
+                    const { Icon, bg, fg } = kindOf(n)
+                    const unread = !n.is_read
+                    return (
+                      <div
+                        key={n.id}
+                        className="notif-item relative flex gap-3 p-3 rounded-xl overflow-hidden"
+                        style={{
+                          animationDelay: `${i * 45}ms`,
+                          background: unread ? 'var(--tint-red)' : 'var(--color-bg)',
+                          border: `1px solid ${unread ? 'var(--color-border)' : 'transparent'}`,
+                        }}
+                      >
+                        {unread && (
+                          <span
+                            className="absolute left-0 top-0 bottom-0 w-[3px]"
+                            style={{ background: 'var(--color-primary)' }}
+                          />
+                        )}
+                        <div
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                          style={{ background: bg, color: fg }}
+                        >
+                          <Icon size={17} />
+                        </div>
+                        <div className="min-w-0 flex-1 flex flex-col gap-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className="truncate text-[13px] font-semibold"
+                              style={{ color: 'var(--color-ink)' }}
+                            >
+                              {n.title}
+                            </span>
+                            {unread && (
+                              <span
+                                className="notif-dot h-2 w-2 shrink-0 rounded-full"
+                                style={{ background: 'var(--color-primary)' }}
+                              />
+                            )}
+                          </div>
+                          <p className="text-xs leading-relaxed text-gray-500 line-clamp-3">{n.message}</p>
+                          <div className="flex items-center justify-between gap-2 mt-0.5">
+                            <span className="text-[10px] text-gray-400">{timeAgo(n.created_at)}</span>
+                            <div className="flex items-center gap-3">
+                              {unread && (
+                                <button
+                                  onClick={() => markAsRead(n.id)}
+                                  className="text-[11px] text-gray-400 hover:text-[var(--color-ink)] flex items-center gap-1"
+                                  title="Отметить как прочитанное"
+                                >
+                                  <Check size={11} /> Прочитано
+                                </button>
+                              )}
+                              {n.link && (
+                                <a
+                                  href={n.link}
+                                  onClick={() => {
+                                    markAsRead(n.id)
+                                    setIsOpen(false)
+                                  }}
+                                  className="flex items-center gap-1 text-[11px] font-semibold hover:underline"
+                                  style={{ color: 'var(--color-primary)' }}
+                                >
+                                  Перейти <ExternalLink size={10} />
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })}
+
+                  {notifications.length === 0 && (
+                    <div className="flex flex-col items-center gap-2 py-10 text-gray-500">
+                      <div
+                        className="flex h-12 w-12 items-center justify-center rounded-2xl"
+                        style={{ background: 'var(--color-bg)' }}
+                      >
+                        <BellOff size={22} />
+                      </div>
+                      <p className="text-sm font-medium">Пока тишина</p>
+                      <p className="text-xs text-gray-400">Новые уведомления появятся здесь</p>
+                    </div>
                   )}
+                </div>
+              </div>
+            </>
+          )}
+
+          <div
+            className="fixed right-3 sm:right-5 left-3 sm:left-auto z-[9999] flex flex-col gap-3 sm:max-w-sm sm:w-full pointer-events-none"
+            style={{ top: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}
+          >
+            {activeToasts.map((toast) => {
+              const { Icon, bg, fg, action } = kindOf(toast)
+              return (
+                <div
+                  key={toast.id}
+                  className="animate-notif-toast pointer-events-auto p-4 rounded-2xl border flex items-start gap-3 relative overflow-hidden"
+                  style={{
+                    background: 'var(--color-surface)',
+                    borderColor: 'var(--color-border)',
+                    boxShadow: '0 20px 25px -5px rgba(0,0,0,0.25), 0 8px 10px -6px rgba(0,0,0,0.2)',
+                  }}
+                >
+                  <div className="absolute left-0 top-0 bottom-0 w-1" style={{ background: 'var(--color-primary)' }} />
+
+                  <div className="p-2 rounded-xl shrink-0 mt-0.5" style={{ background: bg, color: fg }}>
+                    <Icon size={18} />
+                  </div>
+
+                  <div className="flex-1 min-w-0 pr-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <h4 className="text-xs font-bold truncate" style={{ color: 'var(--color-ink)' }}>
+                        {toast.title}
+                      </h4>
+                      <span className="text-[10px] text-gray-400 shrink-0">сейчас</span>
+                    </div>
+                    <p className="text-xs mt-1 line-clamp-2 leading-relaxed text-gray-500">{toast.message}</p>
+                    {toast.link && (
+                      <a
+                        href={toast.link}
+                        onClick={() => {
+                          markAsRead(toast.id)
+                          removeToast(toast.id)
+                        }}
+                        className="mt-2 text-[11px] inline-flex items-center gap-1 font-semibold hover:underline"
+                        style={{ color: 'var(--color-primary)' }}
+                      >
+                        {action} <ExternalLink size={10} />
+                      </a>
+                    )}
+                  </div>
+
                   <button
-                    onClick={() => setIsOpen(false)}
-                    className="p-1 rounded text-gray-400 hover:text-[var(--color-ink)]"
+                    onClick={() => removeToast(toast.id)}
+                    className="p-1 rounded-lg shrink-0 text-gray-400 hover:text-[var(--color-ink)]"
+                    aria-label="Закрыть"
                   >
                     <X size={14} />
                   </button>
+
+                  <div
+                    className="toast-bar absolute left-0 right-0 bottom-0 h-[3px]"
+                    style={{ background: 'var(--color-primary)', opacity: 0.55 }}
+                  />
                 </div>
-              </div>
-
-              <div className="max-h-80 overflow-y-auto space-y-2 pr-1">
-                {notifications.map((n) => {
-                  const { Icon, bg, fg } = kindOf(n)
-                  return (
-                    <div
-                      key={n.id}
-                      className="p-3 rounded-lg text-xs flex gap-2.5 transition-colors"
-                      style={
-                        !n.is_read
-                          ? { background: 'var(--tint-red)', border: '1px solid var(--color-border)' }
-                          : { background: 'var(--color-bg)', border: '1px solid transparent' }
-                      }
-                    >
-                      <div
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
-                        style={{ background: bg, color: fg }}
-                      >
-                        <Icon size={14} />
-                      </div>
-                      <div className="min-w-0 flex-1 flex flex-col gap-1">
-                        <div className="flex items-center justify-between gap-2 font-medium" style={{ color: 'var(--color-ink)' }}>
-                          <span className="truncate">{n.title}</span>
-                          {!n.is_read && (
-                            <button
-                              onClick={() => markAsRead(n.id)}
-                              className="shrink-0 text-gray-400 hover:text-[var(--color-ink)]"
-                              title="Отметить как прочитанное"
-                            >
-                              <Check size={14} />
-                            </button>
-                          )}
-                        </div>
-                        <p className="leading-relaxed text-gray-500">{n.message}</p>
-                        {n.link && (
-                          <a
-                            href={n.link}
-                            onClick={() => {
-                              markAsRead(n.id)
-                              setIsOpen(false)
-                            }}
-                            className="mt-0.5 flex items-center gap-1 font-medium hover:underline"
-                            style={{ color: 'var(--color-primary)' }}
-                          >
-                            Перейти <ExternalLink size={10} />
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  )
-                })}
-
-                {notifications.length === 0 && (
-                  <p className="text-center py-6 text-gray-500">Нет новых уведомлений</p>
-                )}
-              </div>
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* Всплывающие плашки в правом верхнем углу (вынесены через Portal) */}
-      {mounted && createPortal(
-        <div className="fixed top-5 right-5 z-[9999] flex flex-col gap-3 max-w-sm w-full pointer-events-none px-4 sm:px-0">
-          <style>{`
-            @keyframes toastSlideIn {
-              0% { opacity: 0; transform: translateX(120%) scale(0.9); }
-              100% { opacity: 1; transform: translateX(0) scale(1); }
-            }
-            .animate-notif-toast {
-              animation: toastSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-            }
-          `}</style>
-          {activeToasts.map((toast) => {
-            const { Icon, bg, fg, action } = kindOf(toast)
-            return (
-              <div
-                key={toast.id}
-                className="animate-notif-toast pointer-events-auto p-4 rounded-2xl border shadow-2xl flex items-start gap-3 relative overflow-hidden"
-                style={{
-                  background: 'var(--color-surface)',
-                  borderColor: 'var(--color-border)',
-                  boxShadow: '0 20px 25px -5px rgba(0,0,0,0.25), 0 8px 10px -6px rgba(0,0,0,0.2)',
-                }}
-              >
-                <div className="absolute left-0 top-0 bottom-0 w-1" style={{ background: 'var(--color-primary)' }} />
-
-                <div
-                  className="p-2 rounded-xl shrink-0 mt-0.5"
-                  style={{ background: bg, color: fg }}
-                >
-                  <Icon size={18} />
-                </div>
-
-                <div className="flex-1 min-w-0 pr-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <h4 className="text-xs font-bold truncate" style={{ color: 'var(--color-ink)' }}>
-                      {toast.title}
-                    </h4>
-                    <span className="text-[10px] text-gray-400 shrink-0">сейчас</span>
-                  </div>
-                  <p className="text-xs mt-1 line-clamp-2 leading-relaxed text-gray-500">{toast.message}</p>
-                  {toast.link && (
-                    <a
-                      href={toast.link}
-                      onClick={() => {
-                        markAsRead(toast.id)
-                        removeToast(toast.id)
-                      }}
-                      className="mt-2 text-[11px] inline-flex items-center gap-1 font-semibold hover:underline"
-                      style={{ color: 'var(--color-primary)' }}
-                    >
-                      {action} <ExternalLink size={10} />
-                    </a>
-                  )}
-                </div>
-
-                <button
-                  onClick={() => removeToast(toast.id)}
-                  className="p-1 rounded-lg shrink-0 text-gray-400 hover:text-[var(--color-ink)]"
-                >
-                  <X size={14} />
-                </button>
-              </div>
-            )
-          })}
-        </div>,
+              )
+            })}
+          </div>
+        </>,
         document.body
       )}
     </>
