@@ -27,9 +27,9 @@ const SLOT_TOP = '49.8%'
 
 // [left %, top %, глубина, поворот при слиянии (кратен 360, чтобы X села ровно)]
 const ARMY: [number, number, 1 | 2 | 3, number][] = [
-  [14, 18, 1, 360], [38, 12, 2, -360], [62, 16, 3, 720], [86, 22, 1, -360],
-  [10, 48, 3, -720], [34, 52, 1, 360], [66, 50, 2, -360], [90, 54, 3, 720],
-  [16, 82, 2, 360], [40, 86, 3, -720], [64, 80, 1, 360], [86, 84, 2, -360],
+  [14, 18, 1, 360], [50, 12, 2, -360], [86, 22, 1, -360],
+  [10, 50, 3, -720], [90, 54, 3, 720],
+  [22, 84, 2, 360], [52, 86, 3, -720], [84, 80, 1, 360],
 ]
 
 // =====================================================================
@@ -237,8 +237,9 @@ export default function PortalBackground({ type = 'narxoz-x' }: PortalBackground
       const W = root.clientWidth
       const H = root.clientHeight
       const r = slot.getBoundingClientRect()
-      const cx = r.left + r.width / 2
-      const cy = r.top + r.height / 2
+      const rr = root.getBoundingClientRect()
+      const cx = r.left - rr.left + r.width / 2
+      const cy = r.top - rr.top + r.height / 2
       const s = r.height / army.offsetHeight
       setTargets(
         ARMY.map(([l, tp], i) => {
@@ -464,11 +465,11 @@ export default function PortalBackground({ type = 'narxoz-x' }: PortalBackground
             return (
               <div
                 key={i}
-                className="absolute w-0 h-0 flex items-center justify-center"
-                style={{ left: `${l}%`, top: `${tp}%` }}
+                className="absolute h-24 w-[78px] sm:h-32 sm:w-[104px] md:h-36 md:w-[117px]"
+                style={{ left: `${l}%`, top: `${tp}%`, transform: 'translate(-50%, -50%)' }}
               >
                 <div
-                  className="army-gather shrink-0"
+                  className="army-gather h-full w-full"
                   style={
                     {
                       animationDelay: delay,
@@ -485,8 +486,8 @@ export default function PortalBackground({ type = 'narxoz-x' }: PortalBackground
                 >
                   <div
                     ref={i === 0 ? armyRef : undefined}
-                    className={`anim-depth-${depth} h-24 sm:h-32 md:h-36`}
-                    style={{ aspectRatio: '190 / 233', animationDelay: delay }}
+                    className={`anim-depth-${depth} h-full w-full`}
+                    style={{ animationDelay: delay }}
                   >
                     <svg viewBox={X_VIEWBOX} className="block w-full h-full" aria-hidden="true">
                       <path d={P_X} fill={BRAND} />
