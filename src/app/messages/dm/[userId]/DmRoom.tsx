@@ -7,6 +7,7 @@ import Avatar from '@/components/Avatar'
 import TypingIndicator from '@/components/TypingIndicator'
 import ChatBackground, { BackgroundType } from '@/components/ChatBackground'
 import EmojiPicker from '@/components/EmojiPicker'
+import MessageSheet, { useLongPress } from '@/components/MessageSheet'
 
 type Reaction = {
   emoji: string
@@ -74,6 +75,10 @@ export default function DmRoom({
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [activeEmojiPickerMsgId, setActiveEmojiPickerMsgId] = useState<string | null>(null)
+  const [sheet, setSheet] = useState<{ msg: DirectMessage; rect: DOMRect } | null>(null)
+  const press = useLongPress<DirectMessage>((msg, rect) => {
+    if (!msg.id.startsWith('temp-')) setSheet({ msg, rect })
+  })
 
   const bottomRef = useRef<HTMLDivElement>(null)
   const typingStopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -330,6 +335,36 @@ export default function DmRoom({
     <div className="h-screen flex flex-col w-full relative overflow-hidden bg-transparent">
       <ChatBackground type={chatBg} />
 
+      <MessageSheet
+        open={!!sheet}
+        rect={sheet?.rect ?? null}
+        mine={sheet?.msg.sender_id === currentUserId}
+        myReactions={sheet?.msg.reactions?.filter((r) => r.users.includes(currentUserId)).map((r) => r.emoji) ?? []}
+        canCopy={!!sheet?.msg.content}
+        canDelete={sheet?.msg.sender_id === currentUserId}
+        onReact={(emoji) => {
+          if (sheet) toggleReaction(sheet.msg.id, emoji)
+          setSheet(null)
+        }}
+        onReply={() => {
+          if (sheet) setReplyingTo(sheet.msg)
+          setSheet(null)
+        }}
+        onCopy={() => {
+          if (sheet?.msg.content) navigator.clipboard?.writeText(sheet.msg.content)
+          setSheet(null)
+        }}
+        onDelete={() => {
+          if (sheet) deleteMessage(sheet.msg.id)
+          setSheet(null)
+        }}
+        onMore={() => {
+          if (sheet) setActiveEmojiPickerMsgId(sheet.msg.id)
+          setSheet(null)
+        }}
+        onClose={() => setSheet(null)}
+      />
+
       {/* Шапка чата — стеклянный полупрозрачный стиль */}
       <div className="flex items-center gap-3 p-4 sm:p-5 shrink-0 relative z-10 bg-black/20 backdrop-blur-xl border-b border-white/10 text-white">
         <a href="/messages" className="lg:hidden -ml-1 p-1 text-gray-300 hover:text-white" aria-label="Назад">
@@ -370,7 +405,8 @@ export default function DmRoom({
                 <div className={`max-w-[75%] max-sm:max-w-[85%] flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
                   <div className={`flex items-center gap-1.5 relative ${mine ? 'flex-row-reverse' : ''}`}>
                     <div
-                      className={`px-4 py-2.5 text-sm relative shadow-md transition-all ${
+                      {...press.bind(m)}
+                      className={`msg-press px-4 py-2.5 text-sm relative shadow-md transition-all ${
                         mine
                           ? 'bg-[#C41230] text-white rounded-[18px] rounded-br-[4px]'
                           : 'bg-black/40 backdrop-blur-md text-white border border-white/15 rounded-[18px] rounded-bl-[4px]'

@@ -8,6 +8,7 @@ import GroupInfoPanel from '@/components/GroupInfoPanel'
 import TypingIndicator from '@/components/TypingIndicator'
 import ChatBackground, { BackgroundType } from '@/components/ChatBackground'
 import EmojiPicker from '@/components/EmojiPicker'
+import MessageSheet, { useLongPress } from '@/components/MessageSheet'
 
 type Reaction = {
   emoji: string
@@ -88,6 +89,10 @@ export default function ChatRoom({
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [activeEmojiPickerMsgId, setActiveEmojiPickerMsgId] = useState<string | null>(null)
+  const [sheet, setSheet] = useState<{ msg: Message; rect: DOMRect } | null>(null)
+  const press = useLongPress<Message>((msg, rect) => {
+    if (!msg.id.startsWith('temp-')) setSheet({ msg, rect })
+  })
   
   const [typingUser, setTypingUser] = useState<string | null>(null)
   const [myFullName, setMyFullName] = useState<string>('')
@@ -405,6 +410,36 @@ export default function ChatRoom({
     <div className="h-[100dvh] w-full flex flex-col max-w-2xl mx-auto relative overflow-hidden bg-[var(--color-bg)] text-[var(--color-text)]">
       <ChatBackground type={chatBg} />
 
+      <MessageSheet
+        open={!!sheet}
+        rect={sheet?.rect ?? null}
+        mine={sheet?.msg.sender_id === currentUserId}
+        myReactions={sheet?.msg.reactions?.filter((r) => r.users.includes(currentUserId)).map((r) => r.emoji) ?? []}
+        canCopy={!!sheet?.msg.content}
+        canDelete={sheet?.msg.sender_id === currentUserId}
+        onReact={(emoji) => {
+          if (sheet) toggleReaction(sheet.msg.id, emoji)
+          setSheet(null)
+        }}
+        onReply={() => {
+          if (sheet) setReplyingTo(sheet.msg)
+          setSheet(null)
+        }}
+        onCopy={() => {
+          if (sheet?.msg.content) navigator.clipboard?.writeText(sheet.msg.content)
+          setSheet(null)
+        }}
+        onDelete={() => {
+          if (sheet) deleteMessage(sheet.msg.id)
+          setSheet(null)
+        }}
+        onMore={() => {
+          if (sheet) setActiveEmojiPickerMsgId(sheet.msg.id)
+          setSheet(null)
+        }}
+        onClose={() => setSheet(null)}
+      />
+
       {/* Header */}
       <div className="p-3 sm:p-5 pb-3 shrink-0 flex items-center justify-between gap-2 relative z-10 bg-[var(--color-bg)]/85 backdrop-blur-md border-b border-[var(--color-border)]">
         <div className="flex items-center gap-2 min-w-0">
@@ -473,7 +508,8 @@ export default function ChatRoom({
 
                   <div className={`flex items-center gap-1.5 relative ${mine ? 'flex-row-reverse' : ''}`}>
                     <div
-                      className="px-3.5 py-2.5 text-sm relative break-words"
+                      {...press.bind(m)}
+                      className="msg-press px-3.5 py-2.5 text-sm relative break-words"
                       style={{
                         opacity: m.pending ? 0.6 : 1,
                         ...(mine
