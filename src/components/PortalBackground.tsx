@@ -174,6 +174,8 @@ const STATIC_CSS = `
 
 const BG_CSS = [gatherCss(), floatCss(), timelineCss(), STATIC_CSS].join('\n')
 
+const MOBILE_KEEP = new Set([0, 1, 3, 4, 6, 7, 9, 10])
+
 type Target = { dx: number; dy: number; px: number; py: number; s: number }
 type Wave = { x: number; y: number; size: number }
 
@@ -207,6 +209,7 @@ function detectLightTheme(): boolean {
 
 export default function PortalBackground({ type = 'narxoz-x' }: PortalBackgroundProps) {
   const [mounted, setMounted] = useState(false)
+  const [isMobile, setIsMobile] = useState(false)
   const [isLight, setIsLight] = useState(false)
   const [targets, setTargets] = useState<Target[] | null>(null)
   const [wave, setWave] = useState<Wave>({ x: 0, y: 0, size: 0 })
@@ -218,12 +221,20 @@ export default function PortalBackground({ type = 'narxoz-x' }: PortalBackground
     setIsLight(detectLightTheme())
     setMounted(true)
 
+    const mq = window.matchMedia('(max-width: 767px)')
+    const onMq = () => setIsMobile(mq.matches)
+    onMq()
+    mq.addEventListener('change', onMq)
+
     const update = () => setIsLight(detectLightTheme())
     const mo = new MutationObserver(update)
     const opts = { attributes: true, attributeFilter: ['class', 'data-theme', 'data-mode', 'style'] }
     mo.observe(document.documentElement, opts)
     mo.observe(document.body, opts)
-    return () => mo.disconnect()
+    return () => {
+      mo.disconnect()
+      mq.removeEventListener('change', onMq)
+    }
   }, [])
 
   // Считаем, куда лететь каждой X, до какого размера уменьшиться и откуда расходится волна
@@ -237,8 +248,9 @@ export default function PortalBackground({ type = 'narxoz-x' }: PortalBackground
       const W = root.clientWidth
       const H = root.clientHeight
       const r = slot.getBoundingClientRect()
-      const cx = r.left + r.width / 2
-      const cy = r.top + r.height / 2
+      const rr = root.getBoundingClientRect()
+      const cx = r.left - rr.left + r.width / 2
+      const cy = r.top - rr.top + r.height / 2
       const s = r.height / army.offsetHeight
       setTargets(
         ARMY.map(([l, tp], i) => {
@@ -265,7 +277,7 @@ export default function PortalBackground({ type = 'narxoz-x' }: PortalBackground
       window.removeEventListener('resize', schedule)
       window.removeEventListener('orientationchange', schedule)
     }
-  }, [mounted, type])
+  }, [mounted, type, isMobile])
 
   if (type === 'light') {
     return (
@@ -457,6 +469,7 @@ export default function PortalBackground({ type = 'narxoz-x' }: PortalBackground
 
           {/* Армия X: формой X из логотипа. Прилёт по одной */}
           {ARMY.map(([l, tp, depth, spin], i) => {
+            if (isMobile && !MOBILE_KEEP.has(i)) return null
             const tg = targets?.[i] ?? { dx: 0, dy: 0, px: 0, py: 0, s: 1 }
             const delay = `${(i * ARRIVAL_GAP).toFixed(2)}s`
             const o = depth === 2 ? 0.26 : depth === 3 ? 0.18 : 0.14
