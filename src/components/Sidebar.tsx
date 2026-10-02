@@ -91,7 +91,7 @@ export default function Sidebar({
       style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
     >
       <SidebarBackground />
-      <div className="relative z-10 mb-8 px-1 flex items-center justify-between">
+      <div className="relative z-20 mb-8 px-1 flex items-center justify-between">
         <Logo />
         <NotificationBell />
       </div>
