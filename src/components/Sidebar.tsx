@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation'
 import Logo from './Logo'
 import Avatar from './Avatar'
 import NotificationBell from './NotificationBell'
+import SidebarBackground from './SidebarBackground'
 import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked } from 'lucide-react'
 
 type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library'
@@ -86,15 +87,16 @@ export default function Sidebar({
 
   return (
     <aside
-      className="w-64 shrink-0 h-full flex flex-col p-5 border-r"
+      className="relative overflow-hidden w-64 shrink-0 h-full flex flex-col p-5 border-r"
       style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
     >
-      <div className="mb-8 px-1 flex items-center justify-between">
+      <SidebarBackground />
+      <div className="relative z-10 mb-8 px-1 flex items-center justify-between">
         <Logo />
         <NotificationBell />
       </div>
 
-      <nav className="flex-1 min-h-0 overflow-y-auto space-y-1 pr-1">
+      <nav className="relative z-10 flex-1 min-h-0 overflow-y-auto space-y-1 pr-1">
         {navItems.map((item) => {
           const isActive =
             item.href === '/dashboard' ? pathname === item.href : pathname.startsWith(item.href)
@@ -128,7 +130,7 @@ export default function Sidebar({
         })}
       </nav>
 
-      <div className="border-t pt-4 mt-4 space-y-3 shrink-0" style={{ borderColor: 'var(--color-border)' }}>
+      <div className="relative z-10 border-t pt-4 mt-4 space-y-3 shrink-0" style={{ borderColor: 'var(--color-border)' }}>
         <a href="/profile" className="flex items-center gap-2.5 px-1 hover:opacity-80 transition-opacity">
           <Avatar name={userName} role={role} size={32} avatarUrl={avatarUrl} />
           <div className="min-w-0">
