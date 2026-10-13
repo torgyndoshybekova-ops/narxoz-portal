@@ -76,7 +76,8 @@ async function cancelLoan(formData: FormData) {
 
 async function addBook(formData: FormData) {
   'use server'
-  const title = String(formData.get('title') || '').trim().slice(0, 200)
+  const titleRaw = String(formData.get('title') || '').trim()
+  const title = titleRaw.slice(0, 200)
   const author = String(formData.get('author') || '').trim().slice(0, 200)
   const category = String(formData.get('category') || 'fiction')
   const totalCopies = Math.max(1, Math.round(Number(formData.get('total_copies')) || 1))
@@ -84,11 +85,9 @@ async function addBook(formData: FormData) {
 
   const supabase = await createClient()
 
-  const { data: existingBook } = await supabase
-    .from('books')
-    .select('id, total_copies')
-    .ilike('title', title)
-    .maybeSingle()
+  // Ищем точное совпадение названия без учета регистра
+  const { data: booksList } = await supabase.from('books').select('id, title, total_copies')
+  const existingBook = booksList?.find(b => b.title.trim().toLowerCase() === title.toLowerCase())
 
   if (existingBook) {
     await supabase
@@ -195,7 +194,6 @@ export default async function LibraryPage() {
   for (const l of reservedRes.data ?? []) reservedCount.set(l.book_id, (reservedCount.get(l.book_id) ?? 0) + 1)
   const catalog = books.map((b) => ({ ...b, available: Math.max(0, b.total_copies - (reservedCount.get(b.id) ?? 0)) }))
 
-  // ===== БИБЛИОТЕКАРЬ / АДМИН (Нархоз фирменный стиль) =====
   if (profile.role === 'library' || profile.role === 'admin') {
     const { data: loans } = await supabase
       .from('book_loans')
@@ -222,7 +220,6 @@ export default async function LibraryPage() {
         <div className={wrap}>
           {header('Панель Библиотеки Narxoz', 'Управление библиотечным фондом, заявками и выдачей книжного фонда')}
 
-          {/* Статистика Narxoz */}
           <div className="mb-8 grid grid-cols-3 gap-4">
             {[
               { label: 'Заявки', value: requested.length, bg: 'bg-amber-50 border-amber-200 text-amber-800' },
@@ -236,7 +233,6 @@ export default async function LibraryPage() {
             ))}
           </div>
 
-          {/* Новые заявки */}
           {requested.length > 0 && (
             <div className="mb-8">
               <h2 className="mb-4 text-lg font-bold text-gray-900 flex items-center gap-2">
@@ -268,7 +264,6 @@ export default async function LibraryPage() {
             </div>
           )}
 
-          {/* Ждут выдачи */}
           {approved.length > 0 && (
             <div className="mb-8">
               <h2 className="mb-4 text-lg font-bold text-gray-900 flex items-center gap-2">
@@ -307,7 +302,6 @@ export default async function LibraryPage() {
             </div>
           )}
 
-          {/* На руках */}
           {issued.length > 0 && (
             <div className="mb-8">
               <h2 className="mb-4 text-lg font-bold text-gray-900 flex items-center gap-2">
@@ -335,7 +329,6 @@ export default async function LibraryPage() {
             </div>
           )}
 
-          {/* Добавление новой книги */}
           <details className="mb-8 rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden group">
             <summary className="flex cursor-pointer list-none items-center justify-between px-6 py-4 text-sm font-bold text-gray-900 hover:bg-gray-50 transition">
               <span className="flex items-center gap-2 text-[#C41230]">
@@ -370,7 +363,6 @@ export default async function LibraryPage() {
             </form>
           </details>
 
-          {/* Таблица книжного фонда Narxoz */}
           <h2 className="mb-4 text-lg font-bold text-gray-900">Книжный фонд ({catalog.length} наименований)</h2>
           <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
             {catalog.map((b, i) => (
@@ -390,7 +382,6 @@ export default async function LibraryPage() {
     )
   }
 
-  // ===== СТУДЕНТ / ПРЕПОДАВАТЕЛЬ =====
   const { data: myLoansRaw } = await supabase
     .from('book_loans')
     .select('*, books(title)')
