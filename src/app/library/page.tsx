@@ -260,7 +260,8 @@ export default async function LibraryPage() {
             </div>
           )}
           
-          <LibraryCatalog books={catalog} myLoans={{}} requestAction={async () => {}} cancelAction={async () => {}} />
+          <h2 className="mb-3 text-lg font-semibold">Каталог книг</h2>
+          <LibraryCatalog books={catalog} myLoans={{}} requestAction={requestBook} cancelAction={cancelLoan} />
         </div>
       </AppShell>
     )
