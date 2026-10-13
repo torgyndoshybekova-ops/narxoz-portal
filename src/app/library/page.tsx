@@ -14,6 +14,7 @@ import { StandardReaderPolicy, ExtendedReaderPolicy } from '@/lib/library-domain
 const RESERVED_STATUSES = ['approved', 'issued', 'active', 'borrowed', 'taken']
 const ACTIVE_LOAN_STATUSES = ['requested', 'approved', 'issued', 'active', 'borrowed', 'taken']
 
+// 1. СТРОГАЯ СЕРВЕРНАЯ ЗАЩИТА: ЗАПРОС КНИГИ СТУДЕНТОМ/ПРЕПОДАВАТЕЛЕМ
 async function requestBook(formData: FormData) {
   'use server'
   const bookId = String(formData.get('book_id') || '')
@@ -23,13 +24,13 @@ async function requestBook(formData: FormData) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return
 
-  // 1. Определяем роль пользователя и ООП-политику
+  // А) Определяем роль и допустимый лимит через ООП-политику
   const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
   const userRole = profile?.role || 'student'
   const policy = userRole === 'teacher' ? new ExtendedReaderPolicy() : new StandardReaderPolicy()
   const maxAllowed = policy.getMaxBooks()
 
-  // 2. Считаем количество ВСЕХ активных книг пользователя в базе Supabase
+  // Б) Считаем активные книги в базе Supabase
   const { count } = await supabase
     .from('book_loans')
     .select('id', { count: 'exact', head: true })
@@ -38,13 +39,31 @@ async function requestBook(formData: FormData) {
 
   const activeCount = count || 0
 
-  // 3. Строгая блокировка: если лимит достигнут или превышен — отменяем запрос
+  // БЛОКИРОВКА №1: Проверка превышения лимита
   if (activeCount >= maxAllowed) {
-    console.warn(`[LibraryDomain] Запрос отклонен: у пользователя ${activeCount} активных книг при лимите ${maxAllowed}`)
+    console.warn(`[Security Alert] Запрос отклонен: у пользователя ${activeCount} активных книг при лимите ${maxAllowed}`)
     return
   }
 
-  // 4. Если лимит позволяет — создаём запись
+  // В) Проверяем наличие свободных экземпляров книги
+  const { data: book } = await supabase.from('books').select('total_copies').eq('id', bookId).single()
+  if (!book) return
+
+  const { count: reservedCount } = await supabase
+    .from('book_loans')
+    .select('id', { count: 'exact', head: true })
+    .eq('book_id', bookId)
+    .in('status', RESERVED_STATUSES)
+
+  const available = book.total_copies - (reservedCount || 0)
+
+  // БЛОКИРОВКА №2: Проверка наличия книги в каталоге
+  if (available <= 0) {
+    console.warn(`[Security Alert] Запрос отклонен: нет свободных экземпляров книги ${bookId}`)
+    return
+  }
+
+  // Г) Вставляем заявку только при полном прохождении всех проверок
   try {
     await supabase.from('book_loans').insert({ 
       book_id: bookId, 
@@ -108,16 +127,26 @@ async function rejectLoan(formData: FormData) {
   revalidatePath('/library')
 }
 
+// 2. СТРОГАЯ СЕРВЕРНАЯ ЗАЩИТА: ВЫДАЧА КНИГИ БИБЛИОТЕКАРЕМ (ПРОВЕРКА ДАТЫ)
 async function issueLoan(formData: FormData) {
   'use server'
   const loanId = String(formData.get('loan_id') || '')
   const dueDate = String(formData.get('due_date') || '')
-  if (!loanId) return
+  if (!loanId || !dueDate) return
+
+  // БЛОКИРОВКА №3: Дата возврата не должна быть меньше сегодняшней
+  const today = new Date().toISOString().slice(0, 10)
+  if (dueDate < today) {
+    console.warn(`[Security Alert] Ошибка выдачи: дата возврата (${dueDate}) находится в прошлом! Сегодня: ${today}`)
+    return
+  }
+
   const supabase = await createClient()
   await supabase
     .from('book_loans')
-    .update({ status: 'issued', issued_at: new Date().toISOString(), due_date: dueDate || null })
+    .update({ status: 'issued', issued_at: new Date().toISOString(), due_date: dueDate })
     .eq('id', loanId)
+    
   revalidatePath('/library')
 }
 
@@ -300,12 +329,16 @@ export default async function LibraryPage() {
                       <span className="text-gray-400"> · </span>
                       <span>{titleOf(l)}</span>
                     </div>
+                    
+                    {/* ЗАЩИТА В ИНТЕРФЕЙСЕ: min={today} запрещает выбор прошедших дат */}
                     <input
                       type="date"
                       name="due_date"
+                      min={today}
                       defaultValue={new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10)}
                       className={inputClass + ' min-h-[40px] !w-40'}
                       style={inputStyle}
+                      required
                     />
                     <button type="submit" className={buttonClass + ' !py-2 text-xs'} style={buttonStyle}>Выдать</button>
                   </form>
