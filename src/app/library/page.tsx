@@ -6,20 +6,55 @@ import LibraryCatalog from '@/components/LibraryCatalog'
 import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
 import { CATEGORY_LABEL, CATEGORIES, LOAN_STATUS } from '@/lib/library'
 import { fmtDate } from '@/lib/thesis'
-import { BookMarked, Plus, Check, X as XIcon } from 'lucide-react'
+import { BookMarked, Plus, Check, X as XIcon, AlertCircle } from 'lucide-react'
 
-const RESERVED_STATUSES = ['approved', 'issued']
+// Подключаем ООП-политики лимитов из нашего доменного модуля
+import { StandardReaderPolicy, ExtendedReaderPolicy } from '@/lib/library-domain'
+
+const RESERVED_STATUSES = ['approved', 'issued', 'active', 'borrowed', 'taken']
+const ACTIVE_LOAN_STATUSES = ['requested', 'approved', 'issued', 'active', 'borrowed', 'taken']
 
 async function requestBook(formData: FormData) {
   'use server'
   const bookId = String(formData.get('book_id') || '')
   if (!bookId) return
+  
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return
+
+  // 1. Определяем роль пользователя и ООП-политику
+  const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
+  const userRole = profile?.role || 'student'
+  const policy = userRole === 'teacher' ? new ExtendedReaderPolicy() : new StandardReaderPolicy()
+  const maxAllowed = policy.getMaxBooks()
+
+  // 2. Считаем количество ВСЕХ активных книг пользователя в базе Supabase
+  const { count } = await supabase
+    .from('book_loans')
+    .select('id', { count: 'exact', head: true })
+    .eq('student_id', user.id)
+    .in('status', ACTIVE_LOAN_STATUSES)
+
+  const activeCount = count || 0
+
+  // 3. Строгая блокировка: если лимит достигнут или превышен — отменяем запрос
+  if (activeCount >= maxAllowed) {
+    console.warn(`[LibraryDomain] Запрос отклонен: у пользователя ${activeCount} активных книг при лимите ${maxAllowed}`)
+    return
+  }
+
+  // 4. Если лимит позволяет — создаём запись
   try {
-    await supabase.from('book_loans').insert({ book_id: bookId, student_id: user.id, status: 'requested' })
-  } catch {}
+    await supabase.from('book_loans').insert({ 
+      book_id: bookId, 
+      student_id: user.id, 
+      status: 'requested' 
+    })
+  } catch (err) {
+    console.error('Ошибка добавления заявки:', err)
+  }
+  
   revalidatePath('/library')
 }
 
@@ -197,7 +232,7 @@ export default async function LibraryPage() {
     const all = loans ?? []
     const requested = all.filter((l) => l.status === 'requested')
     const approved = all.filter((l) => l.status === 'approved')
-    const issued = all.filter((l) => l.status === 'issued')
+    const issued = all.filter((l) => ['issued', 'active', 'borrowed', 'taken'].includes(l.status))
     const today = new Date().toISOString().slice(0, 10)
 
     const personOf = (l: (typeof all)[number]) => {
@@ -349,16 +384,34 @@ export default async function LibraryPage() {
 
   const myLoans = myLoansRaw ?? []
   const activeByBook: Record<string, { id: string; status: 'requested' | 'approved' | 'issued'; due_date: string | null }> = {}
+  
+  let activeLoansCount = 0
   for (const l of myLoans) {
-    if (['requested', 'approved', 'issued'].includes(l.status)) {
-      activeByBook[l.book_id] = { id: l.id, status: l.status, due_date: l.due_date }
+    if (ACTIVE_LOAN_STATUSES.includes(l.status)) {
+      activeLoansCount++
+      activeByBook[l.book_id] = { id: l.id, status: (l.status as any), due_date: l.due_date }
     }
   }
+
+  // Рассчитываем лимит пользователя для предупреждения в баннере
+  const currentPolicy = profile.role === 'teacher' ? new ExtendedReaderPolicy() : new StandardReaderPolicy()
+  const userMaxLimit = currentPolicy.getMaxBooks()
+  const isLimitReached = activeLoansCount >= userMaxLimit
 
   return (
     <AppShell {...shell}>
       <div className={wrap}>
         {header('Каталог и ваши заявки')}
+
+        {isLimitReached && (
+          <div className="mb-6 flex items-center gap-3 rounded-xl border p-4 text-sm" style={{ background: '#FEF2F2', borderColor: '#FCA5A5', color: '#991B1B' }}>
+            <AlertCircle size={20} className="shrink-0 text-red-600" />
+            <div>
+              <span className="font-semibold">Достигнут лимит книг ({activeLoansCount} из {userMaxLimit}):</span> По правилам библиотеки ({currentPolicy.getPolicyName()}) вы не можете запрашивать новые книги, пока не вернете имеющиеся.
+            </div>
+          </div>
+        )}
+
         <LibraryCatalog books={catalog} myLoans={activeByBook} requestAction={requestBook} cancelAction={cancelLoan} />
 
         {myLoans.length > 0 && (
