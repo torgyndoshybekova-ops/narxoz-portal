@@ -1,127 +1,114 @@
-'use client'
+'client'
 
-import { useState } from 'react'
-import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
-import { CATEGORY_LABEL, CATEGORIES } from '@/lib/library'
-import { fmtDate } from '@/lib/thesis'
-import { Search } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import { createClient } from '@/lib/supabase/client'
+import { Search, Plus, X } from 'lucide-react'
 
-type Book = { id: string; title: string; author: string | null; category: string; total_copies: number; available: number }
-type MyLoan = { id: string; status: 'requested' | 'approved' | 'issued'; due_date: string | null }
+interface Book {
+  id: string
+  title: string
+  author: string | null
+  category: string
+  total_copies: number
+  available: number
+}
 
-export default function LibraryCatalog({
-  books,
-  myLoans,
-  requestAction,
-  cancelAction,
-}: {
+interface LoanInfo {
+  id: string
+  status: 'requested' | 'approved' | 'issued'
+  due_date: string | null
+}
+
+interface Props {
   books: Book[]
-  myLoans: Record<string, MyLoan>
+  myLoans: Record<string, LoanInfo>
   requestAction: (formData: FormData) => Promise<void>
   cancelAction: (formData: FormData) => Promise<void>
-}) {
-  const [query, setQuery] = useState('')
-  const [category, setCategory] = useState<string>('all')
+}
 
-  const filtered = books.filter((b) => {
-    if (category !== 'all' && b.category !== category) return false
-    if (!query.trim()) return true
-    const q = query.trim().toLowerCase()
-    return b.title.toLowerCase().includes(q) || (b.author || '').toLowerCase().includes(q)
+export default function LibraryCatalog({ books, myLoans, requestAction, cancelAction }: Props) {
+  const [filter, setFilter] = useState<string>('all')
+  const [search, setSearch] = useState<string>('')
+  const router = useRouter()
+  const supabase = createClient()
+
+  useEffect(() => {
+    const channel = supabase
+      .channel('realtime_library')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'book_loans' }, () => {
+        router.refresh()
+      })
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [supabase, router])
+
+  const filteredBooks = books.filter((b) => {
+    const matchesFilter = filter === 'all' || b.category === filter
+    const matchesSearch = b.title.toLowerCase().includes(search.toLowerCase()) || (b.author && b.author.toLowerCase().includes(search.toLowerCase()))
+    return matchesFilter && matchesSearch
   })
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap gap-2">
-        {[{ key: 'all', label: 'Все' }, ...CATEGORIES.map((c) => ({ key: c, label: CATEGORY_LABEL[c] }))].map((c) => (
-          <button
-            key={c.key}
-            onClick={() => setCategory(c.key)}
-            className="whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium"
-            style={
-              category === c.key
-                ? { background: 'var(--color-primary)', color: '#fff', borderColor: 'var(--color-primary)' }
-                : { background: 'var(--color-surface)', borderColor: 'var(--color-border)' }
-            }
-          >
-            {c.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="relative mb-5">
-        <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Введите автора или название книги"
-          className={inputClass + ' min-h-[44px] !pl-9'}
-          style={inputStyle}
-        />
-      </div>
-
-      {filtered.length === 0 ? (
-        <div className="rounded-xl border p-6 text-center text-sm text-gray-500" style={cardStyle}>
-          Ничего не найдено
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap gap-2">
+          {['all', 'fiction', 'science', 'textbook'].map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setFilter(tab)}
+              className={`rounded-xl px-4 py-2 text-xs font-semibold uppercase ${filter === tab ? 'bg-red-600 text-white' : 'bg-zinc-800 text-zinc-400'}`}
+            >
+              {tab}
+            </button>
+          ))}
         </div>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {filtered.map((b) => {
-            const loan = myLoans[b.id]
-            return (
-              <div key={b.id} className="rounded-xl border p-4" style={cardStyle}>
-                <div className="mb-1 text-sm font-semibold">{b.title}</div>
-                <div className="mb-2 text-xs text-gray-500">
-                  {b.author || 'Автор не указан'} · {CATEGORY_LABEL[b.category] || b.category}
-                </div>
+        <div className="relative min-w-[240px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
+          <input
+            type="text"
+            placeholder="Поиск..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full rounded-xl border border-zinc-700 bg-zinc-900 pl-9 pr-4 py-2 text-xs text-white"
+          />
+        </div>
+      </div>
 
-                {loan ? (
-                  loan.status === 'requested' ? (
-                    <form action={cancelAction} className="flex items-center justify-between gap-2">
-                      <input type="hidden" name="loan_id" value={loan.id} />
-                      <span
-                        className="rounded-full px-2.5 py-1 text-xs font-medium"
-                        style={{ background: 'var(--tint-amber)', color: '#B45309' }}
-                      >
-                        Заявка отправлена
-                      </span>
-                      <button type="submit" className="text-xs font-medium text-gray-500 underline">
-                        Отменить
-                      </button>
-                    </form>
-                  ) : loan.status === 'approved' ? (
-                    <span
-                      className="inline-block rounded-full px-2.5 py-1 text-xs font-medium"
-                      style={{ background: 'var(--tint-blue)', color: '#1D4E89' }}
-                    >
-                      Одобрено · заберите в библиотеке
-                    </span>
-                  ) : (
-                    <span
-                      className="inline-block rounded-full px-2.5 py-1 text-xs font-medium"
-                      style={{ background: 'var(--tint-green)', color: '#15803D' }}
-                    >
-                      У вас на руках{loan.due_date ? ` · до ${fmtDate(loan.due_date)}` : ''}
-                    </span>
-                  )
-                ) : b.available > 0 ? (
-                  <form action={requestAction} className="flex items-center justify-between gap-2">
-                    <input type="hidden" name="book_id" value={b.id} />
-                    <span className="text-xs text-gray-500">
-                      Свободно {b.available} из {b.total_copies}
-                    </span>
-                    <button type="submit" className={buttonClass + ' !px-3 !py-1.5 text-xs'} style={buttonStyle}>
-                      Запросить
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {filteredBooks.map((book) => {
+          const activeLoan = myLoans[book.id]
+          return (
+            <div key={book.id} className="flex flex-col justify-between rounded-2xl border border-zinc-800 bg-zinc-900 p-4">
+              <div>
+                <h3 className="text-base font-bold text-white">{book.title}</h3>
+                <p className="text-xs text-zinc-400">{book.author || 'Автор не указан'}</p>
+                <div className="mt-2 text-xs text-zinc-500">Свободно: {book.available} из {book.total_copies}</div>
+              </div>
+              <div className="mt-4 pt-2 border-t border-zinc-800 flex justify-end">
+                {activeLoan ? (
+                  <form action={cancelAction}>
+                    <input type="hidden" name="loan_id" value={activeLoan.id} />
+                    <button type="submit" className="rounded-lg bg-red-500/10 px-3 py-1.5 text-xs text-red-400 border border-red-500/30">
+                      <X size={14} className="inline mr-1" /> Отменить
                     </button>
                   </form>
                 ) : (
-                  <span className="text-xs text-gray-400">Нет свободных экземпляров</span>
+                  <form action={requestAction}>
+                    <input type="hidden" name="book_id" value={book.id} />
+                    <button type="submit" disabled={book.available <= 0} className="rounded-lg bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50">
+                      <Plus size={14} className="inline mr-1" /> Запросить
+                    </button>
+                  </form>
                 )}
               </div>
-            )
-          })}
-        </div>
-      )}
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }
