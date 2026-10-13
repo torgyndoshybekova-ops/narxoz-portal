@@ -377,7 +377,6 @@ export default async function LibraryPage() {
             </div>
           )}
 
-          {/* Форма добавления книги */}
           <details className="mb-8 rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden group">
             <summary className="flex cursor-pointer list-none items-center justify-between px-6 py-4 text-sm font-bold text-gray-900 hover:bg-gray-50 transition">
               <span className="flex items-center gap-2 text-[#C41230]">
@@ -420,7 +419,6 @@ export default async function LibraryPage() {
             </form>
           </details>
 
-          {/* Полная детальная таблица фонда с отображением ISBN, PDF и Обложки */}
           <h2 className="mb-4 text-lg font-bold text-gray-900">Книжный фонд ({catalog.length} наименований)</h2>
           <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
             {catalog.map((b, i) => {
@@ -443,7 +441,6 @@ export default async function LibraryPage() {
                         <span className="font-medium text-[#C41230]">{CATEGORY_LABEL[b.category] || b.category}</span>
                       </div>
                       
-                      {/* Строка с метаданными: ISBN, PDF ссылка и ID */}
                       <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px]">
                         {b.isbn && (
                           <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-2 py-0.5 font-semibold text-amber-800 border border-amber-200/60">
@@ -531,7 +528,7 @@ export default async function LibraryPage() {
           </div>
         )}
 
-        <LibraryCatalog books={catalog} myLoans={activeByBook} requestAction={requestBook} cancelAction={cancelLoan} />
+        <LibraryCatalog books={catalog} myLoans={activeByBook} requestAction={requestBook} cancelAction={cancelLoan} isLimitReached={isLimitReached} />
 
         {myLoans.length > 0 && (
           <div className="mt-10">
