@@ -12,6 +12,8 @@ interface Book {
   category: string
   total_copies: number
   available: number
+  cover_url?: string | null
+  isbn?: string | null
 }
 
 interface LoanInfo {
@@ -89,12 +91,20 @@ export default function LibraryCatalog({ books, myLoans, requestAction, cancelAc
           return (
             <div key={book.id} className="flex flex-col justify-between rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition hover:shadow-md">
               <div>
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-sm font-bold text-gray-900 line-clamp-2">{book.title}</h3>
-                  <span className="shrink-0 rounded-lg bg-[#C41230]/5 p-2 text-[#C41230]"><BookOpen size={16} /></span>
+                <div className="flex items-start gap-3.5">
+                  {book.cover_url ? (
+                    <img src={book.cover_url} alt="" className="h-16 w-12 object-cover rounded-lg shadow-sm shrink-0 border border-gray-100" />
+                  ) : (
+                    <div className="flex h-16 w-12 shrink-0 items-center justify-center rounded-lg bg-[#C41230]/5 text-[#C41230]">
+                      <BookOpen size={20} />
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-sm font-bold text-gray-900 line-clamp-2">{book.title}</h3>
+                    <p className="text-xs text-gray-500 mt-1">{book.author || 'Автор не указан'}</p>
+                  </div>
                 </div>
-                <p className="text-xs text-gray-500 mt-1">{book.author || 'Автор не указан'}</p>
-                <div className="mt-3 inline-flex items-center rounded-lg bg-gray-100 px-2.5 py-1 text-[11px] font-semibold text-gray-700">
+                <div className="mt-3.5 inline-flex items-center rounded-lg bg-gray-100 px-2.5 py-1 text-[11px] font-semibold text-gray-700">
                   Доступно: {book.available} из {book.total_copies}
                 </div>
               </div>
