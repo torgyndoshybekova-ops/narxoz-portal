@@ -5,7 +5,7 @@ import AppShell from '@/components/AppShell'
 import LibraryCatalog from '@/components/LibraryCatalog'
 import { CATEGORY_LABEL, CATEGORIES, LOAN_STATUS } from '@/lib/library'
 import { fmtDate } from '@/lib/thesis'
-import { BookMarked, Plus, Check, X as XIcon, AlertCircle, Calendar, User, BookOpen, Clock, Sparkles, FileText, QrCode } from 'lucide-react'
+import { BookMarked, Plus, Check, X as XIcon, AlertCircle, Calendar, User, BookOpen, Clock, Sparkles, FileText, QrCode, Hash } from 'lucide-react'
 import { StandardReaderPolicy, ExtendedReaderPolicy } from '@/lib/library-domain'
 
 const RESERVED_STATUSES = ['approved', 'issued', 'active', 'borrowed', 'taken']
@@ -127,7 +127,9 @@ async function addBook(formData: FormData) {
       .from('books')
       .update({ 
         total_copies: existingBook.total_copies + totalCopies,
-        ...(pdfUrl ? { pdf_url: pdfUrl } : {})
+        ...(pdfUrl ? { pdf_url: pdfUrl } : {}),
+        ...(isbn ? { isbn: isbn } : {}),
+        ...(coverUrl ? { cover_url: coverUrl } : {})
       })
       .eq('id', existingBook.id)
   } else {
@@ -263,7 +265,7 @@ export default async function LibraryPage() {
     return (
       <AppShell {...shell}>
         <div className={wrap}>
-          {header('Панель Библиотеки Narxoz', 'Управление фондом, PDF-ридер, QR-маркировка и выдача')}
+          {header('Панель Библиотеки Narxoz', 'Управление фондом, детальная информация о книгах и QR')}
 
           <div className="mb-8 grid grid-cols-3 gap-4">
             {[
@@ -375,11 +377,11 @@ export default async function LibraryPage() {
             </div>
           )}
 
-          {/* Форма добавления с ISBN и PDF */}
+          {/* Форма добавления книги */}
           <details className="mb-8 rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden group">
             <summary className="flex cursor-pointer list-none items-center justify-between px-6 py-4 text-sm font-bold text-gray-900 hover:bg-gray-50 transition">
               <span className="flex items-center gap-2 text-[#C41230]">
-                <Sparkles size={18} /> Добавить книгу (ISBN + PDF ссылка)
+                <Sparkles size={18} /> Добавить новую книгу (ISBN + PDF)
               </span>
               <span className="text-xs text-gray-400 group-open:rotate-180 transition-transform">▼</span>
             </summary>
@@ -418,35 +420,54 @@ export default async function LibraryPage() {
             </form>
           </details>
 
-          {/* Таблица книжного фонда c QR и PDF */}
+          {/* Полная детальная таблица фонда с отображением ISBN, PDF и Обложки */}
           <h2 className="mb-4 text-lg font-bold text-gray-900">Книжный фонд ({catalog.length} наименований)</h2>
           <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
             {catalog.map((b, i) => {
-              const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(`NARXOZ_BOOK_${b.id}`)}`
+              const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(`NARXOZ_BOOK_${b.id}`)}`
               return (
-                <div key={b.id} className="flex items-center justify-between px-6 py-4 hover:bg-gray-50 transition" style={i > 0 ? { borderTop: '1px solid #F3F4F6' } : undefined}>
+                <div key={b.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-6 py-4 hover:bg-gray-50 transition" style={i > 0 ? { borderTop: '1px solid #F3F4F6' } : undefined}>
                   <div className="flex items-center gap-4 min-w-0">
                     {b.cover_url ? (
-                      <img src={b.cover_url} alt="" className="h-12 w-9 object-cover rounded-md shadow-sm shrink-0 border border-gray-100" />
+                      <img src={b.cover_url} alt="" className="h-14 w-10 object-cover rounded-md shadow-sm shrink-0 border border-gray-100" />
                     ) : (
-                      <div className="flex h-12 w-9 shrink-0 items-center justify-center rounded-md bg-[#C41230]/5 text-[#C41230]">
-                        <BookOpen size={18} />
+                      <div className="flex h-14 w-10 shrink-0 items-center justify-center rounded-md bg-[#C41230]/5 text-[#C41230]">
+                        <BookOpen size={20} />
                       </div>
                     )}
                     <div className="min-w-0">
                       <div className="text-sm font-bold text-gray-900 truncate">{b.title}</div>
-                      <div className="text-xs text-gray-500 mt-0.5">{b.author || 'Автор не указан'} · <span className="font-medium text-[#C41230]">{CATEGORY_LABEL[b.category] || b.category}</span></div>
-                      {b.pdf_url && (
-                        <a href={b.pdf_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline mt-1">
-                          <FileText size={13} /> Электронная версия (PDF)
-                        </a>
-                      )}
+                      <div className="text-xs text-gray-500 mt-0.5 flex flex-wrap items-center gap-2">
+                        <span>{b.author || 'Автор не указан'}</span>
+                        <span>·</span>
+                        <span className="font-medium text-[#C41230]">{CATEGORY_LABEL[b.category] || b.category}</span>
+                      </div>
+                      
+                      {/* Строка с метаданными: ISBN, PDF ссылка и ID */}
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px]">
+                        {b.isbn && (
+                          <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-2 py-0.5 font-semibold text-amber-800 border border-amber-200/60">
+                            <Hash size={11} /> ISBN: {b.isbn}
+                          </span>
+                        )}
+                        {b.pdf_url && (
+                          <a href={b.pdf_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-0.5 font-bold text-blue-700 hover:bg-blue-100 transition">
+                            <FileText size={11} /> Электронная версия (PDF)
+                          </a>
+                        )}
+                      </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-4 shrink-0">
-                    {/* Генерация QR-кода */}
-                    <a href={qrUrl} target="_blank" rel="noreferrer" title="Скачать QR-код книги" className="flex items-center gap-1 rounded-xl border border-gray-200 bg-white p-2 text-gray-600 hover:bg-gray-100 transition">
-                      <QrCode size={18} />
+
+                  <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
+                    <a
+                      href={qrUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      title="Открыть и скачать QR-код книги"
+                      className="flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition shadow-sm"
+                    >
+                      <QrCode size={15} className="text-[#C41230]" /> QR-код
                     </a>
                     <span className="rounded-full px-3 py-1 text-xs font-semibold bg-gray-100 text-gray-700">
                       Свободно: {b.available} из {b.total_copies}
@@ -461,7 +482,6 @@ export default async function LibraryPage() {
     )
   }
 
-  // Студент / Преподаватель
   const { data: myLoansRaw } = await supabase
     .from('book_loans')
     .select('*, books(title)')
