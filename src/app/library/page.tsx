@@ -3,11 +3,9 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import AppShell from '@/components/AppShell'
 import LibraryCatalog from '@/components/LibraryCatalog'
-import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
 import { CATEGORY_LABEL, CATEGORIES, LOAN_STATUS } from '@/lib/library'
 import { fmtDate } from '@/lib/thesis'
-import { BookMarked, Plus, Check, X as XIcon, AlertCircle } from 'lucide-react'
-
+import { BookMarked, Plus, Check, X as XIcon, AlertCircle, Calendar, User, BookOpen } from 'lucide-react'
 import { StandardReaderPolicy, ExtendedReaderPolicy } from '@/lib/library-domain'
 
 const RESERVED_STATUSES = ['approved', 'issued', 'active', 'borrowed', 'taken']
@@ -152,16 +150,20 @@ export default async function LibraryPage() {
   if (profile.role === 'guard') redirect('/guard/keys')
 
   const shell = { role: profile.role, userName: profile.full_name || profile.email, avatarUrl: profile.avatar_url }
-  const wrap = 'mx-auto w-full max-w-4xl px-4 py-5 sm:px-6 sm:py-8'
+  const wrap = 'mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8'
 
-  const header = (subtitle: string) => (
-    <div className="mb-5 flex items-center gap-3">
-      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl" style={{ background: 'var(--tint-blue)', color: '#1D4E89' }}>
-        <BookMarked size={22} />
-      </div>
-      <div>
-        <h1 className="text-2xl font-bold leading-tight" style={{ fontFamily: 'var(--font-display)' }}>Библиотека</h1>
-        <p className="text-sm text-gray-500">{subtitle}</p>
+  const header = (title: string, subtitle: string) => (
+    <div className="mb-8 flex items-center justify-between border-b border-gray-100 pb-5">
+      <div className="flex items-center gap-3.5">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 shadow-sm">
+          <BookMarked size={24} />
+        </div>
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900" style={{ fontFamily: 'var(--font-display)' }}>
+            {title}
+          </h1>
+          <p className="text-sm text-gray-500">{subtitle}</p>
+        </div>
       </div>
     </div>
   )
@@ -175,10 +177,7 @@ export default async function LibraryPage() {
   for (const l of reservedRes.data ?? []) reservedCount.set(l.book_id, (reservedCount.get(l.book_id) ?? 0) + 1)
   const catalog = books.map((b) => ({ ...b, available: Math.max(0, b.total_copies - (reservedCount.get(b.id) ?? 0)) }))
 
-  if (profile.role === 'parent') {
-    return <AppShell {...shell}><div className={wrap}>{header('Книги ребёнка')}</div></AppShell>
-  }
-
+  // ===== БИБЛИОТЕКАРЬ / АДМИН (Чистый светлый профессиональный стиль) =====
   if (profile.role === 'library' || profile.role === 'admin') {
     const { data: loans } = await supabase
       .from('book_loans')
@@ -203,70 +202,177 @@ export default async function LibraryPage() {
     return (
       <AppShell {...shell}>
         <div className={wrap}>
-          {header(`${catalog.length} книг в каталоге`)}
-          <div className="mb-6 grid grid-cols-3 gap-3">
+          {header('Панель библиотекаря', 'Управление фондом, заявками и выдачей литературы')}
+
+          {/* Статистика */}
+          <div className="mb-8 grid grid-cols-3 gap-4">
             {[
-              { label: 'Заявки', value: requested.length },
-              { label: 'Ждут выдачи', value: approved.length },
-              { label: 'На руках', value: issued.length },
+              { label: 'Новые заявки', value: requested.length, color: 'text-amber-600 bg-amber-50 border-amber-100' },
+              { label: 'Ждут выдачи', value: approved.length, color: 'text-blue-600 bg-blue-50 border-blue-100' },
+              { label: 'На руках у читателей', value: issued.length, color: 'text-emerald-600 bg-emerald-50 border-emerald-100' },
             ].map((s) => (
-              <div key={s.label} className="rounded-xl border px-3 py-3 text-center" style={cardStyle}>
-                <div className="text-2xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>{s.value}</div>
-                <div className="text-xs text-gray-500">{s.label}</div>
+              <div key={s.label} className={`rounded-2xl border p-5 shadow-sm ${s.color}`}>
+                <div className="text-3xl font-extrabold" style={{ fontFamily: 'var(--font-display)' }}>{s.value}</div>
+                <div className="text-xs font-medium opacity-80 mt-1">{s.label}</div>
               </div>
             ))}
           </div>
 
+          {/* Новые заявки */}
           {requested.length > 0 && (
-            <div className="mb-6 flex flex-col gap-3">
-              <h2 className="text-lg font-semibold">Новые заявки</h2>
-              {requested.map((l) => (
-                <form key={l.id} action={approveLoan} className="rounded-xl border p-4" style={cardStyle}>
-                  <input type="hidden" name="loan_id" value={l.id} />
-                  <div className="mb-2 text-sm"><span className="font-semibold">{personOf(l)}</span> · <span>{titleOf(l)}</span></div>
-                  <div className="flex gap-2">
-                    <button type="submit" className="rounded-lg px-3 py-2 text-xs font-medium text-white bg-green-700"><Check size={14} /> Одобрить</button>
-                    <button type="submit" formAction={rejectLoan} className="rounded-lg border px-3 py-2 text-xs font-medium text-red-600"><XIcon size={14} /> Отклонить</button>
-                  </div>
-                </form>
-              ))}
+            <div className="mb-8">
+              <h2 className="mb-4 text-lg font-bold text-gray-900 flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-500"></span> Новые заявки на книги
+              </h2>
+              <div className="grid grid-cols-1 gap-3.5">
+                {requested.map((l) => (
+                  <form key={l.id} action={approveLoan} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition hover:shadow-md">
+                    <input type="hidden" name="loan_id" value={l.id} />
+                    <div className="flex items-start gap-3.5">
+                      <div className="mt-0.5 rounded-xl bg-gray-100 p-2 text-gray-600"><User size={18} /></div>
+                      <div>
+                        <div className="text-sm font-bold text-gray-900">{personOf(l)}</div>
+                        <div className="text-sm text-gray-600 font-medium mt-0.5 flex items-center gap-1.5"><BookOpen size={14} className="text-gray-400" /> {titleOf(l)}</div>
+                        <div className="text-xs text-gray-400 mt-1">Запрошено: {fmtDate(l.requested_at)}</div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2.5 self-end sm:self-center">
+                      <button type="submit" formAction={rejectLoan} className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs font-semibold text-red-600 hover:bg-red-50 transition">
+                        Отклонить
+                      </button>
+                      <button type="submit" className="rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 transition flex items-center gap-1.5">
+                        <Check size={15} /> Одобрить
+                      </button>
+                    </div>
+                  </form>
+                ))}
+              </div>
             </div>
           )}
 
+          {/* Ждут выдачи */}
           {approved.length > 0 && (
-            <div className="mb-6 flex flex-col gap-3">
-              <h2 className="text-lg font-semibold">Ждут выдачи</h2>
-              {approved.map((l) => (
-                <form key={l.id} action={issueLoan} className="flex flex-wrap items-center gap-3 rounded-xl border p-4" style={cardStyle}>
-                  <input type="hidden" name="loan_id" value={l.id} />
-                  <div className="min-w-0 flex-1 text-sm"><span className="font-semibold">{personOf(l)}</span> · <span>{titleOf(l)}</span></div>
-                  <input type="date" name="due_date" min={today} defaultValue={new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10)} className={inputClass + ' !w-40'} style={inputStyle} required />
-                  <button type="submit" className={buttonClass + ' !py-2 text-xs'} style={buttonStyle}>Выдать</button>
-                </form>
-              ))}
+            <div className="mb-8">
+              <h2 className="mb-4 text-lg font-bold text-gray-900 flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full bg-blue-500"></span> Ожидают выдачи (выберите дату)
+              </h2>
+              <div className="grid grid-cols-1 gap-3.5">
+                {approved.map((l) => (
+                  <form key={l.id} action={issueLoan} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+                    <input type="hidden" name="loan_id" value={l.id} />
+                    <div className="flex items-center gap-3.5">
+                      <div className="rounded-xl bg-blue-50 p-2.5 text-blue-600"><Calendar size={18} /></div>
+                      <div>
+                        <div className="text-sm font-bold text-gray-900">{personOf(l)}</div>
+                        <div className="text-sm text-gray-600 font-medium mt-0.5">{titleOf(l)}</div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3 self-end sm:self-center">
+                      <div className="flex flex-col">
+                        <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Срок возврата</span>
+                        <input
+                          type="date"
+                          name="due_date"
+                          min={today}
+                          defaultValue={new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10)}
+                          className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-800 shadow-sm focus:border-blue-500 focus:outline-none"
+                          required
+                        />
+                      </div>
+                      <button type="submit" className="mt-5 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 transition">
+                        Выдать книгу
+                      </button>
+                    </div>
+                  </form>
+                ))}
+              </div>
             </div>
           )}
 
+          {/* На руках */}
           {issued.length > 0 && (
-            <div className="mb-6 flex flex-col gap-3">
-              <h2 className="text-lg font-semibold">На руках</h2>
-              {issued.map((l) => (
-                <form key={l.id} action={returnLoan} className="flex flex-wrap items-center gap-3 rounded-xl border p-4" style={cardStyle}>
-                  <input type="hidden" name="loan_id" value={l.id} />
-                  <div className="min-w-0 flex-1 text-sm"><div><span className="font-semibold">{personOf(l)}</span> · {titleOf(l)}</div></div>
-                  <button type="submit" className={buttonClass + ' !py-2 text-xs'} style={buttonStyle}>Принял возврат</button>
-                </form>
-              ))}
+            <div className="mb-8">
+              <h2 className="mb-4 text-lg font-bold text-gray-900 flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500"></span> Книги на руках у читателей
+              </h2>
+              <div className="grid grid-cols-1 gap-3.5">
+                {issued.map((l) => {
+                  const overdue = l.due_date && l.due_date < today
+                  return (
+                    <form key={l.id} action={returnLoan} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+                      <input type="hidden" name="loan_id" value={l.id} />
+                      <div>
+                        <div className="text-sm font-bold text-gray-900">{personOf(l)} <span className="text-gray-400 font-normal">· {titleOf(l)}</span></div>
+                        <div className={`text-xs font-semibold mt-1 ${overdue ? 'text-red-600' : 'text-gray-500'}`}>
+                          {overdue ? '⚠️ Просрочено! Срок был до ' : 'Срок возврата до: '} {l.due_date ? fmtDate(l.due_date) : '—'}
+                        </div>
+                      </div>
+                      <button type="submit" className="rounded-xl bg-gray-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-gray-800 transition">
+                        Принять возврат
+                      </button>
+                    </form>
+                  )
+                })}
+              </div>
             </div>
           )}
-          
-          <h2 className="mb-3 text-lg font-semibold">Каталог книг</h2>
-          <LibraryCatalog books={catalog} myLoans={{}} requestAction={requestBook} cancelAction={cancelLoan} />
+
+          {/* Добавление новой книги */}
+          <details className="mb-8 rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden group">
+            <summary className="flex cursor-pointer list-none items-center justify-between px-6 py-4 text-sm font-bold text-gray-900 hover:bg-gray-50 transition">
+              <span className="flex items-center gap-2 text-blue-600">
+                <Plus size={18} /> Добавить новую книгу в фонд каталога
+              </span>
+              <span className="text-xs text-gray-400 group-open:rotate-180 transition-transform">▼</span>
+            </summary>
+            <form action={addBook} className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-gray-100 p-6 bg-gray-50/50">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-gray-700 mb-1.5">Название книги</label>
+                <input name="title" required placeholder="Введите название..." className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1.5">Автор</label>
+                <input name="author" placeholder="ФИО автора..." className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1.5">Категория</label>
+                <select name="category" className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none">
+                  {CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1.5">Количество экземпляров</label>
+                <input type="number" name="total_copies" min={1} defaultValue={1} className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none" />
+              </div>
+              <div className="sm:col-span-2 flex justify-end mt-2">
+                <button type="submit" className="rounded-xl bg-blue-600 px-6 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 transition">
+                  Сохранить книгу в каталог
+                </button>
+              </div>
+            </form>
+          </details>
+
+          {/* Общий каталог для библиотекаря */}
+          <h2 className="mb-4 text-lg font-bold text-gray-900">Каталог фонда ({catalog.length} книг)</h2>
+          <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+            {catalog.map((b, i) => (
+              <div key={b.id} className="flex items-center justify-between px-6 py-3.5 hover:bg-gray-50/80 transition" style={i > 0 ? { borderTop: '1px solid #F3F4F6' } : undefined}>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-gray-900 truncate">{b.title}</div>
+                  <div className="text-xs text-gray-500 mt-0.5">{b.author || 'Автор не указан'} · <span className="font-medium text-blue-600">{CATEGORY_LABEL[b.category] || b.category}</span></div>
+                </div>
+                <span className="shrink-0 rounded-full px-3 py-1 text-xs font-semibold bg-gray-100 text-gray-700">
+                  Свободно: {b.available} из {b.total_copies}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       </AppShell>
     )
   }
 
+  // ===== СТУДЕНТ / ПРЕПОДАВАТЕЛЬ =====
   const { data: myLoansRaw } = await supabase
     .from('book_loans')
     .select('*, books(title)')
@@ -291,18 +397,44 @@ export default async function LibraryPage() {
   return (
     <AppShell {...shell}>
       <div className={wrap}>
-        {header('Каталог и ваши заявки')}
+        {header('Электронная библиотека', 'Выберите учебную или художественную литературу из каталога')}
 
         {isLimitReached && (
-          <div className="mb-6 flex items-center gap-3 rounded-xl border p-4 text-sm" style={{ background: '#FEF2F2', borderColor: '#FCA5A5', color: '#991B1B' }}>
+          <div className="mb-6 flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 shadow-sm">
             <AlertCircle size={20} className="shrink-0 text-red-600" />
             <div>
-              <span className="font-semibold">Достигнут лимит книг ({activeLoansCount} из {userMaxLimit}):</span> По правилам библиотеки вы не можете запрашивать новые книги, пока не вернете имеющиеся.
+              <span className="font-bold">Достигнут лимит книг ({activeLoansCount} из {userMaxLimit}):</span> По правилам вашей роли вы не можете запрашивать новые книги, пока не вернете имеющиеся.
             </div>
           </div>
         )}
 
         <LibraryCatalog books={catalog} myLoans={activeByBook} requestAction={requestBook} cancelAction={cancelLoan} />
+
+        {myLoans.length > 0 && (
+          <div className="mt-10">
+            <h2 className="mb-4 text-lg font-bold text-gray-900">Ваши активные заявки и книги</h2>
+            <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+              {myLoans.map((l, i) => {
+                const st = LOAN_STATUS[l.status] ?? LOAN_STATUS.requested
+                const book = Array.isArray(l.books) ? l.books[0] : l.books
+                return (
+                  <div key={l.id} className="flex items-center justify-between px-6 py-4" style={i > 0 ? { borderTop: '1px solid #F3F4F6' } : undefined}>
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold text-gray-900 truncate">{book?.title ?? '—'}</div>
+                      <div className="text-xs text-gray-400 mt-0.5">Запрошено: {fmtDate(l.requested_at)}</div>
+                      {l.status === 'rejected' && l.reject_reason && (
+                        <div className="text-xs text-red-600 mt-1 font-medium">Причина отказа: {l.reject_reason}</div>
+                      )}
+                    </div>
+                    <span className="shrink-0 rounded-full px-3 py-1 text-xs font-semibold shadow-sm" style={{ background: st.bg, color: st.color }}>
+                      {st.label}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </AppShell>
   )
