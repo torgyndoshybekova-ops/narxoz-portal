@@ -81,8 +81,26 @@ async function addBook(formData: FormData) {
   const category = String(formData.get('category') || 'fiction')
   const totalCopies = Math.max(1, Math.round(Number(formData.get('total_copies')) || 1))
   if (!title) return
+
   const supabase = await createClient()
-  await supabase.from('books').insert({ title, author: author || null, category, total_copies: totalCopies })
+
+  const { data: existingBook } = await supabase
+    .from('books')
+    .select('id, total_copies')
+    .ilike('title', title)
+    .maybeSingle()
+
+  if (existingBook) {
+    await supabase
+      .from('books')
+      .update({ total_copies: existingBook.total_copies + totalCopies })
+      .eq('id', existingBook.id)
+  } else {
+    await supabase
+      .from('books')
+      .insert({ title, author: author || null, category, total_copies: totalCopies })
+  }
+
   revalidatePath('/library')
 }
 
@@ -153,9 +171,9 @@ export default async function LibraryPage() {
   const wrap = 'mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8'
 
   const header = (title: string, subtitle: string) => (
-    <div className="mb-8 flex items-center justify-between border-b border-gray-100 pb-5">
+    <div className="mb-8 flex items-center justify-between border-b border-gray-200 pb-5">
       <div className="flex items-center gap-3.5">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 shadow-sm">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#C41230]/10 text-[#C41230]">
           <BookMarked size={24} />
         </div>
         <div>
@@ -177,7 +195,7 @@ export default async function LibraryPage() {
   for (const l of reservedRes.data ?? []) reservedCount.set(l.book_id, (reservedCount.get(l.book_id) ?? 0) + 1)
   const catalog = books.map((b) => ({ ...b, available: Math.max(0, b.total_copies - (reservedCount.get(b.id) ?? 0)) }))
 
-  // ===== БИБЛИОТЕКАРЬ / АДМИН (Чистый светлый профессиональный стиль) =====
+  // ===== БИБЛИОТЕКАРЬ / АДМИН (Нархоз фирменный стиль) =====
   if (profile.role === 'library' || profile.role === 'admin') {
     const { data: loans } = await supabase
       .from('book_loans')
@@ -202,18 +220,18 @@ export default async function LibraryPage() {
     return (
       <AppShell {...shell}>
         <div className={wrap}>
-          {header('Панель библиотекаря', 'Управление фондом, заявками и выдачей литературы')}
+          {header('Панель Библиотеки Narxoz', 'Управление библиотечным фондом, заявками и выдачей книжного фонда')}
 
-          {/* Статистика */}
+          {/* Статистика Narxoz */}
           <div className="mb-8 grid grid-cols-3 gap-4">
             {[
-              { label: 'Новые заявки', value: requested.length, color: 'text-amber-600 bg-amber-50 border-amber-100' },
-              { label: 'Ждут выдачи', value: approved.length, color: 'text-blue-600 bg-blue-50 border-blue-100' },
-              { label: 'На руках у читателей', value: issued.length, color: 'text-emerald-600 bg-emerald-50 border-emerald-100' },
+              { label: 'Заявки', value: requested.length, bg: 'bg-amber-50 border-amber-200 text-amber-800' },
+              { label: 'Ждут выдачи', value: approved.length, bg: 'bg-blue-50 border-blue-200 text-blue-800' },
+              { label: 'На руках', value: issued.length, bg: 'bg-[#C41230]/5 border-[#C41230]/20 text-[#C41230]' },
             ].map((s) => (
-              <div key={s.label} className={`rounded-2xl border p-5 shadow-sm ${s.color}`}>
+              <div key={s.label} className={`rounded-2xl border p-5 shadow-sm ${s.bg}`}>
                 <div className="text-3xl font-extrabold" style={{ fontFamily: 'var(--font-display)' }}>{s.value}</div>
-                <div className="text-xs font-medium opacity-80 mt-1">{s.label}</div>
+                <div className="text-xs font-semibold opacity-80 mt-1">{s.label}</div>
               </div>
             ))}
           </div>
@@ -222,11 +240,11 @@ export default async function LibraryPage() {
           {requested.length > 0 && (
             <div className="mb-8">
               <h2 className="mb-4 text-lg font-bold text-gray-900 flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-amber-500"></span> Новые заявки на книги
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-500"></span> Новые заявки от студентов
               </h2>
               <div className="grid grid-cols-1 gap-3.5">
                 {requested.map((l) => (
-                  <form key={l.id} action={approveLoan} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition hover:shadow-md">
+                  <form key={l.id} action={approveLoan} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm hover:border-gray-300 transition">
                     <input type="hidden" name="loan_id" value={l.id} />
                     <div className="flex items-start gap-3.5">
                       <div className="mt-0.5 rounded-xl bg-gray-100 p-2 text-gray-600"><User size={18} /></div>
@@ -237,10 +255,10 @@ export default async function LibraryPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2.5 self-end sm:self-center">
-                      <button type="submit" formAction={rejectLoan} className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs font-semibold text-red-600 hover:bg-red-50 transition">
+                      <button type="submit" formAction={rejectLoan} className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-50 transition">
                         Отклонить
                       </button>
-                      <button type="submit" className="rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 transition flex items-center gap-1.5">
+                      <button type="submit" className="rounded-xl bg-[#C41230] px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#A00E26] transition flex items-center gap-1.5">
                         <Check size={15} /> Одобрить
                       </button>
                     </div>
@@ -254,7 +272,7 @@ export default async function LibraryPage() {
           {approved.length > 0 && (
             <div className="mb-8">
               <h2 className="mb-4 text-lg font-bold text-gray-900 flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-blue-500"></span> Ожидают выдачи (выберите дату)
+                <span className="h-2.5 w-2.5 rounded-full bg-blue-500"></span> Ожидают выдачи (укажите срок)
               </h2>
               <div className="grid grid-cols-1 gap-3.5">
                 {approved.map((l) => (
@@ -269,17 +287,17 @@ export default async function LibraryPage() {
                     </div>
                     <div className="flex items-center gap-3 self-end sm:self-center">
                       <div className="flex flex-col">
-                        <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Срок возврата</span>
+                        <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Вернуть до</span>
                         <input
                           type="date"
                           name="due_date"
                           min={today}
                           defaultValue={new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10)}
-                          className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-800 shadow-sm focus:border-blue-500 focus:outline-none"
+                          className="rounded-xl border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-800 shadow-sm focus:border-[#C41230] focus:outline-none"
                           required
                         />
                       </div>
-                      <button type="submit" className="mt-5 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 transition">
+                      <button type="submit" className="mt-5 rounded-xl bg-[#C41230] px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#A00E26] transition">
                         Выдать книгу
                       </button>
                     </div>
@@ -293,7 +311,7 @@ export default async function LibraryPage() {
           {issued.length > 0 && (
             <div className="mb-8">
               <h2 className="mb-4 text-lg font-bold text-gray-900 flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500"></span> Книги на руках у читателей
+                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500"></span> Выданные книги на руках
               </h2>
               <div className="grid grid-cols-1 gap-3.5">
                 {issued.map((l) => {
@@ -304,10 +322,10 @@ export default async function LibraryPage() {
                       <div>
                         <div className="text-sm font-bold text-gray-900">{personOf(l)} <span className="text-gray-400 font-normal">· {titleOf(l)}</span></div>
                         <div className={`text-xs font-semibold mt-1 ${overdue ? 'text-red-600' : 'text-gray-500'}`}>
-                          {overdue ? '⚠️ Просрочено! Срок был до ' : 'Срок возврата до: '} {l.due_date ? fmtDate(l.due_date) : '—'}
+                          {overdue ? '⚠️ Просрочено! Срок был до ' : 'Срок возврата: '} {l.due_date ? fmtDate(l.due_date) : '—'}
                         </div>
                       </div>
-                      <button type="submit" className="rounded-xl bg-gray-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-gray-800 transition">
+                      <button type="submit" className="rounded-xl bg-gray-900 px-4 py-2 text-xs font-semibold text-white hover:bg-gray-800 transition">
                         Принять возврат
                       </button>
                     </form>
@@ -320,46 +338,46 @@ export default async function LibraryPage() {
           {/* Добавление новой книги */}
           <details className="mb-8 rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden group">
             <summary className="flex cursor-pointer list-none items-center justify-between px-6 py-4 text-sm font-bold text-gray-900 hover:bg-gray-50 transition">
-              <span className="flex items-center gap-2 text-blue-600">
-                <Plus size={18} /> Добавить новую книгу в фонд каталога
+              <span className="flex items-center gap-2 text-[#C41230]">
+                <Plus size={18} /> Добавить книгу в фонд каталога
               </span>
               <span className="text-xs text-gray-400 group-open:rotate-180 transition-transform">▼</span>
             </summary>
             <form action={addBook} className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-gray-100 p-6 bg-gray-50/50">
               <div className="sm:col-span-2">
                 <label className="block text-xs font-semibold text-gray-700 mb-1.5">Название книги</label>
-                <input name="title" required placeholder="Введите название..." className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none" />
+                <input name="title" required placeholder="Например: Высшая математика..." className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-[#C41230] focus:outline-none" />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1.5">Автор</label>
-                <input name="author" placeholder="ФИО автора..." className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none" />
+                <input name="author" placeholder="Автор книги..." className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-[#C41230] focus:outline-none" />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1.5">Категория</label>
-                <select name="category" className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none">
+                <select name="category" className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-[#C41230] focus:outline-none">
                   {CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}
                 </select>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1.5">Количество экземпляров</label>
-                <input type="number" name="total_copies" min={1} defaultValue={1} className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none" />
+                <input type="number" name="total_copies" min={1} defaultValue={1} className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-[#C41230] focus:outline-none" />
               </div>
               <div className="sm:col-span-2 flex justify-end mt-2">
-                <button type="submit" className="rounded-xl bg-blue-600 px-6 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 transition">
-                  Сохранить книгу в каталог
+                <button type="submit" className="rounded-xl bg-[#C41230] px-6 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-[#A00E26] transition">
+                  Сохранить в фонд
                 </button>
               </div>
             </form>
           </details>
 
-          {/* Общий каталог для библиотекаря */}
-          <h2 className="mb-4 text-lg font-bold text-gray-900">Каталог фонда ({catalog.length} книг)</h2>
+          {/* Таблица книжного фонда Narxoz */}
+          <h2 className="mb-4 text-lg font-bold text-gray-900">Книжный фонд ({catalog.length} наименований)</h2>
           <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
             {catalog.map((b, i) => (
-              <div key={b.id} className="flex items-center justify-between px-6 py-3.5 hover:bg-gray-50/80 transition" style={i > 0 ? { borderTop: '1px solid #F3F4F6' } : undefined}>
+              <div key={b.id} className="flex items-center justify-between px-6 py-3.5 hover:bg-gray-50 transition" style={i > 0 ? { borderTop: '1px solid #F3F4F6' } : undefined}>
                 <div className="min-w-0">
                   <div className="text-sm font-bold text-gray-900 truncate">{b.title}</div>
-                  <div className="text-xs text-gray-500 mt-0.5">{b.author || 'Автор не указан'} · <span className="font-medium text-blue-600">{CATEGORY_LABEL[b.category] || b.category}</span></div>
+                  <div className="text-xs text-gray-500 mt-0.5">{b.author || 'Автор не указан'} · <span className="font-medium text-[#C41230]">{CATEGORY_LABEL[b.category] || b.category}</span></div>
                 </div>
                 <span className="shrink-0 rounded-full px-3 py-1 text-xs font-semibold bg-gray-100 text-gray-700">
                   Свободно: {b.available} из {b.total_copies}
@@ -397,13 +415,13 @@ export default async function LibraryPage() {
   return (
     <AppShell {...shell}>
       <div className={wrap}>
-        {header('Электронная библиотека', 'Выберите учебную или художественную литературу из каталога')}
+        {header('Библиотека Narxoz', 'Каталог учебной, научной и художественной литературы')}
 
         {isLimitReached && (
           <div className="mb-6 flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 shadow-sm">
             <AlertCircle size={20} className="shrink-0 text-red-600" />
             <div>
-              <span className="font-bold">Достигнут лимит книг ({activeLoansCount} из {userMaxLimit}):</span> По правилам вашей роли вы не можете запрашивать новые книги, пока не вернете имеющиеся.
+              <span className="font-bold">Достигнут лимит книг ({activeLoansCount} из {userMaxLimit}):</span> Согласно правилам библиотеки вы не можете запрашивать новые книги, пока не вернете имеющиеся.
             </div>
           </div>
         )}
@@ -412,7 +430,7 @@ export default async function LibraryPage() {
 
         {myLoans.length > 0 && (
           <div className="mt-10">
-            <h2 className="mb-4 text-lg font-bold text-gray-900">Ваши активные заявки и книги</h2>
+            <h2 className="mb-4 text-lg font-bold text-gray-900">Мои запросы и полученные книги</h2>
             <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
               {myLoans.map((l, i) => {
                 const st = LOAN_STATUS[l.status] ?? LOAN_STATUS.requested
@@ -421,10 +439,7 @@ export default async function LibraryPage() {
                   <div key={l.id} className="flex items-center justify-between px-6 py-4" style={i > 0 ? { borderTop: '1px solid #F3F4F6' } : undefined}>
                     <div className="min-w-0">
                       <div className="text-sm font-bold text-gray-900 truncate">{book?.title ?? '—'}</div>
-                      <div className="text-xs text-gray-400 mt-0.5">Запрошено: {fmtDate(l.requested_at)}</div>
-                      {l.status === 'rejected' && l.reject_reason && (
-                        <div className="text-xs text-red-600 mt-1 font-medium">Причина отказа: {l.reject_reason}</div>
-                      )}
+                      <div className="text-xs text-gray-400 mt-0.5">Дата запроса: {fmtDate(l.requested_at)}</div>
                     </div>
                     <span className="shrink-0 rounded-full px-3 py-1 text-xs font-semibold shadow-sm" style={{ background: st.bg, color: st.color }}>
                       {st.label}
