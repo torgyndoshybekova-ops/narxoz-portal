@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { Search, Plus, X, BookOpen } from 'lucide-react'
+import { Search, Plus, X, BookOpen, FileText } from 'lucide-react'
 
 interface Book {
   id: string
@@ -14,6 +14,7 @@ interface Book {
   available: number
   cover_url?: string | null
   isbn?: string | null
+  pdf_url?: string | null
 }
 
 interface LoanInfo {
@@ -104,8 +105,15 @@ export default function LibraryCatalog({ books, myLoans, requestAction, cancelAc
                     <p className="text-xs text-gray-500 mt-1">{book.author || 'Автор не указан'}</p>
                   </div>
                 </div>
-                <div className="mt-3.5 inline-flex items-center rounded-lg bg-gray-100 px-2.5 py-1 text-[11px] font-semibold text-gray-700">
-                  Доступно: {book.available} из {book.total_copies}
+                <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center rounded-lg bg-gray-100 px-2.5 py-1 text-[11px] font-semibold text-gray-700">
+                    Доступно: {book.available} из {book.total_copies}
+                  </span>
+                  {book.pdf_url && (
+                    <a href={book.pdf_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-700 hover:bg-blue-100 transition">
+                      <FileText size={13} /> Читать PDF
+                    </a>
+                  )}
                 </div>
               </div>
               <div className="mt-5 pt-3 border-t border-gray-100 flex justify-end">
