@@ -5,7 +5,7 @@ import AppShell from '@/components/AppShell'
 import LibraryCatalog from '@/components/LibraryCatalog'
 import { CATEGORY_LABEL, CATEGORIES, LOAN_STATUS } from '@/lib/library'
 import { fmtDate } from '@/lib/thesis'
-import { BookMarked, Plus, Check, X as XIcon, AlertCircle, Calendar, User, BookOpen } from 'lucide-react'
+import { BookMarked, Plus, Check, X as XIcon, AlertCircle, Calendar, User, BookOpen, Clock } from 'lucide-react'
 import { StandardReaderPolicy, ExtendedReaderPolicy } from '@/lib/library-domain'
 
 const RESERVED_STATUSES = ['approved', 'issued', 'active', 'borrowed', 'taken']
@@ -24,6 +24,21 @@ async function requestBook(formData: FormData) {
   const userRole = profile?.role || 'student'
   const policy = userRole === 'teacher' ? new ExtendedReaderPolicy() : new StandardReaderPolicy()
   const maxAllowed = policy.getMaxBooks()
+
+  const today = new Date().toISOString().slice(0, 10)
+
+  // Проверка: есть ли у студента просроченные книги
+  const { data: loansCheck } = await supabase
+    .from('book_loans')
+    .select('due_date, status')
+    .eq('student_id', user.id)
+    .in('status', ['issued', 'active', 'borrowed', 'taken'])
+
+  const hasOverdue = loansCheck?.some(l => l.due_date && l.due_date < today)
+  if (hasOverdue) {
+    console.warn('[Security] Заблокировано: у студента есть просроченная литература')
+    return
+  }
 
   const { data: existingLoan } = await supabase
     .from('book_loans')
@@ -84,8 +99,6 @@ async function addBook(formData: FormData) {
   if (!title) return
 
   const supabase = await createClient()
-
-  // Ищем точное совпадение названия без учета регистра
   const { data: booksList } = await supabase.from('books').select('id, title, total_copies')
   const existingBook = booksList?.find(b => b.title.trim().toLowerCase() === title.toLowerCase())
 
@@ -194,6 +207,8 @@ export default async function LibraryPage() {
   for (const l of reservedRes.data ?? []) reservedCount.set(l.book_id, (reservedCount.get(l.book_id) ?? 0) + 1)
   const catalog = books.map((b) => ({ ...b, available: Math.max(0, b.total_copies - (reservedCount.get(b.id) ?? 0)) }))
 
+  const today = new Date().toISOString().slice(0, 10)
+
   if (profile.role === 'library' || profile.role === 'admin') {
     const { data: loans } = await supabase
       .from('book_loans')
@@ -204,7 +219,6 @@ export default async function LibraryPage() {
     const requested = all.filter((l) => l.status === 'requested')
     const approved = all.filter((l) => l.status === 'approved')
     const issued = all.filter((l) => ['issued', 'active', 'borrowed', 'taken'].includes(l.status))
-    const today = new Date().toISOString().slice(0, 10)
 
     const personOf = (l: (typeof all)[number]) => {
       const p = Array.isArray(l.profiles) ? l.profiles[0] : l.profiles
@@ -311,12 +325,13 @@ export default async function LibraryPage() {
                 {issued.map((l) => {
                   const overdue = l.due_date && l.due_date < today
                   return (
-                    <form key={l.id} action={returnLoan} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+                    <form key={l.id} action={returnLoan} className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border p-5 shadow-sm ${overdue ? 'border-red-200 bg-red-50/40' : 'border-gray-200 bg-white'}`}>
                       <input type="hidden" name="loan_id" value={l.id} />
                       <div>
                         <div className="text-sm font-bold text-gray-900">{personOf(l)} <span className="text-gray-400 font-normal">· {titleOf(l)}</span></div>
-                        <div className={`text-xs font-semibold mt-1 ${overdue ? 'text-red-600' : 'text-gray-500'}`}>
-                          {overdue ? '⚠️ Просрочено! Срок был до ' : 'Срок возврата: '} {l.due_date ? fmtDate(l.due_date) : '—'}
+                        <div className={`text-xs font-semibold mt-1 flex items-center gap-1 ${overdue ? 'text-red-600' : 'text-gray-500'}`}>
+                          {overdue ? <Clock size={14} /> : null}
+                          {overdue ? `⚠️ Просрочено! Срок сдачи был до: ${fmtDate(l.due_date)}` : `Срок возврата: ${l.due_date ? fmtDate(l.due_date) : '—'}`}
                         </div>
                       </div>
                       <button type="submit" className="rounded-xl bg-gray-900 px-4 py-2 text-xs font-semibold text-white hover:bg-gray-800 transition">
@@ -382,6 +397,7 @@ export default async function LibraryPage() {
     )
   }
 
+  // Студент / Преподаватель
   const { data: myLoansRaw } = await supabase
     .from('book_loans')
     .select('*, books(title)')
@@ -392,23 +408,37 @@ export default async function LibraryPage() {
   const activeByBook: Record<string, { id: string; status: 'requested' | 'approved' | 'issued'; due_date: string | null }> = {}
   
   let activeLoansCount = 0
+  let hasOverdueBooks = false
+
   for (const l of myLoans) {
     if (ACTIVE_LOAN_STATUSES.includes(l.status)) {
       activeLoansCount++
       activeByBook[l.book_id] = { id: l.id, status: (l.status as any), due_date: l.due_date }
+      if (l.due_date && l.due_date < today) {
+        hasOverdueBooks = true
+      }
     }
   }
 
   const currentPolicy = profile.role === 'teacher' ? new ExtendedReaderPolicy() : new StandardReaderPolicy()
   const userMaxLimit = currentPolicy.getMaxBooks()
-  const isLimitReached = activeLoansCount >= userMaxLimit
+  const isLimitReached = activeLoansCount >= userMaxLimit || hasOverdueBooks
 
   return (
     <AppShell {...shell}>
       <div className={wrap}>
         {header('Библиотека Narxoz', 'Каталог учебной, научной и художественной литературы')}
 
-        {isLimitReached && (
+        {hasOverdueBooks && (
+          <div className="mb-6 flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 shadow-sm">
+            <AlertCircle size={20} className="shrink-0 text-red-600" />
+            <div>
+              <span className="font-bold">Внимание — есть просроченные книги:</span> У вас есть задолженность по возврату литературы. Запрос новых книг временно заблокирован до сдачи книг в библиотеку.
+            </div>
+          </div>
+        )}
+
+        {isLimitReached && !hasOverdueBooks && (
           <div className="mb-6 flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 shadow-sm">
             <AlertCircle size={20} className="shrink-0 text-red-600" />
             <div>
@@ -426,14 +456,17 @@ export default async function LibraryPage() {
               {myLoans.map((l, i) => {
                 const st = LOAN_STATUS[l.status] ?? LOAN_STATUS.requested
                 const book = Array.isArray(l.books) ? l.books[0] : l.books
+                const isOverdue = l.due_date && l.due_date < today && ['issued', 'active', 'borrowed', 'taken'].includes(l.status)
                 return (
                   <div key={l.id} className="flex items-center justify-between px-6 py-4" style={i > 0 ? { borderTop: '1px solid #F3F4F6' } : undefined}>
                     <div className="min-w-0">
                       <div className="text-sm font-bold text-gray-900 truncate">{book?.title ?? '—'}</div>
-                      <div className="text-xs text-gray-400 mt-0.5">Дата запроса: {fmtDate(l.requested_at)}</div>
+                      <div className="text-xs text-gray-400 mt-0.5">
+                        {isOverdue ? <span className="text-red-600 font-semibold">⚠️ Просрочено (срок был до {fmtDate(l.due_date)})</span> : `Дата запроса: ${fmtDate(l.requested_at)}`}
+                      </div>
                     </div>
-                    <span className="shrink-0 rounded-full px-3 py-1 text-xs font-semibold shadow-sm" style={{ background: st.bg, color: st.color }}>
-                      {st.label}
+                    <span className="shrink-0 rounded-full px-3 py-1 text-xs font-semibold shadow-sm" style={{ background: isOverdue ? '#FEE2E2' : st.bg, color: isOverdue ? '#991B1B' : st.color }}>
+                      {isOverdue ? 'Просрочено' : st.label}
                     </span>
                   </div>
                 )
