@@ -57,10 +57,34 @@ npm test
 
 ## База данных
 
-32 таблицы, 62 внешних ключа. Основные: `profiles`, `groups`, `invite_codes`, `subjects`, `teacher_subjects`, `lessons`, `grades`, `final_grades`, `grade_history`, `attendance`, `homework`, `books`, `book_loans`, `theses`, `channels`, `messages`, `notifications`.
+31 таблица, 62 внешних ключа, 105 политик RLS, 16 триггеров. Основные: `profiles`, `groups`, `invite_codes`, `subjects`, `teacher_subjects`, `lessons`, `grades`, `final_grades`, `grade_history`, `attendance`, `homework`, `books`, `book_loans`, `theses`, `channels`, `messages`, `notifications`.
+
+## Работа без интернета (локальная сеть)
+
+Портал и база данных можно запустить на одном компьютере (Docker + Supabase CLI), а студенты подключаются по Wi‑Fi. Внешний интернет при этом не нужен. Облачная версия (Vercel + Supabase) не затрагивается.
+
+Один раз:
+
+1. `supabase start` — запускает локальную базу; схема и хранилище применяются из `supabase/migrations/`.
+2. Создайте `.env.lan` (в git не попадает) с локальными ключами из вывода `supabase start`:
+
+```
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<Publishable key>
+SUPABASE_SERVICE_ROLE_KEY=<Secret key>
+NEXT_PUBLIC_INSECURE_COOKIES=true
+LAN_MODE=true
+NEXT_DIST_DIR=.next-lan
+```
+
+3. `node --env-file=.env.lan scripts/seed-local.mjs` — демо-пользователи и данные (пароль у всех `Demo12345`).
+
+Запуск: `./scripts/lan.sh` (порт можно задать так: `PORT=3001 ./scripts/lan.sh`). Скрипт определяет IP компьютера, при смене адреса пересобирает проект (сборке нужен интернет только для шрифтов Google) и печатает адрес для телефонов.
+
+Важно: локальная база слушает все адреса и использует общие ключи по умолчанию, Studio без пароля. Используйте только в собственной закрытой сети. Камера (QR-сканер) в браузере по HTTP не работает.
 
 ## Ограничения
 
 - Система проверялась на тестовых данных, в колледже полностью не внедрена.
 - Автоматические тесты есть только у библиотечного модуля.
-- Работа без внешнего интернета (локальная сеть колледжа) не реализована и рассматривается как направление развития.
+- Локальный режим без интернета проверен на одном компьютере и телефонах в одной Wi-Fi сети; в сети колледжа не испытывался.

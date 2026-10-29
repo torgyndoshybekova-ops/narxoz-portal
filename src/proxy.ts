@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { COOKIE_SECURE } from '@/lib/supabase/cookieSecure'
 
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
@@ -10,7 +11,7 @@ export async function proxy(request: NextRequest) {
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
       {
         cookieOptions: {
-          secure: process.env.NODE_ENV === 'production',
+          secure: COOKIE_SECURE,
         },
         cookies: {
           getAll() {

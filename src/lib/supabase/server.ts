@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
+import { COOKIE_SECURE } from './cookieSecure'
 
 export async function createClient() {
   const cookieStore = await cookies()
@@ -9,7 +10,7 @@ export async function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookieOptions: {
-        secure: process.env.NODE_ENV === 'production',
+        secure: COOKIE_SECURE,
       },
       cookies: {
         getAll() {
