@@ -51,6 +51,7 @@ export default async function ChannelPage({
         channelType={channel.type}
         channelDescription={channel.description}
         isCreator={channel.created_by === user.id}
+        creatorId={channel.created_by}
         members={members}
         currentUserId={user.id}
         initialMessages={messages || []}

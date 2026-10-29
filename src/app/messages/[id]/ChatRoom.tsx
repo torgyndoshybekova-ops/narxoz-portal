@@ -67,6 +67,7 @@ export default function ChatRoom({
   channelType,
   channelDescription,
   isCreator,
+  creatorId,
   members,
   currentUserId,
   initialMessages,
@@ -76,6 +77,7 @@ export default function ChatRoom({
   channelType?: string
   channelDescription?: string | null
   isCreator?: boolean
+  creatorId?: string | null
   members?: Member[]
   currentUserId: string
   initialMessages: Message[]
@@ -476,6 +478,8 @@ export default function ChatRoom({
           channelName={channelName}
           description={channelDescription || null}
           isCreator={!!isCreator}
+          currentUserId={currentUserId}
+          creatorId={creatorId ?? null}
           members={members || []}
           onClose={() => setShowInfo(false)}
         />
