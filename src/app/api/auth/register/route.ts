@@ -1,32 +1,51 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 
-export async function POST(request: Request) {
-  const { email, password, fullName, inviteCode } = await request.json()
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const MIN_PASSWORD_LENGTH = 8
 
-  if (!email || !password || !fullName || !inviteCode) {
-    return NextResponse.json({ error: 'Заполните все поля' }, { status: 400 })
+function fail(error: string, status = 400) {
+  return NextResponse.json({ error }, { status })
+}
+
+export async function POST(request: Request) {
+  let body: Record<string, unknown>
+  try {
+    body = await request.json()
+  } catch {
+    return fail('Некорректный запрос')
   }
+
+  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+  const password = typeof body.password === 'string' ? body.password : ''
+  const fullName = typeof body.fullName === 'string' ? body.fullName.trim() : ''
+  const inviteCode = typeof body.inviteCode === 'string' ? body.inviteCode.trim().toUpperCase() : ''
+
+  if (!email || !password || !fullName || !inviteCode) return fail('Заполните все поля')
+  if (!EMAIL_RE.test(email)) return fail('Введите корректный email')
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return fail(`Пароль должен содержать не менее ${MIN_PASSWORD_LENGTH} символов`)
+  }
+  if (fullName.length < 2 || fullName.length > 100) return fail('Введите корректное полное имя')
 
   const supabase = createAdminClient()
 
-  // 1. Проверяем код приглашения
-  const { data: invite, error: inviteError } = await supabase
+  // Атомарно занимаем код: условный UPDATE сработает только для одного запроса
+  const nowISO = new Date().toISOString()
+  const { data: invite, error: claimError } = await supabase
     .from('invite_codes')
-    .select('*')
+    .update({ used_at: nowISO })
     .eq('code', inviteCode)
     .is('used_by', null)
+    .is('used_at', null)
+    .or(`expires_at.is.null,expires_at.gt.${nowISO}`)
+    .select('*')
     .maybeSingle()
 
-  if (inviteError || !invite) {
-    return NextResponse.json({ error: 'Код приглашения недействителен или уже использован' }, { status: 400 })
+  if (claimError || !invite) {
+    return fail('Код приглашения недействителен, использован или истёк')
   }
 
-  if (invite.expires_at && new Date(invite.expires_at) < new Date()) {
-    return NextResponse.json({ error: 'Срок действия кода истёк' }, { status: 400 })
-  }
-
-  // 2. Создаём пользователя с ролью, группой и (для родителя) ссылкой на ребёнка ИЗ КОДА
   const { data: userData, error: createError } = await supabase.auth.admin.createUser({
     email,
     password,
@@ -40,17 +59,12 @@ export async function POST(request: Request) {
   })
 
   if (createError || !userData.user) {
-    return NextResponse.json(
-      { error: createError?.message || 'Не удалось создать пользователя' },
-      { status: 400 }
-    )
+    // Откат: освобождаем код
+    await supabase.from('invite_codes').update({ used_at: null }).eq('id', invite.id)
+    return fail(createError?.message || 'Не удалось создать пользователя')
   }
 
-  // 3. Помечаем код использованным
-  await supabase
-    .from('invite_codes')
-    .update({ used_by: userData.user.id, used_at: new Date().toISOString() })
-    .eq('id', invite.id)
+  await supabase.from('invite_codes').update({ used_by: userData.user.id }).eq('id', invite.id)
 
   return NextResponse.json({ success: true })
 }

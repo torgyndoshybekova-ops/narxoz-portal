@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
-import { generateInviteCode } from '@/lib/inviteCode'
+import { generateInviteCode, inviteExpiryISO } from '@/lib/inviteCode'
 import CopyCodeButton from '@/components/CopyCodeButton'
 import { PageIntro, Empty, ROLE_TONE, anim, stagger, one, type One } from '@/components/adminUi'
 import { fmtDateTime } from '@/lib/guardTime'
@@ -20,6 +20,7 @@ async function createInvite(formData: FormData) {
     role,
     group_id: role === 'student' ? groupId || null : null,
     created_by: user?.id,
+    expires_at: inviteExpiryISO(),
   })
 
   revalidatePath('/admin/invites')

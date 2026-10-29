@@ -7,7 +7,7 @@ import AccountSettingsForm from '@/components/AccountSettingsForm'
 import StreakCard from '@/components/StreakCard'
 import CopyCodeButton from '@/components/CopyCodeButton'
 import BackgroundSelector, { BackgroundType } from '@/components/BackgroundSelector'
-import { generateInviteCode } from '@/lib/inviteCode'
+import { generateInviteCode, inviteExpiryISO } from '@/lib/inviteCode'
 import { UserPlus, KeyRound, TrendingUp } from 'lucide-react'
 import GradeBadge from '@/components/GradeBadge'
 
@@ -22,6 +22,7 @@ async function inviteParent() {
     role: 'parent',
     student_id: user.id,
     created_by: user.id,
+    expires_at: inviteExpiryISO(),
   })
 
   if (error) {
