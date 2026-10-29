@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import ThemeToggle from "@/components/ThemeToggle";
+import AnimationToggle from "@/components/AnimationToggle";
 import { LangProvider } from "@/lib/i18n/client";
 import { getLang } from "@/lib/i18n/server";
 
@@ -36,6 +37,7 @@ export default async function RootLayout({
         <LangProvider lang={lang}>
           <div id="lang-root">{children}</div>
           <ThemeToggle />
+          <AnimationToggle />
         </LangProvider>
       </body>
     </html>

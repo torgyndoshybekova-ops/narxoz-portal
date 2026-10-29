@@ -210,9 +210,22 @@ export default function PortalBackground({ type = 'narxoz-x' }: PortalBackground
   const [isLight, setIsLight] = useState(false)
   const [targets, setTargets] = useState<Target[] | null>(null)
   const [wave, setWave] = useState<Wave>({ x: 0, y: 0, size: 0 })
+  const [animOn, setAnimOn] = useState(true)
   const rootRef = useRef<HTMLDivElement>(null)
   const slotRef = useRef<HTMLDivElement>(null)
   const armyRef = useRef<HTMLDivElement>(null)
+
+  // Анимацию фона можно выключить кнопкой (выбор хранится в браузере)
+  useEffect(() => {
+    const read = () => {
+      try {
+        setAnimOn(localStorage.getItem('portal-anim') !== 'off')
+      } catch {}
+    }
+    read()
+    window.addEventListener('portal-anim-change', read)
+    return () => window.removeEventListener('portal-anim-change', read)
+  }, [])
 
   useEffect(() => {
     setIsLight(detectLightTheme())
@@ -228,7 +241,7 @@ export default function PortalBackground({ type = 'narxoz-x' }: PortalBackground
 
   // Считаем, куда лететь каждой X, до какого размера уменьшиться и откуда расходится волна
   useEffect(() => {
-    if (type !== 'narxoz-x' || !mounted) return
+    if (type !== 'narxoz-x' || !mounted || !animOn) return
     const measure = () => {
       const root = rootRef.current
       const slot = slotRef.current
@@ -266,7 +279,25 @@ export default function PortalBackground({ type = 'narxoz-x' }: PortalBackground
       window.removeEventListener('resize', schedule)
       window.removeEventListener('orientationchange', schedule)
     }
-  }, [mounted, type])
+  }, [mounted, type, animOn])
+
+  // Анимация выключена: спокойный фон без движения
+  if (type === 'narxoz-x' && mounted && !animOn) {
+    return (
+      <div
+        className={`fixed inset-0 pointer-events-none overflow-hidden z-0 ${isLight ? 'bg-[#f4f5f7]' : 'bg-[#0a0809]'}`}
+        style={{ height: '100lvh' }}
+      >
+        <div
+          className={`absolute inset-0 ${isLight ? 'opacity-[0.06]' : 'opacity-[0.05]'}`}
+          style={{
+            backgroundImage: `radial-gradient(${isLight ? '#000000' : '#ffffff'} 1px, transparent 1px)`,
+            backgroundSize: '28px 28px',
+          }}
+        />
+      </div>
+    )
+  }
 
   if (type === 'light') {
     return (

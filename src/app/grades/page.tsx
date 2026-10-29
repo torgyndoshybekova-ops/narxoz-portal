@@ -62,11 +62,22 @@ export default async function GradesPage({
     }))
 
     const sortedDesc = [...(grades || [])].reverse()
+    const gradeCount = grades?.length || 0
+    const avgScore = gradeCount
+      ? Math.round((grades || []).reduce((sum, g) => sum + Number(g.value), 0) / gradeCount)
+      : null
 
     return (
       <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
         <div className="p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
           <h1 className="font-display text-2xl sm:text-3xl font-bold">Мои оценки</h1>
+
+          {avgScore !== null && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <MiniStat icon={GraduationCap} label="Средний балл (GPA)" value={<GradeBadge value={avgScore} />} />
+              <MiniStat icon={BarChart3} label="Всего оценок" value={gradeCount} />
+            </div>
+          )}
 
           <div>
             <h2 className="font-medium mb-3 text-sm text-gray-500">Динамика</h2>
