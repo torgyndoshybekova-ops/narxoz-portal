@@ -37,6 +37,7 @@ export default function EventCreateForm({
   const [communityId, setCommunityId] = useState<string>(fixedCommunityId ?? (canPersonal ? '' : communities[0]?.id ?? ''))
   const [busy, setBusy] = useState(false)
   const [minDate, setMinDate] = useState('')
+  const [done, setDone] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
   async function submit(e: React.FormEvent) {
@@ -55,6 +56,8 @@ export default function EventCreateForm({
     setBusy(false)
     if (error) { setErr(error.message); return }
     setTitle(''); setDescription(''); setLocation(''); setStartsAt(''); setOpen(false)
+    setDone(true)
+    setTimeout(() => setDone(false), 4000)
     router.refresh()
   }
 
@@ -62,10 +65,13 @@ export default function EventCreateForm({
   const bs = { borderColor: 'var(--color-border)' }
   if (!open) {
     return (
-      <button type="button" onClick={() => { setMinDate(localNow()); setOpen(true) }} className="flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium"
+      <div className="space-y-2">
+        {done && <p className="text-sm text-green-700 bg-green-50 rounded-md px-3 py-2">Опубликовано ✓ Пост появился в ленте.</p>}
+      <button type="button" onClick={() => { setDone(false); setMinDate(localNow()); setOpen(true) }} className="flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium"
         style={{ background: 'var(--color-primary)', color: '#fff' }}>
         <Plus size={16} /> Новое мероприятие
       </button>
+      </div>
     )
   }
   return (
