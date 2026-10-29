@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Heart, Check, Send } from 'lucide-react'
+import { Heart, Check, Send, MessageCircle } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import ShareEventModal from './ShareEventModal'
+import EventComments from './EventComments'
 
 // Лайк, «Иду» и «Поделиться» для карточки мероприятия (лента и чат).
 export default function EventActions({ eventId, userId }: { eventId: string; userId: string }) {
@@ -12,16 +13,20 @@ export default function EventActions({ eventId, userId }: { eventId: string; use
   const [liked, setLiked] = useState(false)
   const [isGoing, setIsGoing] = useState(false)
   const [share, setShare] = useState(false)
+  const [comments, setComments] = useState(0)
+  const [showComments, setShowComments] = useState(false)
 
   useEffect(() => {
     const supabase = createClient()
     let alive = true
     ;(async () => {
-      const [l, g] = await Promise.all([
+      const [l, g, c] = await Promise.all([
         supabase.from('event_likes').select('user_id').eq('event_id', eventId),
         supabase.from('event_going').select('user_id').eq('event_id', eventId),
+        supabase.from('event_comments').select('id', { count: 'exact', head: true }).eq('event_id', eventId),
       ])
       if (!alive) return
+      setComments(c.count || 0)
       setLikes(l.data?.length || 0)
       setGoing(g.data?.length || 0)
       setLiked(!!l.data?.some((r) => r.user_id === userId))
@@ -64,10 +69,14 @@ export default function EventActions({ eventId, userId }: { eventId: string; use
           style={isGoing ? { background: 'var(--color-primary)', color: '#fff', borderColor: 'var(--color-primary)' } : { borderColor: 'var(--color-border)' }}>
           <Check size={16} /> Иду · {going}
         </button>
+        <button type="button" onClick={() => setShowComments((v) => !v)} className={btn} style={{ borderColor: 'var(--color-border)' }} aria-expanded={showComments}>
+          <MessageCircle size={16} /> {comments}
+        </button>
         <button type="button" onClick={() => setShare(true)} className={btn} style={{ borderColor: 'var(--color-border)' }}>
           <Send size={16} /> Поделиться
         </button>
       </div>
+      {showComments && <EventComments eventId={eventId} userId={userId} onCount={setComments} />}
       {share && <ShareEventModal eventId={eventId} userId={userId} onClose={() => setShare(false)} />}
     </>
   )

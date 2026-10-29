@@ -20,6 +20,7 @@ export type EventRow = {
   starts_at: string
   emoji: string
   created_by: string
+  profiles?: { full_name: string | null } | { full_name: string | null }[] | null
 }
 
 export function fmtEventDate(iso: string) {

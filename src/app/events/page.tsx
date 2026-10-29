@@ -5,11 +5,16 @@ import EventActions from '@/components/EventActions'
 import EventCreateForm from '@/components/EventCreateForm'
 import { fmtEventDate, type EventRow } from '@/lib/events'
 
+function authorName(e: EventRow) {
+  const p = Array.isArray(e.profiles) ? e.profiles[0] : e.profiles
+  return p?.full_name || 'Организатор'
+}
+
 export default async function EventsPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
-  const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
+  const { data: profile } = await supabase.from('profiles').select('*, profiles(full_name)').eq('id', user.id).single()
   if (!profile) redirect('/login')
 
   const { data } = await supabase.from('events').select('*').order('starts_at', { ascending: true })
@@ -22,6 +27,12 @@ export default async function EventsPage() {
 
   const card = (e: EventRow, faded = false) => (
     <article key={e.id} className="rounded-2xl overflow-hidden border" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)', opacity: faded ? 0.7 : 1 }}>
+      <div className="flex items-center gap-2 px-4 py-3">
+        <div className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium text-white" style={{ background: 'var(--color-primary)' }}>
+          {(authorName(e) || '?').slice(0, 1).toUpperCase()}
+        </div>
+        <span className="text-sm font-medium">{authorName(e)}</span>
+      </div>
       <div className="h-36 flex items-center justify-center text-6xl" style={{ background: 'linear-gradient(135deg,#C8323B,#7a1020)' }}>{e.emoji}</div>
       <div className="p-4 space-y-2">
         <h2 className="font-display text-lg font-bold">{e.title}</h2>

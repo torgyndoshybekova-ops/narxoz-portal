@@ -28,12 +28,11 @@ export default function ShareEventModal({ eventId, userId, onClose }: { eventId:
   useEffect(() => {
     const supabase = createClient()
     const term = q.trim()
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (term.length < 2) { setPeople([]); return }
     const h = setTimeout(() => {
-      supabase.from('profiles').select('id, full_name, email').ilike('full_name', `%${term}%`).neq('id', userId).limit(6)
-        .then(({ data }) => setPeople((data as Person[]) || []))
-    }, 250)
+      let query = supabase.from('profiles').select('id, full_name, email').neq('id', userId).order('full_name').limit(8)
+      if (term.length >= 1) query = query.ilike('full_name', `%${term}%`)
+      query.then(({ data }) => setPeople((data as Person[]) || []))
+    }, term ? 250 : 0)
     return () => clearTimeout(h)
   }, [q, userId])
 
@@ -67,7 +66,7 @@ export default function ShareEventModal({ eventId, userId, onClose }: { eventId:
         </div>
         <div>
           <p className="text-xs text-gray-500 mb-1">Личное сообщение</p>
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Имя (от 2 букв)"
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск по имени"
             className="w-full rounded-md border px-3 py-2 text-sm bg-transparent" style={{ borderColor: 'var(--color-border)' }} />
           {people.map((p) => (
             <button key={p.id} type="button" className={row} onClick={() => toPerson(p)}><User size={16} /> {p.full_name || p.email}</button>
