@@ -7,6 +7,13 @@ import { createClient } from '@/lib/supabase/client'
 
 const EMOJIS = ['🎉', '🎓', '⚽', '🎭', '🎤', '📚', '🏆', '🤝']
 
+// Текущее местное время в формате для datetime-local
+function localNow() {
+  const d = new Date()
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset())
+  return d.toISOString().slice(0, 16)
+}
+
 export type PostableCommunity = { id: string; name: string; emoji: string }
 
 export default function EventCreateForm({
@@ -29,10 +36,12 @@ export default function EventCreateForm({
   const [emoji, setEmoji] = useState('🎉')
   const [communityId, setCommunityId] = useState<string>(fixedCommunityId ?? (canPersonal ? '' : communities[0]?.id ?? ''))
   const [busy, setBusy] = useState(false)
+  const [minDate, setMinDate] = useState('')
   const [err, setErr] = useState<string | null>(null)
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
+    if (new Date(startsAt).getTime() < Date.now()) { setErr('Дата и время должны быть в будущем'); return }
     setBusy(true); setErr(null)
     const { error } = await createClient().from('events').insert({
       title: title.trim(),
@@ -53,7 +62,7 @@ export default function EventCreateForm({
   const bs = { borderColor: 'var(--color-border)' }
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium"
+      <button type="button" onClick={() => { setMinDate(localNow()); setOpen(true) }} className="flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium"
         style={{ background: 'var(--color-primary)', color: '#fff' }}>
         <Plus size={16} /> Новое мероприятие
       </button>
@@ -76,7 +85,7 @@ export default function EventCreateForm({
       <input className={input} style={bs} required minLength={3} maxLength={120} placeholder="Название" value={title} onChange={(e) => setTitle(e.target.value)} />
       <textarea className={input} style={bs} maxLength={2000} rows={3} placeholder="Описание" value={description} onChange={(e) => setDescription(e.target.value)} />
       <input className={input} style={bs} maxLength={120} placeholder="Место" value={location} onChange={(e) => setLocation(e.target.value)} />
-      <input className={input} style={bs} type="datetime-local" required value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
+      <input className={input} style={bs} type="datetime-local" required min={minDate} value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
       {err && <p className="text-sm text-red-600">{err}</p>}
       <div className="flex gap-2">
         <button disabled={busy} className="px-4 py-2 rounded-md text-sm font-medium" style={{ background: 'var(--color-primary)', color: '#fff' }}>{busy ? 'Сохраняем...' : 'Опубликовать'}</button>
