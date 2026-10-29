@@ -168,6 +168,7 @@ function runTests() {
     });
 
     console.log(`\nРезультаты тестов: Успешно: ${passed}, Ошибок: ${failed}`);
+    if (failed > 0) process.exit(1);
 }
 
 runTests();

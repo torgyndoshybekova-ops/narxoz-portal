@@ -1,36 +1,66 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Narxoz Portal
 
-## Getting Started
+Веб-система регистрации и учёта студентов колледжа (Narxoz College). Курсовая работа по дисциплине «Программное обеспечение».
 
-First, run the development server:
+Одна точка входа для студентов, преподавателей, родителей, библиотекаря, охранника и администратора: оценки, посещаемость, расписание, домашние задания, библиотека, дипломные работы, чат и уведомления.
+
+## Роли
+
+| Роль | Что доступно |
+|---|---|
+| Студент | оценки, расписание, посещаемость, домашние задания, история оценок, библиотека, диплом, чат |
+| Преподаватель | журнал группы, отметка посещаемости, домашние задания, чат |
+| Родитель | данные своего ребёнка (оценки, посещаемость, расписание) |
+| Библиотекарь | каталог, заявки на книги, выдача и возврат |
+| Охранник | ключи кабинетов и смены |
+| Администратор | группы, предметы, преподаватели, расписание, коды приглашений |
+
+## Технологии
+
+Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Supabase (PostgreSQL, Auth, Storage), Recharts, ExcelJS. Хостинг: Vercel.
+
+## Безопасность
+
+- Регистрация только по коду приглашения (8 символов, криптографически стойкий генератор, срок действия 7 дней). Роль и группа берутся из кода, а не от пользователя.
+- Код «занимается» атомарно одним условным запросом, поэтому один код нельзя использовать дважды.
+- Серверная проверка email и пароля (не менее 8 символов).
+- Row Level Security включён на всех таблицах базы.
+- Журнал изменения оценок (`grade_history`) ведётся триггером базы данных, изменить его из приложения нельзя.
+- Смена роли разрешена только администратору (триггер `prevent_role_change`).
+- Сервисный ключ Supabase используется только на сервере.
+
+## Запуск локально
 
 ```bash
+npm install
+cp .env.example .env.local   # впишите свои значения
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Откройте http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Переменные окружения
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Переменная | Назначение |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | адрес проекта Supabase |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | публичный ключ |
+| `SUPABASE_SERVICE_ROLE_KEY` | сервисный ключ (только сервер, нигде не публиковать) |
 
-## Learn More
+## Тесты
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm test
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Запускает автоматические тесты логики библиотеки (лимиты читателей, очередь, целостность состояния).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## База данных
 
-## Deploy on Vercel
+32 таблицы, 62 внешних ключа. Основные: `profiles`, `groups`, `invite_codes`, `subjects`, `teacher_subjects`, `lessons`, `grades`, `final_grades`, `grade_history`, `attendance`, `homework`, `books`, `book_loans`, `theses`, `channels`, `messages`, `notifications`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Ограничения
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Система проверялась на тестовых данных, в колледже полностью не внедрена.
+- Автоматические тесты есть только у библиотечного модуля.
+- Работа без внешнего интернета (локальная сеть колледжа) не реализована и рассматривается как направление развития.
