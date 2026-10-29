@@ -1,0 +1,27 @@
+// Мероприятие в чате — обычное сообщение с токеном [[event:<uuid>]].
+const RE = /\[\[event:([0-9a-f-]{36})\]\]/i
+
+export function eventToken(id: string) {
+  return `📅 Мероприятие [[event:${id}]]`
+}
+
+export function parseEventMessage(content: string | null | undefined) {
+  if (!content) return null
+  const m = content.match(RE)
+  if (!m) return null
+  return { id: m[1], text: content.replace(RE, '').replace('📅 Мероприятие', '').trim() }
+}
+
+export type EventRow = {
+  id: string
+  title: string
+  description: string | null
+  location: string | null
+  starts_at: string
+  emoji: string
+  created_by: string
+}
+
+export function fmtEventDate(iso: string) {
+  return new Date(iso).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+}

@@ -1,5 +1,8 @@
 'use client'
 
+import EventCard from '@/components/EventCard'
+import { parseEventMessage } from '@/lib/events'
+
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Send, Trash2, ArrowLeft, Check, CheckCheck, Paperclip, Reply, X, FileText, Download } from 'lucide-react'
@@ -437,7 +440,14 @@ export default function DmRoom({
                         </div>
                       )}
 
-                      {m.content && <span className="inline-block whitespace-pre-wrap break-words leading-relaxed">{m.content}</span>}
+                      {(() => {
+                        const ev = parseEventMessage(m.content)
+                        return ev ? (
+                          <EventCard eventId={ev.id} userId={currentUserId} />
+                        ) : (
+                          m.content && <span className="inline-block whitespace-pre-wrap break-words leading-relaxed">{m.content}</span>
+                        )
+                      })()}
                     </div>
 
                     <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 shrink-0">

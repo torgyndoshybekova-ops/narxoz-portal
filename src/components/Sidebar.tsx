@@ -7,7 +7,7 @@ import Logo from './Logo'
 import Avatar from './Avatar'
 import NotificationBell from './NotificationBell'
 import SidebarBackground from './SidebarBackground'
-import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked } from 'lucide-react'
+import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper } from 'lucide-react'
 
 type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library'
 
@@ -20,6 +20,7 @@ const baseNavItems = [
   { href: '/grades/finals', label: 'nav.finals', icon: Award },
   { href: '/grades/history', label: 'nav.history', icon: HistoryIcon },
   { href: '/praises', label: 'nav.praises', icon: Sparkles },
+  { href: '/events', label: 'nav.events', icon: PartyPopper },
   { href: '/thesis', label: 'nav.thesis', icon: FileText },
   { href: '/library', label: 'nav.library', icon: BookMarked },
   { href: '/contacts', label: 'nav.contacts', icon: Users },
@@ -35,6 +36,7 @@ const parentNavItems = [
   { href: '/grades/finals', label: 'nav.finals', icon: Award },
   { href: '/grades/history', label: 'nav.history', icon: HistoryIcon },
   { href: '/praises', label: 'nav.praises', icon: Sparkles },
+  { href: '/events', label: 'nav.events', icon: PartyPopper },
   { href: '/thesis', label: 'nav.thesis', icon: FileText },
   { href: '/library', label: 'nav.library', icon: BookMarked },
   { href: '/messages', label: 'nav.messages', icon: MessageSquare },
@@ -49,6 +51,7 @@ const guardNavItems = [
 
 const libraryNavItems = [
   { href: '/dashboard', label: 'nav.dashboard', icon: LayoutDashboard },
+  { href: '/events', label: 'nav.events', icon: PartyPopper },
   { href: '/library', label: 'nav.library', icon: BookMarked },
   { href: '/messages', label: 'nav.messages', icon: MessageSquare },
 ]

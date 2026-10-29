@@ -1,5 +1,8 @@
 'use client'
 
+import EventCard from '@/components/EventCard'
+import { parseEventMessage } from '@/lib/events'
+
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Send, Trash2, CheckCheck, ChevronRight, Users, Paperclip, Reply, X, FileText, Download, ArrowLeft } from 'lucide-react'
@@ -544,7 +547,14 @@ export default function ChatRoom({
                         </div>
                       )}
 
-                      {m.content && <span className="pr-10 inline-block whitespace-pre-wrap leading-snug">{m.content}</span>}
+                      {(() => {
+                        const ev = parseEventMessage(m.content)
+                        return ev ? (
+                          <div className="pb-4"><EventCard eventId={ev.id} userId={currentUserId} /></div>
+                        ) : (
+                          m.content && <span className="pr-10 inline-block whitespace-pre-wrap leading-snug">{m.content}</span>
+                        )
+                      })()}
 
                       <span className={`absolute bottom-1 right-2 flex items-center gap-0.5 text-[10px] select-none ${mine ? 'text-white/80' : 'text-gray-400'}`}>
                         {formatTime(m.created_at)}

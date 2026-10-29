@@ -1,0 +1,74 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { Heart, Check, Send } from 'lucide-react'
+import { createClient } from '@/lib/supabase/client'
+import ShareEventModal from './ShareEventModal'
+
+// Лайк, «Иду» и «Поделиться» для карточки мероприятия (лента и чат).
+export default function EventActions({ eventId, userId }: { eventId: string; userId: string }) {
+  const [likes, setLikes] = useState(0)
+  const [going, setGoing] = useState(0)
+  const [liked, setLiked] = useState(false)
+  const [isGoing, setIsGoing] = useState(false)
+  const [share, setShare] = useState(false)
+
+  useEffect(() => {
+    const supabase = createClient()
+    let alive = true
+    ;(async () => {
+      const [l, g] = await Promise.all([
+        supabase.from('event_likes').select('user_id').eq('event_id', eventId),
+        supabase.from('event_going').select('user_id').eq('event_id', eventId),
+      ])
+      if (!alive) return
+      setLikes(l.data?.length || 0)
+      setGoing(g.data?.length || 0)
+      setLiked(!!l.data?.some((r) => r.user_id === userId))
+      setIsGoing(!!g.data?.some((r) => r.user_id === userId))
+    })()
+    return () => { alive = false }
+  }, [eventId, userId])
+
+  async function toggleLike() {
+    const supabase = createClient()
+    const next = !liked
+    setLiked(next); setLikes((n) => n + (next ? 1 : -1))
+    const q = next
+      ? supabase.from('event_likes').insert({ event_id: eventId, user_id: userId })
+      : supabase.from('event_likes').delete().eq('event_id', eventId).eq('user_id', userId)
+    const { error } = await q
+    if (error) { setLiked(!next); setLikes((n) => n + (next ? -1 : 1)) }
+  }
+
+  async function toggleGoing() {
+    const supabase = createClient()
+    const next = !isGoing
+    setIsGoing(next); setGoing((n) => n + (next ? 1 : -1))
+    const q = next
+      ? supabase.from('event_going').insert({ event_id: eventId, user_id: userId })
+      : supabase.from('event_going').delete().eq('event_id', eventId).eq('user_id', userId)
+    const { error } = await q
+    if (error) { setIsGoing(!next); setGoing((n) => n + (next ? -1 : 1)) }
+  }
+
+  const btn = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm border transition-colors'
+  return (
+    <>
+      <div className="flex items-center gap-2 flex-wrap">
+        <button type="button" onClick={toggleLike} className={btn}
+          style={{ borderColor: 'var(--color-border)', color: liked ? '#DC2626' : 'inherit' }} aria-pressed={liked}>
+          <Heart size={16} fill={liked ? '#DC2626' : 'none'} /> {likes}
+        </button>
+        <button type="button" onClick={toggleGoing} className={btn} aria-pressed={isGoing}
+          style={isGoing ? { background: 'var(--color-primary)', color: '#fff', borderColor: 'var(--color-primary)' } : { borderColor: 'var(--color-border)' }}>
+          <Check size={16} /> Иду · {going}
+        </button>
+        <button type="button" onClick={() => setShare(true)} className={btn} style={{ borderColor: 'var(--color-border)' }}>
+          <Send size={16} /> Поделиться
+        </button>
+      </div>
+      {share && <ShareEventModal eventId={eventId} userId={userId} onClose={() => setShare(false)} />}
+    </>
+  )
+}

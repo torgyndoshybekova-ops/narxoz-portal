@@ -1,0 +1,67 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { Plus } from 'lucide-react'
+import { createClient } from '@/lib/supabase/client'
+
+const EMOJIS = ['🎉', '🎓', '⚽', '🎭', '🎤', '📚', '🏆', '🤝']
+
+export default function EventCreateForm({ userId }: { userId: string }) {
+  const router = useRouter()
+  const [open, setOpen] = useState(false)
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [location, setLocation] = useState('')
+  const [startsAt, setStartsAt] = useState('')
+  const [emoji, setEmoji] = useState('🎉')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setBusy(true); setErr(null)
+    const { error } = await createClient().from('events').insert({
+      title: title.trim(),
+      description: description.trim() || null,
+      location: location.trim() || null,
+      starts_at: new Date(startsAt).toISOString(),
+      emoji,
+      created_by: userId,
+    })
+    setBusy(false)
+    if (error) { setErr(error.message); return }
+    setTitle(''); setDescription(''); setLocation(''); setStartsAt(''); setOpen(false)
+    router.refresh()
+  }
+
+  const input = 'w-full rounded-md border px-3 py-2 text-sm bg-transparent'
+  const bs = { borderColor: 'var(--color-border)' }
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium"
+        style={{ background: 'var(--color-primary)', color: '#fff' }}>
+        <Plus size={16} /> Новое мероприятие
+      </button>
+    )
+  }
+  return (
+    <form onSubmit={submit} className="rounded-xl border p-4 space-y-3" style={{ ...bs, background: 'var(--color-surface)' }}>
+      <div className="flex gap-1 flex-wrap">
+        {EMOJIS.map((em) => (
+          <button key={em} type="button" onClick={() => setEmoji(em)} className="w-9 h-9 rounded-md text-xl"
+            style={{ border: emoji === em ? '2px solid var(--color-primary)' : '1px solid var(--color-border)' }}>{em}</button>
+        ))}
+      </div>
+      <input className={input} style={bs} required minLength={3} maxLength={120} placeholder="Название" value={title} onChange={(e) => setTitle(e.target.value)} />
+      <textarea className={input} style={bs} maxLength={2000} rows={3} placeholder="Описание" value={description} onChange={(e) => setDescription(e.target.value)} />
+      <input className={input} style={bs} maxLength={120} placeholder="Место" value={location} onChange={(e) => setLocation(e.target.value)} />
+      <input className={input} style={bs} type="datetime-local" required value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
+      {err && <p className="text-sm text-red-600">{err}</p>}
+      <div className="flex gap-2">
+        <button disabled={busy} className="px-4 py-2 rounded-md text-sm font-medium" style={{ background: 'var(--color-primary)', color: '#fff' }}>{busy ? 'Сохраняем...' : 'Опубликовать'}</button>
+        <button type="button" onClick={() => setOpen(false)} className="px-4 py-2 rounded-md text-sm border" style={bs}>Отмена</button>
+      </div>
+    </form>
+  )
+}
