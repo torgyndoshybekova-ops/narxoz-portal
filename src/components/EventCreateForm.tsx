@@ -7,7 +7,19 @@ import { createClient } from '@/lib/supabase/client'
 
 const EMOJIS = ['🎉', '🎓', '⚽', '🎭', '🎤', '📚', '🏆', '🤝']
 
-export default function EventCreateForm({ userId }: { userId: string }) {
+export type PostableCommunity = { id: string; name: string; emoji: string }
+
+export default function EventCreateForm({
+  userId,
+  communities = [],
+  canPersonal = true,
+  fixedCommunityId,
+}: {
+  userId: string
+  communities?: PostableCommunity[]
+  canPersonal?: boolean
+  fixedCommunityId?: string
+}) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
@@ -15,6 +27,7 @@ export default function EventCreateForm({ userId }: { userId: string }) {
   const [location, setLocation] = useState('')
   const [startsAt, setStartsAt] = useState('')
   const [emoji, setEmoji] = useState('🎉')
+  const [communityId, setCommunityId] = useState<string>(fixedCommunityId ?? (canPersonal ? '' : communities[0]?.id ?? ''))
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
@@ -28,6 +41,7 @@ export default function EventCreateForm({ userId }: { userId: string }) {
       starts_at: new Date(startsAt).toISOString(),
       emoji,
       created_by: userId,
+      community_id: communityId || null,
     })
     setBusy(false)
     if (error) { setErr(error.message); return }
@@ -53,6 +67,12 @@ export default function EventCreateForm({ userId }: { userId: string }) {
             style={{ border: emoji === em ? '2px solid var(--color-primary)' : '1px solid var(--color-border)' }}>{em}</button>
         ))}
       </div>
+      {!fixedCommunityId && communities.length > 0 && (
+        <select className={input} style={bs} value={communityId} onChange={(e) => setCommunityId(e.target.value)} required={!canPersonal}>
+          {canPersonal && <option value="">От своего имени</option>}
+          {communities.map((c) => <option key={c.id} value={c.id}>От имени: {c.emoji} {c.name}</option>)}
+        </select>
+      )}
       <input className={input} style={bs} required minLength={3} maxLength={120} placeholder="Название" value={title} onChange={(e) => setTitle(e.target.value)} />
       <textarea className={input} style={bs} maxLength={2000} rows={3} placeholder="Описание" value={description} onChange={(e) => setDescription(e.target.value)} />
       <input className={input} style={bs} maxLength={120} placeholder="Место" value={location} onChange={(e) => setLocation(e.target.value)} />

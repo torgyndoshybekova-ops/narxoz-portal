@@ -20,6 +20,8 @@ export type EventRow = {
   starts_at: string
   emoji: string
   created_by: string
+  community_id?: string | null
+  communities?: { id?: string; name: string; emoji: string; color: string } | { name: string; emoji: string; color: string }[] | null
   profiles?: { full_name: string | null } | { full_name: string | null }[] | null
 }
 

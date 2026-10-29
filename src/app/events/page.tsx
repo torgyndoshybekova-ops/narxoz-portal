@@ -1,60 +1,167 @@
 import { redirect } from 'next/navigation'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import AppShell from '@/components/AppShell'
 import EventActions from '@/components/EventActions'
-import EventCreateForm from '@/components/EventCreateForm'
+import EventCreateForm, { type PostableCommunity } from '@/components/EventCreateForm'
+import { FollowButton, CommunityCreateForm, EditorsManager } from '@/components/CommunityComponents'
 import { fmtEventDate, type EventRow } from '@/lib/events'
 
-function authorName(e: EventRow) {
-  const p = Array.isArray(e.profiles) ? e.profiles[0] : e.profiles
-  return p?.full_name || 'Организатор'
+type Community = { id: string; name: string; description: string | null; emoji: string; color: string; created_by: string }
+type Person = { id: string; full_name: string | null; email: string | null }
+
+function one<T>(v: T | T[] | null | undefined): T | null {
+  return Array.isArray(v) ? (v[0] ?? null) : (v ?? null)
 }
 
-export default async function EventsPage() {
+export default async function EventsPage({ searchParams }: { searchParams: Promise<{ tab?: string; c?: string }> }) {
+  const { tab, c: communityParam } = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
-  const { data: profile } = await supabase.from('profiles').select('*, profiles(full_name)').eq('id', user.id).single()
+  const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
   if (!profile) redirect('/login')
 
-  const { data } = await supabase.from('events').select('*').order('starts_at', { ascending: true })
+  const isStaff = profile.role === 'admin' || profile.role === 'teacher'
+  const inCommunities = tab === 'communities'
+
+  const [{ data: commData }, { data: followData }, { data: editorData }] = await Promise.all([
+    supabase.from('communities').select('*').order('name'),
+    supabase.from('community_follows').select('community_id, user_id'),
+    supabase.from('community_editors').select('community_id, user_id'),
+  ])
+  const communities = (commData || []) as Community[]
+  const followers = (followData || []) as { community_id: string; user_id: string }[]
+  const editorLinks = (editorData || []) as { community_id: string; user_id: string }[]
+
+  const postable: PostableCommunity[] = communities
+    .filter((c) => profile.role === 'admin' || c.created_by === user.id || editorLinks.some((e) => e.community_id === c.id && e.user_id === user.id))
+    .map((c) => ({ id: c.id, name: c.name, emoji: c.emoji }))
+
+  const activeCommunity = inCommunities && communityParam ? communities.find((c) => c.id === communityParam) : undefined
+
+  let q = supabase.from('events').select('*, profiles(full_name), communities(id, name, emoji, color)').order('starts_at', { ascending: true })
+  if (activeCommunity) q = q.eq('community_id', activeCommunity.id)
+  const { data } = await q
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now()
   const events = (data || []) as EventRow[]
   const upcoming = events.filter((e) => new Date(e.starts_at).getTime() >= now - 3600_000)
   const past = events.filter((e) => !upcoming.includes(e)).reverse()
-  const canCreate = profile.role === 'admin' || profile.role === 'teacher'
 
-  const card = (e: EventRow, faded = false) => (
-    <article key={e.id} className="rounded-2xl overflow-hidden border" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)', opacity: faded ? 0.7 : 1 }}>
-      <div className="flex items-center gap-2 px-4 py-3">
-        <div className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium text-white" style={{ background: 'var(--color-primary)' }}>
-          {(authorName(e) || '?').slice(0, 1).toUpperCase()}
+  const card = (e: EventRow, faded = false) => {
+    const comm = one(e.communities)
+    const author = one(e.profiles)?.full_name || 'Организатор'
+    const headName = comm ? comm.name : author
+    const headBg = comm ? comm.color : 'var(--color-primary)'
+    const headMark = comm ? comm.emoji : headName.slice(0, 1).toUpperCase()
+    return (
+      <article key={e.id} className="rounded-2xl overflow-hidden border" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)', opacity: faded ? 0.7 : 1 }}>
+        <div className="flex items-center gap-2 px-4 py-3">
+          <div className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium text-white" style={{ background: headBg }}>{headMark}</div>
+          <div className="min-w-0">
+            <p className="text-sm font-medium leading-tight truncate">{headName}</p>
+            {comm && <p className="text-xs text-gray-500 leading-tight truncate">публикует {author}</p>}
+          </div>
         </div>
-        <span className="text-sm font-medium">{authorName(e)}</span>
-      </div>
-      <div className="h-36 flex items-center justify-center text-6xl" style={{ background: 'linear-gradient(135deg,#C8323B,#7a1020)' }}>{e.emoji}</div>
-      <div className="p-4 space-y-2">
-        <h2 className="font-display text-lg font-bold">{e.title}</h2>
-        <p className="text-sm text-gray-500">{fmtEventDate(e.starts_at)}{e.location ? ` · ${e.location}` : ''}</p>
-        {e.description && <p className="text-sm whitespace-pre-wrap">{e.description}</p>}
-        <EventActions eventId={e.id} userId={user.id} />
-      </div>
-    </article>
+        <div className="h-36 flex items-center justify-center text-6xl" style={{ background: `linear-gradient(135deg, ${comm?.color || '#C8323B'}, #1a0a0d)` }}>{e.emoji}</div>
+        <div className="p-4 space-y-2">
+          <h2 className="font-display text-lg font-bold">{e.title}</h2>
+          <p className="text-sm text-gray-500">{fmtEventDate(e.starts_at)}{e.location ? ` · ${e.location}` : ''}</p>
+          {e.description && <p className="text-sm whitespace-pre-wrap">{e.description}</p>}
+          <EventActions eventId={e.id} userId={user.id} />
+        </div>
+      </article>
+    )
+  }
+
+  const tabLink = (href: string, label: string, active: boolean) => (
+    <Link href={href} className="px-4 py-1.5 rounded-full text-sm font-medium"
+      style={active ? { background: 'var(--color-primary)', color: '#fff' } : { border: '1px solid var(--color-border)', background: 'var(--color-surface)' }}>{label}</Link>
   )
+
+  let editors: Person[] = []
+  if (activeCommunity) {
+    const ids = editorLinks.filter((e) => e.community_id === activeCommunity.id).map((e) => e.user_id)
+    if (ids.length) {
+      const { data: ppl } = await supabase.from('profiles').select('id, full_name, email').in('id', ids)
+      editors = (ppl || []) as Person[]
+    }
+  }
+  const canManage = activeCommunity && (profile.role === 'admin' || activeCommunity.created_by === user.id)
+  const canPostHere = activeCommunity && postable.some((p) => p.id === activeCommunity.id)
 
   return (
     <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
       <div className="mx-auto w-full max-w-xl px-4 py-5 sm:py-8 space-y-5">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold">Мероприятия</h1>
-          <p className="text-gray-500 mt-1 text-sm">Ставьте «Иду» и делитесь с группой прямо в чат.</p>
+          <p className="text-gray-500 mt-1 text-sm">Ставьте «Иду», комментируйте и делитесь с группой прямо в чат.</p>
         </div>
-        {canCreate && <EventCreateForm userId={user.id} />}
-        {upcoming.length === 0 && <p className="text-sm text-gray-400 text-center py-8">Пока нет предстоящих мероприятий</p>}
-        {upcoming.map((e) => card(e))}
-        {past.length > 0 && <h2 className="text-sm font-medium text-gray-500 pt-2">Прошедшие</h2>}
-        {past.map((e) => card(e, true))}
+
+        <div className="flex gap-2">
+          {tabLink('/events', 'Лента', !inCommunities)}
+          {tabLink('/events?tab=communities', 'Сообщества', inCommunities)}
+        </div>
+
+        {!inCommunities && (
+          <>
+            {(isStaff || postable.length > 0) && (
+              <EventCreateForm userId={user.id} communities={postable} canPersonal={isStaff} />
+            )}
+            {upcoming.length === 0 && <p className="text-sm text-gray-400 text-center py-8">Пока нет предстоящих мероприятий</p>}
+            {upcoming.map((e) => card(e))}
+            {past.length > 0 && <h2 className="text-sm font-medium text-gray-500 pt-2">Прошедшие</h2>}
+            {past.map((e) => card(e, true))}
+          </>
+        )}
+
+        {inCommunities && !activeCommunity && (
+          <>
+            {isStaff && <CommunityCreateForm userId={user.id} />}
+            {communities.length === 0 && <p className="text-sm text-gray-400 text-center py-8">Сообществ пока нет</p>}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {communities.map((c) => (
+                <Link key={c.id} href={`/events?tab=communities&c=${c.id}`} className="rounded-2xl border p-4 flex items-center gap-3"
+                  style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
+                  <div className="w-12 h-12 rounded-full flex items-center justify-center text-2xl shrink-0" style={{ background: c.color }}>{c.emoji}</div>
+                  <div className="min-w-0">
+                    <p className="font-medium leading-tight truncate">{c.name}</p>
+                    <p className="text-xs text-gray-500">{followers.filter((f) => f.community_id === c.id).length} подписчиков</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </>
+        )}
+
+        {inCommunities && activeCommunity && (
+          <>
+            <Link href="/events?tab=communities" className="text-sm text-gray-500">← Все сообщества</Link>
+            <div className="rounded-2xl border p-5 space-y-3" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
+              <div className="flex items-center gap-3">
+                <div className="w-16 h-16 rounded-full flex items-center justify-center text-3xl shrink-0" style={{ background: activeCommunity.color }}>{activeCommunity.emoji}</div>
+                <div className="min-w-0">
+                  <h2 className="font-display text-xl font-bold leading-tight">{activeCommunity.name}</h2>
+                  <p className="text-xs text-gray-500">{editors.length} редакторов</p>
+                </div>
+              </div>
+              {activeCommunity.description && <p className="text-sm">{activeCommunity.description}</p>}
+              <FollowButton
+                communityId={activeCommunity.id}
+                userId={user.id}
+                initialFollowing={followers.some((f) => f.community_id === activeCommunity.id && f.user_id === user.id)}
+                initialCount={followers.filter((f) => f.community_id === activeCommunity.id).length}
+              />
+            </div>
+            {canManage && <EditorsManager communityId={activeCommunity.id} editors={editors} />}
+            {canPostHere && <EventCreateForm userId={user.id} canPersonal={false} fixedCommunityId={activeCommunity.id} />}
+            {upcoming.length === 0 && past.length === 0 && <p className="text-sm text-gray-400 text-center py-8">Постов пока нет</p>}
+            {upcoming.map((e) => card(e))}
+            {past.length > 0 && <h2 className="text-sm font-medium text-gray-500 pt-2">Прошедшие</h2>}
+            {past.map((e) => card(e, true))}
+          </>
+        )}
       </div>
     </AppShell>
   )
