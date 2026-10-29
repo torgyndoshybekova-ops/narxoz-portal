@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import Avatar from '@/components/Avatar'
 import { Camera } from 'lucide-react'
+import { useI18n } from '@/lib/i18n/client'
 
 export default function ProfileForm({
   userId,
@@ -17,6 +18,7 @@ export default function ProfileForm({
   role: string
   avatarUrl: string | null
 }) {
+  const { t } = useI18n()
   const supabase = createClient()
   const router = useRouter()
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -29,7 +31,7 @@ export default function ProfileForm({
     if (!file) return
 
     if (file.size > 3 * 1024 * 1024) {
-      setError('Файл слишком большой (максимум 3 МБ)')
+      setError(t('profile.err_file_big'))
       return
     }
 
@@ -44,7 +46,7 @@ export default function ProfileForm({
       .upload(path, file, { upsert: true })
 
     if (uploadError) {
-      setError('Не удалось загрузить: ' + uploadError.message)
+      setError(t('profile.err_upload') + uploadError.message)
       setUploading(false)
       return
     }
@@ -60,7 +62,7 @@ export default function ProfileForm({
     setUploading(false)
 
     if (updateError) {
-      setError('Не удалось сохранить: ' + updateError.message)
+      setError(t('profile.err_save') + updateError.message)
       return
     }
 
@@ -78,14 +80,14 @@ export default function ProfileForm({
             disabled={uploading}
             className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full flex items-center justify-center text-white shadow"
             style={{ background: 'var(--color-primary)' }}
-            aria-label="Изменить фото"
+            aria-label={t('profile.photo_change')}
           >
             <Camera size={14} />
           </button>
         </div>
         <div>
           <p className="font-medium">{fullName}</p>
-          <p className="text-sm text-gray-500">{uploading ? 'Загрузка...' : 'Нажмите на камеру, чтобы изменить фото'}</p>
+          <p className="text-sm text-gray-500">{uploading ? t('profile.photo_uploading') : t('profile.photo_hint')}</p>
         </div>
       </div>
 

@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { createClient } from '@/lib/supabase/client'
+import { useI18n } from '@/lib/i18n/client'
+import type { TFn } from '@/lib/i18n/dict'
 import {
   Bell, BellOff, Check, ExternalLink, X, MessageSquare,
   GraduationCap, ClipboardCheck, BookOpenCheck, FileText, BookMarked, Sparkles,
@@ -17,37 +19,37 @@ type Notification = {
   created_at: string
 }
 
-function kindOf(n: Notification): { Icon: typeof Bell; bg: string; fg: string; action: string } {
+function kindOf(n: Notification): { Icon: typeof Bell; bg: string; fg: string; action: 'act.grades' | 'act.attendance' | 'act.task' | 'act.thesis' | 'act.library' | 'act.praise' | 'act.chat' } {
   const t = n.title.toLowerCase()
   if (t.includes('оценк') && !t.includes('защит')) {
-    return { Icon: GraduationCap, bg: 'var(--tint-green)', fg: '#15803D', action: 'Открыть оценки' }
+    return { Icon: GraduationCap, bg: 'var(--tint-green)', fg: '#15803D', action: 'act.grades' }
   }
   if (t.includes('пропуск') || t.includes('опоздан')) {
-    return { Icon: ClipboardCheck, bg: 'var(--tint-amber)', fg: '#B45309', action: 'Открыть посещаемость' }
+    return { Icon: ClipboardCheck, bg: 'var(--tint-amber)', fg: '#B45309', action: 'act.attendance' }
   }
   if (t.includes('задани') || t.includes('работа')) {
-    return { Icon: BookOpenCheck, bg: 'var(--tint-blue)', fg: '#1D4E89', action: 'Открыть задание' }
+    return { Icon: BookOpenCheck, bg: 'var(--tint-blue)', fg: '#1D4E89', action: 'act.task' }
   }
   if (t.includes('диплом') || t.includes('тема') || t.includes('защит')) {
-    return { Icon: FileText, bg: 'var(--tint-red)', fg: 'var(--color-primary)', action: 'Открыть дипломную' }
+    return { Icon: FileText, bg: 'var(--tint-red)', fg: 'var(--color-primary)', action: 'act.thesis' }
   }
   if (t.includes('книг') || t.includes('заявка на книгу')) {
-    return { Icon: BookMarked, bg: 'var(--tint-blue)', fg: '#1D4E89', action: 'Открыть библиотеку' }
+    return { Icon: BookMarked, bg: 'var(--tint-blue)', fg: '#1D4E89', action: 'act.library' }
   }
   if (t.includes('похвал')) {
-    return { Icon: Sparkles, bg: 'var(--tint-amber)', fg: '#B45309', action: 'Открыть похвалы' }
+    return { Icon: Sparkles, bg: 'var(--tint-amber)', fg: '#B45309', action: 'act.praise' }
   }
-  return { Icon: MessageSquare, bg: 'var(--tint-neutral)', fg: 'var(--color-ink)', action: 'Открыть чат' }
+  return { Icon: MessageSquare, bg: 'var(--tint-neutral)', fg: 'var(--color-ink)', action: 'act.chat' }
 }
 
-function timeAgo(iso: string): string {
+function timeAgo(iso: string, t: TFn): string {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
-  if (s < 60) return 'только что'
+  if (s < 60) return t('bell.just_now')
   const m = Math.floor(s / 60)
-  if (m < 60) return `${m} мин назад`
+  if (m < 60) return t('bell.min_ago', { n: m })
   const h = Math.floor(m / 60)
-  if (h < 24) return `${h} ч назад`
-  return `${Math.floor(h / 24)} дн назад`
+  if (h < 24) return t('bell.h_ago', { n: h })
+  return t('bell.d_ago', { n: Math.floor(h / 24) })
 }
 
 const TOAST_MS = 4500
@@ -77,6 +79,7 @@ const CSS = `
 type Pos = { mobile: boolean; left: number; top: number }
 
 export default function NotificationBell({ userId }: { userId?: string }) {
+  const { t } = useI18n()
   const supabase = createClient()
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [isOpen, setIsOpen] = useState(false)
@@ -218,7 +221,7 @@ export default function NotificationBell({ userId }: { userId?: string }) {
           onClick={toggle}
           className="relative p-2 rounded-lg transition-colors focus:outline-none"
           style={{ color: 'var(--color-ink)' }}
-          aria-label="Уведомления"
+          aria-label={t('bell.title')}
         >
           <span className={`block ${ringing ? 'bell-ring' : ''}`}>
             <Bell size={20} />
@@ -263,21 +266,21 @@ export default function NotificationBell({ userId }: { userId?: string }) {
                 <div className="flex items-center justify-between px-4 pt-4 pb-3">
                   <div className="flex items-center gap-2.5">
                     <h3 className="font-semibold text-[15px]" style={{ color: 'var(--color-ink)' }}>
-                      Уведомления
+                      {t('bell.title')}
                     </h3>
                     {unreadCount > 0 && (
                       <span
                         className="text-[11px] px-2 py-0.5 rounded-full font-semibold"
                         style={{ background: 'var(--tint-red)', color: 'var(--color-primary)' }}
                       >
-                        {unreadCount} новых
+                        {t('bell.new', { n: unreadCount })}
                       </span>
                     )}
                   </div>
                   <button
                     onClick={() => setIsOpen(false)}
                     className="p-1.5 rounded-lg text-gray-400 hover:text-[var(--color-ink)] transition-colors"
-                    aria-label="Закрыть"
+                    aria-label={t('common.close')}
                   >
                     <X size={16} />
                   </button>
@@ -290,7 +293,7 @@ export default function NotificationBell({ userId }: { userId?: string }) {
                       className="text-xs font-medium flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition-opacity hover:opacity-80"
                       style={{ background: 'var(--tint-red)', color: 'var(--color-primary)' }}
                     >
-                      <Check size={12} /> Прочитать все
+                      <Check size={12} /> {t('bell.read_all')}
                     </button>
                   </div>
                 )}
@@ -341,15 +344,15 @@ export default function NotificationBell({ userId }: { userId?: string }) {
                           </div>
                           <p className="text-xs leading-relaxed text-gray-500 line-clamp-3">{n.message}</p>
                           <div className="flex items-center justify-between gap-2 mt-0.5">
-                            <span className="text-[10px] text-gray-400">{timeAgo(n.created_at)}</span>
+                            <span className="text-[10px] text-gray-400">{timeAgo(n.created_at, t)}</span>
                             <div className="flex items-center gap-3">
                               {unread && (
                                 <button
                                   onClick={() => markAsRead(n.id)}
                                   className="text-[11px] text-gray-400 hover:text-[var(--color-ink)] flex items-center gap-1"
-                                  title="Отметить как прочитанное"
+                                  title={t('bell.mark_read')}
                                 >
-                                  <Check size={11} /> Прочитано
+                                  <Check size={11} /> {t('bell.read')}
                                 </button>
                               )}
                               {n.link && (
@@ -362,7 +365,7 @@ export default function NotificationBell({ userId }: { userId?: string }) {
                                   className="flex items-center gap-1 text-[11px] font-semibold hover:underline"
                                   style={{ color: 'var(--color-primary)' }}
                                 >
-                                  Перейти <ExternalLink size={10} />
+                                  {t('bell.go')} <ExternalLink size={10} />
                                 </a>
                               )}
                             </div>
@@ -380,8 +383,8 @@ export default function NotificationBell({ userId }: { userId?: string }) {
                       >
                         <BellOff size={22} />
                       </div>
-                      <p className="text-sm font-medium">Пока тишина</p>
-                      <p className="text-xs text-gray-400">Новые уведомления появятся здесь</p>
+                      <p className="text-sm font-medium">{t('bell.empty')}</p>
+                      <p className="text-xs text-gray-400">{t('bell.empty_sub')}</p>
                     </div>
                   )}
                 </div>
@@ -416,7 +419,7 @@ export default function NotificationBell({ userId }: { userId?: string }) {
                       <h4 className="text-xs font-bold truncate" style={{ color: 'var(--color-ink)' }}>
                         {toast.title}
                       </h4>
-                      <span className="text-[10px] text-gray-400 shrink-0">сейчас</span>
+                      <span className="text-[10px] text-gray-400 shrink-0">{t('bell.now')}</span>
                     </div>
                     <p className="text-xs mt-1 line-clamp-2 leading-relaxed text-gray-500">{toast.message}</p>
                     {toast.link && (
@@ -429,7 +432,7 @@ export default function NotificationBell({ userId }: { userId?: string }) {
                         className="mt-2 text-[11px] inline-flex items-center gap-1 font-semibold hover:underline"
                         style={{ color: 'var(--color-primary)' }}
                       >
-                        {action} <ExternalLink size={10} />
+                        {t(action)} <ExternalLink size={10} />
                       </a>
                     )}
                   </div>
@@ -437,7 +440,7 @@ export default function NotificationBell({ userId }: { userId?: string }) {
                   <button
                     onClick={() => removeToast(toast.id)}
                     className="p-1 rounded-lg shrink-0 text-gray-400 hover:text-[var(--color-ink)]"
-                    aria-label="Закрыть"
+                    aria-label={t('common.close')}
                   >
                     <X size={14} />
                   </button>

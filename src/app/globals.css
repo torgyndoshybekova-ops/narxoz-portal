@@ -449,3 +449,15 @@ details[open] > summary .chev {
 .typing-dot {
   animation: typing-dot-bounce 1.1s ease-in-out infinite;
 }
+
+/* Плавная смена языка интерфейса (только прозрачность, чтобы не ломать fixed-элементы) */
+@keyframes langSwap {
+  0% { opacity: 0.2; }
+  100% { opacity: 1; }
+}
+body.lang-swap #lang-root {
+  animation: langSwap 0.45s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  body.lang-swap #lang-root { animation: none; }
+}

@@ -1,13 +1,13 @@
 'use client'
 
 import { useEffect, useState, type ReactElement } from 'react'
+import { useI18n } from '@/lib/i18n/client'
+import type { Key } from '@/lib/i18n/dict'
 
 type SlideRole = 'student' | 'teacher' | 'parent' | 'guard' | 'admin'
 
 type Slide = {
   role: SlideRole
-  title: string
-  subtitle: string
   chipBg: string
   chipColor: string
 }
@@ -52,42 +52,35 @@ const icons: Record<SlideRole, ReactElement> = {
 const slides: Slide[] = [
   {
     role: 'student',
-    title: 'Для студента',
-    subtitle: 'Оценки, расписание и сообщения — всегда под рукой.',
     chipBg: '#EFEDE8',
     chipColor: '#4B4A47',
   },
   {
     role: 'teacher',
-    title: 'Для преподавателя',
-    subtitle: 'Журнал группы и оценки — за пару кликов.',
     chipBg: '#FCE4E8',
     chipColor: '#C41230',
   },
   {
     role: 'parent',
-    title: 'Для родителя',
-    subtitle: 'Успехи ребёнка видно сразу, без лишних вопросов.',
     chipBg: 'var(--tint-amber)',
     chipColor: '#B45309',
   },
   {
     role: 'guard',
-    title: 'Для охранника',
-    subtitle: 'Ключи от кабинетов и смены — под контролем.',
     chipBg: 'var(--tint-blue)',
     chipColor: '#1D4E89',
   },
   {
     role: 'admin',
-    title: 'Для администратора',
-    subtitle: 'Группы, приглашения и статистика колледжа — в одном месте.',
     chipBg: '#1C1B1A',
     chipColor: '#FFFFFF',
   },
 ]
 
 export default function RoleShowcase({ variant = 'panel' }: { variant?: 'panel' | 'compact' }) {
+  const { t } = useI18n()
+  const title = (r: SlideRole) => t(`showcase.${r}.title` as Key)
+  const subtitle = (r: SlideRole) => t(`showcase.${r}.sub` as Key)
   const [index, setIndex] = useState(0)
   const [visible, setVisible] = useState(true)
   useEffect(() => {
@@ -125,14 +118,14 @@ export default function RoleShowcase({ variant = 'panel' }: { variant?: 'panel' 
           {icons[slide.role]}
         </div>
         <div className={`min-w-0 transition-all duration-300 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1'}`}>
-          <p className="text-sm font-medium truncate">{slide.title}</p>
-          <p className="text-xs text-gray-500 truncate">{slide.subtitle}</p>
+          <p className="text-sm font-medium truncate">{title(slide.role)}</p>
+          <p className="text-xs text-gray-500 truncate">{subtitle(slide.role)}</p>
         </div>
         <div className="flex gap-1 ml-auto shrink-0">
           {slides.map((s, i) => (
             <button
               key={s.role}
-              aria-label={s.title}
+              aria-label={title(s.role)}
               onClick={() => goTo(i)}
               className="w-1.5 h-1.5 rounded-full transition-colors"
               style={{ background: i === index ? 'var(--color-primary)' : 'var(--color-border)' }}
@@ -152,14 +145,14 @@ export default function RoleShowcase({ variant = 'panel' }: { variant?: 'panel' 
         {icons[slide.role]}
       </div>
       <div className={`space-y-3 mt-6 transition-all duration-300 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'}`}>
-        <h1 className="font-display text-4xl font-bold leading-tight text-white">{slide.title}</h1>
-        <p className="text-white/80">{slide.subtitle}</p>
+        <h1 className="font-display text-4xl font-bold leading-tight text-white">{title(slide.role)}</h1>
+        <p className="text-white/80">{subtitle(slide.role)}</p>
       </div>
       <div className="flex gap-2 pt-6">
         {slides.map((s, i) => (
           <button
             key={s.role}
-            aria-label={s.title}
+            aria-label={title(s.role)}
             onClick={() => goTo(i)}
             className="h-1.5 rounded-full transition-all"
             style={{

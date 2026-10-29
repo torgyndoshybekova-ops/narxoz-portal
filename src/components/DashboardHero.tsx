@@ -1,3 +1,7 @@
+'use client'
+
+import { useI18n } from '@/lib/i18n/client'
+
 export default function DashboardHero({
   name,
   subtitle,
@@ -5,6 +9,7 @@ export default function DashboardHero({
   name: string
   subtitle: string
 }) {
+  const { t } = useI18n()
   return (
     <div
       className="relative overflow-hidden rounded-xl p-6 sm:p-8 text-white"
@@ -19,7 +24,7 @@ export default function DashboardHero({
       </span>
       <div className="relative">
         <h1 className="font-display text-2xl sm:text-3xl font-bold break-words">
-          С возвращением, {name}
+          {t('dash.welcome', { name })}
         </h1>
         <p className="mt-1 text-sm sm:text-base" style={{ color: 'rgba(255,255,255,0.85)' }}>
           {subtitle}

@@ -2,21 +2,12 @@
 
 import { useEffect, useState } from 'react'
 import { Flame, Check, Trophy, Lock } from 'lucide-react'
+import { useI18n } from '@/lib/i18n/client'
 
 const GOALS = [3, 7, 14, 30, 60, 100]
 const MILESTONES = [3, 7, 30]
-const DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 const R = 36
 const CIRC = 2 * Math.PI * R
-
-function plural(n: number): string {
-  const a = n % 100
-  const b = n % 10
-  if (a >= 11 && a <= 14) return 'дней'
-  if (b === 1) return 'день'
-  if (b >= 2 && b <= 4) return 'дня'
-  return 'дней'
-}
 
 const CSS = `
 @keyframes skX{0%,32%{opacity:1;transform:rotate(0) scale(1)}46%,78%{opacity:0;transform:rotate(80deg) scale(.35)}92%,100%{opacity:1;transform:rotate(0) scale(1)}}
@@ -39,6 +30,9 @@ const CSS = `
 `
 
 export default function StreakCard({ streak, longest }: { streak: number; longest: number }) {
+  const { t, tp } = useI18n()
+  const DAYS = t('days').split(',')
+  const plural = (n: number) => tp('unit.day', n)
   const [today, setToday] = useState<number | null>(null)
   const [ready, setReady] = useState(false)
 
@@ -102,16 +96,16 @@ export default function StreakCard({ streak, longest }: { streak: number; longes
             {streak}
             <Flame size={18} style={{ color: 'var(--color-primary)' }} />
             <span className="text-sm font-medium text-gray-500 font-sans">
-              {plural(streak)} подряд
+              {plural(streak)} {t('streak.in_row')}
             </span>
           </p>
           <p className="flex items-center gap-1 text-xs text-gray-500 mt-0.5">
             <Trophy size={12} style={{ color: '#B45309' }} />
-            {streak === 0 ? 'Заходите каждый день, чтобы начать серию' : `Рекорд: ${longest} ${plural(longest)}`}
+            {streak === 0 ? t('streak.start') : t('streak.record', { n: longest, u: plural(longest) })}
           </p>
           {left > 0 && (
             <p className="text-xs mt-1 font-medium" style={{ color: 'var(--color-primary)' }}>
-              Ещё {left} {plural(left)} до серии в {goal} {plural(goal)}
+              {t('streak.left', { left, lu: plural(left), goal, gu: plural(goal) })}
             </p>
           )}
         </div>

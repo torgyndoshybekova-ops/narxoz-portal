@@ -6,6 +6,8 @@ import GradeBadge from '@/components/GradeBadge'
 import InsightList from '@/components/InsightList'
 import PraiseCard from '@/components/PraiseCard'
 import PortalBackground from '@/components/PortalBackground'
+import { getI18n } from '@/lib/i18n/server'
+import type { TFn } from '@/lib/i18n/dict'
 import { studentInsights, teacherInsights } from '@/lib/insights'
 import {
   GraduationCap,
@@ -79,16 +81,18 @@ function QuickAction({
 
 function PraisesBlock({
   praises,
+  t,
 }: {
   praises: { id: string; kind: string; comment: string | null; created_at: string; senderName: string }[]
+  t: TFn
 }) {
   if (praises.length === 0) return null
   return (
     <div>
       <div className="flex items-center justify-between mb-3">
-        <h2 className="font-medium">Последние похвалы</h2>
+        <h2 className="font-medium">{t('dash.recent_praises')}</h2>
         <a href="/praises" className="text-sm font-medium" style={{ color: 'var(--color-primary)' }}>
-          Все похвалы →
+          {t('dash.all_praises')}
         </a>
       </div>
       <div className="flex flex-col gap-3">
@@ -108,6 +112,7 @@ function PraisesBlock({
 }
 
 export default async function DashboardPage() {
+  const { t, lang } = await getI18n()
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
@@ -117,7 +122,7 @@ export default async function DashboardPage() {
   if (!profile) redirect('/login')
 
   const firstName =
-    profile.full_name?.split(' ')[0] || profile.email?.split('@')[0] || 'коллега'
+    profile.full_name?.split(' ')[0] || profile.email?.split('@')[0] || t('dash.colleague')
 
   // ===== СТУДЕНТ =====
   if (profile.role === 'guard') redirect('/guard/keys')
@@ -129,7 +134,7 @@ export default async function DashboardPage() {
         .select('*, subjects(name)')
         .eq('student_id', user.id)
         .order('created_at', { ascending: false }),
-      studentInsights(supabase, user.id),
+      studentInsights(supabase, user.id, lang),
       supabase
         .from('praises')
         .select('id, kind, comment, created_at, profiles!praises_sender_id_fkey(full_name, email)')
@@ -151,22 +156,22 @@ export default async function DashboardPage() {
       <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
         <PortalBackground type="narxoz-x" />
         <div className="relative z-10 p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
-          <DashboardHero name={firstName} subtitle="Вот как обстоят дела с учёбой." />
+          <DashboardHero name={firstName} subtitle={t('dash.student_sub')} />
 
-          <InsightList insights={insights} title="Требует внимания" />
+          <InsightList insights={insights} title={t('dash.attention')} />
 
-          <PraisesBlock praises={praises} />
+          <PraisesBlock praises={praises} t={t} />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <StatCard icon={GraduationCap} label="Всего оценок" value={grades?.length || 0} />
-            <StatCard icon={TrendingUp} label="Средний балл" value={avg ?? '—'} />
+            <StatCard icon={GraduationCap} label={t('dash.total_grades')} value={grades?.length || 0} />
+            <StatCard icon={TrendingUp} label={t('profile.avg')} value={avg ?? '—'} />
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h2 className="font-medium">Последние оценки</h2>
+              <h2 className="font-medium">{t('dash.recent_grades')}</h2>
               <a href="/grades" className="text-sm font-medium" style={{ color: 'var(--color-primary)' }}>
-                Все оценки →
+                {t('dash.all_grades')}
               </a>
             </div>
             <div className="rounded-xl border overflow-hidden backdrop-blur-xl shadow-lg" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
@@ -181,7 +186,7 @@ export default async function DashboardPage() {
                 </div>
               ))}
               {(!grades || grades.length === 0) && (
-                <p className="px-4 py-6 text-center text-gray-400 text-sm">Пока нет оценок</p>
+                <p className="px-4 py-6 text-center text-gray-400 text-sm">{t('dash.no_grades')}</p>
               )}
             </div>
           </div>
@@ -204,7 +209,7 @@ export default async function DashboardPage() {
         .select('*, subjects(name)')
         .eq('student_id', profile.child_id)
         .order('created_at', { ascending: false }),
-      profile.child_id ? studentInsights(supabase, profile.child_id) : Promise.resolve([]),
+      profile.child_id ? studentInsights(supabase, profile.child_id, lang) : Promise.resolve([]),
       profile.child_id
         ? supabase
             .from('praises')
@@ -219,7 +224,7 @@ export default async function DashboardPage() {
       ? Math.round(grades.reduce((sum, g) => sum + Number(g.value), 0) / grades.length)
       : null
 
-    const childName = child?.full_name || child?.email || 'ваш ребёнок'
+    const childName = child?.full_name || child?.email || t('dash.your_child')
 
     const praises = ((praiseRes.data ?? []) as any[]).map((p) => {
       const sender = Array.isArray(p.profiles) ? p.profiles[0] : p.profiles
@@ -230,22 +235,22 @@ export default async function DashboardPage() {
       <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
         <PortalBackground type="narxoz-x" />
         <div className="relative z-10 p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
-          <DashboardHero name={firstName} subtitle={`Сводка по учёбе: ${childName}${child?.groups?.name ? ` · группа ${child.groups.name}` : ''}`} />
+          <DashboardHero name={firstName} subtitle={t('dash.parent_sub', { child: childName }) + (child?.groups?.name ? t('dash.group_suffix', { g: child.groups.name }) : '')} />
 
-          <InsightList insights={insights} title={`Требует внимания: ${childName}`} />
+          <InsightList insights={insights} title={t('dash.attention_child', { name: childName })} />
 
-          <PraisesBlock praises={praises} />
+          <PraisesBlock praises={praises} t={t} />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <StatCard icon={GraduationCap} label="Всего оценок" value={grades?.length || 0} />
-            <StatCard icon={TrendingUp} label="Средний балл" value={avg ?? '—'} />
+            <StatCard icon={GraduationCap} label={t('dash.total_grades')} value={grades?.length || 0} />
+            <StatCard icon={TrendingUp} label={t('profile.avg')} value={avg ?? '—'} />
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h2 className="font-medium">Последние оценки</h2>
+              <h2 className="font-medium">{t('dash.recent_grades')}</h2>
               <a href="/grades" className="text-sm font-medium" style={{ color: 'var(--color-primary)' }}>
-                Все оценки →
+                {t('dash.all_grades')}
               </a>
             </div>
             <div className="rounded-xl border overflow-hidden backdrop-blur-xl shadow-lg" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
@@ -260,7 +265,7 @@ export default async function DashboardPage() {
                 </div>
               ))}
               {(!grades || grades.length === 0) && (
-                <p className="px-4 py-6 text-center text-gray-400 text-sm">Пока нет оценок</p>
+                <p className="px-4 py-6 text-center text-gray-400 text-sm">{t('dash.no_grades')}</p>
               )}
             </div>
           </div>
@@ -271,7 +276,7 @@ export default async function DashboardPage() {
             style={{ background: 'var(--color-primary)' }}
           >
             <CalendarDays size={16} />
-            Посмотреть расписание
+            {t('dash.see_schedule')}
           </a>
         </div>
       </AppShell>
@@ -290,24 +295,24 @@ export default async function DashboardPage() {
         .select('*, subjects(name), profiles!grades_student_id_fkey(full_name)')
         .eq('teacher_id', user.id)
         .order('created_at', { ascending: false }),
-      teacherInsights(supabase, user.id),
+      teacherInsights(supabase, user.id, lang),
     ])
 
     return (
       <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
         <PortalBackground type="narxoz-x" />
         <div className="relative z-10 p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
-          <DashboardHero name={firstName} subtitle="Вот сводка по вашим группам." />
+          <DashboardHero name={firstName} subtitle={t('dash.teacher_sub')} />
 
-          <InsightList insights={insights} title="Требует внимания" />
+          <InsightList insights={insights} title={t('dash.attention')} />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <StatCard icon={Users} label="Групп / предметов" value={assignments?.length || 0} />
-            <StatCard icon={GraduationCap} label="Оценок выставлено" value={grades?.length || 0} />
+            <StatCard icon={Users} label={t('dash.groups_subjects')} value={assignments?.length || 0} />
+            <StatCard icon={GraduationCap} label={t('dash.grades_given')} value={grades?.length || 0} />
           </div>
 
           <div>
-            <h2 className="font-medium mb-3">Ваши назначения</h2>
+            <h2 className="font-medium mb-3">{t('dash.assignments')}</h2>
             <div className="rounded-xl border overflow-hidden backdrop-blur-xl shadow-lg" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
               {assignments?.map((a) => (
                 <div
@@ -328,7 +333,7 @@ export default async function DashboardPage() {
             style={{ background: 'var(--color-primary)' }}
           >
             <GraduationCap size={16} />
-            Открыть журнал
+            {t('dash.open_journal')}
           </a>
         </div>
       </AppShell>
@@ -352,29 +357,29 @@ export default async function DashboardPage() {
     <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
       <PortalBackground type="narxoz-x" />
       <div className="relative z-10 p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
-        <DashboardHero name={firstName} subtitle="Общая сводка по порталу." />
+        <DashboardHero name={firstName} subtitle={t('dash.admin_sub')} />
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <StatCard icon={GraduationCap} label="Студентов" value={studentsCount || 0} />
-          <StatCard icon={Users} label="Преподавателей" value={teachersCount || 0} />
-          <StatCard icon={KeyRound} label="Активных кодов" value={activeInvites || 0} />
+          <StatCard icon={GraduationCap} label={t('dash.students')} value={studentsCount || 0} />
+          <StatCard icon={Users} label={t('dash.teachers')} value={teachersCount || 0} />
+          <StatCard icon={KeyRound} label={t('dash.active_codes')} value={activeInvites || 0} />
         </div>
 
         <div>
-          <h2 className="font-medium mb-3">Быстрые действия</h2>
+          <h2 className="font-medium mb-3">{t('dash.quick')}</h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <QuickAction icon={Users} label="Группы" href="/admin/groups" />
-            <QuickAction icon={BookOpen} label="Предметы" href="/admin/subjects" />
-            <QuickAction icon={KeyRound} label="Коды" href="/admin/invites" />
-            <QuickAction icon={UserCog} label="Назначения" href="/admin/teachers" />
+            <QuickAction icon={Users} label={t('dash.groups')} href="/admin/groups" />
+            <QuickAction icon={BookOpen} label={t('dash.subjects')} href="/admin/subjects" />
+            <QuickAction icon={KeyRound} label={t('dash.codes')} href="/admin/invites" />
+            <QuickAction icon={UserCog} label={t('dash.assign')} href="/admin/teachers" />
           </div>
         </div>
 
         <div>
           <div className="flex items-center justify-between mb-3">
-            <h2 className="font-medium">Последние коды приглашений</h2>
+            <h2 className="font-medium">{t('dash.recent_codes')}</h2>
             <a href="/admin/invites" className="text-sm font-medium" style={{ color: 'var(--color-primary)' }}>
-              Все коды →
+              {t('dash.all_codes')}
             </a>
           </div>
           <div className="rounded-xl border overflow-hidden backdrop-blur-xl shadow-lg" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
@@ -391,14 +396,14 @@ export default async function DashboardPage() {
                   </span>
                 </div>
                 {inv.used_by ? (
-                  <span className="text-xs text-gray-400 shrink-0">использован</span>
+                  <span className="text-xs text-gray-400 shrink-0">{t('dash.used')}</span>
                 ) : (
-                  <span className="text-xs shrink-0" style={{ color: '#16803D' }}>активен</span>
+                  <span className="text-xs shrink-0" style={{ color: '#16803D' }}>{t('dash.active')}</span>
                 )}
               </div>
             ))}
             {(!recentInvites || recentInvites.length === 0) && (
-              <p className="px-4 py-6 text-center text-gray-400 text-sm">Пока нет кодов приглашений</p>
+              <p className="px-4 py-6 text-center text-gray-400 text-sm">{t('dash.no_codes')}</p>
             )}
           </div>
         </div>

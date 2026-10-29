@@ -1,8 +1,12 @@
+'use client'
+
 import Link from 'next/link'
+import { useI18n } from '@/lib/i18n/client'
 import { AlertTriangle } from 'lucide-react'
 import type { Insight } from '@/lib/insights'
 
 export default function InsightList({ insights, title }: { insights: Insight[]; title: string }) {
+  const { t } = useI18n()
   if (insights.length === 0) return null
 
   return (
@@ -22,7 +26,7 @@ export default function InsightList({ insights, title }: { insights: Insight[]; 
               <p className="text-sm text-gray-700">{ins.text}</p>
               {ins.href && (
                 <Link href={ins.href} className="text-xs font-medium" style={{ color: 'var(--color-primary)' }}>
-                  Подробнее →
+                  {t('insight.more')}
                 </Link>
               )}
             </div>

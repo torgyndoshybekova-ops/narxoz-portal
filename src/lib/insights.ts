@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { translate, pluralize as i18nPlural, type Lang } from '@/lib/i18n/dict'
 
 export type Insight = {
   key: string
@@ -19,14 +20,6 @@ type Maybe<T> = T | T[] | null | undefined
 function pickOne<T>(x: Maybe<T>): T | null {
   if (Array.isArray(x)) return x[0] ?? null
   return x ?? null
-}
-
-function pluralize(n: number, forms: [string, string, string]) {
-  const m10 = n % 10
-  const m100 = n % 100
-  if (m10 === 1 && m100 !== 11) return forms[0]
-  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return forms[1]
-  return forms[2]
 }
 
 function fallingAvg(rows: GradeRow[]): { before: number; after: number } | null {
@@ -56,7 +49,7 @@ function absenceStreak(rows: AttRow[]): number {
   return streak
 }
 
-export async function studentInsights(supabase: any, studentId: string): Promise<Insight[]> {
+export async function studentInsights(supabase: any, studentId: string, lang: Lang = 'ru'): Promise<Insight[]> {
   const [gradesRes, attRes] = await Promise.all([
     supabase.from('grades').select('subject_id, value, lesson_date, subjects(name)').eq('student_id', studentId),
     supabase.from('attendance').select('subject_id, status, lesson_date, subjects(name)').eq('student_id', studentId),
@@ -92,7 +85,7 @@ export async function studentInsights(supabase: any, studentId: string): Promise
     if (fall) {
       insights.push({
         key: `fall-${subjectId}`,
-        text: `Средний балл по предмету «${subjectName.get(subjectId)}» снизился с ${fall.before} до ${fall.after}`,
+        text: translate(lang, 'insight.fall', { subject: subjectName.get(subjectId) ?? '—', before: fall.before, after: fall.after }),
         href: '/grades',
       })
     }
@@ -109,7 +102,7 @@ export async function studentInsights(supabase: any, studentId: string): Promise
     if (streak >= ABSENCE_STREAK) {
       insights.push({
         key: `abs-${subjectId}`,
-        text: `${streak} ${pluralize(streak, ['пропуск', 'пропуска', 'пропусков'])} подряд по предмету «${subjectName.get(subjectId)}»`,
+        text: translate(lang, 'insight.abs', { n: streak, unit: i18nPlural(lang, 'unit.absence', streak), subject: subjectName.get(subjectId) ?? '—' }),
         href: '/attendance',
       })
     }
@@ -118,7 +111,7 @@ export async function studentInsights(supabase: any, studentId: string): Promise
   return insights
 }
 
-export async function teacherInsights(supabase: any, teacherId: string): Promise<Insight[]> {
+export async function teacherInsights(supabase: any, teacherId: string, lang: Lang = 'ru'): Promise<Insight[]> {
   const { data: assignments } = await supabase
     .from('teacher_subjects')
     .select('id, subject_id, group_id, subjects(name), groups(name)')
@@ -163,7 +156,7 @@ export async function teacherInsights(supabase: any, teacherId: string): Promise
         if (fall) {
           list.push({
             key: `t-fall-${a.id}-${s.id}`,
-            text: `${name}: средний балл по «${subjectName}» (${groupName}) снизился с ${fall.before} до ${fall.after}`,
+            text: translate(lang, 'insight.t_fall', { name, subject: subjectName, group: groupName, before: fall.before, after: fall.after }),
             href: `/grades?a=${a.id}`,
           })
         }
@@ -172,7 +165,7 @@ export async function teacherInsights(supabase: any, teacherId: string): Promise
         if (streak >= ABSENCE_STREAK) {
           list.push({
             key: `t-abs-${a.id}-${s.id}`,
-            text: `${name}: ${streak} ${pluralize(streak, ['пропуск', 'пропуска', 'пропусков'])} подряд по «${subjectName}» (${groupName})`,
+            text: translate(lang, 'insight.t_abs', { name, n: streak, unit: i18nPlural(lang, 'unit.absence', streak), subject: subjectName, group: groupName }),
             href: `/attendance?a=${a.id}`,
           })
         }

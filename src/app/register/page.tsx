@@ -3,9 +3,12 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Logo from '@/components/Logo'
+import LanguageSwitcher from '@/components/LanguageSwitcher'
+import { useI18n } from '@/lib/i18n/client'
 
 export default function RegisterPage() {
   const router = useRouter()
+  const { t } = useI18n()
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -28,7 +31,7 @@ export default function RegisterPage() {
     setLoading(false)
 
     if (!res.ok) {
-      setError(data.error || 'Ошибка регистрации')
+      setError(data.error || t('auth.reg.error'))
       return
     }
 
@@ -53,25 +56,25 @@ export default function RegisterPage() {
         </div>
         <div className="text-white space-y-3 max-w-sm">
           <h1 className="font-display text-4xl font-bold leading-tight">
-            Добро пожаловать в колледж
+            {t('auth.reg.welcome')}
           </h1>
           <p className="text-white/80">
-            Регистрация только по коду приглашения — доступ есть у преподавателей
-            и студентов колледжа.
+            {t('auth.reg.lead')}
           </p>
         </div>
-        <p className="text-white/60 text-sm">Narxoz College · Внутренний портал</p>
+        <p className="text-white/60 text-sm">{t('app.footer')}</p>
       </div>
 
-      <div className="flex-1 min-w-0 flex items-center justify-center p-8">
+      <div className="relative flex-1 min-w-0 flex items-center justify-center p-8">
+        <div className="absolute right-4 top-4 z-10"><LanguageSwitcher /></div>
         <form onSubmit={handleRegister} className="w-full max-w-sm space-y-4">
           <div className="lg:hidden mb-8">
             <Logo />
           </div>
 
           <div>
-            <h2 className="font-display text-2xl font-bold">Регистрация</h2>
-            <p className="text-sm text-gray-500 mt-1">По коду приглашения от администратора</p>
+            <h2 className="font-display text-2xl font-bold">{t('auth.reg.title')}</h2>
+            <p className="text-sm text-gray-500 mt-1">{t('auth.reg.subtitle')}</p>
           </div>
 
           {error && (
@@ -81,7 +84,7 @@ export default function RegisterPage() {
           )}
 
           <div className="space-y-1">
-            <label className="block text-sm font-medium">Полное имя</label>
+            <label className="block text-sm font-medium">{t('auth.full_name')}</label>
             <input
               required
               value={fullName}
@@ -92,7 +95,7 @@ export default function RegisterPage() {
           </div>
 
           <div className="space-y-1">
-            <label className="block text-sm font-medium">Email</label>
+            <label className="block text-sm font-medium">{t('auth.email')}</label>
             <input
               type="email"
               required
@@ -104,7 +107,7 @@ export default function RegisterPage() {
           </div>
 
           <div className="space-y-1">
-            <label className="block text-sm font-medium">Пароль</label>
+            <label className="block text-sm font-medium">{t('auth.password')}</label>
             <input
               type="password"
               required
@@ -116,7 +119,7 @@ export default function RegisterPage() {
           </div>
 
           <div className="space-y-1">
-            <label className="block text-sm font-medium">Код приглашения</label>
+            <label className="block text-sm font-medium">{t('auth.invite_code')}</label>
             <input
               required
               value={inviteCode}
@@ -132,13 +135,13 @@ export default function RegisterPage() {
             className="w-full text-white py-2.5 rounded-md font-medium transition-colors disabled:opacity-50"
             style={{ background: 'var(--color-primary)' }}
           >
-            {loading ? 'Регистрируем...' : 'Зарегистрироваться'}
+            {loading ? t('auth.reg.loading') : t('auth.reg.submit')}
           </button>
 
           <p className="text-sm text-center text-gray-500">
-            Уже есть аккаунт?{' '}
+            {t('auth.have_account')}{' '}
             <a href="/login" className="font-medium" style={{ color: 'var(--color-primary)' }}>
-              Войти
+              {t('auth.sign_in')}
             </a>
           </p>
         </form>

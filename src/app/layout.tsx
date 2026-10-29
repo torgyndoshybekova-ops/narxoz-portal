@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import ThemeToggle from "@/components/ThemeToggle";
+import { LangProvider } from "@/lib/i18n/client";
+import { getLang } from "@/lib/i18n/server";
 
 const inter = Inter({
   subsets: ["latin", "cyrillic"],
@@ -26,12 +28,15 @@ export default async function RootLayout({
 }) {
   const cookieStore = await cookies();
   const theme = cookieStore.get("theme")?.value === "dark" ? "dark" : "light";
+  const lang = await getLang();
 
   return (
-    <html lang="ru" data-theme={theme} suppressHydrationWarning>
+    <html lang={lang} data-theme={theme} suppressHydrationWarning>
       <body className={`${inter.variable} ${spaceGrotesk.variable} font-sans antialiased`}>
-        {children}
-        <ThemeToggle />
+        <LangProvider lang={lang}>
+          <div id="lang-root">{children}</div>
+          <ThemeToggle />
+        </LangProvider>
       </body>
     </html>
   );

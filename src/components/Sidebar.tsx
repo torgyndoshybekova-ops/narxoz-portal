@@ -1,6 +1,8 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
+import { useI18n } from '@/lib/i18n/client'
+import type { Key as I18nKey } from '@/lib/i18n/dict'
 import Logo from './Logo'
 import Avatar from './Avatar'
 import NotificationBell from './NotificationBell'
@@ -9,55 +11,46 @@ import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut,
 
 type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library'
 
-const roleLabel: Record<Role, string> = {
-  admin: 'Администратор',
-  teacher: 'Преподаватель',
-  student: 'Студент',
-  parent: 'Родитель',
-  guard: 'Охранник',
-  library: 'Библиотекарь',
-}
-
 const baseNavItems = [
-  { href: '/dashboard', label: 'Главная', icon: LayoutDashboard },
-  { href: '/schedule', label: 'Расписание', icon: CalendarDays },
-  { href: '/grades', label: 'Оценки', icon: GraduationCap },
-  { href: '/attendance', label: 'Посещаемость', icon: ClipboardCheck },
-  { href: '/homework', label: 'Домашние задания', icon: BookOpenCheck },
-  { href: '/grades/finals', label: 'Итоги', icon: Award },
-  { href: '/grades/history', label: 'История оценок', icon: HistoryIcon },
-  { href: '/praises', label: 'Похвалы', icon: Sparkles },
-  { href: '/thesis', label: 'Дипломные', icon: FileText },
-  { href: '/library', label: 'Библиотека', icon: BookMarked },
-  { href: '/contacts', label: 'Контакты', icon: Users },
-  { href: '/messages', label: 'Сообщения', icon: MessageSquare },
+  { href: '/dashboard', label: 'nav.dashboard', icon: LayoutDashboard },
+  { href: '/schedule', label: 'nav.schedule', icon: CalendarDays },
+  { href: '/grades', label: 'nav.grades', icon: GraduationCap },
+  { href: '/attendance', label: 'nav.attendance', icon: ClipboardCheck },
+  { href: '/homework', label: 'nav.homework', icon: BookOpenCheck },
+  { href: '/grades/finals', label: 'nav.finals', icon: Award },
+  { href: '/grades/history', label: 'nav.history', icon: HistoryIcon },
+  { href: '/praises', label: 'nav.praises', icon: Sparkles },
+  { href: '/thesis', label: 'nav.thesis', icon: FileText },
+  { href: '/library', label: 'nav.library', icon: BookMarked },
+  { href: '/contacts', label: 'nav.contacts', icon: Users },
+  { href: '/messages', label: 'nav.messages', icon: MessageSquare },
 ]
 
 const parentNavItems = [
-  { href: '/dashboard', label: 'Главная', icon: LayoutDashboard },
-  { href: '/schedule', label: 'Расписание', icon: CalendarDays },
-  { href: '/grades', label: 'Оценки', icon: GraduationCap },
-  { href: '/attendance', label: 'Посещаемость', icon: ClipboardCheck },
-  { href: '/homework', label: 'Домашние задания', icon: BookOpenCheck },
-  { href: '/grades/finals', label: 'Итоги', icon: Award },
-  { href: '/grades/history', label: 'История оценок', icon: HistoryIcon },
-  { href: '/praises', label: 'Похвалы', icon: Sparkles },
-  { href: '/thesis', label: 'Дипломные', icon: FileText },
-  { href: '/library', label: 'Библиотека', icon: BookMarked },
-  { href: '/messages', label: 'Сообщения', icon: MessageSquare },
+  { href: '/dashboard', label: 'nav.dashboard', icon: LayoutDashboard },
+  { href: '/schedule', label: 'nav.schedule', icon: CalendarDays },
+  { href: '/grades', label: 'nav.grades', icon: GraduationCap },
+  { href: '/attendance', label: 'nav.attendance', icon: ClipboardCheck },
+  { href: '/homework', label: 'nav.homework', icon: BookOpenCheck },
+  { href: '/grades/finals', label: 'nav.finals', icon: Award },
+  { href: '/grades/history', label: 'nav.history', icon: HistoryIcon },
+  { href: '/praises', label: 'nav.praises', icon: Sparkles },
+  { href: '/thesis', label: 'nav.thesis', icon: FileText },
+  { href: '/library', label: 'nav.library', icon: BookMarked },
+  { href: '/messages', label: 'nav.messages', icon: MessageSquare },
 ]
 
 const guardNavItems = [
-  { href: '/dashboard', label: 'Главная', icon: LayoutDashboard },
-  { href: '/guard/keys', label: 'Ключи', icon: Key },
-  { href: '/guard/shift', label: 'Смена', icon: ClipboardList },
-  { href: '/messages', label: 'Сообщения', icon: MessageSquare },
+  { href: '/dashboard', label: 'nav.dashboard', icon: LayoutDashboard },
+  { href: '/guard/keys', label: 'nav.keys', icon: Key },
+  { href: '/guard/shift', label: 'nav.shift', icon: ClipboardList },
+  { href: '/messages', label: 'nav.messages', icon: MessageSquare },
 ]
 
 const libraryNavItems = [
-  { href: '/dashboard', label: 'Главная', icon: LayoutDashboard },
-  { href: '/library', label: 'Библиотека', icon: BookMarked },
-  { href: '/messages', label: 'Сообщения', icon: MessageSquare },
+  { href: '/dashboard', label: 'nav.dashboard', icon: LayoutDashboard },
+  { href: '/library', label: 'nav.library', icon: BookMarked },
+  { href: '/messages', label: 'nav.messages', icon: MessageSquare },
 ]
 
 export default function Sidebar({
@@ -70,6 +63,7 @@ export default function Sidebar({
   avatarUrl?: string | null
 }) {
   const pathname = usePathname()
+  const { t } = useI18n()
 
   const navItems =
     role === 'parent' ? [...parentNavItems] :
@@ -78,11 +72,11 @@ export default function Sidebar({
     [...baseNavItems]
 
   if (role === 'teacher') {
-    navItems.splice(1, 0, { href: '/brief', label: 'Брифинг', icon: ClipboardList })
+    navItems.splice(1, 0, { href: '/brief', label: 'nav.brief', icon: ClipboardList })
   }
   if (role === 'admin') {
-    navItems.push({ href: '/admin', label: 'Админ-панель', icon: Settings })
-    navItems.push({ href: '/guard/keys', label: 'Ключи', icon: Key })
+    navItems.push({ href: '/admin', label: 'nav.admin', icon: Settings })
+    navItems.push({ href: '/guard/keys', label: 'nav.keys', icon: Key })
   }
 
   return (
@@ -124,7 +118,7 @@ export default function Sidebar({
                 />
               )}
               <item.icon size={18} strokeWidth={2} />
-              {item.label}
+              {t(item.label as I18nKey)}
             </a>
           )
         })}
@@ -135,7 +129,7 @@ export default function Sidebar({
           <Avatar name={userName} role={role} size={32} avatarUrl={avatarUrl} />
           <div className="min-w-0">
             <p className="text-sm font-medium truncate">{userName}</p>
-            <p className="text-xs text-gray-500">{roleLabel[role]}</p>
+            <p className="text-xs text-gray-500">{t(`role.${role}` as I18nKey)}</p>
           </div>
         </a>
         <form action="/api/auth/signout" method="post">
@@ -144,7 +138,7 @@ export default function Sidebar({
             className="flex items-center gap-2 text-sm text-gray-500 hover:text-red-600 transition-colors px-1"
           >
             <LogOut size={16} />
-            Выйти
+            {t('nav.logout')}
           </button>
         </form>
       </div>

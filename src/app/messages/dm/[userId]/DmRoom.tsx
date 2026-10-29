@@ -542,7 +542,14 @@ export default function DmRoom({
           ref={fileInputRef}
           className="hidden"
           onChange={(e) => {
-            if (e.target.files?.[0]) setSelectedFile(e.target.files[0])
+            const f = e.target.files?.[0]
+            if (!f) return
+            if (f.size > 10 * 1024 * 1024) {
+              alert("Файл слишком большой (максимум 10 МБ)")
+              e.target.value = ""
+              return
+            }
+            setSelectedFile(f)
           }}
         />
         <button

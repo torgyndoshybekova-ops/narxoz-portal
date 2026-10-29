@@ -7,9 +7,12 @@ import Logo from '@/components/Logo'
 import RoleShowcase from '@/components/RoleShowcase'
 import AuthLoader from '@/components/AuthLoader'
 import { Eye, EyeOff } from 'lucide-react'
+import LanguageSwitcher from '@/components/LanguageSwitcher'
+import { useI18n } from '@/lib/i18n/client'
 
 export default function LoginPage() {
   const router = useRouter()
+  const { t } = useI18n()
   const supabase = createClient()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -38,7 +41,7 @@ export default function LoginPage() {
 
     if (error) {
       setLoading(false)
-      setError('Неверный email или пароль')
+      setError(t('auth.login.error'))
       return
     }
 
@@ -61,11 +64,12 @@ export default function LoginPage() {
             <Logo dark />
           </div>
           <RoleShowcase />
-          <p className="text-white/60 text-sm">Narxoz College · Внутренний портал</p>
+          <p className="text-white/60 text-sm">{t('app.footer')}</p>
         </div>
 
         {/* Форма */}
-        <div className="flex-1 min-w-0 flex items-center justify-center p-8">
+        <div className="relative flex-1 min-w-0 flex items-center justify-center p-8">
+          <div className="absolute right-4 top-4 z-10"><LanguageSwitcher /></div>
           <form onSubmit={handleLogin} className="w-full max-w-sm space-y-5">
             <div className="lg:hidden mb-8">
               <Logo />
@@ -74,8 +78,8 @@ export default function LoginPage() {
             <RoleShowcase variant="compact" />
 
             <div>
-              <h2 className="font-display text-2xl font-bold">Вход</h2>
-              <p className="text-sm text-gray-500 mt-1">Введите данные вашего аккаунта</p>
+              <h2 className="font-display text-2xl font-bold">{t('auth.login.title')}</h2>
+              <p className="text-sm text-gray-500 mt-1">{t('auth.login.subtitle')}</p>
             </div>
 
             {error && (
@@ -85,7 +89,7 @@ export default function LoginPage() {
             )}
 
             <div className="space-y-1">
-              <label className="block text-sm font-medium">Email</label>
+              <label className="block text-sm font-medium">{t('auth.email')}</label>
               <input
                 type="email"
                 required
@@ -97,7 +101,7 @@ export default function LoginPage() {
             </div>
 
             <div className="space-y-1">
-              <label className="block text-sm font-medium">Пароль</label>
+              <label className="block text-sm font-medium">{t('auth.password')}</label>
               <div className="relative">
                 <input
                   type={showPassword ? 'text' : 'password'}
@@ -112,7 +116,7 @@ export default function LoginPage() {
                   onClick={() => setShowPassword((v) => !v)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[var(--color-primary)] focus:outline-none transition-colors"
                   tabIndex={-1}
-                  aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
+                  aria-label={showPassword ? t('auth.hide_password') : t('auth.show_password')}
                 >
                   <span key={showPassword ? 'off' : 'on'} className="password-eye-pop inline-flex">
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -127,19 +131,19 @@ export default function LoginPage() {
               className="w-full text-white py-2.5 rounded-md font-medium transition-colors disabled:opacity-50"
               style={{ background: 'var(--color-primary)' }}
             >
-              {loading ? 'Входим...' : 'Войти'}
+              {loading ? t('auth.login.loading') : t('auth.login.submit')}
             </button>
 
             <p className="text-sm text-center text-gray-500">
-              Нет аккаунта?{' '}
+              {t('auth.no_account')}{' '}
               <a href="/register" className="font-medium" style={{ color: 'var(--color-primary)' }}>
-                Зарегистрироваться по коду
+                {t('auth.register_by_code')}
               </a>
             </p>
 
             <p className="text-sm text-center text-gray-500 mt-3">
               <a href="/forgot-password" className="font-medium hover:underline" style={{ color: 'var(--color-primary)' }}>
-                Забыли пароль?
+                {t('auth.forgot')}
               </a>
             </p>
           </form>

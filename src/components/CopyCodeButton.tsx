@@ -2,8 +2,10 @@
 
 import { useState } from 'react'
 import { Copy, Check } from 'lucide-react'
+import { useI18n } from '@/lib/i18n/client'
 
 export default function CopyCodeButton({ code }: { code: string }) {
+  const { t } = useI18n()
   const [copied, setCopied] = useState(false)
 
   const handleCopy = async () => {
@@ -23,7 +25,7 @@ export default function CopyCodeButton({ code }: { code: string }) {
       style={{ borderColor: 'var(--color-border)', color: copied ? '#16803D' : 'var(--color-primary)' }}
     >
       {copied ? <Check size={14} /> : <Copy size={14} />}
-      {copied ? 'Скопировано' : 'Скопировать'}
+      {copied ? t('copy.copied') : t('copy.copy')}
     </button>
   )
 }

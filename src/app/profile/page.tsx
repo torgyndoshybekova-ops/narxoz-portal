@@ -10,6 +10,9 @@ import BackgroundSelector, { BackgroundType } from '@/components/BackgroundSelec
 import { generateInviteCode, inviteExpiryISO } from '@/lib/inviteCode'
 import { UserPlus, KeyRound, TrendingUp } from 'lucide-react'
 import GradeBadge from '@/components/GradeBadge'
+import LanguageSwitcher from '@/components/LanguageSwitcher'
+import { getI18n } from '@/lib/i18n/server'
+import { Languages } from 'lucide-react'
 
 async function inviteParent() {
   'use server'
@@ -33,6 +36,7 @@ async function inviteParent() {
 }
 
 export default async function ProfilePage() {
+  const { t, tp } = await getI18n()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -67,14 +71,14 @@ export default async function ProfilePage() {
             <UserPlus size={18} />
           </div>
           <div>
-            <h2 className="font-medium text-sm">Родительский доступ</h2>
-            <p className="text-xs text-gray-500">Родитель сможет видеть ваши оценки, расписание и сообщения от преподавателей.</p>
+            <h2 className="font-medium text-sm">{t('profile.parent_title')}</h2>
+            <p className="text-xs text-gray-500">{t('profile.parent_desc')}</p>
           </div>
         </div>
 
         {linkedParent ? (
           <p className="text-sm text-gray-600 pl-11">
-            Привязан родитель: <span className="font-medium">{linkedParent.full_name || linkedParent.email}</span>
+            {t('profile.parent_linked')} <span className="font-medium">{linkedParent.full_name || linkedParent.email}</span>
           </p>
         ) : pendingInvite ? (
           <div className="flex items-center gap-3 pl-11">
@@ -90,7 +94,7 @@ export default async function ProfilePage() {
               className="text-white px-4 py-2 rounded-md text-sm font-medium"
               style={{ background: 'var(--color-primary)' }}
             >
-              Сгенерировать код для родителя
+              {t('profile.parent_generate')}
             </button>
           </form>
         )}
@@ -110,16 +114,16 @@ export default async function ProfilePage() {
           <TrendingUp size={18} />
         </div>
         <div className="flex-1">
-          <p className="text-xs text-gray-500">Средний балл</p>
+          <p className="text-xs text-gray-500">{t('profile.avg')}</p>
           {avg !== null ? (
             <div className="mt-1">
               <GradeBadge value={avg} />
             </div>
           ) : (
-            <p className="text-sm text-gray-400 mt-1">Оценок пока нет</p>
+            <p className="text-sm text-gray-400 mt-1">{t('profile.no_grades')}</p>
           )}
         </div>
-        <p className="text-xs text-gray-400 shrink-0">{values.length} {values.length === 1 ? 'оценка' : 'оценок'}</p>
+        <p className="text-xs text-gray-400 shrink-0">{values.length} {tp('unit.grade', values.length)}</p>
       </div>
     )
   }
@@ -128,8 +132,8 @@ export default async function ProfilePage() {
     <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
       <div className="p-5 sm:p-8 max-w-lg space-y-6">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold">Мой профиль</h1>
-          <p className="text-gray-500 mt-1 text-sm">Загрузите фото — оно будет видно в контактах и чате.</p>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold">{t('profile.title')}</h1>
+          <p className="text-gray-500 mt-1 text-sm">{t('profile.subtitle')}</p>
         </div>
 
         <ProfileForm
@@ -138,6 +142,22 @@ export default async function ProfilePage() {
           role={profile.role}
           avatarUrl={profile.avatar_url}
         />
+
+        <div
+          className="rounded-md border p-5 flex items-center gap-3 flex-wrap justify-between"
+          style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-md flex items-center justify-center shrink-0" style={{ background: 'var(--color-bg)', color: 'var(--color-primary)' }}>
+              <Languages size={18} />
+            </div>
+            <div>
+              <h2 className="font-medium text-sm">{t('lang.title')}</h2>
+              <p className="text-xs text-gray-500">{t('lang.desc')}</p>
+            </div>
+          </div>
+          <LanguageSwitcher />
+        </div>
 
         <StreakCard streak={profile.streak_count || 0} longest={profile.longest_streak || 0} />
 

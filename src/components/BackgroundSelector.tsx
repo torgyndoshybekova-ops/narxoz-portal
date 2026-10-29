@@ -4,34 +4,36 @@ import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Sparkles, Moon, Sun, Gem, Check } from 'lucide-react'
 import { BackgroundType } from './PortalBackground'
+import { useI18n } from '@/lib/i18n/client'
+import type { Key } from '@/lib/i18n/dict'
 
 const OPTIONS: { id: BackgroundType; name: string; desc: string; icon: any; preview: string }[] = [
   {
     id: 'narxoz-x',
-    name: 'Нархоз Premium',
-    desc: 'Брендовый неоновый градиент Narxoz',
+    name: 'bg.premium.name',
+    desc: 'bg.premium.desc',
     icon: Sparkles,
     preview: 'bg-gradient-to-br from-[#C41230]/40 via-[#18080a] to-[#0c0a0b] border-[#C41230]',
   },
   {
     id: 'emerald',
-    name: 'Изумрудный Glass',
-    desc: 'Глубокие темно-зеленые свечения',
+    name: 'bg.emerald.name',
+    desc: 'bg.emerald.desc',
     icon: Gem,
     preview: 'bg-gradient-to-br from-emerald-900/40 via-[#06120c] to-[#08130e] border-emerald-600',
   },
   {
     id: 'dark',
-    name: 'Минимализм Dark',
-    desc: 'Строгий тёмный фон с микро-сеткой',
+    name: 'bg.minimal.name',
+    desc: 'bg.minimal.desc',
     icon: Moon,
     preview: 'bg-[#0d0d0e] border-gray-700',
   },
   {
     id: 'light',
-    name: 'Светлый',
+    name: 'bg.light.name',
     icon: Sun,
-    desc: 'Чистый светлый стиль',
+    desc: 'bg.light.desc',
     preview: 'bg-[#f4f5f7] border-gray-300 text-black',
   },
 ]
@@ -43,6 +45,7 @@ export default function BackgroundSelector({
   userId: string
   initialBg?: BackgroundType
 }) {
+  const { t } = useI18n()
   const supabase = createClient()
   const [selectedBg, setSelectedBg] = useState<BackgroundType>(initialBg)
   const [saving, setSaving] = useState(false)
@@ -59,7 +62,7 @@ export default function BackgroundSelector({
     setSaving(false)
 
     if (error) {
-      alert('Ошибка при сохранении: ' + error.message)
+      alert(t('bg.err') + error.message)
     } else {
       window.location.reload()
     }
@@ -72,10 +75,10 @@ export default function BackgroundSelector({
     >
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="font-semibold text-sm">Глобальный фон портала и чатов</h2>
-          <p className="text-xs text-gray-500 mt-0.5">Выберите стильное оформление для всех страниц</p>
+          <h2 className="font-semibold text-sm">{t('bg.title')}</h2>
+          <p className="text-xs text-gray-500 mt-0.5">{t('bg.sub')}</p>
         </div>
-        {saving && <span className="text-xs text-[#C41230] animate-pulse">Применение...</span>}
+        {saving && <span className="text-xs text-[#C41230] animate-pulse">{t('bg.applying')}</span>}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -99,7 +102,7 @@ export default function BackgroundSelector({
                 <div className="flex items-center gap-2">
                   <Icon size={16} className={isSelected ? 'text-[#C41230]' : 'text-gray-300'} />
                   <span className="text-xs font-bold text-white drop-shadow-sm">
-                    {opt.name}
+                    {t(opt.name as Key)}
                   </span>
                 </div>
                 {isSelected && (
@@ -108,7 +111,7 @@ export default function BackgroundSelector({
                   </div>
                 )}
               </div>
-              <p className="text-[11px] text-gray-400 mt-2">{opt.desc}</p>
+              <p className="text-[11px] text-gray-400 mt-2">{t(opt.desc as Key)}</p>
             </button>
           )
         })}

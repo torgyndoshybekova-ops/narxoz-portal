@@ -5,8 +5,10 @@ import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { inputClass, inputStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
 import { UserRound, KeyRound, Check } from 'lucide-react'
+import { useI18n } from '@/lib/i18n/client'
 
 export default function AccountSettingsForm({ userId, initialName }: { userId: string; initialName: string }) {
+  const { t } = useI18n()
   const supabase = createClient()
   const router = useRouter()
 
@@ -32,7 +34,7 @@ export default function AccountSettingsForm({ userId, initialName }: { userId: s
 
     setNameSaving(false)
     if (error) {
-      setNameError('Не удалось сохранить: ' + error.message)
+      setNameError(t('profile.err_save') + error.message)
       return
     }
     setNameSaved(true)
@@ -46,11 +48,11 @@ export default function AccountSettingsForm({ userId, initialName }: { userId: s
     setPasswordSaved(false)
 
     if (newPassword.length < 6) {
-      setPasswordError('Пароль должен быть не короче 6 символов')
+      setPasswordError(t('profile.err_pw_short'))
       return
     }
     if (newPassword !== confirmPassword) {
-      setPasswordError('Пароли не совпадают')
+      setPasswordError(t('profile.err_pw_mismatch'))
       return
     }
 
@@ -59,7 +61,7 @@ export default function AccountSettingsForm({ userId, initialName }: { userId: s
     setPasswordSaving(false)
 
     if (error) {
-      setPasswordError('Не удалось сменить пароль: ' + error.message)
+      setPasswordError(t('profile.err_pw_change') + error.message)
       return
     }
 
@@ -80,13 +82,13 @@ export default function AccountSettingsForm({ userId, initialName }: { userId: s
           <div className="w-9 h-9 rounded-md flex items-center justify-center shrink-0" style={{ background: 'var(--color-bg)', color: 'var(--color-primary)' }}>
             <UserRound size={18} />
           </div>
-          <h2 className="font-medium text-sm">Имя</h2>
+          <h2 className="font-medium text-sm">{t('profile.name')}</h2>
         </div>
         <input value={name} onChange={(e) => setName(e.target.value)} className={inputClass} style={inputStyle} required />
         {nameError && <p className="text-xs text-red-600">{nameError}</p>}
         <button className={`${buttonClass} flex items-center gap-1.5`} style={buttonStyle} disabled={nameSaving}>
           {nameSaved ? <Check size={14} /> : null}
-          {nameSaving ? 'Сохранение...' : nameSaved ? 'Сохранено' : 'Сохранить имя'}
+          {nameSaving ? t('profile.saving') : nameSaved ? t('profile.saved') : t('profile.name_save')}
         </button>
       </form>
 
@@ -99,13 +101,13 @@ export default function AccountSettingsForm({ userId, initialName }: { userId: s
           <div className="w-9 h-9 rounded-md flex items-center justify-center shrink-0" style={{ background: 'var(--color-bg)', color: 'var(--color-primary)' }}>
             <KeyRound size={18} />
           </div>
-          <h2 className="font-medium text-sm">Пароль</h2>
+          <h2 className="font-medium text-sm">{t('profile.password')}</h2>
         </div>
         <input
           type="password"
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
-          placeholder="Новый пароль"
+          placeholder={t('profile.password_new')}
           className={inputClass}
           style={inputStyle}
         />
@@ -113,14 +115,14 @@ export default function AccountSettingsForm({ userId, initialName }: { userId: s
           type="password"
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
-          placeholder="Повторите пароль"
+          placeholder={t('profile.password_repeat')}
           className={inputClass}
           style={inputStyle}
         />
         {passwordError && <p className="text-xs text-red-600">{passwordError}</p>}
         <button className={`${buttonClass} flex items-center gap-1.5`} style={buttonStyle} disabled={passwordSaving}>
           {passwordSaved ? <Check size={14} /> : null}
-          {passwordSaving ? 'Сохранение...' : passwordSaved ? 'Сохранено' : 'Сменить пароль'}
+          {passwordSaving ? t('profile.saving') : passwordSaved ? t('profile.saved') : t('profile.password_change')}
         </button>
       </form>
     </div>

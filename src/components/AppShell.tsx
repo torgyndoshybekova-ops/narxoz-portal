@@ -5,6 +5,7 @@ import Sidebar from './Sidebar'
 import { Menu, X } from 'lucide-react'
 import Logo from './Logo'
 import PortalBackground from './PortalBackground'
+import { useI18n } from '@/lib/i18n/client'
 
 type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library'
 
@@ -19,6 +20,7 @@ export default function AppShell({
   userName: string
   avatarUrl?: string | null
 }) {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
 
   return (
@@ -31,7 +33,7 @@ export default function AppShell({
         style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
       >
         <Logo />
-        <button onClick={() => setOpen(true)} className="p-2" aria-label="Открыть меню">
+        <button onClick={() => setOpen(true)} className="p-2" aria-label={t('nav.open_menu')}>
           <Menu size={22} />
         </button>
       </div>
@@ -44,7 +46,7 @@ export default function AppShell({
         }`}
       >
         <div className="lg:hidden flex justify-end p-3 shrink-0">
-          <button onClick={() => setOpen(false)} className="p-1" aria-label="Закрыть меню">
+          <button onClick={() => setOpen(false)} className="p-1" aria-label={t('nav.close_menu')}>
             <X size={20} />
           </button>
         </div>

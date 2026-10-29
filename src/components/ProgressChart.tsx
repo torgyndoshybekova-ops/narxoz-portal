@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
 
 function colorForValue(v: number) {
@@ -15,13 +16,14 @@ function CustomDot(props: { cx?: number; cy?: number; payload?: { value: number 
 }
 
 export default function ProgressChart({ data }: { data: { date: string; value: number }[] }) {
+  const { t } = useI18n()
   if (data.length < 2) {
     return (
       <div
         className="rounded-md border flex items-center justify-center text-sm text-gray-400"
         style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)', height: 220 }}
       >
-        Нужно минимум 2 оценки, чтобы построить график
+        {t('chart.min')}
       </div>
     )
   }
