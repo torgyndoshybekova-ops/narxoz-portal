@@ -4,6 +4,7 @@ import AppShell from '@/components/AppShell'
 import GradeBadge from '@/components/GradeBadge'
 import ProgressChart from '@/components/ProgressChart'
 import GradesGrid from '@/components/GradesGrid'
+import { averageGpa, honorsStatus, HONORS_SHARE } from '@/lib/gpa'
 import { Trophy, AlertTriangle, GraduationCap, BarChart3 } from 'lucide-react'
 
 function MiniStat({
@@ -63,6 +64,9 @@ export default async function GradesPage({
 
     const sortedDesc = [...(grades || [])].reverse()
     const gradeCount = grades?.length || 0
+    const values = (grades || []).map((g) => Number(g.value))
+    const gpa = averageGpa(values)
+    const honors = honorsStatus(values)
     const avgScore = gradeCount
       ? Math.round((grades || []).reduce((sum, g) => sum + Number(g.value), 0) / gradeCount)
       : null
@@ -73,9 +77,52 @@ export default async function GradesPage({
           <h1 className="font-display text-2xl sm:text-3xl font-bold">Мои оценки</h1>
 
           {avgScore !== null && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <MiniStat icon={GraduationCap} label="Средний балл (GPA)" value={<GradeBadge value={avgScore} />} />
-              <MiniStat icon={BarChart3} label="Всего оценок" value={gradeCount} />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <MiniStat icon={GraduationCap} label="GPA (шкала 4.0)" value={gpa!.toFixed(2)} />
+              <MiniStat icon={BarChart3} label="Средний балл" value={<GradeBadge value={avgScore} />} />
+              <MiniStat icon={Trophy} label="Всего оценок" value={gradeCount} />
+            </div>
+          )}
+
+          {avgScore !== null && (
+            <div
+              className="rounded-md border p-4 sm:p-5 space-y-3"
+              style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
+            >
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <h2 className="font-medium">Красный диплом</h2>
+                <span
+                  className="text-xs font-medium px-2.5 py-1 rounded-full"
+                  style={
+                    honors.onTrack
+                      ? { background: '#EAF7EF', color: '#16803D' }
+                      : { background: '#FCE9E9', color: '#B91C2C' }
+                  }
+                >
+                  {honors.onTrack ? 'Да, дотягиваешь' : 'Пока нет'}
+                </span>
+              </div>
+              <div>
+                <div className="flex justify-between text-xs text-gray-500 mb-1">
+                  <span>Оценки «отлично» (90+): {honors.excellent} из {honors.total} · {Math.round(honors.share * 100)}%</span>
+                  <span>нужно {Math.round(HONORS_SHARE * 100)}%</span>
+                </div>
+                <div className="relative h-3 rounded-full overflow-hidden" style={{ background: 'var(--color-bg)' }}>
+                  <div
+                    className="h-full rounded-full"
+                    style={{ width: `${Math.min(100, honors.share * 100)}%`, background: honors.share >= HONORS_SHARE ? '#16803D' : 'var(--color-primary)' }}
+                  />
+                  <div className="absolute top-0 bottom-0 w-0.5 bg-black/60" style={{ left: `${HONORS_SHARE * 100}%` }} />
+                </div>
+              </div>
+              <p className="text-sm text-gray-600">
+                {honors.belowGood > 0
+                  ? `Есть оценок ниже 75: ${honors.belowGood}. Пока они есть, красный диплом недоступен — их нужно пересдать.`
+                  : honors.onTrack
+                    ? 'Все оценки не ниже «хорошо», доля «отлично» достаточная. Так держать.'
+                    : `Нужно ещё примерно ${honors.needMore} оценок «отлично» подряд, чтобы дойти до ${Math.round(HONORS_SHARE * 100)}%.`}
+              </p>
+              <p className="text-xs text-gray-400">Расчёт ориентировочный, итоговые условия определяет колледж.</p>
             </div>
           )}
 
