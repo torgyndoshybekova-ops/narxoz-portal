@@ -40,7 +40,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
 
   const activeCommunity = inCommunities && communityParam ? communities.find((c) => c.id === communityParam) : undefined
 
-  let q = supabase.from('events').select('*, profiles(full_name), communities(id, name, emoji, color)').order('starts_at', { ascending: true })
+  let q = supabase.from('events').select('*, profiles!events_created_by_fkey(full_name), communities!events_community_id_fkey(id, name, emoji, color)').order('starts_at', { ascending: true })
   if (activeCommunity) q = q.eq('community_id', activeCommunity.id)
   const { data, error: eventsError } = await q
   // eslint-disable-next-line react-hooks/purity
