@@ -42,7 +42,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
 
   let q = supabase.from('events').select('*, profiles(full_name), communities(id, name, emoji, color)').order('starts_at', { ascending: true })
   if (activeCommunity) q = q.eq('community_id', activeCommunity.id)
-  const { data } = await q
+  const { data, error: eventsError } = await q
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now()
   const events = (data || []) as EventRow[]
@@ -98,6 +98,10 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
           <h1 className="font-display text-2xl sm:text-3xl font-bold">Мероприятия</h1>
           <p className="text-gray-500 mt-1 text-sm">Ставьте «Иду», комментируйте и делитесь с группой прямо в чат.</p>
         </div>
+
+        {eventsError && (
+          <p className="text-sm text-red-600 bg-red-50 rounded-md px-3 py-2">Не удалось загрузить мероприятия: {eventsError.message}</p>
+        )}
 
         <div className="flex gap-2">
           {tabLink('/events', 'Лента', !inCommunities)}
