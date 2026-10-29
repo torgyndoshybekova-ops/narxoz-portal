@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
+import { requireAdmin } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
 import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
 import { PageIntro, Empty, anim, stagger, plural } from '@/components/adminUi'
@@ -7,6 +8,7 @@ import { BookOpen, Plus } from 'lucide-react'
 
 async function addSubject(formData: FormData) {
   'use server'
+  await requireAdmin()
   const name = formData.get('name') as string
   if (!name) return
   const supabase = await createClient()

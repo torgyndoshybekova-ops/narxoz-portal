@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { BELLS, LUNCH, bellByNumber, lessonNumber } from '@/lib/bells'
 import { createClient } from '@/lib/supabase/server'
+import { requireAdmin } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
 import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
 import { PageIntro, Empty, Notice, anim, stagger, plural, one, type One } from '@/components/adminUi'
@@ -10,6 +11,7 @@ const dayNames = ['', 'Понедельник', 'Вторник', 'Среда', 
 
 async function addLesson(formData: FormData) {
   'use server'
+  await requireAdmin()
   const teacherSubjectId = formData.get('teacher_subject_id') as string
   const dayOfWeek = Number(formData.get('day_of_week'))
   const bell = bellByNumber(Number(formData.get('lesson_n')))
@@ -30,6 +32,7 @@ async function addLesson(formData: FormData) {
 
 async function deleteLesson(formData: FormData) {
   'use server'
+  await requireAdmin()
   const id = formData.get('id') as string
   const supabase = await createClient()
   await supabase.from('lessons').delete().eq('id', id)

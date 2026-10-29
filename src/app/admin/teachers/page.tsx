@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { requireAdmin } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
 import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
 import Avatar from '@/components/Avatar'
@@ -7,6 +8,7 @@ import { UserCog, X, Plus } from 'lucide-react'
 
 async function addAssignment(formData: FormData) {
   'use server'
+  await requireAdmin()
   const teacherId = formData.get('teacher_id') as string
   const subjectId = formData.get('subject_id') as string
   const groupId = formData.get('group_id') as string
@@ -19,6 +21,7 @@ async function addAssignment(formData: FormData) {
 
 async function deleteAssignment(formData: FormData) {
   'use server'
+  await requireAdmin()
   const id = formData.get('id') as string
   const supabase = await createClient()
   await supabase.from('teacher_subjects').delete().eq('id', id)

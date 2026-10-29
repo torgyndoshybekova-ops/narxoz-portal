@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { requireAdmin } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
 import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
 import AutoSubmitSelect from '@/components/AutoSubmitSelect'
@@ -10,6 +11,7 @@ const NARXOZ_RED = '#C41230'
 
 async function addGroup(formData: FormData) {
   'use server'
+  await requireAdmin()
   const name = formData.get('name') as string
   if (!name) return
   const supabase = await createClient()
@@ -19,6 +21,7 @@ async function addGroup(formData: FormData) {
 
 async function changeStudentGroup(formData: FormData) {
   'use server'
+  await requireAdmin()
   const studentId = formData.get('student_id') as string
   const groupId = formData.get('group_id') as string
   if (!studentId) return
@@ -32,6 +35,7 @@ async function changeStudentGroup(formData: FormData) {
 
 async function setMonitor(formData: FormData) {
   'use server'
+  await requireAdmin()
   const studentId = formData.get('student_id') as string
   const groupId = formData.get('group_id') as string
   const makeMonitor = formData.get('make_monitor') === '1'
@@ -49,6 +53,7 @@ async function setMonitor(formData: FormData) {
 
 async function setHomeroomTeacher(formData: FormData) {
   'use server'
+  await requireAdmin()
   const groupId = formData.get('group_id') as string
   const teacherId = formData.get('teacher_id') as string
   if (!groupId) return
