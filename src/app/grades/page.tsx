@@ -67,6 +67,25 @@ export default async function GradesPage({
     const values = (grades || []).map((g) => Number(g.value))
     const gpa = averageGpa(values)
     const honors = honorsStatus(values)
+    const bySubject: Record<string, number[]> = {}
+    const byMonth: Record<string, number[]> = {}
+    for (const g of grades || []) {
+      const sub = g.subjects?.name || '—'
+      ;(bySubject[sub] ||= []).push(Number(g.value))
+      const d = new Date(g.lesson_date)
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+      ;(byMonth[key] ||= []).push(Number(g.value))
+    }
+    const subjectRows = Object.entries(bySubject)
+      .map(([name, v]) => ({ name, count: v.length, avg: Math.round(v.reduce((a, b) => a + b, 0) / v.length), gpa: averageGpa(v)! }))
+      .sort((a, b) => b.gpa - a.gpa)
+    const monthRows = Object.entries(byMonth)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .slice(-8)
+      .map(([key, v]) => ({
+        label: new Date(`${key}-01`).toLocaleDateString('ru-RU', { month: 'short' }),
+        gpa: averageGpa(v)!,
+      }))
     const avgScore = gradeCount
       ? Math.round((grades || []).reduce((sum, g) => sum + Number(g.value), 0) / gradeCount)
       : null
@@ -123,6 +142,49 @@ export default async function GradesPage({
                     : `Нужно ещё примерно ${honors.needMore} оценок «отлично» подряд, чтобы дойти до ${Math.round(HONORS_SHARE * 100)}%.`}
               </p>
               <p className="text-xs text-gray-400">Расчёт ориентировочный, итоговые условия определяет колледж.</p>
+            </div>
+          )}
+
+          {monthRows.length > 1 && (
+            <div className="rounded-md border p-4 sm:p-5" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
+              <h2 className="font-medium mb-3 text-sm text-gray-500">GPA по месяцам</h2>
+              <div className="flex items-end gap-2 sm:gap-3" style={{ height: 140 }}>
+                {monthRows.map((m, i) => (
+                  <div key={i} className="flex-1 flex flex-col items-center justify-end h-full gap-1">
+                    <span className="text-xs font-medium">{m.gpa.toFixed(2)}</span>
+                    <div
+                      className="w-full rounded-t"
+                      style={{ height: `${Math.max(4, (m.gpa / 4) * 100)}%`, background: m.gpa >= 3.5 ? '#16803D' : m.gpa >= 2.5 ? '#B45309' : '#B91C2C', maxHeight: '80%' }}
+                    />
+                    <span className="text-xs text-gray-500">{m.label}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {subjectRows.length > 0 && (
+            <div className="rounded-md border overflow-hidden overflow-x-auto" style={{ borderColor: 'var(--color-border)' }}>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left border-b" style={{ borderColor: 'var(--color-border)', background: 'var(--color-bg)' }}>
+                    <th className="px-4 py-3 font-medium text-gray-600">Предмет</th>
+                    <th className="px-4 py-3 font-medium text-gray-600">Оценок</th>
+                    <th className="px-4 py-3 font-medium text-gray-600">Средний</th>
+                    <th className="px-4 py-3 font-medium text-gray-600">GPA</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {subjectRows.map((r) => (
+                    <tr key={r.name} className="border-b last:border-0" style={{ borderColor: 'var(--color-border)' }}>
+                      <td className="px-4 py-3">{r.name}</td>
+                      <td className="px-4 py-3 text-gray-500">{r.count}</td>
+                      <td className="px-4 py-3"><GradeBadge value={r.avg} size="sm" /></td>
+                      <td className="px-4 py-3 font-medium">{r.gpa.toFixed(2)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
 
