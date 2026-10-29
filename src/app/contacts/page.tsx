@@ -3,6 +3,8 @@ import { redirect } from 'next/navigation'
 import AppShell from '@/components/AppShell'
 import ContactsList from '@/components/ContactsList'
 
+type Person = { id: string; email: string; role: string }
+
 export default async function ContactsPage() {
   const supabase = await createClient()
 
@@ -15,23 +17,51 @@ export default async function ContactsPage() {
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
   if (!profile) redirect('/login')
 
-  const { data: people } = await supabase
+  const { data: peopleRaw } = await supabase
     .from('profiles')
     .select('*, groups!profiles_group_id_fkey(name)')
     .order('full_name')
 
+  // Приватность: почты студентов и родителей видят только администраторы и преподаватели (и сам человек)
+  const viewerIsStaff = profile.role === 'admin' || profile.role === 'teacher'
+  const people = ((peopleRaw || []) as (Person & Record<string, unknown>)[]).map((p) =>
+    (p.role === 'student' || p.role === 'parent') && !viewerIsStaff && p.id !== user.id ? { ...p, email: '' } : p
+  )
+
   const { data: dmContacts } = await supabase.rpc('get_dm_contacts')
-  const messageableIds = (dmContacts || []).map((c: any) => c.id)
+  const messageableIds = ((dmContacts || []) as { id: string }[]).map((c) => c.id)
+
+  // Предметы и группы преподавателей (для карточки человека)
+  const { data: ts } = await supabase
+    .from('teacher_subjects')
+    .select('teacher_id, subjects(name), groups(name)')
+  const teaching: Record<string, string[]> = {}
+  for (const row of (ts || []) as unknown as {
+    teacher_id: string
+    subjects: { name: string } | { name: string }[] | null
+    groups: { name: string } | { name: string }[] | null
+  }[]) {
+    const s = Array.isArray(row.subjects) ? row.subjects[0] : row.subjects
+    const g = Array.isArray(row.groups) ? row.groups[0] : row.groups
+    if (!s) continue
+    ;(teaching[row.teacher_id] ||= []).push(g ? `${s.name} — ${g.name}` : s.name)
+  }
 
   return (
     <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
-      <div className="p-8 max-w-3xl space-y-8">
+      <div className="p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
         <div>
-          <h1 className="font-display text-3xl font-bold">Контакты</h1>
-          <p className="text-gray-500 mt-1">Все преподаватели и студенты колледжа.</p>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold">Контакты</h1>
+          <p className="text-gray-500 mt-1 text-sm">Преподаватели, студенты и службы колледжа. Нажмите на человека, чтобы открыть карточку.</p>
         </div>
 
-        <ContactsList people={people || []} messageableIds={messageableIds} />
+        <ContactsList
+          people={people as never}
+          messageableIds={messageableIds}
+          myGroupId={profile.group_id ?? null}
+          viewerId={user.id}
+          teaching={teaching}
+        />
       </div>
     </AppShell>
   )
