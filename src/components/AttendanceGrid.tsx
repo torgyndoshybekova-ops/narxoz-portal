@@ -7,6 +7,7 @@ import PraiseButton from './PraiseButton'
 import { useI18n } from '@/lib/i18n/client'
 import { dbMsg } from '@/lib/dbError'
 import { LOCALES, type Key, type Lang } from '@/lib/i18n/dict'
+import { almatyToday } from '@/lib/dates'
 
 type Student = { id: string; full_name: string | null; email: string }
 type Status = 'present' | 'late' | 'absent' | 'excused'
@@ -42,7 +43,7 @@ export default function AttendanceGrid({
   const [rows, setRows] = useState<Row[]>(initialRows)
   const [busy, setBusy] = useState<string | null>(null)
   const [addingDate, setAddingDate] = useState(false)
-  const [newDate, setNewDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [newDate, setNewDate] = useState(() => almatyToday())
   const [extraDates, setExtraDates] = useState<string[]>([])
 
   const dates = Array.from(new Set([...rows.map((r) => r.lesson_date), ...extraDates])).sort()
@@ -121,6 +122,7 @@ export default function AttendanceGrid({
   }
 
   function addDateColumn() {
+    if (!newDate || newDate > almatyToday()) return
     if (!dates.includes(newDate)) setExtraDates((prev) => [...prev, newDate])
     setAddingDate(false)
   }
@@ -169,6 +171,7 @@ export default function AttendanceGrid({
                     <div className="flex items-center gap-1">
                       <input
                         type="date"
+                        max={almatyToday()}
                         value={newDate}
                         onChange={(e) => setNewDate(e.target.value)}
                         className="rounded-md border px-1.5 py-1 text-xs"

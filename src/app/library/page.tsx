@@ -8,6 +8,7 @@ import { fmtDate } from '@/lib/thesis'
 import { BookMarked, Plus, Check, X as XIcon, AlertCircle, Calendar, User, BookOpen, Clock, Sparkles, FileText, QrCode, Hash } from 'lucide-react'
 import { StandardReaderPolicy, ExtendedReaderPolicy } from '@/lib/library-domain'
 import { getI18n } from '@/lib/i18n/server'
+import { almatyToday } from '@/lib/dates'
 
 const RESERVED_STATUSES = ['approved', 'issued', 'active', 'borrowed', 'taken']
 const ACTIVE_LOAN_STATUSES = ['requested', 'approved', 'issued', 'active', 'borrowed', 'taken']
@@ -26,7 +27,7 @@ async function requestBook(formData: FormData) {
   const policy = userRole === 'teacher' ? new ExtendedReaderPolicy() : new StandardReaderPolicy()
   const maxAllowed = policy.getMaxBooks()
 
-  const today = new Date().toISOString().slice(0, 10)
+  const today = almatyToday()
 
   const { data: loansCheck } = await supabase
     .from('book_loans')
@@ -183,7 +184,7 @@ async function issueLoan(formData: FormData) {
   const dueDate = String(formData.get('due_date') || '')
   if (!loanId || !dueDate) return
 
-  const today = new Date().toISOString().slice(0, 10)
+  const today = almatyToday()
   if (dueDate < today) return
 
   const supabase = await createClient()
@@ -242,7 +243,7 @@ export default async function LibraryPage() {
   for (const l of reservedRes.data ?? []) reservedCount.set(l.book_id, (reservedCount.get(l.book_id) ?? 0) + 1)
   const catalog = books.map((b) => ({ ...b, available: Math.max(0, b.total_copies - (reservedCount.get(b.id) ?? 0)) }))
 
-  const today = new Date().toISOString().slice(0, 10)
+  const today = almatyToday()
 
   if (profile.role === 'library' || profile.role === 'admin') {
     const { data: loans } = await supabase

@@ -10,6 +10,7 @@ import { STATUS, fmtDate, fmtSize, gradeStyle } from '@/lib/thesis'
 import { fmtDateTime } from '@/lib/guardTime'
 import { ArrowLeft, Check, Trash2, Download, Plus, FileText } from 'lucide-react'
 import { getI18n } from '@/lib/i18n/server'
+import { almatyToday } from '@/lib/dates'
 
 async function updateThesis(formData: FormData) {
   'use server'
@@ -87,6 +88,7 @@ async function addMilestone(formData: FormData) {
   const title = String(formData.get('title') || '').trim().slice(0, 200)
   const due = String(formData.get('due_date') || '')
   if (!id || !title) return
+  if (due && due < almatyToday()) return
   const supabase = await createClient()
   await supabase.from('thesis_milestones').insert({ thesis_id: id, title, due_date: due || null })
   revalidatePath(`/thesis/${id}`)
@@ -179,7 +181,7 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
   )
 
   const st = STATUS[thesis.status] ?? STATUS.pending
-  const today = new Date().toISOString().slice(0, 10)
+  const today = almatyToday()
   const doneCount = milestones.filter((m) => m.done).length
   const progress = milestones.length ? Math.round((doneCount / milestones.length) * 100) : 0
 
@@ -462,7 +464,7 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
               className={inputClass + ' min-h-[44px] flex-1'}
               style={inputStyle}
             />
-            <input type="date" name="due_date" className={inputClass + ' min-h-[44px] sm:!w-44'} style={inputStyle} />
+            <input type="date" name="due_date" min={today} className={inputClass + ' min-h-[44px] sm:!w-44'} style={inputStyle} />
             <button type="submit" className={buttonClass + ' inline-flex min-h-[44px] items-center justify-center gap-1'} style={buttonStyle}>
               <Plus size={16} /> {t('msg.56')}
             </button>

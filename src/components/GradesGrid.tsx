@@ -7,6 +7,7 @@ import PraiseButton from './PraiseButton'
 import { useI18n } from '@/lib/i18n/client'
 import { LOCALES, type Lang } from '@/lib/i18n/dict'
 import { dbMsg } from '@/lib/dbError'
+import { almatyToday } from '@/lib/dates'
 
 type Student = { id: string; full_name: string | null; email: string }
 type Grade = { id: string; student_id: string; lesson_date: string; value: number }
@@ -39,7 +40,7 @@ export default function GradesGrid({
   const [editing, setEditing] = useState<{ studentId: string; date: string } | null>(null)
   const [draftValue, setDraftValue] = useState('')
   const [addingDate, setAddingDate] = useState(false)
-  const [newDate, setNewDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [newDate, setNewDate] = useState(() => almatyToday())
   const [saving, setSaving] = useState(false)
 
   const dates = Array.from(new Set(grades.map((g) => g.lesson_date))).sort()
@@ -106,6 +107,7 @@ export default function GradesGrid({
   }
 
   function addDateColumn() {
+    if (!newDate || newDate > almatyToday()) return
     if (dates.includes(newDate)) {
       setAddingDate(false)
       return
@@ -152,6 +154,7 @@ export default function GradesGrid({
                     <div className="flex items-center gap-1">
                       <input
                         type="date"
+                        max={almatyToday()}
                         value={newDate}
                         onChange={(e) => setNewDate(e.target.value)}
                         className="border rounded-md px-1.5 py-1 text-xs"

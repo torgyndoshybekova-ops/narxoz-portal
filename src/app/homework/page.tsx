@@ -7,6 +7,7 @@ import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/c
 import { fmtDueShort, isOverdue } from '@/lib/homework'
 import { BookOpenCheck, Plus, ChevronRight } from 'lucide-react'
 import { getI18n } from '@/lib/i18n/server'
+import { almatyToday } from '@/lib/dates'
 
 function Chip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
   return (
@@ -32,6 +33,7 @@ async function createHomework(formData: FormData) {
   const dueDate = String(formData.get('due_date') || '')
   const dueTime = String(formData.get('due_time') || '23:59')
   if (!assignmentId || !title || !dueDate) return
+  if (dueDate < almatyToday()) return
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -282,7 +284,8 @@ export default async function HomeworkPage({ searchParams }: { searchParams: Pro
                 type="date"
                 name="due_date"
                 required
-                defaultValue={new Date().toISOString().slice(0, 10)}
+                min={almatyToday()}
+                defaultValue={almatyToday()}
                 className={inputClass + ' min-h-[44px]'}
                 style={inputStyle}
               />
