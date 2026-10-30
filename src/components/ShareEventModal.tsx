@@ -47,7 +47,7 @@ export default function ShareEventModal({ eventId, userId, onClose }: { eventId:
   async function toPerson(p: Person) {
     const supabase = createClient()
     const { error } = await supabase.from('direct_messages').insert({ sender_id: userId, recipient_id: p.id, content: eventToken(eventId) })
-    setStatus(error ? t('msg.17') + error.message : t('msg.sent_to', { name: p.full_name || p.email }))
+    setStatus(error ? t('msg.17') + error.message : t('msg.sent_to', { name: p.full_name || p.email || '' }))
   }
 
   const row = 'w-full flex items-center gap-2 px-3 py-2.5 text-left text-sm rounded-md hover:bg-black/5'
