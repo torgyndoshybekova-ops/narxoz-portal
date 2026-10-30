@@ -47,7 +47,7 @@ function hash(s) {
   return h
 }
 async function ensureUser(email, name, meta) {
-  const { data: existing } = await sb.from('profiles').select('id').eq('email', email).maybeSingle()
+  const { data: existing } = await sb.from('profile_private').select('id').eq('email', email).maybeSingle()
   if (existing) return existing.id
   const { data, error } = await sb.auth.admin.createUser({
     email, password: PASSWORD, email_confirm: true, user_metadata: { full_name: name, ...meta },

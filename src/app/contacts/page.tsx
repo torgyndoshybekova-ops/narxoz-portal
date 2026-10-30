@@ -23,11 +23,14 @@ export default async function ContactsPage() {
     .select('*, groups!profiles_group_id_fkey(name)')
     .order('full_name')
 
-  // Приватность: почты студентов и родителей видят только администраторы и преподаватели (и сам человек)
-  const viewerIsStaff = profile.role === 'admin' || profile.role === 'teacher'
-  const people = ((peopleRaw || []) as (Person & Record<string, unknown>)[]).map((p) =>
-    (p.role === 'student' || p.role === 'parent') && !viewerIsStaff && p.id !== user.id ? { ...p, email: '' } : p
-  )
+  // Приватность на уровне БД: настоящие адреса лежат в profile_private, и RLS отдаёт только разрешённые
+  // (свой, сотрудников, а админу и преподавателям — все). В profiles у студентов и родителей только маска.
+  const { data: privateRows } = await supabase.from('profile_private').select('id, email')
+  const realEmail = new Map(((privateRows || []) as { id: string; email: string }[]).map((r) => [r.id, r.email]))
+  const people = ((peopleRaw || []) as (Person & Record<string, unknown>)[]).map((p) => ({
+    ...p,
+    email: realEmail.get(p.id) ?? (p.email.includes('***@') ? '' : p.email),
+  }))
 
   const { data: dmContacts } = await supabase.rpc('get_dm_contacts')
   const messageableIds = ((dmContacts || []) as { id: string }[]).map((c) => c.id)
