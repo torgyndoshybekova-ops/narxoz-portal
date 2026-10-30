@@ -6,6 +6,7 @@ import ProgressChart from '@/components/ProgressChart'
 import GradesGrid from '@/components/GradesGrid'
 import { averageGpa, honorsStatus, HONORS_SHARE } from '@/lib/gpa'
 import { Trophy, AlertTriangle, GraduationCap, BarChart3 } from 'lucide-react'
+import { getI18n } from '@/lib/i18n/server'
 
 function MiniStat({
   icon: Icon,
@@ -40,6 +41,7 @@ export default async function GradesPage({
 }: {
   searchParams: Promise<{ a?: string }>
 }) {
+  const { t } = await getI18n()
   const { a: selectedAssignmentId } = await searchParams
   const supabase = await createClient()
 
@@ -93,13 +95,13 @@ export default async function GradesPage({
     return (
       <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
         <div className="p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
-          <h1 className="font-display text-2xl sm:text-3xl font-bold">Мои оценки</h1>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold">{t('grades.1')}</h1>
 
           {avgScore !== null && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <MiniStat icon={GraduationCap} label="GPA (шкала 4.0)" value={gpa!.toFixed(2)} />
-              <MiniStat icon={BarChart3} label="Средний балл" value={<GradeBadge value={avgScore} />} />
-              <MiniStat icon={Trophy} label="Всего оценок" value={gradeCount} />
+              <MiniStat icon={GraduationCap} label={t('grades.2')} value={gpa!.toFixed(2)} />
+              <MiniStat icon={BarChart3} label={t('grades.3')} value={<GradeBadge value={avgScore} />} />
+              <MiniStat icon={Trophy} label={t('grades.4')} value={gradeCount} />
             </div>
           )}
 
@@ -109,7 +111,7 @@ export default async function GradesPage({
               style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
             >
               <div className="flex items-center justify-between gap-3 flex-wrap">
-                <h2 className="font-medium">Красный диплом</h2>
+                <h2 className="font-medium">{t('grades.5')}</h2>
                 <span
                   className="text-xs font-medium px-2.5 py-1 rounded-full"
                   style={
@@ -118,13 +120,13 @@ export default async function GradesPage({
                       : { background: '#FCE9E9', color: '#B91C2C' }
                   }
                 >
-                  {honors.onTrack ? 'Да, дотягиваешь' : 'Пока нет'}
+                  {honors.onTrack ? t('grades.6') : t('grades.7')}
                 </span>
               </div>
               <div>
                 <div className="flex justify-between text-xs text-gray-500 mb-1">
-                  <span>Оценки «отлично» (90+): {honors.excellent} из {honors.total} · {Math.round(honors.share * 100)}%</span>
-                  <span>нужно {Math.round(HONORS_SHARE * 100)}%</span>
+                  <span>{t('grades.m_excellent', { n: honors.excellent, total: honors.total, pct: Math.round(honors.share * 100) })}</span>
+                  <span>{t('grades.m_need', { pct: Math.round(HONORS_SHARE * 100) })}</span>
                 </div>
                 <div className="relative h-3 rounded-full overflow-hidden" style={{ background: 'var(--color-bg)' }}>
                   <div
@@ -136,18 +138,18 @@ export default async function GradesPage({
               </div>
               <p className="text-sm text-gray-600">
                 {honors.belowGood > 0
-                  ? `Есть оценок ниже 75: ${honors.belowGood}. Пока они есть, красный диплом недоступен — их нужно пересдать.`
+                  ? t('grades.8', { belowGood: honors.belowGood })
                   : honors.onTrack
-                    ? 'Все оценки не ниже «хорошо», доля «отлично» достаточная. Так держать.'
-                    : `Нужно ещё примерно ${honors.needMore} оценок «отлично» подряд, чтобы дойти до ${Math.round(HONORS_SHARE * 100)}%.`}
+                    ? t('grades.9')
+                    : t('grades.m_more', { n: honors.needMore, pct: Math.round(HONORS_SHARE * 100) })}
               </p>
-              <p className="text-xs text-gray-400">Расчёт ориентировочный, итоговые условия определяет колледж.</p>
+              <p className="text-xs text-gray-400">{t('grades.10')}</p>
             </div>
           )}
 
           {monthRows.length > 1 && (
             <div className="rounded-md border p-4 sm:p-5" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
-              <h2 className="font-medium mb-3 text-sm text-gray-500">GPA по месяцам</h2>
+              <h2 className="font-medium mb-3 text-sm text-gray-500">{t('grades.11')}</h2>
               <div className="flex items-end gap-2 sm:gap-3" style={{ height: 140 }}>
                 {monthRows.map((m, i) => (
                   <div key={i} className="flex-1 flex flex-col items-center justify-end h-full gap-1">
@@ -168,9 +170,9 @@ export default async function GradesPage({
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left border-b" style={{ borderColor: 'var(--color-border)', background: 'var(--color-bg)' }}>
-                    <th className="px-4 py-3 font-medium text-gray-600">Предмет</th>
-                    <th className="px-4 py-3 font-medium text-gray-600">Оценок</th>
-                    <th className="px-4 py-3 font-medium text-gray-600">Средний</th>
+                    <th className="px-4 py-3 font-medium text-gray-600">{t('grades.12')}</th>
+                    <th className="px-4 py-3 font-medium text-gray-600">{t('grades.13')}</th>
+                    <th className="px-4 py-3 font-medium text-gray-600">{t('grades.14')}</th>
                     <th className="px-4 py-3 font-medium text-gray-600">GPA</th>
                   </tr>
                 </thead>
@@ -189,7 +191,7 @@ export default async function GradesPage({
           )}
 
           <div>
-            <h2 className="font-medium mb-3 text-sm text-gray-500">Динамика</h2>
+            <h2 className="font-medium mb-3 text-sm text-gray-500">{t('grades.15')}</h2>
             <ProgressChart data={chartData} />
           </div>
 
@@ -197,10 +199,10 @@ export default async function GradesPage({
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left border-b" style={{ borderColor: 'var(--color-border)', background: 'var(--color-bg)' }}>
-                  <th className="px-4 py-3 font-medium text-gray-600">Дата</th>
-                  <th className="px-4 py-3 font-medium text-gray-600">Предмет</th>
-                  <th className="px-4 py-3 font-medium text-gray-600">Оценка</th>
-                  <th className="px-4 py-3 font-medium text-gray-600">Преподаватель</th>
+                  <th className="px-4 py-3 font-medium text-gray-600">{t('grades.16')}</th>
+                  <th className="px-4 py-3 font-medium text-gray-600">{t('grades.12')}</th>
+                  <th className="px-4 py-3 font-medium text-gray-600">{t('grades.17')}</th>
+                  <th className="px-4 py-3 font-medium text-gray-600">{t('grades.18')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -215,7 +217,7 @@ export default async function GradesPage({
                   </tr>
                 ))}
                 {sortedDesc.length === 0 && (
-                  <tr><td className="px-4 py-6 text-gray-400 text-center" colSpan={4}>Пока нет оценок</td></tr>
+                  <tr><td className="px-4 py-6 text-gray-400 text-center" colSpan={4}>{t('grades.19')}</td></tr>
                 )}
               </tbody>
             </table>
@@ -236,9 +238,9 @@ export default async function GradesPage({
       return (
         <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
           <div className="p-5 sm:p-8 max-w-xl">
-            <h1 className="font-display text-2xl sm:text-3xl font-bold mb-4">Журнал</h1>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold mb-4">{t('grades.20')}</h1>
             <p className="text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-4 py-3 text-sm">
-              Вам ещё не назначили ни одного предмета/группы. Обратитесь к администратору.
+              {t('grades.21')}
             </p>
           </div>
         </AppShell>
@@ -271,12 +273,12 @@ export default async function GradesPage({
         <div className="p-5 sm:p-8 max-w-5xl space-y-6">
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <div>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold">Журнал</h1>
-              <p className="text-gray-500 mt-1 text-sm">Выставляйте оценки прямо в сетке.</p>
+              <h1 className="font-display text-2xl sm:text-3xl font-bold">{t('grades.20')}</h1>
+              <p className="text-gray-500 mt-1 text-sm">{t('grades.22')}</p>
             </div>
             {groupAvg !== null && (
               <div className="text-right">
-                <p className="text-xs text-gray-500">Средний балл группы</p>
+                <p className="text-xs text-gray-500">{t('grades.23')}</p>
                 <GradeBadge value={groupAvg} />
               </div>
             )}
@@ -303,7 +305,7 @@ export default async function GradesPage({
 
           {myAssignments.length === 1 && (
             <p className="text-sm text-gray-500">
-              {activeAssignment.subjects?.name} — группа {activeAssignment.groups?.name}
+              {t('grades.m_group', { subject: activeAssignment.subjects?.name ?? '', group: activeAssignment.groups?.name ?? '' })}
             </p>
           )}
 
@@ -349,19 +351,19 @@ export default async function GradesPage({
     <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
       <div className="p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold">Оценки</h1>
-          <p className="text-gray-500 mt-1 text-sm">Общая статистика успеваемости по колледжу.</p>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold">{t('grades.24')}</h1>
+          <p className="text-gray-500 mt-1 text-sm">{t('grades.25')}</p>
         </div>
 
         {overallCount === 0 ? (
           <p className="text-gray-400 text-sm py-6 text-center rounded-md border" style={{ borderColor: 'var(--color-border)' }}>
-            Оценок пока нет — они появятся, как только преподаватели начнут выставлять их в журнале.
+            {t('grades.26')}
           </p>
         ) : (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <MiniStat icon={BarChart3} label="Всего оценок" value={overallCount} />
-              <MiniStat icon={GraduationCap} label="Средний балл по колледжу" value={<GradeBadge value={overallAvg!} />} />
+              <MiniStat icon={BarChart3} label={t('grades.4')} value={overallCount} />
+              <MiniStat icon={GraduationCap} label={t('grades.27')} value={<GradeBadge value={overallAvg!} />} />
             </div>
 
             {(topGroup || laggingGroup) && (
@@ -375,7 +377,7 @@ export default async function GradesPage({
                       <Trophy size={18} />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs text-gray-500">Топ-группа</p>
+                      <p className="text-xs text-gray-500">{t('grades.28')}</p>
                       <p className="font-medium text-sm truncate">{topGroup.name}</p>
                     </div>
                     <div className="ml-auto"><GradeBadge value={topGroup.avg} size="sm" /></div>
@@ -390,7 +392,7 @@ export default async function GradesPage({
                       <AlertTriangle size={18} />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs text-gray-500">Нужно внимание</p>
+                      <p className="text-xs text-gray-500">{t('grades.29')}</p>
                       <p className="font-medium text-sm truncate">{laggingGroup.name}</p>
                     </div>
                     <div className="ml-auto"><GradeBadge value={laggingGroup.avg} size="sm" /></div>
@@ -400,7 +402,7 @@ export default async function GradesPage({
             )}
 
             <div>
-              <h2 className="font-medium mb-3 text-sm text-gray-500">Средний балл по группам</h2>
+              <h2 className="font-medium mb-3 text-sm text-gray-500">{t('grades.30')}</h2>
               <div className="rounded-md border overflow-hidden" style={{ borderColor: 'var(--color-border)' }}>
                 {groupStats.map((g) => (
                   <div
@@ -410,7 +412,7 @@ export default async function GradesPage({
                   >
                     <div className="min-w-0">
                       <p className="text-sm font-medium truncate">{g.name}</p>
-                      <p className="text-xs text-gray-400">{g.count} {g.count === 1 ? 'оценка' : 'оценок'}</p>
+                      <p className="text-xs text-gray-400">{g.count} {g.count === 1 ? t('grades.31') : t('grades.32')}</p>
                     </div>
                     <GradeBadge value={g.avg} size="sm" />
                   </div>
