@@ -5,14 +5,11 @@ import InsightList from '@/components/InsightList'
 import { teacherInsights } from '@/lib/insights'
 import { bellByNumber, lessonNumber } from '@/lib/bells'
 import { fmtDate } from '@/lib/thesis'
-import { CalendarClock, MessageSquare, FileClock, Clock, MapPin, Sparkles } from 'lucide-react'
+import { almatyNow, toMinutes } from '@/lib/almatyTime'
+import { fmtEventDate } from '@/lib/events'
+import { CalendarClock, MessageSquare, FileClock, Clock, MapPin, Sparkles, PartyPopper, Flame, ClipboardCheck, GraduationCap } from 'lucide-react'
 
 const cardStyle = { borderColor: 'var(--color-border)', background: 'var(--color-surface)' } as const
-
-function dowToday() {
-  const d = new Date().getDay()
-  return d === 0 ? 7 : d
-}
 
 type LessonRow = {
   id: string
@@ -22,7 +19,7 @@ type LessonRow = {
   teacher_subject_id: string
 }
 
-type AssignmentMeta = { subjectName: string; groupName: string }
+type AssignmentMeta = { subjectName: string; groupName: string; subjectId: string; groupId: string }
 
 export default async function BriefPage() {
   const supabase = await createClient()
@@ -37,9 +34,10 @@ export default async function BriefPage() {
   const wrap = 'mx-auto w-full max-w-3xl px-4 py-5 sm:px-6 sm:py-8'
 
   // ===== Сегодняшние уроки =====
+  const nowA = almatyNow()
   const { data: assignments } = await supabase
     .from('teacher_subjects')
-    .select('id, subjects(name), groups(name)')
+    .select('id, subject_id, group_id, subjects(name), groups(name)')
     .eq('teacher_id', user.id)
 
   const assignList = assignments ?? []
@@ -47,7 +45,7 @@ export default async function BriefPage() {
   for (const a of assignList) {
     const subj = Array.isArray(a.subjects) ? a.subjects[0] : a.subjects
     const grp = Array.isArray(a.groups) ? a.groups[0] : a.groups
-    assignMeta.set(a.id, { subjectName: subj?.name ?? '—', groupName: grp?.name ?? '—' })
+    assignMeta.set(a.id, { subjectName: subj?.name ?? '—', groupName: grp?.name ?? '—', subjectId: a.subject_id, groupId: a.group_id })
   }
 
   const assignmentIds = assignList.map((a) => a.id)
@@ -56,12 +54,48 @@ export default async function BriefPage() {
         .from('lessons')
         .select('id, start_time, end_time, room, teacher_subject_id')
         .in('teacher_subject_id', assignmentIds)
-        .eq('day_of_week', dowToday())
+        .eq('day_of_week', nowA.dow)
         .order('start_time')
     : { data: [] as LessonRow[] }
 
   const todayLessons = (lessonRows ?? []) as LessonRow[]
-  const todayLabel = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })
+  const todayLabel = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Almaty' })
+
+  // Что уже отмечено сегодня: оценки и посещаемость по паре (предмет + группа)
+  const [{ data: gradesToday }, { data: attToday }] = await Promise.all([
+    supabase.from('grades').select('subject_id, group_id').eq('teacher_id', user.id).eq('lesson_date', nowA.dateISO),
+    supabase.from('attendance').select('subject_id, group_id').eq('teacher_id', user.id).eq('lesson_date', nowA.dateISO),
+  ])
+  const gradedKeys = new Set((gradesToday ?? []).map((g) => `${g.subject_id}:${g.group_id}`))
+  const attKeys = new Set((attToday ?? []).map((g) => `${g.subject_id}:${g.group_id}`))
+  const nextLessonId = todayLessons.find((l) => toMinutes(l.start_time) > nowA.minutes)?.id
+  const todoLessons = todayLessons.filter((l) => {
+    const m = assignMeta.get(l.teacher_subject_id)
+    if (!m || toMinutes(l.start_time) > nowA.minutes) return false
+    const key = `${m.subjectId}:${m.groupId}`
+    return !gradedKeys.has(key) || !attKeys.has(key)
+  })
+
+  // ===== Что сейчас активно: ближайшие мероприятия и самый обсуждаемый чат =====
+  const { data: upcomingEvents } = await supabase
+    .from('events')
+    .select('id, title, emoji, starts_at, location')
+    .gte('starts_at', new Date().toISOString())
+    .order('starts_at', { ascending: true })
+    .limit(3)
+  // eslint-disable-next-line react-hooks/purity
+  const since24 = new Date(Date.now() - 24 * 3600_000).toISOString()
+  const { count: commentsDay } = await supabase
+    .from('event_comments')
+    .select('id', { count: 'exact', head: true })
+    .gte('created_at', since24)
+  const { data: recentMsgs } = await supabase.from('messages').select('channel_id').gte('created_at', since24).limit(1000)
+  const perChannel = new Map<string, number>()
+  for (const r of recentMsgs ?? []) perChannel.set(r.channel_id, (perChannel.get(r.channel_id) ?? 0) + 1)
+  const topChannelId = [...perChannel.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
+  const { data: topChannel } = topChannelId
+    ? await supabase.from('channels').select('id, name').eq('id', topChannelId).maybeSingle()
+    : { data: null }
 
   // ===== Отстающие студенты =====
   const insights = await teacherInsights(supabase, user.id)
@@ -116,7 +150,7 @@ export default async function BriefPage() {
     : { data: [] as { id: string; thesis_id: string; title: string; due_date: string }[] }
 
   const upcomingMilestones = milestoneRows ?? []
-  const today = new Date().toISOString().slice(0, 10)
+  const today = nowA.dateISO
 
   return (
     <AppShell {...shell}>
@@ -150,11 +184,18 @@ export default async function BriefPage() {
               {todayLessons.map((l, i) => {
                 const meta = assignMeta.get(l.teacher_subject_id)
                 const num = lessonNumber(l.start_time) ?? bellByNumber(0)?.n
+                const isNow = nowA.minutes >= toMinutes(l.start_time) && nowA.minutes < toMinutes(l.end_time)
+                const isPast = nowA.minutes >= toMinutes(l.end_time)
+                const isNext = l.id === nextLessonId
                 return (
                   <div
                     key={l.id}
                     className="flex items-center gap-3 px-4 py-3"
-                    style={i > 0 ? { borderTop: '1px solid var(--color-border)' } : undefined}
+                    style={{
+                      ...(i > 0 ? { borderTop: '1px solid var(--color-border)' } : {}),
+                      ...(isNow ? { background: 'var(--tint-red)' } : {}),
+                      ...(isPast ? { opacity: 0.55 } : {}),
+                    }}
                   >
                     <div
                       className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-lg text-white"
@@ -170,7 +211,11 @@ export default async function BriefPage() {
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-semibold">{meta?.subjectName ?? '—'}</div>
+                      <div className="truncate text-sm font-semibold">
+                        {meta?.subjectName ?? '—'}
+                        {isNow && <span className="ml-2 rounded-full px-2 py-0.5 text-[10px] font-semibold text-white" style={{ background: 'var(--color-primary)' }}>Сейчас</span>}
+                        {isNext && !isNow && <span className="ml-2 rounded-full border px-2 py-0.5 text-[10px] font-semibold" style={{ borderColor: 'var(--color-border)' }}>Далее</span>}
+                      </div>
                       <div className="truncate text-xs text-gray-500">{meta?.groupName ?? '—'}</div>
                     </div>
                     <div className="shrink-0 text-right text-xs text-gray-500">
@@ -186,6 +231,65 @@ export default async function BriefPage() {
               })}
             </div>
           )}
+        </div>
+
+
+        {todoLessons.length > 0 && (
+          <div className="mb-8">
+            <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-500 uppercase tracking-wide">
+              <ClipboardCheck size={15} />
+              Нужно отметить
+            </h2>
+            <div className="overflow-hidden rounded-xl border" style={cardStyle}>
+              {todoLessons.map((l, i) => {
+                const m = assignMeta.get(l.teacher_subject_id)!
+                const key = `${m.subjectId}:${m.groupId}`
+                return (
+                  <div key={l.id} className="flex flex-wrap items-center gap-3 px-4 py-3" style={i > 0 ? { borderTop: '1px solid var(--color-border)' } : undefined}>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-semibold">{m.subjectName} · {m.groupName}</div>
+                      <div className="text-xs text-gray-500">
+                        {!gradedKeys.has(key) && 'нет оценок'}{!gradedKeys.has(key) && !attKeys.has(key) && ' · '}{!attKeys.has(key) && 'нет посещаемости'}
+                      </div>
+                    </div>
+                    <a href={`/grades?a=${l.teacher_subject_id}`} className="flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium" style={{ borderColor: 'var(--color-border)' }}>
+                      <GraduationCap size={13} /> Журнал
+                    </a>
+                    <a href="/attendance" className="flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium" style={{ borderColor: 'var(--color-border)' }}>
+                      <ClipboardCheck size={13} /> Посещаемость
+                    </a>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        <div className="mb-8">
+          <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-500 uppercase tracking-wide">
+            <Flame size={15} />
+            Сейчас активно
+          </h2>
+          <div className="overflow-hidden rounded-xl border" style={cardStyle}>
+            {(upcomingEvents ?? []).map((e, i) => (
+              <a key={e.id} href="/events" className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-[var(--tint-neutral)]" style={i > 0 ? { borderTop: '1px solid var(--color-border)' } : undefined}>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xl" style={{ background: 'var(--tint-red)' }}>{e.emoji}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-semibold">{e.title}</div>
+                  <div className="truncate text-xs text-gray-500">{fmtEventDate(e.starts_at)}{e.location ? ` · ${e.location}` : ''}</div>
+                </div>
+                <PartyPopper size={15} className="shrink-0 text-gray-400" />
+              </a>
+            ))}
+            {(upcomingEvents ?? []).length === 0 && <div className="px-4 py-4 text-sm text-gray-500">Ближайших мероприятий нет</div>}
+            <div className="flex flex-wrap gap-x-6 gap-y-1 border-t px-4 py-3 text-xs text-gray-500" style={{ borderColor: 'var(--color-border)' }}>
+              <span>Новых комментариев за сутки: <b>{commentsDay ?? 0}</b></span>
+              <span>
+                Самый активный чат:{' '}
+                {topChannel ? <a href={`/messages/${topChannel.id}`} className="font-semibold underline">{topChannel.name} ({perChannel.get(topChannel.id)})</a> : '—'}
+              </span>
+            </div>
+          </div>
         </div>
 
         <div className="mb-8">
