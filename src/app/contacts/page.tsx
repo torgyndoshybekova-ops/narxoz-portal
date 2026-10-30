@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import AppShell from '@/components/AppShell'
 import ContactsList from '@/components/ContactsList'
+import AdminRequestForm, { type MyRequest } from '@/components/AdminRequestForm'
 
 type Person = { id: string; email: string; role: string }
 
@@ -31,6 +32,19 @@ export default async function ContactsPage() {
   const { data: dmContacts } = await supabase.rpc('get_dm_contacts')
   const messageableIds = ((dmContacts || []) as { id: string }[]).map((c) => c.id)
 
+  // Заявки администрации (только студенты и родители)
+  const canRequest = profile.role === 'student' || profile.role === 'parent'
+  let myRequests: MyRequest[] = []
+  if (canRequest) {
+    const { data: reqs } = await supabase
+      .from('admin_requests')
+      .select('id, subject, status, created_at')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(5)
+    myRequests = (reqs || []) as MyRequest[]
+  }
+
   // Предметы и группы преподавателей (для карточки человека)
   const { data: ts } = await supabase
     .from('teacher_subjects')
@@ -54,6 +68,8 @@ export default async function ContactsPage() {
           <h1 className="font-display text-2xl sm:text-3xl font-bold">Контакты</h1>
           <p className="text-gray-500 mt-1 text-sm">Преподаватели, студенты и службы колледжа. Нажмите на человека, чтобы открыть карточку.</p>
         </div>
+
+        {canRequest && <AdminRequestForm userId={user.id} requests={myRequests} />}
 
         <ContactsList
           people={people as never}
