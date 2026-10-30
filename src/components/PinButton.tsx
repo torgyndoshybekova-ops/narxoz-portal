@@ -4,8 +4,10 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Pin } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { useI18n } from '@/lib/i18n/client'
 
 export default function PinButton({ eventId, pinned }: { eventId: string; pinned: boolean }) {
+  const { t } = useI18n()
   const router = useRouter()
   const [busy, setBusy] = useState(false)
 
@@ -22,8 +24,8 @@ export default function PinButton({ eventId, pinned }: { eventId: string; pinned
       onClick={toggle}
       disabled={busy}
       aria-pressed={pinned}
-      aria-label={pinned ? 'Открепить' : 'Закрепить'}
-      title={pinned ? 'Открепить' : 'Закрепить'}
+      aria-label={pinned ? t('ev.37') : t('ev.38')}
+      title={pinned ? t('ev.37') : t('ev.38')}
       className="ml-auto p-1.5 rounded-full disabled:opacity-50"
       style={{ color: pinned ? 'var(--color-primary)' : '#9A958F' }}
     >

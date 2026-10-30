@@ -5,9 +5,11 @@ import { createClient } from '@/lib/supabase/client'
 import { fmtEventDate, type EventRow } from '@/lib/events'
 import EventActions from './EventActions'
 import EventGallery from './EventGallery'
+import { useI18n } from '@/lib/i18n/client'
 
 // Карточка мероприятия внутри чата.
 export default function EventCard({ eventId, userId }: { eventId: string; userId: string }) {
+  const { t } = useI18n()
   const [ev, setEv] = useState<EventRow | null | undefined>(undefined)
 
   useEffect(() => {
@@ -15,8 +17,8 @@ export default function EventCard({ eventId, userId }: { eventId: string; userId
       .then(({ data }) => setEv((data as EventRow) ?? null))
   }, [eventId])
 
-  if (ev === undefined) return <div className="text-sm opacity-60 py-2">Загрузка...</div>
-  if (ev === null) return <div className="text-sm opacity-60 py-2">Мероприятие удалено</div>
+  if (ev === undefined) return <div className="text-sm opacity-60 py-2">{t('ev.35')}</div>
+  if (ev === null) return <div className="text-sm opacity-60 py-2">{t('ev.44')}</div>
   return (
     <div className="rounded-xl overflow-hidden border w-64 sm:w-72 text-[var(--color-ink)]"
       style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>

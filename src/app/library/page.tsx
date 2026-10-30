@@ -7,6 +7,7 @@ import { CATEGORY_LABEL, CATEGORIES, LOAN_STATUS } from '@/lib/library'
 import { fmtDate } from '@/lib/thesis'
 import { BookMarked, Plus, Check, X as XIcon, AlertCircle, Calendar, User, BookOpen, Clock, Sparkles, FileText, QrCode, Hash } from 'lucide-react'
 import { StandardReaderPolicy, ExtendedReaderPolicy } from '@/lib/library-domain'
+import { getI18n } from '@/lib/i18n/server'
 
 const RESERVED_STATUSES = ['approved', 'issued', 'active', 'borrowed', 'taken']
 const ACTIVE_LOAN_STATUSES = ['requested', 'approved', 'issued', 'active', 'borrowed', 'taken']
@@ -204,6 +205,7 @@ async function returnLoan(formData: FormData) {
 }
 
 export default async function LibraryPage() {
+  const { t } = await getI18n()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -265,13 +267,13 @@ export default async function LibraryPage() {
     return (
       <AppShell {...shell}>
         <div className={wrap}>
-          {header('Панель Библиотеки Narxoz', 'Управление фондом, детальная информация о книгах и QR')}
+          {header(t('ev.45'), t('ev.46'))}
 
           <div className="mb-8 grid grid-cols-3 gap-4">
             {[
-              { label: 'Заявки', value: requested.length, bg: 'bg-amber-50 border-amber-200 text-amber-800' },
-              { label: 'Ждут выдачи', value: approved.length, bg: 'bg-blue-50 border-blue-200 text-blue-800' },
-              { label: 'На руках', value: issued.length, bg: 'bg-primary/5 border-primary/20 text-primary' },
+              { label: t('adm.90'), value: requested.length, bg: 'bg-amber-50 border-amber-200 text-amber-800' },
+              { label: t('ev.47'), value: approved.length, bg: 'bg-blue-50 border-blue-200 text-blue-800' },
+              { label: t('ev.48'), value: issued.length, bg: 'bg-primary/5 border-primary/20 text-primary' },
             ].map((s) => (
               <div key={s.label} className={`rounded-2xl border p-5 shadow-sm ${s.bg}`}>
                 <div className="text-3xl font-extrabold" style={{ fontFamily: 'var(--font-display)' }}>{s.value}</div>
@@ -283,7 +285,7 @@ export default async function LibraryPage() {
           {requested.length > 0 && (
             <div className="mb-8">
               <h2 className="mb-4 text-lg font-bold text-gray-900 flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-amber-500"></span> Новые заявки от студентов
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-500"></span> {t('ev.49')}
               </h2>
               <div className="grid grid-cols-1 gap-3.5">
                 {requested.map((l) => (
@@ -294,15 +296,15 @@ export default async function LibraryPage() {
                       <div>
                         <div className="text-sm font-bold text-gray-900">{personOf(l)}</div>
                         <div className="text-sm text-gray-600 font-medium mt-0.5 flex items-center gap-1.5"><BookOpen size={14} className="text-gray-400" /> {titleOf(l)}</div>
-                        <div className="text-xs text-gray-400 mt-1">Запрошено: {fmtDate(l.requested_at)}</div>
+                        <div className="text-xs text-gray-400 mt-1">{t('lib.requested', { date: fmtDate(l.requested_at) })}</div>
                       </div>
                     </div>
                     <div className="flex items-center gap-2.5 self-end sm:self-center">
                       <button type="submit" formAction={rejectLoan} className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-50 transition">
-                        Отклонить
+                        {t('ev.50')}
                       </button>
                       <button type="submit" className="rounded-xl bg-primary px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-primary-dark transition flex items-center gap-1.5">
-                        <Check size={15} /> Одобрить
+                        <Check size={15} /> {t('ev.51')}
                       </button>
                     </div>
                   </form>
@@ -314,7 +316,7 @@ export default async function LibraryPage() {
           {approved.length > 0 && (
             <div className="mb-8">
               <h2 className="mb-4 text-lg font-bold text-gray-900 flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-blue-500"></span> Ожидают выдачи (укажите срок)
+                <span className="h-2.5 w-2.5 rounded-full bg-blue-500"></span> {t('ev.52')}
               </h2>
               <div className="grid grid-cols-1 gap-3.5">
                 {approved.map((l) => (
@@ -329,7 +331,7 @@ export default async function LibraryPage() {
                     </div>
                     <div className="flex items-center gap-3 self-end sm:self-center">
                       <div className="flex flex-col">
-                        <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Вернуть до</span>
+                        <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">{t('ev.53')}</span>
                         <input
                           type="date"
                           name="due_date"
@@ -340,7 +342,7 @@ export default async function LibraryPage() {
                         />
                       </div>
                       <button type="submit" className="mt-5 rounded-xl bg-primary px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-primary-dark transition">
-                        Выдать книгу
+                        {t('ev.54')}
                       </button>
                     </div>
                   </form>
@@ -352,7 +354,7 @@ export default async function LibraryPage() {
           {issued.length > 0 && (
             <div className="mb-8">
               <h2 className="mb-4 text-lg font-bold text-gray-900 flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500"></span> Выданные книги на руках
+                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500"></span> {t('ev.55')}
               </h2>
               <div className="grid grid-cols-1 gap-3.5">
                 {issued.map((l) => {
@@ -364,11 +366,11 @@ export default async function LibraryPage() {
                         <div className="text-sm font-bold text-gray-900">{personOf(l)} <span className="text-gray-400 font-normal">· {titleOf(l)}</span></div>
                         <div className={`text-xs font-semibold mt-1 flex items-center gap-1 ${overdue ? 'text-red-600' : 'text-gray-500'}`}>
                           {overdue ? <Clock size={14} /> : null}
-                          {overdue ? `⚠️ Просрочено! Срок сдачи был до: ${fmtDate(l.due_date)}` : `Срок возврата: ${l.due_date ? fmtDate(l.due_date) : '—'}`}
+                          {overdue ? t('lib.overdue_due', { date: fmtDate(l.due_date) }) : t('lib.return_by', { date: l.due_date ? fmtDate(l.due_date) : '—' })}
                         </div>
                       </div>
                       <button type="submit" className="rounded-xl bg-gray-900 px-4 py-2 text-xs font-semibold text-white hover:bg-gray-800 transition">
-                        Принять возврат
+                        {t('ev.56')}
                       </button>
                     </form>
                   )
@@ -380,46 +382,46 @@ export default async function LibraryPage() {
           <details className="mb-8 rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden group">
             <summary className="flex cursor-pointer list-none items-center justify-between px-6 py-4 text-sm font-bold text-gray-900 hover:bg-gray-50 transition">
               <span className="flex items-center gap-2 text-primary">
-                <Sparkles size={18} /> Добавить новую книгу (ISBN + PDF)
+                <Sparkles size={18} /> {t('ev.57')}
               </span>
               <span className="text-xs text-gray-400 group-open:rotate-180 transition-transform">▼</span>
             </summary>
             <form action={addBook} className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-gray-100 p-6 bg-gray-50/50">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1.5">ISBN (автозаполнение)</label>
-                <input name="isbn" placeholder="Например: 9785170801152..." className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-primary focus:outline-none" />
+                <label className="block text-xs font-semibold text-gray-700 mb-1.5">{t('ev.58')}</label>
+                <input name="isbn" placeholder={t('ev.59')} className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-primary focus:outline-none" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1.5">Ссылка на PDF e-book (URL)</label>
+                <label className="block text-xs font-semibold text-gray-700 mb-1.5">{t('ev.60')}</label>
                 <input name="pdf_url" type="url" placeholder="https://example.com/book.pdf" className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-primary focus:outline-none" />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-gray-700 mb-1.5">Название книги</label>
-                <input name="title" placeholder="Введите название..." className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-primary focus:outline-none" />
+                <label className="block text-xs font-semibold text-gray-700 mb-1.5">{t('ev.61')}</label>
+                <input name="title" placeholder={t('ev.62')} className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-primary focus:outline-none" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1.5">Автор</label>
-                <input name="author" placeholder="Автор книги..." className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-primary focus:outline-none" />
+                <label className="block text-xs font-semibold text-gray-700 mb-1.5">{t('ev.63')}</label>
+                <input name="author" placeholder={t('ev.64')} className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-primary focus:outline-none" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1.5">Категория</label>
+                <label className="block text-xs font-semibold text-gray-700 mb-1.5">{t('ev.65')}</label>
                 <select name="category" className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-primary focus:outline-none">
-                  {CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}
+                  {CATEGORIES.map((c) => <option key={c} value={c}>{t(CATEGORY_LABEL[c])}</option>)}
                 </select>
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-gray-700 mb-1.5">Количество печатных экземпляров</label>
+                <label className="block text-xs font-semibold text-gray-700 mb-1.5">{t('ev.66')}</label>
                 <input type="number" name="total_copies" min={1} defaultValue={1} className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-primary focus:outline-none" />
               </div>
               <div className="sm:col-span-2 flex justify-end mt-2">
                 <button type="submit" className="rounded-xl bg-primary px-6 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-primary-dark transition">
-                  Сохранить в фонд
+                  {t('ev.67')}
                 </button>
               </div>
             </form>
           </details>
 
-          <h2 className="mb-4 text-lg font-bold text-gray-900">Книжный фонд ({catalog.length} наименований)</h2>
+          <h2 className="mb-4 text-lg font-bold text-gray-900">{t('ev.68', { length: catalog.length })}</h2>
           <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
             {catalog.map((b, i) => {
               const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(`NARXOZ_BOOK_${b.id}`)}`
@@ -436,9 +438,9 @@ export default async function LibraryPage() {
                     <div className="min-w-0">
                       <div className="text-sm font-bold text-gray-900 truncate">{b.title}</div>
                       <div className="text-xs text-gray-500 mt-0.5 flex flex-wrap items-center gap-2">
-                        <span>{b.author || 'Автор не указан'}</span>
+                        <span>{b.author || t('ev.69')}</span>
                         <span>·</span>
-                        <span className="font-medium text-primary">{CATEGORY_LABEL[b.category] || b.category}</span>
+                        <span className="font-medium text-primary">{CATEGORY_LABEL[b.category] ? t(CATEGORY_LABEL[b.category]) : b.category}</span>
                       </div>
                       
                       <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px]">
@@ -449,7 +451,7 @@ export default async function LibraryPage() {
                         )}
                         {b.pdf_url && (
                           <a href={b.pdf_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-0.5 font-bold text-blue-700 hover:bg-blue-100 transition">
-                            <FileText size={11} /> Электронная версия (PDF)
+                            <FileText size={11} /> {t('ev.70')}
                           </a>
                         )}
                       </div>
@@ -461,13 +463,13 @@ export default async function LibraryPage() {
                       href={qrUrl}
                       target="_blank"
                       rel="noreferrer"
-                      title="Открыть и скачать QR-код книги"
+                      title={t('ev.71')}
                       className="flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition shadow-sm"
                     >
-                      <QrCode size={15} className="text-primary" /> QR-код
+                      <QrCode size={15} className="text-primary" /> {t('ev.72')}
                     </a>
                     <span className="rounded-full px-3 py-1 text-xs font-semibold bg-gray-100 text-gray-700">
-                      Свободно: {b.available} из {b.total_copies}
+                      {t('ev.73', { available: b.available, total_copies: b.total_copies })}
                     </span>
                   </div>
                 </div>
@@ -508,13 +510,13 @@ export default async function LibraryPage() {
   return (
     <AppShell {...shell}>
       <div className={wrap}>
-        {header('Библиотека Narxoz', 'Каталог учебной, научной и электронно-цифровой литературы')}
+        {header(t('ev.74'), t('ev.75'))}
 
         {hasOverdueBooks && (
           <div className="mb-6 flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 shadow-sm">
             <AlertCircle size={20} className="shrink-0 text-red-600" />
             <div>
-              <span className="font-bold">Внимание — есть просроченные книги:</span> У вас есть задолженность по возврату литературы. Запрос новых книг временно заблокирован до сдачи книг в библиотеку.
+              <span className="font-bold">{t('ev.76')}</span> {t('lib.debt')}
             </div>
           </div>
         )}
@@ -523,7 +525,7 @@ export default async function LibraryPage() {
           <div className="mb-6 flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 shadow-sm">
             <AlertCircle size={20} className="shrink-0 text-red-600" />
             <div>
-              <span className="font-bold">Достигнут лимит книг ({activeLoansCount} из {userMaxLimit}):</span> Согласно правилам библиотеки вы не можете запрашивать новые книги, пока не вернете имеющиеся.
+              <span className="font-bold">{t('ev.77', { activeLoansCount, userMaxLimit })}</span> {t('ev.78')}
             </div>
           </div>
         )}
@@ -532,7 +534,7 @@ export default async function LibraryPage() {
 
         {myLoans.length > 0 && (
           <div className="mt-10">
-            <h2 className="mb-4 text-lg font-bold text-gray-900">Мои запросы и полученные книги</h2>
+            <h2 className="mb-4 text-lg font-bold text-gray-900">{t('ev.79')}</h2>
             <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
               {myLoans.map((l, i) => {
                 const st = LOAN_STATUS[l.status] ?? LOAN_STATUS.requested
@@ -543,11 +545,11 @@ export default async function LibraryPage() {
                     <div className="min-w-0">
                       <div className="text-sm font-bold text-gray-900 truncate">{book?.title ?? '—'}</div>
                       <div className="text-xs text-gray-400 mt-0.5">
-                        {isOverdue ? <span className="text-red-600 font-semibold">⚠️ Просрочено (срок был до {fmtDate(l.due_date)})</span> : `Дата запроса: ${fmtDate(l.requested_at)}`}
+                        {isOverdue ? <span className="text-red-600 font-semibold">{t('lib.overdue_short', { date: fmtDate(l.due_date) })}</span> : t('lib.req_date', { date: fmtDate(l.requested_at) })}
                       </div>
                     </div>
                     <span className="shrink-0 rounded-full px-3 py-1 text-xs font-semibold shadow-sm" style={{ background: isOverdue ? '#FEE2E2' : st.bg, color: isOverdue ? '#991B1B' : st.color }}>
-                      {isOverdue ? 'Просрочено' : st.label}
+                      {isOverdue ? t('ev.80') : t(st.label)}
                     </span>
                   </div>
                 )

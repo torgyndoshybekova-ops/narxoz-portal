@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ImagePlus, Plus, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { useI18n } from '@/lib/i18n/client'
 
 const EMOJIS = ['🎉', '🎓', '⚽', '🎭', '🎤', '📚', '🏆', '🤝']
 
@@ -27,6 +28,7 @@ export default function EventCreateForm({
   canPersonal?: boolean
   fixedCommunityId?: string
 }) {
+  const { t } = useI18n()
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
@@ -47,9 +49,9 @@ export default function EventCreateForm({
     if (!list) return
     const next = [...files]
     for (const f of Array.from(list)) {
-      if (!ALLOWED.includes(f.type)) { setErr('Фото: только JPG, PNG или WebP'); continue }
-      if (f.size > 5 * 1024 * 1024) { setErr('Фото: не больше 5 МБ'); continue }
-      if (next.length >= 4) { setErr('Можно добавить не больше 4 фото'); break }
+      if (!ALLOWED.includes(f.type)) { setErr(t('ev.15')); continue }
+      if (f.size > 5 * 1024 * 1024) { setErr(t('ev.16')); continue }
+      if (next.length >= 4) { setErr(t('ev.17')); break }
       next.push(f)
     }
     setFiles(next)
@@ -57,7 +59,7 @@ export default function EventCreateForm({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
-    if (new Date(startsAt).getTime() < Date.now()) { setErr('Дата и время должны быть в будущем'); return }
+    if (new Date(startsAt).getTime() < Date.now()) { setErr(t('ev.18')); return }
     setBusy(true); setErr(null)
     const supabase = createClient()
     const uploaded: string[] = []
@@ -68,7 +70,7 @@ export default function EventCreateForm({
       const { error: upErr } = await supabase.storage.from('event-images').upload(path, f, { contentType: f.type })
       if (upErr) {
         if (uploaded.length) await supabase.storage.from('event-images').remove(uploaded)
-        setBusy(false); setErr('Не удалось загрузить фото: ' + upErr.message); return
+        setBusy(false); setErr(t('ev.19') + upErr.message); return
       }
       uploaded.push(path)
       urls.push(supabase.storage.from('event-images').getPublicUrl(path).data.publicUrl)
@@ -99,10 +101,10 @@ export default function EventCreateForm({
   if (!open) {
     return (
       <div className="space-y-2">
-        {done && <p className="text-sm text-green-700 bg-green-50 rounded-md px-3 py-2">Опубликовано ✓ Пост появился в ленте.</p>}
+        {done && <p className="text-sm text-green-700 bg-green-50 rounded-md px-3 py-2">{t('ev.20')}</p>}
       <button type="button" onClick={() => { setDone(false); setMinDate(localNow()); setOpen(true) }} className="flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium"
         style={{ background: 'var(--color-primary)', color: '#fff' }}>
-        <Plus size={16} /> Новое мероприятие
+        <Plus size={16} /> {t('ev.21')}
       </button>
       </div>
     )
@@ -117,13 +119,13 @@ export default function EventCreateForm({
       </div>
       {!fixedCommunityId && communities.length > 0 && (
         <select className={input} style={bs} value={communityId} onChange={(e) => setCommunityId(e.target.value)} required={!canPersonal}>
-          {canPersonal && <option value="">От своего имени</option>}
-          {communities.map((c) => <option key={c.id} value={c.id}>От имени: {c.emoji} {c.name}</option>)}
+          {canPersonal && <option value="">{t('ev.22')}</option>}
+          {communities.map((c) => <option key={c.id} value={c.id}>{t('ev.23', { emoji: c.emoji, name: c.name })}</option>)}
         </select>
       )}
-      <input className={input} style={bs} required minLength={3} maxLength={120} placeholder="Название" value={title} onChange={(e) => setTitle(e.target.value)} />
-      <textarea className={input} style={bs} maxLength={2000} rows={3} placeholder="Описание" value={description} onChange={(e) => setDescription(e.target.value)} />
-      <input className={input} style={bs} maxLength={120} placeholder="Место" value={location} onChange={(e) => setLocation(e.target.value)} />
+      <input className={input} style={bs} required minLength={3} maxLength={120} placeholder={t('ev.24')} value={title} onChange={(e) => setTitle(e.target.value)} />
+      <textarea className={input} style={bs} maxLength={2000} rows={3} placeholder={t('msg.49')} value={description} onChange={(e) => setDescription(e.target.value)} />
+      <input className={input} style={bs} maxLength={120} placeholder={t('ev.25')} value={location} onChange={(e) => setLocation(e.target.value)} />
       <input className={input} style={bs} type="datetime-local" required min={minDate} value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
       <div className="space-y-2">
         {files.length > 0 && (
@@ -132,7 +134,7 @@ export default function EventCreateForm({
               <div key={i} className="relative w-16 h-16 rounded-md overflow-hidden border" style={bs}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={URL.createObjectURL(f)} alt="" className="w-full h-full object-cover" />
-                <button type="button" aria-label="Убрать фото" onClick={() => setFiles(files.filter((_, j) => j !== i))}
+                <button type="button" aria-label={t('ev.26')} onClick={() => setFiles(files.filter((_, j) => j !== i))}
                   className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/60 text-white flex items-center justify-center"><X size={12} /></button>
               </div>
             ))}
@@ -140,7 +142,7 @@ export default function EventCreateForm({
         )}
         {files.length < 4 && (
           <label className="inline-flex items-center gap-2 text-sm cursor-pointer px-3 py-2 rounded-md border" style={bs}>
-            <ImagePlus size={16} /> Добавить фото ({files.length}/4)
+            <ImagePlus size={16} /> {t('ev.27', { length: files.length })}
             <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden"
               onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
           </label>
@@ -148,8 +150,8 @@ export default function EventCreateForm({
       </div>
       {err && <p className="text-sm text-red-600">{err}</p>}
       <div className="flex gap-2">
-        <button disabled={busy} className="px-4 py-2 rounded-md text-sm font-medium" style={{ background: 'var(--color-primary)', color: '#fff' }}>{busy ? 'Сохраняем...' : 'Опубликовать'}</button>
-        <button type="button" onClick={() => setOpen(false)} className="px-4 py-2 rounded-md text-sm border" style={bs}>Отмена</button>
+        <button disabled={busy} className="px-4 py-2 rounded-md text-sm font-medium" style={{ background: 'var(--color-primary)', color: '#fff' }}>{busy ? t('ev.28') : t('ev.29')}</button>
+        <button type="button" onClick={() => setOpen(false)} className="px-4 py-2 rounded-md text-sm border" style={bs}>{t('msg.53')}</button>
       </div>
     </form>
   )

@@ -3,6 +3,8 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { CornerDownRight, Send, Trash2, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { useI18n } from '@/lib/i18n/client'
+import type { TFn } from '@/lib/i18n/dict'
 
 type Comment = {
   id: string
@@ -16,9 +18,9 @@ type Person = { id: string; full_name: string | null }
 
 const SELECT = 'id, user_id, parent_id, content, created_at, profiles(full_name)'
 
-function nameOf(c: Comment) {
+function nameOf(c: Comment, t: TFn) {
   const p = Array.isArray(c.profiles) ? c.profiles[0] : c.profiles
-  return p?.full_name || 'Пользователь'
+  return p?.full_name || t('msg.16')
 }
 
 // «@[Имя Фамилия]» в тексте показываем как выделенное «@Имя Фамилия»
@@ -37,6 +39,7 @@ function Text({ value }: { value: string }) {
 }
 
 export default function EventComments({ eventId, userId, onCount }: { eventId: string; userId: string; onCount: (n: number) => void }) {
+  const { t } = useI18n()
   const [items, setItems] = useState<Comment[]>([])
   const [text, setText] = useState('')
   const [err, setErr] = useState<string | null>(null)
@@ -73,7 +76,7 @@ export default function EventComments({ eventId, userId, onCount }: { eventId: s
   }, [query, userId])
 
   function pick(p: Person) {
-    const name = (p.full_name || 'Пользователь').replace(/[\]\[]/g, '')
+    const name = (p.full_name || t('msg.16')).replace(/[\]\[]/g, '')
     setText((t) => t.replace(/@([^\s@[\]]{1,30})$/, `@[${name}] `))
     setMentioned((m) => (m.some((x) => x.id === p.id) || m.length >= 5 ? m : [...m, { id: p.id, full_name: name }]))
     setSuggest([])
@@ -89,7 +92,7 @@ export default function EventComments({ eventId, userId, onCount }: { eventId: s
     const { data, error } = await createClient().from('event_comments')
       .insert({ event_id: eventId, user_id: userId, content, parent_id: replyTo?.id ?? null, mentions: ids })
       .select(SELECT).single()
-    if (error || !data) { setErr('Не удалось отправить: ' + (error?.message || '')); return }
+    if (error || !data) { setErr(t('msg.17') + (error?.message || '')); return }
     const next = [...items, data as unknown as Comment]
     setItems(next); onCount(next.length); setText(''); setReplyTo(null); setMentioned([])
   }
@@ -107,18 +110,18 @@ export default function EventComments({ eventId, userId, onCount }: { eventId: s
       <div key={c.id} className={`flex items-start gap-2 text-sm ${isReply ? 'ml-9' : ''}`}>
         <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-medium shrink-0"
           style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)' }}>
-          {nameOf(c).slice(0, 1).toUpperCase()}
+          {nameOf(c, t).slice(0, 1).toUpperCase()}
         </div>
         <div className="min-w-0 flex-1">
-          <span className="font-medium">{nameOf(c)}</span>{' '}
+          <span className="font-medium">{nameOf(c, t)}</span>{' '}
           <span className="whitespace-pre-wrap break-words"><Text value={c.content} /></span>
           {!isReply && (
             <button type="button" onClick={() => { setReplyTo(c); inputRef.current?.focus() }}
-              className="block text-xs text-gray-500 mt-0.5">Ответить</button>
+              className="block text-xs text-gray-500 mt-0.5">{t('adm.80')}</button>
           )}
         </div>
         {c.user_id === userId && (
-          <button type="button" onClick={() => remove(c.id)} aria-label="Удалить" className="text-gray-400 hover:text-red-600"><Trash2 size={14} /></button>
+          <button type="button" onClick={() => remove(c.id)} aria-label={t('msg.27')} className="text-gray-400 hover:text-red-600"><Trash2 size={14} /></button>
         )}
       </div>
     )
@@ -133,12 +136,12 @@ export default function EventComments({ eventId, userId, onCount }: { eventId: s
           {items.filter((r) => r.parent_id === c.id).map((r) => row(r, true))}
         </div>
       ))}
-      {items.length === 0 && <p className="text-xs text-gray-400">Комментариев пока нет — напишите первым.</p>}
+      {items.length === 0 && <p className="text-xs text-gray-400">{t('ev.30')}</p>}
 
       {replyTo && (
         <div className="flex items-center gap-1.5 text-xs text-gray-500">
-          <CornerDownRight size={13} /> Ответ для {nameOf(replyTo)}
-          <button type="button" onClick={() => setReplyTo(null)} aria-label="Отменить ответ" className="ml-auto p-1"><X size={13} /></button>
+          <CornerDownRight size={13} /> {t('ev.reply_to', { name: nameOf(replyTo, t) })}
+          <button type="button" onClick={() => setReplyTo(null)} aria-label={t('ev.31')} className="ml-auto p-1"><X size={13} /></button>
         </div>
       )}
       <div className="relative">
@@ -148,7 +151,7 @@ export default function EventComments({ eventId, userId, onCount }: { eventId: s
             {suggest.map((p) => (
               <li key={p.id}>
                 <button type="button" onClick={() => pick(p)} className="w-full text-left px-3 py-2 text-sm hover:bg-black/5">
-                  {p.full_name || 'Пользователь'}
+                  {p.full_name || t('msg.16')}
                 </button>
               </li>
             ))}
@@ -156,9 +159,9 @@ export default function EventComments({ eventId, userId, onCount }: { eventId: s
         )}
         <form onSubmit={send} className="flex gap-2 pt-1">
           <input ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} maxLength={500}
-            placeholder={replyTo ? 'Написать ответ...' : 'Комментарий (@ — упомянуть человека)'}
+            placeholder={replyTo ? t('ev.32') : t('ev.33')}
             className="flex-1 min-w-0 rounded-full border px-3 py-1.5 text-sm bg-transparent" style={{ borderColor: 'var(--color-border)' }} />
-          <button aria-label="Отправить" className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ background: 'var(--color-primary)', color: '#fff' }}>
+          <button aria-label={t('ev.34')} className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ background: 'var(--color-primary)', color: '#fff' }}>
             <Send size={15} />
           </button>
         </form>

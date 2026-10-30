@@ -9,6 +9,7 @@ import { Pin } from 'lucide-react'
 import EventCreateForm, { type PostableCommunity } from '@/components/EventCreateForm'
 import { FollowButton, CommunityCreateForm, EditorsManager } from '@/components/CommunityComponents'
 import { fmtEventDate, type EventRow } from '@/lib/events'
+import { getI18n } from '@/lib/i18n/server'
 
 type Community = { id: string; name: string; description: string | null; emoji: string; color: string; created_by: string }
 type Person = { id: string; full_name: string | null; email: string | null }
@@ -18,6 +19,7 @@ function one<T>(v: T | T[] | null | undefined): T | null {
 }
 
 export default async function EventsPage({ searchParams }: { searchParams: Promise<{ tab?: string; c?: string }> }) {
+  const { t } = await getI18n()
   const { tab, c: communityParam } = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -61,7 +63,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
 
   const card = (e: EventRow, faded = false) => {
     const comm = one(e.communities)
-    const author = one(e.profiles)?.full_name || 'Организатор'
+    const author = one(e.profiles)?.full_name || t('ev.1')
     const headName = comm ? comm.name : author
     const headBg = comm ? comm.color : 'var(--color-primary)'
     const headMark = comm ? comm.emoji : headName.slice(0, 1).toUpperCase()
@@ -73,9 +75,9 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
           <div className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium text-white" style={{ background: headBg }}>{headMark}</div>
           <div className="min-w-0">
             <p className="text-sm font-medium leading-tight truncate">{headName}</p>
-            {comm && <p className="text-xs text-gray-500 leading-tight truncate">публикует {author}</p>}
+            {comm && <p className="text-xs text-gray-500 leading-tight truncate">{t('ev.2', { author })}</p>}
           </div>
-          {e.pinned && !canPin && <Pin size={14} className="ml-auto shrink-0" style={{ color: 'var(--color-primary)' }} aria-label="Закреплено" />}
+          {e.pinned && !canPin && <Pin size={14} className="ml-auto shrink-0" style={{ color: 'var(--color-primary)' }} aria-label={t('ev.3')} />}
           {canPin && <PinButton eventId={e.id} pinned={!!e.pinned} />}
         </div>
         <EventGallery images={e.images} emoji={e.emoji} color={comm?.color} />
@@ -109,17 +111,17 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
     <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
       <div className="mx-auto w-full max-w-xl px-4 py-5 sm:py-8 space-y-5">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold">Мероприятия</h1>
-          <p className="text-gray-500 mt-1 text-sm">Ставьте «Иду», комментируйте и делитесь с группой прямо в чат.</p>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold">{t('ev.4')}</h1>
+          <p className="text-gray-500 mt-1 text-sm">{t('ev.5')}</p>
         </div>
 
         {eventsError && (
-          <p className="text-sm text-red-600 bg-red-50 rounded-md px-3 py-2">Не удалось загрузить мероприятия: {eventsError.message}</p>
+          <p className="text-sm text-red-600 bg-red-50 rounded-md px-3 py-2">{t('ev.6', { message: eventsError.message })}</p>
         )}
 
         <div className="flex gap-2">
-          {tabLink('/events', 'Лента', !inCommunities)}
-          {tabLink('/events?tab=communities', 'Сообщества', inCommunities)}
+          {tabLink('/events', t('ev.7'), !inCommunities)}
+          {tabLink('/events?tab=communities', t('ev.8'), inCommunities)}
         </div>
 
         {!inCommunities && (
@@ -127,9 +129,9 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
             {(isStaff || postable.length > 0) && (
               <EventCreateForm userId={user.id} communities={postable} canPersonal={isStaff} />
             )}
-            {upcoming.length === 0 && <p className="text-sm text-gray-400 text-center py-8">Пока нет предстоящих мероприятий</p>}
+            {upcoming.length === 0 && <p className="text-sm text-gray-400 text-center py-8">{t('ev.9')}</p>}
             {upcoming.map((e) => card(e))}
-            {past.length > 0 && <h2 className="text-sm font-medium text-gray-500 pt-2">Прошедшие</h2>}
+            {past.length > 0 && <h2 className="text-sm font-medium text-gray-500 pt-2">{t('ev.10')}</h2>}
             {past.map((e) => card(e, true))}
           </>
         )}
@@ -137,7 +139,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
         {inCommunities && !activeCommunity && (
           <>
             {isStaff && <CommunityCreateForm userId={user.id} />}
-            {communities.length === 0 && <p className="text-sm text-gray-400 text-center py-8">Сообществ пока нет</p>}
+            {communities.length === 0 && <p className="text-sm text-gray-400 text-center py-8">{t('ev.11')}</p>}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {communities.map((c) => (
                 <Link key={c.id} href={`/events?tab=communities&c=${c.id}`} className="rounded-2xl border p-4 flex items-center gap-3"
@@ -145,7 +147,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
                   <div className="w-12 h-12 rounded-full flex items-center justify-center text-2xl shrink-0" style={{ background: c.color }}>{c.emoji}</div>
                   <div className="min-w-0">
                     <p className="font-medium leading-tight truncate">{c.name}</p>
-                    <p className="text-xs text-gray-500">{followers.filter((f) => f.community_id === c.id).length} подписчиков</p>
+                    <p className="text-xs text-gray-500">{t('ev.followers_n', { n: followers.filter((f) => f.community_id === c.id).length })}</p>
                   </div>
                 </Link>
               ))}
@@ -155,13 +157,13 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
 
         {inCommunities && activeCommunity && (
           <>
-            <Link href="/events?tab=communities" className="text-sm text-gray-500">← Все сообщества</Link>
+            <Link href="/events?tab=communities" className="text-sm text-gray-500">{t('ev.12')}</Link>
             <div className="rounded-2xl border p-5 space-y-3" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
               <div className="flex items-center gap-3">
                 <div className="w-16 h-16 rounded-full flex items-center justify-center text-3xl shrink-0" style={{ background: activeCommunity.color }}>{activeCommunity.emoji}</div>
                 <div className="min-w-0">
                   <h2 className="font-display text-xl font-bold leading-tight">{activeCommunity.name}</h2>
-                  <p className="text-xs text-gray-500">{editors.length} редакторов</p>
+                  <p className="text-xs text-gray-500">{t('ev.13', { length: editors.length })}</p>
                 </div>
               </div>
               {activeCommunity.description && <p className="text-sm">{activeCommunity.description}</p>}
@@ -174,9 +176,9 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
             </div>
             {canManage && <EditorsManager communityId={activeCommunity.id} editors={editors} />}
             {canPostHere && <EventCreateForm userId={user.id} canPersonal={false} fixedCommunityId={activeCommunity.id} />}
-            {upcoming.length === 0 && past.length === 0 && <p className="text-sm text-gray-400 text-center py-8">Постов пока нет</p>}
+            {upcoming.length === 0 && past.length === 0 && <p className="text-sm text-gray-400 text-center py-8">{t('ev.14')}</p>}
             {upcoming.map((e) => card(e))}
-            {past.length > 0 && <h2 className="text-sm font-medium text-gray-500 pt-2">Прошедшие</h2>}
+            {past.length > 0 && <h2 className="text-sm font-medium text-gray-500 pt-2">{t('ev.10')}</h2>}
             {past.map((e) => card(e, true))}
           </>
         )}

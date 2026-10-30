@@ -6,9 +6,11 @@ import { createClient } from '@/lib/supabase/client'
 import ShareEventModal from './ShareEventModal'
 import EventComments from './EventComments'
 import GoingList from './GoingList'
+import { useI18n } from '@/lib/i18n/client'
 
 // Лайк, «Иду» и «Поделиться» для карточки мероприятия (лента и чат).
 export default function EventActions({ eventId, userId }: { eventId: string; userId: string }) {
+  const { t } = useI18n()
   const [likes, setLikes] = useState(0)
   const [going, setGoing] = useState(0)
   const [liked, setLiked] = useState(false)
@@ -69,17 +71,17 @@ export default function EventActions({ eventId, userId }: { eventId: string; use
         </button>
         <button type="button" onClick={toggleGoing} className={btn} aria-pressed={isGoing}
           style={isGoing ? { background: 'var(--color-primary)', color: '#fff', borderColor: 'var(--color-primary)' } : { borderColor: 'var(--color-border)' }}>
-          <Check size={16} /> Иду · {going}
+          <Check size={16} /> {t('ev.41', { going })}
         </button>
         <button type="button" onClick={() => setShowComments((v) => !v)} className={btn} style={{ borderColor: 'var(--color-border)' }} aria-expanded={showComments}>
           <MessageCircle size={16} /> {comments}
         </button>
         <button type="button" onClick={() => setShare(true)} className={btn} style={{ borderColor: 'var(--color-border)' }}>
-          <Send size={16} /> Поделиться
+          <Send size={16} /> {t('ev.42')}
         </button>
       </div>
       {going > 0 && (
-        <button type="button" onClick={() => setShowGoing(true)} className="text-xs text-gray-500 underline underline-offset-2">Кто идёт</button>
+        <button type="button" onClick={() => setShowGoing(true)} className="text-xs text-gray-500 underline underline-offset-2">{t('ev.43')}</button>
       )}
       {showGoing && <GoingList eventId={eventId} onClose={() => setShowGoing(false)} />}
       {showComments && <EventComments eventId={eventId} userId={userId} onCount={setComments} />}
