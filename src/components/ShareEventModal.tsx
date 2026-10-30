@@ -29,7 +29,8 @@ export default function ShareEventModal({ eventId, userId, onClose }: { eventId:
     const supabase = createClient()
     const term = q.trim()
     const h = setTimeout(() => {
-      let query = supabase.from('profiles').select('id, full_name, email').neq('id', userId).order('full_name').limit(8)
+      // только те, кому текущий пользователь вообще может написать (правила can_message)
+      let query = supabase.rpc('get_dm_contacts').neq('id', userId).order('full_name').limit(8)
       if (term.length >= 1) query = query.ilike('full_name', `%${term}%`)
       query.then(({ data }) => setPeople((data as Person[]) || []))
     }, term ? 250 : 0)

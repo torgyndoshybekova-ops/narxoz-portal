@@ -57,9 +57,9 @@ export default function GroupInfoPanel({
   async function search(v: string) {
     setQuery(v)
     if (v.trim().length < 1) { setFound([]); return }
+    // добавлять можно только тех, кому разрешено писать (правила can_message)
     const { data } = await supabase
-      .from('profiles')
-      .select('id, full_name, email, role, avatar_url')
+      .rpc('get_dm_contacts')
       .ilike('full_name', `%${v.trim()}%`)
       .limit(8)
     const ids = new Set(members.map((m) => m.id))
