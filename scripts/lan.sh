@@ -19,20 +19,24 @@ if ! supabase status >/dev/null 2>&1; then
   supabase start
 fi
 
-# адрес базы зашивается в сборку, поэтому при смене IP нужна пересборка
-sed -i '' "s#^NEXT_PUBLIC_SUPABASE_URL=.*#NEXT_PUBLIC_SUPABASE_URL=http://$IP:54321#" .env.lan
+# Имя вместо IP: LAN_HOST=narxoz.local ./scripts/lan.sh (имя .local компьютер объявляет сам, см. docs/OFFLINE.md)
+HOST="${LAN_HOST:-$IP}"
+
+# адрес базы зашивается в сборку, поэтому при смене адреса нужна пересборка
+sed -i '' "s#^NEXT_PUBLIC_SUPABASE_URL=.*#NEXT_PUBLIC_SUPABASE_URL=http://$HOST:54321#" .env.lan
 set -a
 . ./.env.lan
 set +a
 
-if [ ! -f .next-lan/.lan-ip ] || [ "$(cat .next-lan/.lan-ip)" != "$IP" ]; then
-  echo "Сборка для адреса $IP (нужен интернет только для загрузки шрифтов)..."
+if [ ! -f .next-lan/.lan-ip ] || [ "$(cat .next-lan/.lan-ip)" != "$HOST" ]; then
+  echo "Сборка для адреса $HOST (нужен интернет только для загрузки шрифтов)..."
   npm run build
-  echo "$IP" > .next-lan/.lan-ip
+  echo "$HOST" > .next-lan/.lan-ip
 fi
 
 echo ""
 PORT="${PORT:-3000}"
-echo "Портал доступен в сети: http://$IP:$PORT"
+echo "Портал доступен в сети: http://$HOST:$PORT"
+[ "$HOST" != "$IP" ] && echo "Если имя не открывается на телефоне, используйте IP: http://$IP:$PORT (но тогда нужна сборка без LAN_HOST)"
 echo "Остановить: Ctrl+C"
 npx next start -H 0.0.0.0 -p "$PORT"
