@@ -5,6 +5,7 @@ import { Heart, Check, Send, MessageCircle } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import ShareEventModal from './ShareEventModal'
 import EventComments from './EventComments'
+import GoingList from './GoingList'
 
 // Лайк, «Иду» и «Поделиться» для карточки мероприятия (лента и чат).
 export default function EventActions({ eventId, userId }: { eventId: string; userId: string }) {
@@ -15,6 +16,7 @@ export default function EventActions({ eventId, userId }: { eventId: string; use
   const [share, setShare] = useState(false)
   const [comments, setComments] = useState(0)
   const [showComments, setShowComments] = useState(false)
+  const [showGoing, setShowGoing] = useState(false)
 
   useEffect(() => {
     const supabase = createClient()
@@ -76,6 +78,10 @@ export default function EventActions({ eventId, userId }: { eventId: string; use
           <Send size={16} /> Поделиться
         </button>
       </div>
+      {going > 0 && (
+        <button type="button" onClick={() => setShowGoing(true)} className="text-xs text-gray-500 underline underline-offset-2">Кто идёт</button>
+      )}
+      {showGoing && <GoingList eventId={eventId} onClose={() => setShowGoing(false)} />}
       {showComments && <EventComments eventId={eventId} userId={userId} onCount={setComments} />}
       {share && <ShareEventModal eventId={eventId} userId={userId} onClose={() => setShare(false)} />}
     </>

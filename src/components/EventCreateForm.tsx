@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus } from 'lucide-react'
+import { ImagePlus, Plus, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 
 const EMOJIS = ['🎉', '🎓', '⚽', '🎭', '🎤', '📚', '🏆', '🤝']
@@ -39,12 +39,41 @@ export default function EventCreateForm({
   const [minDate, setMinDate] = useState('')
   const [done, setDone] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  const [files, setFiles] = useState<File[]>([])
+
+  const ALLOWED = ['image/jpeg', 'image/png', 'image/webp']
+
+  function addFiles(list: FileList | null) {
+    if (!list) return
+    const next = [...files]
+    for (const f of Array.from(list)) {
+      if (!ALLOWED.includes(f.type)) { setErr('Фото: только JPG, PNG или WebP'); continue }
+      if (f.size > 5 * 1024 * 1024) { setErr('Фото: не больше 5 МБ'); continue }
+      if (next.length >= 4) { setErr('Можно добавить не больше 4 фото'); break }
+      next.push(f)
+    }
+    setFiles(next)
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     if (new Date(startsAt).getTime() < Date.now()) { setErr('Дата и время должны быть в будущем'); return }
     setBusy(true); setErr(null)
-    const { error } = await createClient().from('events').insert({
+    const supabase = createClient()
+    const uploaded: string[] = []
+    const urls: string[] = []
+    for (const f of files) {
+      const ext = f.type === 'image/png' ? 'png' : f.type === 'image/webp' ? 'webp' : 'jpg'
+      const path = `${userId}/${crypto.randomUUID()}.${ext}`
+      const { error: upErr } = await supabase.storage.from('event-images').upload(path, f, { contentType: f.type })
+      if (upErr) {
+        if (uploaded.length) await supabase.storage.from('event-images').remove(uploaded)
+        setBusy(false); setErr('Не удалось загрузить фото: ' + upErr.message); return
+      }
+      uploaded.push(path)
+      urls.push(supabase.storage.from('event-images').getPublicUrl(path).data.publicUrl)
+    }
+    const { error } = await supabase.from('events').insert({
       title: title.trim(),
       description: description.trim() || null,
       location: location.trim() || null,
@@ -52,10 +81,14 @@ export default function EventCreateForm({
       emoji,
       created_by: userId,
       community_id: communityId || null,
+      images: urls,
     })
     setBusy(false)
-    if (error) { setErr(error.message); return }
-    setTitle(''); setDescription(''); setLocation(''); setStartsAt(''); setOpen(false)
+    if (error) {
+      if (uploaded.length) await supabase.storage.from('event-images').remove(uploaded)
+      setErr(error.message); return
+    }
+    setTitle(''); setDescription(''); setLocation(''); setStartsAt(''); setFiles([]); setOpen(false)
     setDone(true)
     setTimeout(() => setDone(false), 4000)
     router.refresh()
@@ -92,6 +125,27 @@ export default function EventCreateForm({
       <textarea className={input} style={bs} maxLength={2000} rows={3} placeholder="Описание" value={description} onChange={(e) => setDescription(e.target.value)} />
       <input className={input} style={bs} maxLength={120} placeholder="Место" value={location} onChange={(e) => setLocation(e.target.value)} />
       <input className={input} style={bs} type="datetime-local" required min={minDate} value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
+      <div className="space-y-2">
+        {files.length > 0 && (
+          <div className="flex gap-2 flex-wrap">
+            {files.map((f, i) => (
+              <div key={i} className="relative w-16 h-16 rounded-md overflow-hidden border" style={bs}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={URL.createObjectURL(f)} alt="" className="w-full h-full object-cover" />
+                <button type="button" aria-label="Убрать фото" onClick={() => setFiles(files.filter((_, j) => j !== i))}
+                  className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/60 text-white flex items-center justify-center"><X size={12} /></button>
+              </div>
+            ))}
+          </div>
+        )}
+        {files.length < 4 && (
+          <label className="inline-flex items-center gap-2 text-sm cursor-pointer px-3 py-2 rounded-md border" style={bs}>
+            <ImagePlus size={16} /> Добавить фото ({files.length}/4)
+            <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden"
+              onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
+          </label>
+        )}
+      </div>
       {err && <p className="text-sm text-red-600">{err}</p>}
       <div className="flex gap-2">
         <button disabled={busy} className="px-4 py-2 rounded-md text-sm font-medium" style={{ background: 'var(--color-primary)', color: '#fff' }}>{busy ? 'Сохраняем...' : 'Опубликовать'}</button>

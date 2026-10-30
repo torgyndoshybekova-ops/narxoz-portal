@@ -142,7 +142,11 @@ export default function NotificationBell({ userId }: { userId?: string }) {
       if (data) setNotifications(data)
     }
 
+    // напоминания «скоро начнётся» создаются при открытии портала и раз в 5 минут
+    const remind = () => { void supabase.rpc('event_reminders') }
+    remind()
     fetchNotifications()
+    const reminderTimer = setInterval(remind, 5 * 60 * 1000)
 
     const channel = supabase
       .channel(`user-notifications-${activeUserId}`)
@@ -173,6 +177,7 @@ export default function NotificationBell({ userId }: { userId?: string }) {
       .subscribe()
 
     return () => {
+      clearInterval(reminderTimer)
       supabase.removeChannel(channel)
     }
   }, [activeUserId, supabase])

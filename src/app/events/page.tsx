@@ -3,6 +3,9 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import AppShell from '@/components/AppShell'
 import EventActions from '@/components/EventActions'
+import EventGallery from '@/components/EventGallery'
+import PinButton from '@/components/PinButton'
+import { Pin } from 'lucide-react'
 import EventCreateForm, { type PostableCommunity } from '@/components/EventCreateForm'
 import { FollowButton, CommunityCreateForm, EditorsManager } from '@/components/CommunityComponents'
 import { fmtEventDate, type EventRow } from '@/lib/events'
@@ -46,7 +49,14 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now()
   const events = (data || []) as EventRow[]
-  const upcoming = events.filter((e) => new Date(e.starts_at).getTime() >= now - 3600_000)
+  const upcoming = events
+    .filter((e) => new Date(e.starts_at).getTime() >= now - 3600_000)
+    // закреплённые сверху (новее закреплённые выше), остальные по дате
+    .sort((a, b) => {
+      if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1
+      if (a.pinned && b.pinned) return (b.pinned_at ?? '').localeCompare(a.pinned_at ?? '')
+      return a.starts_at.localeCompare(b.starts_at)
+    })
   const past = events.filter((e) => !upcoming.includes(e)).reverse()
 
   const card = (e: EventRow, faded = false) => {
@@ -55,16 +65,20 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
     const headName = comm ? comm.name : author
     const headBg = comm ? comm.color : 'var(--color-primary)'
     const headMark = comm ? comm.emoji : headName.slice(0, 1).toUpperCase()
+    const owner = communities.find((c) => c.id === e.community_id)?.created_by
+    const canPin = !faded && (profile.role === 'admin' || e.created_by === user.id || owner === user.id)
     return (
-      <article key={e.id} className="rounded-2xl overflow-hidden border" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)', opacity: faded ? 0.7 : 1 }}>
+      <article key={e.id} id={`event-${e.id}`} className="scroll-mt-20 rounded-2xl overflow-hidden border" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)', opacity: faded ? 0.7 : 1 }}>
         <div className="flex items-center gap-2 px-4 py-3">
           <div className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium text-white" style={{ background: headBg }}>{headMark}</div>
           <div className="min-w-0">
             <p className="text-sm font-medium leading-tight truncate">{headName}</p>
             {comm && <p className="text-xs text-gray-500 leading-tight truncate">публикует {author}</p>}
           </div>
+          {e.pinned && !canPin && <Pin size={14} className="ml-auto shrink-0" style={{ color: 'var(--color-primary)' }} aria-label="Закреплено" />}
+          {canPin && <PinButton eventId={e.id} pinned={!!e.pinned} />}
         </div>
-        <div className="h-36 flex items-center justify-center text-6xl" style={{ background: `linear-gradient(135deg, ${comm?.color || '#C8323B'}, #1a0a0d)` }}>{e.emoji}</div>
+        <EventGallery images={e.images} emoji={e.emoji} color={comm?.color} />
         <div className="p-4 space-y-2">
           <h2 className="font-display text-lg font-bold">{e.title}</h2>
           <p className="text-sm text-gray-500">{fmtEventDate(e.starts_at)}{e.location ? ` · ${e.location}` : ''}</p>

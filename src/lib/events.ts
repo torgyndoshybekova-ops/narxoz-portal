@@ -21,6 +21,9 @@ export type EventRow = {
   emoji: string
   created_by: string
   community_id?: string | null
+  images?: string[]
+  pinned?: boolean
+  pinned_at?: string | null
   communities?: { id?: string; name: string; emoji: string; color: string } | { name: string; emoji: string; color: string }[] | null
   profiles?: { full_name: string | null } | { full_name: string | null }[] | null
 }
