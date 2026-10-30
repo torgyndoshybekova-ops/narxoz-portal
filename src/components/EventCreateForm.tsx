@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { ImagePlus, Plus, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/client'
+import { dbMsg } from '@/lib/dbError'
 
 const EMOJIS = ['🎉', '🎓', '⚽', '🎭', '🎤', '📚', '🏆', '🤝']
 
@@ -70,7 +71,7 @@ export default function EventCreateForm({
       const { error: upErr } = await supabase.storage.from('event-images').upload(path, f, { contentType: f.type })
       if (upErr) {
         if (uploaded.length) await supabase.storage.from('event-images').remove(uploaded)
-        setBusy(false); setErr(t('ev.19') + upErr.message); return
+        setBusy(false); setErr(t('ev.19') + dbMsg(upErr.message, t)); return
       }
       uploaded.push(path)
       urls.push(supabase.storage.from('event-images').getPublicUrl(path).data.publicUrl)
@@ -88,7 +89,7 @@ export default function EventCreateForm({
     setBusy(false)
     if (error) {
       if (uploaded.length) await supabase.storage.from('event-images').remove(uploaded)
-      setErr(error.message); return
+      setErr(dbMsg(error.message, t)); return
     }
     setTitle(''); setDescription(''); setLocation(''); setStartsAt(''); setFiles([]); setOpen(false)
     setDone(true)

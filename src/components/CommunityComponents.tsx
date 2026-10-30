@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Plus, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/client'
+import { dbMsg } from '@/lib/dbError'
 
 const bs = { borderColor: 'var(--color-border)' }
 const input = 'w-full rounded-md border px-3 py-2 text-sm bg-transparent'
@@ -52,7 +53,7 @@ export function CommunityCreateForm({ userId }: { userId: string }) {
       .insert({ name: name.trim(), description: description.trim() || null, emoji, color, created_by: userId })
       .select('id').single()
     setBusy(false)
-    if (error || !data) { setErr(error?.message || t('msg.99')); return }
+    if (error || !data) { setErr(dbMsg(error?.message, t) || t('msg.99')); return }
     router.push(`/events?tab=communities&c=${data.id}`)
     router.refresh()
   }
@@ -106,7 +107,7 @@ export function EditorsManager({ communityId, editors }: { communityId: string; 
   async function add(p: Person) {
     setErr(null)
     const { error } = await createClient().from('community_editors').insert({ community_id: communityId, user_id: p.id })
-    if (error) { setErr(error.message); return }
+    if (error) { setErr(dbMsg(error.message, t)); return }
     setQ(''); setFound([]); router.refresh()
   }
   async function remove(id: string) {

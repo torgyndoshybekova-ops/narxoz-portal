@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Sparkles, X, Check } from 'lucide-react'
 import { PRAISE_TYPES, type PraiseKind } from '@/lib/praises'
 import { useI18n } from '@/lib/i18n/client'
+import { dbMsg } from '@/lib/dbError'
 
 export default function PraiseButton({
   studentId,
@@ -56,7 +57,7 @@ export default function PraiseButton({
 
     setSaving(false)
     if (error) {
-      alert(t('msg.107') + error.message)
+      alert(t('msg.107') + dbMsg(error.message, t))
       return
     }
 

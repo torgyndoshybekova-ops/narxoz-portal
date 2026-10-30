@@ -8,6 +8,7 @@ import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/c
 import { PageIntro, Empty, Notice, anim, stagger, plural, one, type One } from '@/components/adminUi'
 import { X, Clock, CalendarDays, Plus, Table2 } from 'lucide-react'
 import { getI18n } from '@/lib/i18n/server'
+import { dbMsg } from '@/lib/dbError'
 
 
 async function addLesson(formData: FormData) {
@@ -90,7 +91,7 @@ export default async function ScheduleAdminPage({ searchParams }: { searchParams
     <div className="max-w-3xl">
       {err && (
         <p role="alert" className="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-md px-3 py-2">
-          {err}
+          {dbMsg(err, t)}
         </p>
       )}
       <PageIntro

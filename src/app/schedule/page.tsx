@@ -9,6 +9,7 @@ import { Clock, MapPin, X, CalendarPlus, BookOpen } from 'lucide-react'
 import PrintButton from '@/components/PrintButton'
 import { inputClass, inputStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
 import { getI18n } from '@/lib/i18n/server'
+import { dbMsg } from '@/lib/dbError'
 
 
 const SUBJECT_PALETTE = [
@@ -83,7 +84,10 @@ async function addTemplate(formData: FormData) {
   }
   revalidatePath('/schedule')
   if (skipped.length) {
-    redirect(`/schedule?err=${encodeURIComponent((await getI18n()).t('sched.added_skipped', { added, skipped: skipped.length, first: skipped[0] }))}`)
+    {
+      const { t: tt } = await getI18n()
+      redirect(`/schedule?err=${encodeURIComponent(tt('sched.added_skipped', { added, skipped: skipped.length, first: dbMsg(skipped[0], tt) }))}`)
+    }
   }
 }
 
@@ -155,7 +159,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
       <div className="p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
         {err && (
           <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-md px-3 py-2">
-            {err}
+            {dbMsg(err, t)}
           </p>
         )}
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">

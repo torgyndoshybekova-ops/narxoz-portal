@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Plus, X } from 'lucide-react'
 import PraiseButton from './PraiseButton'
 import { useI18n } from '@/lib/i18n/client'
+import { dbMsg } from '@/lib/dbError'
 
 type Student = { id: string; full_name: string | null; email: string }
 type Grade = { id: string; student_id: string; lesson_date: string; value: number }
@@ -92,7 +93,7 @@ export default function GradesGrid({
     setSaving(false)
 
     if (error) {
-      alert(t('grades.94') + error.message)
+      alert(t('grades.94') + dbMsg(error.message, t))
       return
     }
 

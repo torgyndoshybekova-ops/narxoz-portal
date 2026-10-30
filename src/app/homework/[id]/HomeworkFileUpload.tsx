@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Upload } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
+import { dbMsg } from '@/lib/dbError'
 
 export default function HomeworkFileUpload({
   homeworkId,
@@ -39,7 +40,7 @@ export default function HomeworkFileUpload({
       .from('homework')
       .upload(path, file, { contentType: file.type || undefined })
     if (upErr) {
-      setError(t('th.36') + upErr.message)
+      setError(t('th.36') + dbMsg(upErr.message, t))
       setBusy(false)
       return
     }
@@ -50,7 +51,7 @@ export default function HomeworkFileUpload({
       .eq('id', submissionId)
     if (dbErr) {
       await supabase.storage.from('homework').remove([path])
-      setError(t('th.37') + dbErr.message)
+      setError(t('th.37') + dbMsg(dbErr.message, t))
       setBusy(false)
       return
     }

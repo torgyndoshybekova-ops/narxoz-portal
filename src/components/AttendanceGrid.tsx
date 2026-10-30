@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Plus, X, Check, Clock, Ban, ShieldCheck } from 'lucide-react'
 import PraiseButton from './PraiseButton'
 import { useI18n } from '@/lib/i18n/client'
+import { dbMsg } from '@/lib/dbError'
 import type { Key } from '@/lib/i18n/dict'
 
 type Student = { id: string; full_name: string | null; email: string }
@@ -87,7 +88,7 @@ export default function AttendanceGrid({
 
     setBusy(null)
     if (error) {
-      alert(t('grades.94') + error.message)
+      alert(t('grades.94') + dbMsg(error.message, t))
       return
     }
     setRows((prev) => [...prev.filter((r) => !(r.student_id === studentId && r.lesson_date === date)), data as Row])
@@ -113,7 +114,7 @@ export default function AttendanceGrid({
       .select()
     setBusy(null)
     if (error) {
-      alert(t('grades.94') + error.message)
+      alert(t('grades.94') + dbMsg(error.message, t))
       return
     }
     setRows((prev) => [...prev, ...((data ?? []) as Row[])])

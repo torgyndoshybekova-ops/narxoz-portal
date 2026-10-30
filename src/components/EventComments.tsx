@@ -4,6 +4,7 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { CornerDownRight, Send, Trash2, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/client'
+import { dbMsg } from '@/lib/dbError'
 import type { TFn } from '@/lib/i18n/dict'
 
 type Comment = {
@@ -92,7 +93,7 @@ export default function EventComments({ eventId, userId, onCount }: { eventId: s
     const { data, error } = await createClient().from('event_comments')
       .insert({ event_id: eventId, user_id: userId, content, parent_id: replyTo?.id ?? null, mentions: ids })
       .select(SELECT).single()
-    if (error || !data) { setErr(t('msg.17') + (error?.message || '')); return }
+    if (error || !data) { setErr(t('msg.17') + (dbMsg(error?.message, t) || '')); return }
     const next = [...items, data as unknown as Comment]
     setItems(next); onCount(next.length); setText(''); setReplyTo(null); setMentioned([])
   }

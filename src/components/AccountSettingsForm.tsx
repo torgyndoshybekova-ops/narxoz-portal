@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { inputClass, inputStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
 import { UserRound, KeyRound, Check } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
+import { dbMsg } from '@/lib/dbError'
 
 export default function AccountSettingsForm({ userId, initialName }: { userId: string; initialName: string }) {
   const { t } = useI18n()
@@ -34,7 +35,7 @@ export default function AccountSettingsForm({ userId, initialName }: { userId: s
 
     setNameSaving(false)
     if (error) {
-      setNameError(t('profile.err_save') + error.message)
+      setNameError(t('profile.err_save') + dbMsg(error.message, t))
       return
     }
     setNameSaved(true)
@@ -61,7 +62,7 @@ export default function AccountSettingsForm({ userId, initialName }: { userId: s
     setPasswordSaving(false)
 
     if (error) {
-      setPasswordError(t('profile.err_pw_change') + error.message)
+      setPasswordError(t('profile.err_pw_change') + dbMsg(error.message, t))
       return
     }
 

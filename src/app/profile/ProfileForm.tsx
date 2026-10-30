@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import Avatar from '@/components/Avatar'
 import { Camera } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
+import { dbMsg } from '@/lib/dbError'
 
 export default function ProfileForm({
   userId,
@@ -46,7 +47,7 @@ export default function ProfileForm({
       .upload(path, file, { upsert: true })
 
     if (uploadError) {
-      setError(t('profile.err_upload') + uploadError.message)
+      setError(t('profile.err_upload') + dbMsg(uploadError.message, t))
       setUploading(false)
       return
     }
@@ -62,7 +63,7 @@ export default function ProfileForm({
     setUploading(false)
 
     if (updateError) {
-      setError(t('profile.err_save') + updateError.message)
+      setError(t('profile.err_save') + dbMsg(updateError.message, t))
       return
     }
 

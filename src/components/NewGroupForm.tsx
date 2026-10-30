@@ -7,6 +7,7 @@ import Avatar from '@/components/Avatar'
 import { ArrowLeft, Users, Check } from 'lucide-react'
 import { inputClass, inputStyle, buttonClass, buttonStyle, cardStyle } from '@/components/adminStyles'
 import { useI18n } from '@/lib/i18n/client'
+import { dbMsg } from '@/lib/dbError'
 
 type Contact = { id: string; full_name: string | null; email: string; role: string; avatar_url: string | null }
 
@@ -42,7 +43,7 @@ export default function NewGroupForm({ currentUserId, contacts }: { currentUserI
       .single()
 
     if (channelError || !channel) {
-      setError(t('msg.79') + channelError?.message)
+      setError(t('msg.79') + dbMsg(channelError?.message, t))
       setLoading(false)
       return
     }
@@ -55,7 +56,7 @@ export default function NewGroupForm({ currentUserId, contacts }: { currentUserI
     const { error: membersError } = await supabase.from('channel_members').insert(members)
 
     if (membersError) {
-      setError(t('msg.80') + membersError.message)
+      setError(t('msg.80') + dbMsg(membersError.message, t))
       setLoading(false)
       return
     }

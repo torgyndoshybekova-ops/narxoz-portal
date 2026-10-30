@@ -12,6 +12,7 @@ import TypingIndicator from '@/components/TypingIndicator'
 import EmojiPicker from '@/components/EmojiPicker'
 import MessageSheet, { useLongPress } from '@/components/MessageSheet'
 import { useI18n } from '@/lib/i18n/client'
+import { dbMsg } from '@/lib/dbError'
 import type { TFn } from '@/lib/i18n/dict'
 
 type Reaction = {
@@ -337,7 +338,7 @@ export default function ChatRoom({
         name: selectedFile.name,
       }
     } catch (err: any) {
-      alert(t('msg.15') + err.message)
+      alert(t('msg.15') + dbMsg(err.message, t))
       return null
     } finally {
       setUploading(false)
@@ -395,7 +396,7 @@ export default function ChatRoom({
 
     if (error || !insertedMsg) {
       setMessages((prev) => prev.filter((m) => m.id !== tempId))
-      alert(t('msg.17') + (error?.message || t('msg.18')))
+      alert(t('msg.17') + (dbMsg(error?.message, t) || t('msg.18')))
       return
     }
 
@@ -408,7 +409,7 @@ export default function ChatRoom({
     setMessages((prev) => prev.filter((m) => m.id !== id))
     if (id.startsWith('temp-')) return
     const { error } = await supabase.from('messages').delete().eq('id', id)
-    if (error) alert(t('msg.19') + error.message)
+    if (error) alert(t('msg.19') + dbMsg(error.message, t))
   }
 
   return (

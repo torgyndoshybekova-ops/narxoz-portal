@@ -6,6 +6,7 @@ import { Send } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
 import { useI18n } from '@/lib/i18n/client'
+import { dbMsg } from '@/lib/dbError'
 
 export type MyRequest = { id: string; subject: string; status: string; created_at: string }
 
@@ -29,7 +30,7 @@ export default function AdminRequestForm({ userId, requests }: { userId: string;
     })
     setBusy(false)
     if (error) {
-      setMsg({ ok: false, text: t('adm.91', { message: error.message }) })
+      setMsg({ ok: false, text: t('adm.91', { message: dbMsg(error.message, t) }) })
       return
     }
     setSubject('')

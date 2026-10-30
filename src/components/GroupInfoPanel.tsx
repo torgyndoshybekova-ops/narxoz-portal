@@ -7,6 +7,7 @@ import { X, Users, Pencil, LogOut, Trash2, UserPlus, Crown, UserMinus } from 'lu
 import Avatar from '@/components/Avatar'
 import { inputClass, inputStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
 import { useI18n } from '@/lib/i18n/client'
+import { dbMsg } from '@/lib/dbError'
 
 type Member = { id: string; full_name: string | null; email: string; role: string; avatar_url: string | null }
 type Person = { id: string; full_name: string | null; email: string; role: string; avatar_url: string | null }
@@ -50,7 +51,7 @@ export default function GroupInfoPanel({
       .update({ name: name.trim(), description: text.trim() || null })
       .eq('id', channelId)
     setSaving(false)
-    if (error) { setMsg(t('grades.94') + error.message); return }
+    if (error) { setMsg(t('grades.94') + dbMsg(error.message, t)); return }
     setEditing(false)
     setMsg(null)
     router.refresh()
@@ -71,7 +72,7 @@ export default function GroupInfoPanel({
   async function addMember(p: Person) {
     setMsg(null)
     const { error } = await supabase.from('channel_members').insert({ channel_id: channelId, user_id: p.id })
-    if (error) { setMsg(t('msg.41') + error.message); return }
+    if (error) { setMsg(t('msg.41') + dbMsg(error.message, t)); return }
     setQuery(''); setFound([]); setAdding(false)
     router.refresh()
   }
@@ -79,14 +80,14 @@ export default function GroupInfoPanel({
   async function removeMember(m: Member) {
     if (!window.confirm(t('msg.remove_confirm', { name: m.full_name || m.email }))) return
     const { error } = await supabase.from('channel_members').delete().eq('channel_id', channelId).eq('user_id', m.id)
-    if (error) { setMsg(t('msg.42') + error.message); return }
+    if (error) { setMsg(t('msg.42') + dbMsg(error.message, t)); return }
     router.refresh()
   }
 
   async function leave() {
     if (!window.confirm(t('msg.43'))) return
     const { error } = await supabase.from('channel_members').delete().eq('channel_id', channelId).eq('user_id', currentUserId)
-    if (error) { setMsg(t('msg.44') + error.message); return }
+    if (error) { setMsg(t('msg.44') + dbMsg(error.message, t)); return }
     router.push('/messages')
     router.refresh()
   }
@@ -94,7 +95,7 @@ export default function GroupInfoPanel({
   async function deleteGroup() {
     if (!window.confirm(t('msg.45'))) return
     const { error } = await supabase.from('channels').delete().eq('id', channelId)
-    if (error) { setMsg(t('msg.19') + error.message); return }
+    if (error) { setMsg(t('msg.19') + dbMsg(error.message, t)); return }
     router.push('/messages')
     router.refresh()
   }
