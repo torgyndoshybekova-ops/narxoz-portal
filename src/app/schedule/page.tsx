@@ -1,5 +1,6 @@
 import ScheduleViewSwitch from '@/components/ScheduleViewSwitch'
-import { lessonNumber } from '@/lib/bells'
+import { lessonNumber, BELLS, LUNCH } from '@/lib/bells'
+import { almatyNow, toMinutes } from '@/lib/almatyTime'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
@@ -43,6 +44,35 @@ async function addLesson(formData: FormData) {
     end_time: endTime,
     room: room || null,
   })
+  revalidatePath('/schedule')
+}
+
+// Быстрый шаблон недели: отмечаем галочками дни и номера пар, всё создаётся за один раз
+async function addTemplate(formData: FormData) {
+  'use server'
+  const teacherSubjectId = formData.get('teacher_subject_id') as string
+  const room = ((formData.get('room') as string) || '').trim()
+  const slots = formData.getAll('slot').map(String)
+  if (!teacherSubjectId || slots.length === 0) return
+
+  const supabase = await createClient()
+  const { data: existing } = await supabase
+    .from('lessons')
+    .select('day_of_week, start_time')
+    .eq('teacher_subject_id', teacherSubjectId)
+  const have = new Set((existing || []).map((l) => `${l.day_of_week}-${String(l.start_time).slice(0, 5)}`))
+
+  const rows = slots
+    .map((v) => {
+      const [d, n] = v.split('-').map(Number)
+      const bell = BELLS.find((b) => b.n === n)
+      if (!bell || !(d >= 1 && d <= 6)) return null
+      if (have.has(`${d}-${bell.start}`)) return null
+      return { teacher_subject_id: teacherSubjectId, day_of_week: d, start_time: bell.start, end_time: bell.end, room: room || null }
+    })
+    .filter((r): r is NonNullable<typeof r> => r !== null)
+
+  if (rows.length) await supabase.from('lessons').insert(rows)
   revalidatePath('/schedule')
 }
 
@@ -99,6 +129,7 @@ export default async function SchedulePage() {
     lessons = lessons.filter((l) => l.teacher_subjects?.groups && l.teacher_subjects?.group_id === parentGroupId)
   }
 
+  const nowA = almatyNow()
   const byDay: Record<number, typeof lessons> = {}
   for (const l of lessons) {
     byDay[l.day_of_week] = byDay[l.day_of_week] || []
@@ -186,6 +217,53 @@ export default async function SchedulePage() {
           </div>
         )}
 
+        {profile.role === 'teacher' && myAssignments.length > 0 && (
+          <div className="no-print rounded-2xl border overflow-hidden shadow-sm" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
+            <div className="flex items-center gap-2 px-5 py-4 border-b" style={{ borderColor: 'var(--color-border)', background: 'rgba(196,18,48,0.05)' }}>
+              <CalendarPlus size={18} style={{ color: 'var(--color-primary)' }} />
+              <h2 className="font-display font-semibold text-sm sm:text-base">Быстрый шаблон недели</h2>
+            </div>
+            <form action={addTemplate} className="p-5 space-y-4">
+              <p className="text-sm text-gray-500">Выберите предмет и группу, отметьте галочками пары по расписанию звонков. Уже добавленные занятия повторно не создаются.</p>
+              <select name="teacher_subject_id" required className={inputClass} style={inputStyle}>
+                {myAssignments.map((a) => (
+                  <option key={a.id} value={a.id}>{a.subjects?.name} — {a.groups?.name}</option>
+                ))}
+              </select>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm border-collapse">
+                  <thead>
+                    <tr>
+                      <th className="text-left font-medium text-gray-500 py-1 pr-3">Пара</th>
+                      {dayNames.slice(1).map((d) => (
+                        <th key={d} className="font-medium text-gray-500 px-2 py-1">{d.slice(0, 2)}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {BELLS.map((b) => (
+                      <tr key={b.n} className="border-t" style={{ borderColor: 'var(--color-border)' }}>
+                        <td className="py-2 pr-3 whitespace-nowrap">
+                          <span className="font-semibold">{b.n}</span>{' '}
+                          <span className="text-xs text-gray-500">{b.start}–{b.end}</span>
+                        </td>
+                        {[1, 2, 3, 4, 5, 6].map((d) => (
+                          <td key={d} className="text-center px-2">
+                            <input type="checkbox" name="slot" value={`${d}-${b.n}`} className="h-5 w-5 accent-[var(--color-primary)]" aria-label={`${dayNames[d]}, ${b.n} пара`} />
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="text-xs text-gray-400">Обед {LUNCH.start}–{LUNCH.end}.</p>
+              <input name="room" placeholder="Аудитория (необязательно)" className={inputClass} style={inputStyle} />
+              <button className={`${buttonClass} w-full sm:w-auto`} style={buttonStyle}>Создать расписание по шаблону</button>
+            </form>
+          </div>
+        )}
+
         <div className="space-y-6">
           {[1, 2, 3, 4, 5, 6].map((day) => {
             const dayLessons = byDay[day]
@@ -197,11 +275,12 @@ export default async function SchedulePage() {
                   className="inline-flex items-center gap-2 px-3 py-1 rounded-full mb-3 font-display font-semibold text-xs sm:text-sm"
                   style={{ background: 'rgba(28,27,26,0.06)', color: 'var(--color-ink)' }}
                 >
-                  {dayNames[day]}
+                  {dayNames[day]}{day === nowA.dow && ' · сегодня'}
                 </div>
                 <div className="space-y-2.5">
                   {dayLessons.map((l) => {
                     const color = subjectColor(l.teacher_subjects?.subjects?.name)
+                    const isNow = day === nowA.dow && nowA.minutes >= toMinutes(l.start_time) && nowA.minutes < toMinutes(l.end_time)
                     return (
                       <div
                         key={l.id}
@@ -210,7 +289,8 @@ export default async function SchedulePage() {
                           borderColor: 'var(--color-border)',
                           borderLeftWidth: 4,
                           borderLeftColor: color.text,
-                          background: 'var(--color-surface)',
+                          background: isNow ? 'rgba(196,18,48,0.07)' : 'var(--color-surface)',
+                          boxShadow: isNow ? '0 0 0 1.5px var(--color-primary)' : undefined,
                         }}
                       >
                         <div
@@ -227,6 +307,7 @@ export default async function SchedulePage() {
                           <p className="font-medium text-sm flex items-center gap-1.5">
                             <BookOpen size={14} style={{ color: color.text }} className="shrink-0" />
                             <span className="truncate">{l.teacher_subjects?.subjects?.name}</span>
+                            {isNow && <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold text-white" style={{ background: 'var(--color-primary)' }}>Сейчас</span>}
                           </p>
                           <p className="text-xs text-gray-500 mt-0.5">
                             {profile.role === 'student'
