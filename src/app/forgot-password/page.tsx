@@ -22,7 +22,14 @@ export default function ForgotPasswordPage() {
 
     setLoading(false)
     if (error) {
-      setError('Не удалось отправить письмо. Проверьте email.')
+      const m = `${error.message} ${error.code ?? ''}`.toLowerCase()
+      if (error.status === 429 || m.includes('rate limit') || m.includes('over_email_send_rate_limit')) {
+        setError('Слишком много запросов. Подождите около часа и попробуйте снова.')
+      } else if (m.includes('not authorized')) {
+        setError('Почтовый сервис ещё не настроен для этого адреса. Обратитесь к администратору.')
+      } else {
+        setError(`Не удалось отправить письмо: ${error.message}`)
+      }
       return
     }
     setSent(true)
