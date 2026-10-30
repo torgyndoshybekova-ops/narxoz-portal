@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import Logo from '@/components/Logo'
+import PasswordHelper from '@/components/PasswordHelper'
 
 export default function ResetPasswordPage() {
   const router = useRouter()
@@ -14,6 +15,7 @@ export default function ResetPasswordPage() {
   const [done, setDone] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [sessionReady, setSessionReady] = useState(false)
+  const [savedOk, setSavedOk] = useState(true)
 
   useEffect(() => {
     // Слушаем событие восстановления пароля от Supabase
@@ -35,8 +37,8 @@ export default function ResetPasswordPage() {
     e.preventDefault()
     setError(null)
 
-    if (password.length < 6) {
-      setError('Пароль должен быть не короче 6 символов')
+    if (password.length < 8) {
+      setError('Пароль должен быть не короче 8 символов')
       return
     }
     if (password !== confirm) {
@@ -92,6 +94,11 @@ export default function ResetPasswordPage() {
                 style={{ borderColor: 'var(--color-border)', ['--tw-ring-color' as string]: 'var(--color-primary)' }}
               />
             </div>
+            <PasswordHelper
+              password={password}
+              onGenerate={(pw) => { setPassword(pw); setConfirm(pw) }}
+              onSavedChange={setSavedOk}
+            />
             <div className="space-y-1">
               <label className="block text-sm font-medium font-sans">Повторите пароль</label>
               <input
@@ -105,7 +112,7 @@ export default function ResetPasswordPage() {
             </div>
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !savedOk}
               className="w-full text-white py-2.5 rounded-md font-medium transition-colors disabled:opacity-50"
               style={{ background: 'var(--color-primary)' }}
             >

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import Logo from '@/components/Logo'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import { useI18n } from '@/lib/i18n/client'
+import PasswordHelper from '@/components/PasswordHelper'
 
 export default function RegisterPage() {
   const router = useRouter()
@@ -15,6 +16,7 @@ export default function RegisterPage() {
   const [inviteCode, setInviteCode] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [savedOk, setSavedOk] = useState(true)
 
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault()
@@ -116,6 +118,7 @@ export default function RegisterPage() {
               className={fieldClass}
               style={fieldStyle}
             />
+            <PasswordHelper password={password} onGenerate={setPassword} onSavedChange={setSavedOk} />
           </div>
 
           <div className="space-y-1">
@@ -131,7 +134,7 @@ export default function RegisterPage() {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !savedOk}
             className="w-full text-white py-2.5 rounded-md font-medium transition-colors disabled:opacity-50"
             style={{ background: 'var(--color-primary)' }}
           >
