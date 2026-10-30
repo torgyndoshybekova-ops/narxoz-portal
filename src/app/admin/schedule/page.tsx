@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { BELLS, LUNCH, bellByNumber, lessonNumber } from '@/lib/bells'
 import { createClient } from '@/lib/supabase/server'
 import { requireAdmin } from '@/lib/auth'
@@ -20,7 +21,7 @@ async function addLesson(formData: FormData) {
   const room = formData.get('room') as string
 
   const supabase = await createClient()
-  await supabase.from('lessons').insert({
+  const { error } = await supabase.from('lessons').insert({
     teacher_subject_id: teacherSubjectId,
     day_of_week: dayOfWeek,
     start_time: startTime,
@@ -28,6 +29,7 @@ async function addLesson(formData: FormData) {
     room: room || null,
   })
   revalidatePath('/admin/schedule')
+  if (error) redirect(`/admin/schedule?err=${encodeURIComponent(error.message)}`)
 }
 
 async function deleteLesson(formData: FormData) {
@@ -56,7 +58,8 @@ type LessonRow = {
   teacher_subjects: One<TS>
 }
 
-export default async function ScheduleAdminPage() {
+export default async function ScheduleAdminPage({ searchParams }: { searchParams: Promise<{ err?: string }> }) {
+  const { err } = await searchParams
   const supabase = await createClient()
 
   const { data: assignments } = await supabase
@@ -83,6 +86,11 @@ export default async function ScheduleAdminPage() {
 
   return (
     <div className="max-w-3xl">
+      {err && (
+        <p role="alert" className="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-md px-3 py-2">
+          {err}
+        </p>
+      )}
       <PageIntro
         icon={CalendarDays}
         title="Расписание"

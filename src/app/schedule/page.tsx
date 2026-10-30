@@ -37,7 +37,7 @@ async function addLesson(formData: FormData) {
   if (!teacherSubjectId || !dayOfWeek || !startTime || !endTime) return
 
   const supabase = await createClient()
-  await supabase.from('lessons').insert({
+  const { error } = await supabase.from('lessons').insert({
     teacher_subject_id: teacherSubjectId,
     day_of_week: dayOfWeek,
     start_time: startTime,
@@ -45,6 +45,7 @@ async function addLesson(formData: FormData) {
     room: room || null,
   })
   revalidatePath('/schedule')
+  if (error) redirect(`/schedule?err=${encodeURIComponent(error.message)}`)
 }
 
 // Быстрый шаблон недели: отмечаем галочками дни и номера пар, всё создаётся за один раз
@@ -72,8 +73,18 @@ async function addTemplate(formData: FormData) {
     })
     .filter((r): r is NonNullable<typeof r> => r !== null)
 
-  if (rows.length) await supabase.from('lessons').insert(rows)
+  // вставляем по одному: пересечение пропускает только свою пару и не отменяет остальные
+  let added = 0
+  const skipped: string[] = []
+  for (const r of rows) {
+    const { error } = await supabase.from('lessons').insert(r)
+    if (error) skipped.push(error.message)
+    else added++
+  }
   revalidatePath('/schedule')
+  if (skipped.length) {
+    redirect(`/schedule?err=${encodeURIComponent(`Добавлено: ${added}, пропущено из-за пересечений: ${skipped.length}. ${skipped[0]}`)}`)
+  }
 }
 
 async function deleteLesson(formData: FormData) {
@@ -84,7 +95,8 @@ async function deleteLesson(formData: FormData) {
   revalidatePath('/schedule')
 }
 
-export default async function SchedulePage() {
+export default async function SchedulePage({ searchParams }: { searchParams: Promise<{ err?: string }> }) {
+  const { err } = await searchParams
   const supabase = await createClient()
 
   const {
@@ -139,6 +151,11 @@ export default async function SchedulePage() {
   return (
     <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
       <div className="p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
+        {err && (
+          <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-md px-3 py-2">
+            {err}
+          </p>
+        )}
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold">Расписание</h1>
