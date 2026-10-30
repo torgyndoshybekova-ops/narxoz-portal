@@ -5,6 +5,7 @@ import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/c
 import Avatar from '@/components/Avatar'
 import { PageIntro, Empty, Notice, anim, stagger, plural, one, type One } from '@/components/adminUi'
 import { UserCog, X, Plus } from 'lucide-react'
+import { getI18n } from '@/lib/i18n/server'
 
 async function addAssignment(formData: FormData) {
   'use server'
@@ -32,6 +33,7 @@ type Person = { id: string; full_name: string | null; email: string | null; avat
 type Assignment = { id: string; teacher_id: string; subjects: One<{ name: string }>; groups: One<{ name: string }> }
 
 export default async function TeachersPage() {
+  const { t, tp } = await getI18n()
   const supabase = await createClient()
 
   const { data: teachers } = await supabase.from('profiles').select('*').eq('role', 'teacher').order('full_name')
@@ -60,18 +62,18 @@ export default async function TeachersPage() {
     <div className="max-w-3xl">
       <PageIntro
         icon={UserCog}
-        title="Назначения"
-        hint={`${total} ${plural(total, ['назначение', 'назначения', 'назначений'])} · ${teacherList.length} ${plural(teacherList.length, ['преподаватель', 'преподавателя', 'преподавателей'])}`}
+        title={t('adm.23')}
+        hint={t('adm.pair', { a: total, aw: tp('adm.w_assign', total), b: teacherList.length, bw: tp('adm.w_teacher', teacherList.length) })}
       />
 
       {teacherList.length === 0 && (
         <Notice>
-          Пока нет ни одного преподавателя. Сгенерируйте код с ролью «Преподаватель» и попросите зарегистрироваться.
+          {t('adm.68')}
         </Notice>
       )}
 
       {teacherList.length > 0 && (subjectList.length === 0 || groupList.length === 0) && (
-        <Notice>Чтобы назначать, сначала добавьте хотя бы один предмет и одну группу.</Notice>
+        <Notice>{t('adm.69')}</Notice>
       )}
 
       {teacherList.length > 0 && (
@@ -81,18 +83,18 @@ export default async function TeachersPage() {
           style={{ ...cardStyle, ...anim(80) }}
         >
           <div className="space-y-1">
-            <label className="block text-sm font-medium">Преподаватель</label>
+            <label className="block text-sm font-medium">{t('grades.18')}</label>
             <select name="teacher_id" required className={inputClass + ' min-h-[44px]'} style={inputStyle}>
-              {teacherList.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.full_name || t.email}
+              {teacherList.map((tc) => (
+                <option key={tc.id} value={tc.id}>
+                  {tc.full_name || tc.email}
                 </option>
               ))}
             </select>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <label className="block text-sm font-medium">Предмет</label>
+              <label className="block text-sm font-medium">{t('grades.12')}</label>
               <select name="subject_id" required className={inputClass + ' min-h-[44px]'} style={inputStyle}>
                 {subjectList.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -102,7 +104,7 @@ export default async function TeachersPage() {
               </select>
             </div>
             <div className="space-y-1">
-              <label className="block text-sm font-medium">Группа</label>
+              <label className="block text-sm font-medium">{t('adm.70')}</label>
               <select name="group_id" required className={inputClass + ' min-h-[44px]'} style={inputStyle}>
                 {groupList.map((g) => (
                   <option key={g.id} value={g.id}>
@@ -117,28 +119,28 @@ export default async function TeachersPage() {
             style={buttonStyle}
           >
             <Plus size={16} />
-            Назначить
+            {t('adm.71')}
           </button>
         </form>
       )}
 
-      {teacherList.length > 0 && total === 0 && <Empty>Пока нет назначений. Создайте первое выше.</Empty>}
+      {teacherList.length > 0 && total === 0 && <Empty>{t('adm.72')}</Empty>}
 
       <div className="space-y-3">
-        {teacherList.map((t, i) => {
-          const mine = byTeacher.get(t.id) ?? []
-          const name = t.full_name || t.email || '—'
+        {teacherList.map((tc, i) => {
+          const mine = byTeacher.get(tc.id) ?? []
+          const name = tc.full_name || tc.email || '—'
           return (
             <div
-              key={t.id}
+              key={tc.id}
               className="admin-rise rounded-xl border p-4"
               style={{ ...cardStyle, ...stagger(i, 160, 60) }}
             >
               <div className="flex items-center gap-3">
-                <Avatar name={name} role="teacher" avatarUrl={t.avatar_url} size={40} />
+                <Avatar name={name} role="teacher" avatarUrl={tc.avatar_url} size={40} />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold">{name}</div>
-                  <div className="truncate text-xs text-gray-500">{t.email}</div>
+                  <div className="truncate text-xs text-gray-500">{tc.email}</div>
                 </div>
                 <span
                   className="shrink-0 rounded-full px-2.5 py-1 text-xs font-medium"
@@ -149,8 +151,8 @@ export default async function TeachersPage() {
                   }
                 >
                   {mine.length > 0
-                    ? `${mine.length} ${plural(mine.length, ['назначение', 'назначения', 'назначений'])}`
-                    : 'Нет назначений'}
+                    ? t('adm.count_word', { count: mine.length, word: tp('adm.w_assign', mine.length) })
+                    : t('adm.73')}
                 </span>
               </div>
 
@@ -168,7 +170,7 @@ export default async function TeachersPage() {
                       <form action={deleteAssignment} className="inline-flex">
                         <input type="hidden" name="id" value={a.id} />
                         <button
-                          aria-label="Удалить назначение"
+                          aria-label={t('adm.74')}
                           className="flex h-6 w-6 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-[var(--tint-red)] hover:text-[var(--color-primary)]"
                         >
                           <X size={13} />

@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
 import { PageIntro, Empty, anim, stagger, plural } from '@/components/adminUi'
 import { BookOpen, Plus } from 'lucide-react'
+import { getI18n } from '@/lib/i18n/server'
 
 async function addSubject(formData: FormData) {
   'use server'
@@ -17,6 +18,7 @@ async function addSubject(formData: FormData) {
 }
 
 export default async function SubjectsPage() {
+  const { t, tp } = await getI18n()
   const supabase = await createClient()
   const [subjectsRes, assignsRes] = await Promise.all([
     supabase.from('subjects').select('*').order('name'),
@@ -39,8 +41,8 @@ export default async function SubjectsPage() {
     <div className="max-w-3xl">
       <PageIntro
         icon={BookOpen}
-        title="Предметы"
-        hint={`${n} ${plural(n, ['предмет', 'предмета', 'предметов'])} в колледже`}
+        title={t('adm.21')}
+        hint={t('adm.subjects_in', { n, word: tp('adm.w_subject', n) })}
       />
 
       <form
@@ -51,7 +53,7 @@ export default async function SubjectsPage() {
         <input
           name="name"
           required
-          placeholder="Название предмета, например Математика"
+          placeholder={t('adm.75')}
           className={inputClass + ' min-h-[44px]'}
           style={inputStyle}
         />
@@ -60,16 +62,16 @@ export default async function SubjectsPage() {
           style={buttonStyle}
         >
           <Plus size={16} />
-          Добавить предмет
+          {t('adm.76')}
         </button>
       </form>
 
-      {n === 0 && <Empty>Пока нет предметов. Добавьте первый выше.</Empty>}
+      {n === 0 && <Empty>{t('adm.77')}</Empty>}
 
       <div className="grid gap-3 sm:grid-cols-2">
         {subjects.map((s, i) => {
           const st = stats.get(s.id)
-          const t = st?.teachers.size ?? 0
+          const tn = st?.teachers.size ?? 0
           const g = st?.groups.size ?? 0
           return (
             <Link
@@ -87,17 +89,17 @@ export default async function SubjectsPage() {
               <div className="min-w-0 flex-1">
                 <div className="truncate font-semibold">{s.name}</div>
                 <div className="truncate text-xs text-gray-500">
-                  {t === 0
-                    ? 'Преподаватель не назначен'
-                    : `${t} ${plural(t, ['преподаватель', 'преподавателя', 'преподавателей'])} · ${g} ${plural(g, ['группа', 'группы', 'групп'])}`}
+                  {tn === 0
+                    ? t('adm.78')
+                    : t('adm.pair', { a: tn, aw: tp('adm.w_teacher', tn), b: g, bw: tp('adm.w_group', g) })}
                 </div>
               </div>
-              {t === 0 && (
+              {tn === 0 && (
                 <span
                   className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium"
                   style={{ background: 'var(--tint-amber)', color: '#B45309' }}
                 >
-                  Нужно назначить
+                  {t('adm.79')}
                 </span>
               )}
             </Link>

@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { cardStyle } from '@/components/adminStyles'
+import type { TFn } from '@/lib/i18n/dict'
 
 export type One<T> = T | T[] | null | undefined
 
@@ -25,14 +26,14 @@ export function plural(n: number, forms: [string, string, string]) {
   return forms[2]
 }
 
-export const ROLE_TONE: Record<string, { label: string; bg: string; fg: string }> = {
-  student: { label: 'Студент', bg: 'var(--tint-green)', fg: '#15803D' },
-  teacher: { label: 'Преподаватель', bg: 'var(--tint-red)', fg: 'var(--color-primary)' },
-  parent: { label: 'Родитель', bg: 'var(--tint-amber)', fg: '#B45309' },
-  guard: { label: 'Охранник', bg: 'var(--tint-blue)', fg: '#1D4E89' },
-  library: { label: 'Библиотекарь', bg: 'var(--tint-green)', fg: '#0F6B4A' },
-  admin: { label: 'Администратор', bg: 'var(--tint-neutral)', fg: 'var(--color-ink)' },
-}
+export const ROLE_TONE = (t: TFn): Record<string, { label: string; bg: string; fg: string }> => ({
+  student: { label: t('grades.95'), bg: 'var(--tint-green)', fg: '#15803D' },
+  teacher: { label: t('grades.18'), bg: 'var(--tint-red)', fg: 'var(--color-primary)' },
+  parent: { label: t('adm.2'), bg: 'var(--tint-amber)', fg: '#B45309' },
+  guard: { label: t('adm.3'), bg: 'var(--tint-blue)', fg: '#1D4E89' },
+  library: { label: t('adm.4'), bg: 'var(--tint-green)', fg: '#0F6B4A' },
+  admin: { label: t('adm.1'), bg: 'var(--tint-neutral)', fg: 'var(--color-ink)' },
+})
 
 export function PageIntro({
   icon: Icon,

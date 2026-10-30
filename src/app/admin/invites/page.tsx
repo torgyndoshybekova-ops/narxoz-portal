@@ -7,6 +7,8 @@ import CopyCodeButton from '@/components/CopyCodeButton'
 import { PageIntro, Empty, ROLE_TONE, anim, stagger, one, type One } from '@/components/adminUi'
 import { fmtDateTime } from '@/lib/guardTime'
 import { KeyRound, Plus } from 'lucide-react'
+import { getI18n } from '@/lib/i18n/server'
+import type { TFn } from '@/lib/i18n/dict'
 
 async function createInvite(formData: FormData) {
   'use server'
@@ -36,29 +38,30 @@ type Invite = {
   groups: One<{ name: string }>
 }
 
-const FILTERS = [
-  { key: '', label: 'Все' },
-  { key: 'student', label: 'Студенты' },
-  { key: 'teacher', label: 'Преподаватели' },
-  { key: 'guard', label: 'Охранники' },
-  { key: 'library', label: 'Библиотекари' },
-  { key: 'parent', label: 'Родители' },
-  { key: 'admin', label: 'Админы' },
+const FILTERS = (t: TFn) => [
+  { key: '', label: t('adm.41') },
+  { key: 'student', label: t('adm.42') },
+  { key: 'teacher', label: t('adm.43') },
+  { key: 'guard', label: t('adm.44') },
+  { key: 'library', label: t('adm.45') },
+  { key: 'parent', label: t('adm.46') },
+  { key: 'admin', label: t('adm.47') },
 ]
 
-function statusOf(inv: Invite) {
+function statusOf(inv: Invite, t: TFn) {
   if (inv.used_by) {
-    return { key: 'used', label: 'Использован', bg: 'var(--tint-neutral)', color: 'var(--color-ink)' }
+    return { key: 'used', label: t('adm.38'), bg: 'var(--tint-neutral)', color: 'var(--color-ink)' }
   }
   if (inv.expires_at && new Date(inv.expires_at) < new Date()) {
-    return { key: 'expired', label: 'Истёк', bg: 'var(--tint-red)', color: '#C41230' }
+    return { key: 'expired', label: t('adm.39'), bg: 'var(--tint-red)', color: '#C41230' }
   }
-  return { key: 'active', label: 'Активен', bg: 'var(--tint-green)', color: '#15803D' }
+  return { key: 'active', label: t('adm.40'), bg: 'var(--tint-green)', color: '#15803D' }
 }
 
 export default async function InvitesPage({ searchParams }: { searchParams: Promise<{ role?: string }> }) {
+  const { t } = await getI18n()
   const sp = await searchParams
-  const filter = sp.role && sp.role in ROLE_TONE ? sp.role : ''
+  const filter = sp.role && sp.role in ROLE_TONE(t) ? sp.role : ''
 
   const supabase = await createClient()
   const { data: invites } = await supabase
@@ -70,15 +73,15 @@ export default async function InvitesPage({ searchParams }: { searchParams: Prom
   const all = (invites ?? []) as unknown as Invite[]
   const groupList = (groups ?? []) as unknown as { id: string; name: string }[]
   const shown = filter ? all.filter((i) => i.role === filter) : all
-  const activeCount = all.filter((i) => statusOf(i).key === 'active').length
-  const usedCount = all.filter((i) => statusOf(i).key === 'used').length
+  const activeCount = all.filter((i) => statusOf(i, t).key === 'active').length
+  const usedCount = all.filter((i) => statusOf(i, t).key === 'used').length
 
   return (
     <div className="max-w-3xl">
       <PageIntro
         icon={KeyRound}
-        title="Коды приглашений"
-        hint={`${activeCount} активных · ${usedCount} использовано`}
+        title={t('adm.48')}
+        hint={t('adm.49', { activeCount, usedCount })}
       />
 
       <form
@@ -88,19 +91,19 @@ export default async function InvitesPage({ searchParams }: { searchParams: Prom
       >
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1">
-            <label className="block text-sm font-medium">Роль</label>
+            <label className="block text-sm font-medium">{t('adm.50')}</label>
             <select name="role" required className={inputClass + ' min-h-[44px]'} style={inputStyle}>
-              <option value="student">Студент</option>
-              <option value="teacher">Преподаватель</option>
-              <option value="guard">Охранник</option>
-              <option value="library">Библиотекарь</option>
-              <option value="admin">Администратор</option>
+              <option value="student">{t('grades.95')}</option>
+              <option value="teacher">{t('grades.18')}</option>
+              <option value="guard">{t('adm.3')}</option>
+              <option value="library">{t('adm.4')}</option>
+              <option value="admin">{t('adm.1')}</option>
             </select>
           </div>
           <div className="space-y-1">
-            <label className="block text-sm font-medium">Группа (только для студентов)</label>
+            <label className="block text-sm font-medium">{t('adm.51')}</label>
             <select name="group_id" className={inputClass + ' min-h-[44px]'} style={inputStyle}>
-              <option value="">— не выбрано —</option>
+              <option value="">{t('adm.52')}</option>
               {groupList.map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.name}
@@ -114,15 +117,15 @@ export default async function InvitesPage({ searchParams }: { searchParams: Prom
           style={buttonStyle}
         >
           <Plus size={16} />
-          Сгенерировать код
+          {t('adm.53')}
         </button>
         <p className="text-xs text-gray-500">
-          Коды для родителей студенты создают сами, на странице своего профиля.
+          {t('adm.54')}
         </p>
       </form>
 
       <div className="admin-rise mb-4 flex gap-2 overflow-x-auto pb-1" style={anim(140)}>
-        {FILTERS.map((f) => {
+        {FILTERS(t).map((f) => {
           const n = f.key ? all.filter((i) => i.role === f.key).length : all.length
           const active = f.key === filter
           return (
@@ -143,12 +146,13 @@ export default async function InvitesPage({ searchParams }: { searchParams: Prom
       </div>
 
       {shown.length === 0 ? (
-        <Empty>Кодов пока нет</Empty>
+        <Empty>{t('adm.37')}</Empty>
       ) : (
         <div className="admin-rise overflow-hidden rounded-xl border" style={{ ...cardStyle, ...anim(200) }}>
           {shown.map((inv, i) => {
-            const tone = ROLE_TONE[inv.role] ?? ROLE_TONE.admin
-            const st = statusOf(inv)
+            const tones = ROLE_TONE(t)
+            const tone = tones[inv.role] ?? tones.admin
+            const st = statusOf(inv, t)
             const groupName = one(inv.groups)?.name
             const isNew = st.key === 'active' && Date.now() - new Date(inv.created_at).getTime() < 120000
             return (
@@ -171,7 +175,7 @@ export default async function InvitesPage({ searchParams }: { searchParams: Prom
                         className="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase"
                         style={{ background: 'var(--color-primary)', color: '#fff' }}
                       >
-                        Новый
+                        {t('adm.55')}
                       </span>
                     )}
                   </div>

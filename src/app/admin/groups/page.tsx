@@ -6,6 +6,7 @@ import AutoSubmitSelect from '@/components/AutoSubmitSelect'
 import Avatar from '@/components/Avatar'
 import { PageIntro, Empty, anim, stagger, plural } from '@/components/adminUi'
 import { Users, FolderX, Star, Plus, ChevronDown, ShieldCheck } from 'lucide-react'
+import { getI18n } from '@/lib/i18n/server'
 
 const NARXOZ_RED = '#C41230'
 
@@ -80,7 +81,7 @@ type TeacherRow = {
   email: string
 }
 
-function StudentRowItem({
+async function StudentRowItem({
   student,
   groups,
   muted,
@@ -89,6 +90,7 @@ function StudentRowItem({
   groups: { id: string; name: string }[]
   muted?: boolean
 }) {
+  const { t, tp } = await getI18n()
   const isMonitor = !!student.is_group_monitor
   const name = student.full_name || student.email
 
@@ -106,7 +108,7 @@ function StudentRowItem({
             style={{ background: 'var(--tint-red)', color: NARXOZ_RED }}
           >
             <Star size={10} fill={NARXOZ_RED} />
-            Староста
+            {t('adm.56')}
           </span>
         )}
       </div>
@@ -125,7 +127,7 @@ function StudentRowItem({
                 : { borderColor: NARXOZ_RED, color: NARXOZ_RED }
             }
           >
-            {isMonitor ? 'Снять' : 'Назначить старостой'}
+            {isMonitor ? t('adm.57') : t('adm.58')}
           </button>
         </form>
       )}
@@ -135,7 +137,7 @@ function StudentRowItem({
         <AutoSubmitSelect
           name="group_id"
           defaultValue={student.group_id ?? ''}
-          options={[{ value: '', label: 'Без группы' }, ...groups.map((g) => ({ value: g.id, label: g.name }))]}
+          options={[{ value: '', label: t('adm.59') }, ...groups.map((g) => ({ value: g.id, label: g.name }))]}
         />
       </form>
     </div>
@@ -143,6 +145,7 @@ function StudentRowItem({
 }
 
 export default async function GroupsPage() {
+  const { t, tp } = await getI18n()
   const supabase = await createClient()
   const { data: groups } = await supabase.from('groups').select('*').order('name')
   const { data: students } = await supabase
@@ -180,8 +183,8 @@ export default async function GroupsPage() {
     <div className="max-w-3xl">
       <PageIntro
         icon={Users}
-        title="Группы"
-        hint={`${gN} ${plural(gN, ['группа', 'группы', 'групп'])} · ${sN} ${plural(sN, ['студент', 'студента', 'студентов'])}`}
+        title={t('adm.20')}
+        hint={t('adm.pair', { a: gN, aw: tp('adm.w_group', gN), b: sN, bw: tp('adm.w_student', sN) })}
       />
 
       <form
@@ -192,7 +195,7 @@ export default async function GroupsPage() {
         <input
           name="name"
           required
-          placeholder="Название группы, например ИТ-21"
+          placeholder={t('adm.60')}
           className={inputClass + ' min-h-[44px]'}
           style={inputStyle}
         />
@@ -201,15 +204,15 @@ export default async function GroupsPage() {
           style={buttonStyle}
         >
           <Plus size={16} />
-          Добавить группу
+          {t('adm.61')}
         </button>
       </form>
 
-      {gN === 0 && <Empty>Пока нет ни одной группы. Добавьте первую выше.</Empty>}
+      {gN === 0 && <Empty>{t('adm.62')}</Empty>}
 
       {gN > 0 && (
         <p className="admin-rise mb-3 text-xs text-gray-500" style={anim(140)}>
-          Староста может лично писать любому преподавателю (не только предметникам своей группы).
+          {t('adm.63')}
         </p>
       )}
 
@@ -234,14 +237,14 @@ export default async function GroupsPage() {
                 <div className="min-w-0 flex-1">
                   <div className="font-display font-semibold leading-tight">{g.name}</div>
                   <div className="truncate text-xs text-gray-500">
-                    {monitor ? `Староста: ${monitor.full_name || monitor.email}` : 'Староста не назначен'}
+                    {monitor ? t('adm.monitor_is', { name: monitor.full_name || monitor.email }) : t('adm.64')}
                   </div>
                 </div>
                 <span
                   className="shrink-0 rounded-full px-2.5 py-1 text-xs font-medium"
                   style={{ background: 'var(--tint-red)', color: NARXOZ_RED }}
                 >
-                  {list.length} {plural(list.length, ['студент', 'студента', 'студентов'])}
+                  {t('adm.count_word', { count: list.length, word: tp('adm.w_student', list.length) })}
                 </span>
                 <ChevronDown size={16} className="chev shrink-0 text-gray-400" />
               </summary>
@@ -257,9 +260,9 @@ export default async function GroupsPage() {
                   <ShieldCheck size={15} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs text-gray-500">Классный руководитель</p>
+                  <p className="text-xs text-gray-500">{t('adm.65')}</p>
                   <p className="truncate text-sm font-medium">
-                    {g.homeroom_teacher_id ? teacherName.get(g.homeroom_teacher_id) ?? '—' : 'Не назначен'}
+                    {g.homeroom_teacher_id ? teacherName.get(g.homeroom_teacher_id) ?? '—' : t('adm.66')}
                   </p>
                 </div>
                 <form action={setHomeroomTeacher} className="shrink-0">
@@ -267,7 +270,7 @@ export default async function GroupsPage() {
                   <AutoSubmitSelect
                     name="teacher_id"
                     defaultValue={g.homeroom_teacher_id ?? ''}
-                    options={[{ value: '', label: 'Не назначен' }, ...teacherList.map((t) => ({ value: t.id, label: t.full_name || t.email }))]}
+                    options={[{ value: '', label: t('adm.66') }, ...teacherList.map((t) => ({ value: t.id, label: t.full_name || t.email }))]}
                   />
                 </form>
               </div>
@@ -277,7 +280,7 @@ export default async function GroupsPage() {
                   className="px-4 py-5 text-center text-sm text-gray-500"
                   style={{ borderTop: '1px solid var(--color-border)' }}
                 >
-                  В этой группе пока нет студентов
+                  {t('grades.33')}
                 </p>
               ) : (
                 list.map((s) => <StudentRowItem key={s.id} student={s} groups={groupList} />)
@@ -300,8 +303,8 @@ export default async function GroupsPage() {
                 <FolderX size={18} />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="font-semibold leading-tight">Без группы</div>
-                <div className="text-xs text-gray-500">Назначьте группу в списке справа</div>
+                <div className="font-semibold leading-tight">{t('adm.59')}</div>
+                <div className="text-xs text-gray-500">{t('adm.67')}</div>
               </div>
               <span
                 className="shrink-0 rounded-full px-2.5 py-1 text-xs font-medium"

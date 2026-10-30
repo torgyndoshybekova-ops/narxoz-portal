@@ -2,27 +2,30 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useI18n } from '@/lib/i18n/client'
 import { useEffect, useRef, useState } from 'react'
 import { LayoutDashboard, Layers, BookOpen, KeyRound, UserCog, CalendarDays, Inbox, ScrollText } from 'lucide-react'
+import type { TFn } from '@/lib/i18n/dict'
 
-const tabs = [
-  { href: '/admin', label: 'Обзор', icon: LayoutDashboard },
-  { href: '/admin/groups', label: 'Группы', icon: Layers },
-  { href: '/admin/subjects', label: 'Предметы', icon: BookOpen },
-  { href: '/admin/invites', label: 'Коды приглашений', icon: KeyRound },
-  { href: '/admin/teachers', label: 'Назначения', icon: UserCog },
-  { href: '/admin/schedule', label: 'Расписание', icon: CalendarDays },
-  { href: '/admin/requests', label: 'Заявки', icon: Inbox },
-  { href: '/admin/log', label: 'Журнал', icon: ScrollText },
+const tabs = (t: TFn) => [
+  { href: '/admin', label: t('adm.89'), icon: LayoutDashboard },
+  { href: '/admin/groups', label: t('adm.20'), icon: Layers },
+  { href: '/admin/subjects', label: t('adm.21'), icon: BookOpen },
+  { href: '/admin/invites', label: t('adm.48'), icon: KeyRound },
+  { href: '/admin/teachers', label: t('adm.23'), icon: UserCog },
+  { href: '/admin/schedule', label: t('sched.15'), icon: CalendarDays },
+  { href: '/admin/requests', label: t('adm.90'), icon: Inbox },
+  { href: '/admin/log', label: t('grades.20'), icon: ScrollText },
 ]
 
 export default function AdminTabs() {
+  const { t } = useI18n()
   const pathname = usePathname()
   const refs = useRef<Record<string, HTMLAnchorElement | null>>({})
   const [ind, setInd] = useState<{ left: number; width: number } | null>(null)
 
   const activeHref =
-    tabs.find((t) => (t.href === '/admin' ? pathname === t.href : pathname.startsWith(t.href)))?.href ?? null
+    tabs(t).find((x) => (x.href === '/admin' ? pathname === x.href : pathname.startsWith(x.href)))?.href ?? null
 
   useEffect(() => {
     function measure() {
@@ -42,7 +45,7 @@ export default function AdminTabs() {
       className="relative flex gap-1 overflow-x-auto border-b px-4 sm:px-8"
       style={{ borderColor: 'var(--color-border)' }}
     >
-      {tabs.map((tab) => {
+      {tabs(t).map((tab) => {
         const isActive = tab.href === activeHref
         const Icon = tab.icon
         return (

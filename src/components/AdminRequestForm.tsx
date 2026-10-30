@@ -5,10 +5,12 @@ import { useRouter } from 'next/navigation'
 import { Send } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
+import { useI18n } from '@/lib/i18n/client'
 
 export type MyRequest = { id: string; subject: string; status: string; created_at: string }
 
 export default function AdminRequestForm({ userId, requests }: { userId: string; requests: MyRequest[] }) {
+  const { t } = useI18n()
   const router = useRouter()
   const [subject, setSubject] = useState('')
   const [body, setBody] = useState('')
@@ -27,28 +29,28 @@ export default function AdminRequestForm({ userId, requests }: { userId: string;
     })
     setBusy(false)
     if (error) {
-      setMsg({ ok: false, text: `Не удалось отправить: ${error.message}` })
+      setMsg({ ok: false, text: t('adm.91', { message: error.message }) })
       return
     }
     setSubject('')
     setBody('')
-    setMsg({ ok: true, text: 'Заявка отправлена ✓ Администратор ответит вам в сообщениях.' })
+    setMsg({ ok: true, text: t('adm.92') })
     router.refresh()
   }
 
   return (
     <div className="rounded-lg border p-4 sm:p-5 space-y-3" style={cardStyle}>
       <div>
-        <h2 className="font-semibold">Написать администрации</h2>
+        <h2 className="font-semibold">{t('adm.93')}</h2>
         <p className="text-xs text-gray-500 mt-0.5">
-          Напрямую администратору писать нельзя: отправьте заявку, и он ответит вам в сообщениях.
+          {t('adm.94')}
         </p>
       </div>
       <form onSubmit={submit} className="space-y-3">
         <input
           className={inputClass}
           style={inputStyle}
-          placeholder="Тема (например: справка, пропуск)"
+          placeholder={t('adm.95')}
           value={subject}
           onChange={(e) => setSubject(e.target.value)}
           minLength={3}
@@ -58,7 +60,7 @@ export default function AdminRequestForm({ userId, requests }: { userId: string;
         <textarea
           className={inputClass}
           style={inputStyle}
-          placeholder="Опишите вопрос"
+          placeholder={t('adm.96')}
           rows={3}
           value={body}
           onChange={(e) => setBody(e.target.value)}
@@ -67,7 +69,7 @@ export default function AdminRequestForm({ userId, requests }: { userId: string;
           required
         />
         <button className={`${buttonClass} inline-flex items-center gap-2 disabled:opacity-60`} style={buttonStyle} disabled={busy}>
-          <Send size={15} /> {busy ? 'Отправка…' : 'Отправить заявку'}
+          <Send size={15} /> {busy ? t('adm.97') : t('adm.98')}
         </button>
         {msg && <p className="text-sm" style={{ color: msg.ok ? '#2E7D32' : '#C62828' }}>{msg.text}</p>}
       </form>
@@ -84,7 +86,7 @@ export default function AdminRequestForm({ userId, requests }: { userId: string;
                   color: r.status === 'answered' ? '#2E7D32' : '#8A8681',
                 }}
               >
-                {r.status === 'answered' ? 'Отвечено' : 'Ожидает'}
+                {r.status === 'answered' ? t('adm.81') : t('adm.99')}
               </span>
             </li>
           ))}

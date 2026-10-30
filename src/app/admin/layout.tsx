@@ -3,12 +3,14 @@ import { createClient } from '@/lib/supabase/server'
 import AppShell from '@/components/AppShell'
 import AdminTabs from '@/components/AdminTabs'
 import { ShieldCheck } from 'lucide-react'
+import { getI18n } from '@/lib/i18n/server'
 
 export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+  const { t } = await getI18n()
   const supabase = await createClient()
 
   const {
@@ -32,8 +34,8 @@ export default async function AdminLayout({
             <ShieldCheck size={22} />
           </div>
           <div>
-            <h1 className="font-display text-xl font-bold leading-tight sm:text-2xl">Админ-панель</h1>
-            <p className="text-sm text-gray-500">Управление колледжем, группами и доступом.</p>
+            <h1 className="font-display text-xl font-bold leading-tight sm:text-2xl">{t('adm.87')}</h1>
+            <p className="text-sm text-gray-500">{t('adm.88')}</p>
           </div>
         </div>
         <AdminTabs />

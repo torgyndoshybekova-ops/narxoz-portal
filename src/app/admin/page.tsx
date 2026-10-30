@@ -20,29 +20,31 @@ import {
   ArrowRight,
   Check,
 } from 'lucide-react'
+import { getI18n } from '@/lib/i18n/server'
+import type { TFn } from '@/lib/i18n/dict'
 
 const TZ = 'Asia/Almaty'
 
 const d = (ms: number) => ({ ['--d' as string]: `${ms}ms` }) as React.CSSProperties
 
-const roleLabel: Record<string, string> = {
-  student: 'Студент',
-  teacher: 'Преподаватель',
-  admin: 'Администратор',
-  parent: 'Родитель',
-  guard: 'Охранник',
-}
+const roleLabel = (t: TFn): Record<string, string> => ({
+  student: t('grades.95'),
+  teacher: t('grades.18'),
+  admin: t('adm.1'),
+  parent: t('adm.2'),
+  guard: t('adm.3'),
+})
 
 function almatyHour() {
   return Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: TZ }).format(new Date()))
 }
 
-function greeting() {
+function greeting(t: TFn) {
   const h = almatyHour()
-  if (h < 5) return 'Доброй ночи'
-  if (h < 12) return 'Доброе утро'
-  if (h < 18) return 'Добрый день'
-  return 'Добрый вечер'
+  if (h < 5) return t('adm.5')
+  if (h < 12) return t('adm.6')
+  if (h < 18) return t('adm.7')
+  return t('adm.8')
 }
 
 function dateLabel() {
@@ -77,12 +79,13 @@ function SectionTitle({ children, delay = 0 }: { children: React.ReactNode; dela
 }
 
 export default async function AdminHome() {
+  const { t } = await getI18n()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
   const { data: profile } = await supabase.from('profiles').select('full_name, email').eq('id', user.id).single()
-  const firstName = profile?.full_name?.split(' ')[0] || profile?.email?.split('@')[0] || 'коллега'
+  const firstName = profile?.full_name?.split(' ')[0] || profile?.email?.split('@')[0] || t('adm.9')
 
   const head = { count: 'exact' as const, head: true }
   const todayNum = todayNumber()
@@ -121,41 +124,41 @@ export default async function AdminHome() {
   const keysOutN = keysOut.count ?? 0
 
   const roleStats = [
-    { label: 'Студентов', value: students.count ?? 0, Icon: GraduationCap, bg: 'var(--tint-green)', fg: '#15803D' },
-    { label: 'Преподавателей', value: teachers.count ?? 0, Icon: Users, bg: 'var(--tint-red)', fg: 'var(--color-primary)' },
-    { label: 'Родителей', value: parents.count ?? 0, Icon: Heart, bg: 'var(--tint-amber)', fg: '#B45309' },
-    { label: 'Охранников', value: guards.count ?? 0, Icon: ShieldCheck, bg: 'var(--tint-blue)', fg: '#1D4E89' },
+    { label: t('adm.10'), value: students.count ?? 0, Icon: GraduationCap, bg: 'var(--tint-green)', fg: '#15803D' },
+    { label: t('adm.11'), value: teachers.count ?? 0, Icon: Users, bg: 'var(--tint-red)', fg: 'var(--color-primary)' },
+    { label: t('adm.12'), value: parents.count ?? 0, Icon: Heart, bg: 'var(--tint-amber)', fg: '#B45309' },
+    { label: t('adm.13'), value: guards.count ?? 0, Icon: ShieldCheck, bg: 'var(--tint-blue)', fg: '#1D4E89' },
   ]
 
   const secondary = [
-    { label: 'Групп', value: groups.count ?? 0, Icon: Layers, href: '/admin/groups' },
-    { label: 'Предметов', value: subjects.count ?? 0, Icon: BookOpen, href: '/admin/subjects' },
-    { label: 'Занятий сегодня', value: lessonsTodayN, Icon: CalendarDays, href: '/admin/schedule' },
-    { label: 'Активных кодов', value: activeInvites.count ?? 0, Icon: KeyRound, href: '/admin/invites' },
+    { label: t('adm.14'), value: groups.count ?? 0, Icon: Layers, href: '/admin/groups' },
+    { label: t('adm.15'), value: subjects.count ?? 0, Icon: BookOpen, href: '/admin/subjects' },
+    { label: t('adm.16'), value: lessonsTodayN, Icon: CalendarDays, href: '/admin/schedule' },
+    { label: t('adm.17'), value: activeInvites.count ?? 0, Icon: KeyRound, href: '/admin/invites' },
   ]
 
   const attention = [
-    { n: pendingN, label: 'заявок на дипломные ждут решения', href: '/thesis', Icon: FileText },
-    { n: keysOutN, label: 'ключей выдано и не возвращено', href: '/guard/keys', Icon: Key },
+    { n: pendingN, label: t('adm.18'), href: '/thesis', Icon: FileText },
+    { n: keysOutN, label: t('adm.19'), href: '/guard/keys', Icon: Key },
   ].filter((a) => a.n > 0)
 
   const quick = [
-    { label: 'Группы', href: '/admin/groups', Icon: Layers },
-    { label: 'Предметы', href: '/admin/subjects', Icon: BookOpen },
-    { label: 'Коды', href: '/admin/invites', Icon: KeyRound },
-    { label: 'Назначения', href: '/admin/teachers', Icon: UserCog },
-    { label: 'Расписание', href: '/admin/schedule', Icon: CalendarDays },
-    { label: 'Ключи', href: '/guard/keys', Icon: Key },
-    { label: 'Дипломные', href: '/thesis', Icon: FileText },
-    { label: 'Итоги', href: '/grades/finals', Icon: Award },
+    { label: t('adm.20'), href: '/admin/groups', Icon: Layers },
+    { label: t('adm.21'), href: '/admin/subjects', Icon: BookOpen },
+    { label: t('adm.22'), href: '/admin/invites', Icon: KeyRound },
+    { label: t('adm.23'), href: '/admin/teachers', Icon: UserCog },
+    { label: t('sched.15'), href: '/admin/schedule', Icon: CalendarDays },
+    { label: t('adm.24'), href: '/guard/keys', Icon: Key },
+    { label: t('adm.25'), href: '/thesis', Icon: FileText },
+    { label: t('adm.26'), href: '/grades/finals', Icon: Award },
   ]
 
   const invites = recentInvites.data ?? []
 
   const chips = [
-    { text: `${lessonsTodayN} занятий сегодня` },
-    { text: onShiftN > 0 ? `${onShiftN} охранник на смене` : 'Охраны на смене нет' },
-    ...(pendingN > 0 ? [{ text: `${pendingN} заявок на дипломные` }] : []),
+    { text: t('adm.27', { lessonsTodayN }) },
+    { text: onShiftN > 0 ? t('adm.28', { onShiftN }) : t('adm.29') },
+    ...(pendingN > 0 ? [{ text: t('adm.30', { pendingN }) }] : []),
   ]
 
   return (
@@ -181,10 +184,10 @@ export default async function AdminHome() {
             {dateLabel()}
           </div>
           <h2 className="mt-1 break-words text-2xl font-bold sm:text-3xl" style={{ fontFamily: 'var(--font-display)' }}>
-            {greeting()}, {firstName}
+            {greeting(t)}, {firstName}
           </h2>
           <p className="mt-1 text-sm sm:text-base" style={{ color: 'rgba(255,255,255,0.85)' }}>
-            Вот что происходит в колледже сегодня.
+            {t('adm.31')}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {chips.map((c) => (
@@ -246,7 +249,7 @@ export default async function AdminHome() {
       </section>
 
       <section>
-        <SectionTitle delay={620}>Требует внимания</SectionTitle>
+        <SectionTitle delay={620}>{t('sched.66')}</SectionTitle>
         {attention.length === 0 ? (
           <div
             className="admin-rise flex items-center gap-3 rounded-xl border p-4"
@@ -259,8 +262,8 @@ export default async function AdminHome() {
               <Check size={18} />
             </div>
             <div>
-              <div className="text-sm font-semibold">Всё спокойно</div>
-              <div className="text-xs text-gray-500">Заявок и невозвращённых ключей нет</div>
+              <div className="text-sm font-semibold">{t('adm.32')}</div>
+              <div className="text-xs text-gray-500">{t('adm.33')}</div>
             </div>
           </div>
         ) : (
@@ -296,7 +299,7 @@ export default async function AdminHome() {
       </section>
 
       <section>
-        <SectionTitle delay={780}>Быстрые действия</SectionTitle>
+        <SectionTitle delay={780}>{t('adm.34')}</SectionTitle>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {quick.map((q, i) => (
             <Link
@@ -324,24 +327,24 @@ export default async function AdminHome() {
       <section>
         <div className="admin-rise mb-3 flex items-center justify-between" style={d(1200)}>
           <h2 className="text-lg font-semibold" style={{ fontFamily: 'var(--font-display)' }}>
-            Последние коды приглашений
+            {t('adm.35')}
           </h2>
           <Link href="/admin/invites" className="text-sm font-medium" style={{ color: 'var(--color-primary)' }}>
-            Все коды →
+            {t('adm.36')}
           </Link>
         </div>
         <div className="admin-rise overflow-hidden rounded-xl border" style={{ ...cardStyle, ...d(1260) }}>
           {invites.length === 0 && (
-            <p className="px-4 py-6 text-center text-sm text-gray-500">Кодов пока нет</p>
+            <p className="px-4 py-6 text-center text-sm text-gray-500">{t('adm.37')}</p>
           )}
           {invites.map((inv, i) => {
             const used = !!inv.used_by
             const expired = !used && inv.expires_at && new Date(inv.expires_at) < new Date()
             const status = used
-              ? { label: 'Использован', bg: 'var(--tint-neutral)', color: '#57534E' }
+              ? { label: t('adm.38'), bg: 'var(--tint-neutral)', color: '#57534E' }
               : expired
-                ? { label: 'Истёк', bg: 'var(--tint-red)', color: '#C41230' }
-                : { label: 'Активен', bg: 'var(--tint-green)', color: '#15803D' }
+                ? { label: t('adm.39'), bg: 'var(--tint-red)', color: '#C41230' }
+                : { label: t('adm.40'), bg: 'var(--tint-green)', color: '#15803D' }
             return (
               <div
                 key={inv.id}
@@ -351,7 +354,7 @@ export default async function AdminHome() {
                 <div className="min-w-0">
                   <div className="truncate font-mono text-sm font-semibold tracking-wide">{inv.code}</div>
                   <div className="truncate text-xs text-gray-500">
-                    {roleLabel[inv.role] || inv.role}
+                    {roleLabel(t)[inv.role] || inv.role}
                     {inv.role === 'student' ? ` · ${groupName(inv.groups)}` : ''}
                   </div>
                 </div>
