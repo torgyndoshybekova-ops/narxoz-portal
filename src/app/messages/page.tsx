@@ -181,7 +181,7 @@ export default async function MessagesPage() {
                       <p className="text-xs text-gray-500 truncate flex items-center gap-1">
                         {mine &&
                           (c.lastMsg?.read_at ? (
-                            <CheckCheck size={12} color="#C41230" className="shrink-0" />
+                            <CheckCheck size={12} color="var(--color-primary)" className="shrink-0" />
                           ) : c.lastMsg?.delivered_at ? (
                             <CheckCheck size={12} className="text-gray-400 shrink-0" />
                           ) : (

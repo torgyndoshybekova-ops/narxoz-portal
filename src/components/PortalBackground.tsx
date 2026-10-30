@@ -1,15 +1,18 @@
 'use client'
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { darken, hexToRgb, lighten, rgbToHex, rgba, type BackgroundType } from '@/lib/background'
 
-export type BackgroundType = 'narxoz-x' | 'dark' | 'light' | 'emerald'
+export type { BackgroundType } from '@/lib/background'
 
 interface PortalBackgroundProps {
   type?: BackgroundType
+  // цвет сцены с логотипом; по умолчанию фирменный красный, у пресета «изумруд» зелёный
+  accent?: string | null
 }
 
 // ---------- Логотип NARXOZ (векторная перерисовка, viewBox 0 0 870 250) ----------
-const BRAND = '#C8323B'
+const BRAND = 'var(--ac)'
 const P_N = 'M13 40H39L104 122V40H132V175H107L41 92V175H13Z'
 const P_A = 'M156 175L213 39H238L295 175H270L257 144.5H194L181 175Z M207 120H244L225.5 76Z'
 const P_R =
@@ -119,17 +122,17 @@ function timelineCss(): string {
     `${t(FLASH + 0.4)},100%{opacity:0}}` +
     // Заряд: X наполняется красным по мере прилётов
     `@keyframes logoFill{` +
-    `0%,${t(GATHER_END - 1)}{opacity:0;fill:#C8323B}` +
-    `${t(LAST_ARRIVAL)}{opacity:0.92;fill:#d83a48}` +
-    `${t(FLASH - 0.1)}{opacity:0.92;fill:#e8485a}` +
-    `${t(FLASH + 0.4)},100%{opacity:0;fill:#e8485a}}` +
+    `0%,${t(GATHER_END - 1)}{opacity:0;fill:var(--ac)}` +
+    `${t(LAST_ARRIVAL)}{opacity:0.92;fill:var(--ac-1)}` +
+    `${t(FLASH - 0.1)}{opacity:0.92;fill:var(--ac-2)}` +
+    `${t(FLASH + 0.4)},100%{opacity:0;fill:var(--ac-2)}}` +
     // Финальная X: вспышка и посадка
     `@keyframes logoX{` +
     `0%,${t(FLASH - 0.1)}{opacity:0;transform:scale(1.25);fill:var(--flash)}` +
     `${t(FLASH + 0.3)}{opacity:1;transform:scale(1.18);fill:var(--flash)}` +
-    `${t(FLASH + 2)}{opacity:1;transform:scale(1);fill:#ff4d63}` +
-    `${t(FLASH + 4)},${t(HOLD_END)}{opacity:1;transform:scale(1);fill:#C8323B}` +
-    `${t(OUT_END)},100%{opacity:0;transform:scale(1);fill:#C8323B}}` +
+    `${t(FLASH + 2)}{opacity:1;transform:scale(1);fill:var(--ac-3)}` +
+    `${t(FLASH + 4)},${t(HOLD_END)}{opacity:1;transform:scale(1);fill:var(--ac)}` +
+    `${t(OUT_END)},100%{opacity:0;transform:scale(1);fill:var(--ac)}}` +
     // Ядро и ударная волна
     `@keyframes coreCharge{` +
     `0%,${t(GATHER_START + 4)}{opacity:0;transform:translate(-50%,-50%) scale(0.2)}` +
@@ -155,11 +158,11 @@ const STATIC_CSS = `
 .anim-depth-1{animation:floatDepth1 ${CYCLE}s ease-in-out infinite backwards}
 .anim-depth-2{animation:floatDepth2 ${CYCLE}s ease-in-out infinite backwards}
 .anim-depth-3{animation:floatDepth3 ${CYCLE}s ease-in-out infinite backwards}
-.logo-letters{fill:#C8323B;animation:logoRise ${CYCLE}s linear infinite backwards;will-change:opacity}
+.logo-letters{fill:var(--ac);animation:logoRise ${CYCLE}s linear infinite backwards;will-change:opacity}
 .logo-letters-2{animation-delay:0.2s}
 .logo-ghost{animation:logoGhost ${CYCLE}s ease-in-out infinite backwards}
-.logo-fill{fill:#C8323B;opacity:0;animation:logoFill ${CYCLE}s ease-in-out infinite backwards}
-.logo-x{fill:#C8323B;transform-box:fill-box;transform-origin:center;animation:logoX ${CYCLE}s cubic-bezier(0.16,1,0.3,1) infinite backwards}
+.logo-fill{fill:var(--ac);opacity:0;animation:logoFill ${CYCLE}s ease-in-out infinite backwards}
+.logo-x{fill:var(--ac);transform-box:fill-box;transform-origin:center;animation:logoX ${CYCLE}s cubic-bezier(0.16,1,0.3,1) infinite backwards}
 .core-charge{animation:coreCharge ${CYCLE}s cubic-bezier(0.2,0.7,0.2,1) infinite backwards}
 .shockwave{animation:shockwave ${CYCLE}s cubic-bezier(0.1,0.7,0.3,1) infinite backwards}
 .bg-wave{animation:bgWave ${CYCLE}s ease-in-out infinite backwards;will-change:transform,opacity}
@@ -205,7 +208,7 @@ function detectLightTheme(): boolean {
   return false
 }
 
-export default function PortalBackground({ type = 'narxoz-x' }: PortalBackgroundProps) {
+export default function PortalBackground({ type = 'narxoz-x', accent }: PortalBackgroundProps) {
   const [mounted, setMounted] = useState(false)
   const [isLight, setIsLight] = useState(false)
   const [targets, setTargets] = useState<Target[] | null>(null)
@@ -214,6 +217,7 @@ export default function PortalBackground({ type = 'narxoz-x' }: PortalBackground
   const rootRef = useRef<HTMLDivElement>(null)
   const slotRef = useRef<HTMLDivElement>(null)
   const armyRef = useRef<HTMLDivElement>(null)
+  const isScene = type === 'narxoz-x' || type === 'emerald'
 
   // Анимацию фона можно выключить кнопкой (выбор хранится в браузере)
   useEffect(() => {
@@ -241,7 +245,7 @@ export default function PortalBackground({ type = 'narxoz-x' }: PortalBackground
 
   // Считаем, куда лететь каждой X, до какого размера уменьшиться и откуда расходится волна
   useEffect(() => {
-    if (type !== 'narxoz-x' || !mounted || !animOn) return
+    if (!isScene || !mounted || !animOn) return
     const measure = () => {
       const root = rootRef.current
       const slot = slotRef.current
@@ -279,15 +283,19 @@ export default function PortalBackground({ type = 'narxoz-x' }: PortalBackground
       window.removeEventListener('resize', schedule)
       window.removeEventListener('orientationchange', schedule)
     }
-  }, [mounted, type, animOn])
+  }, [mounted, isScene, animOn])
 
   // Анимация выключена: спокойный фон без движения
-  if (type === 'narxoz-x' && mounted && !animOn) {
+  if (isScene && mounted && !animOn) {
     return (
       <div
         className={`fixed inset-0 pointer-events-none overflow-hidden z-0 ${isLight ? 'bg-[#f4f5f7]' : 'bg-[#0a0809]'}`}
         style={{ height: '100lvh' }}
       >
+        <div
+          className="absolute -top-40 -right-40 w-[42rem] h-[42rem] rounded-full blur-[140px]"
+          style={{ background: rgba(hexToRgb(accent ?? (type === 'emerald' ? '#0E9F6E' : '#C8323B')), isLight ? 0.08 : 0.15) }}
+        />
         <div
           className={`absolute inset-0 ${isLight ? 'opacity-[0.06]' : 'opacity-[0.05]'}`}
           style={{
@@ -309,29 +317,6 @@ export default function PortalBackground({ type = 'narxoz-x' }: PortalBackground
           style={{
             backgroundImage: `radial-gradient(#000000 1px, transparent 1px)`,
             backgroundSize: '24px 24px',
-          }}
-        />
-      </div>
-    )
-  }
-
-  if (type === 'emerald') {
-    return (
-      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0 bg-[#06100c]">
-        <div className="absolute -top-40 -right-40 w-[38rem] h-[38rem] rounded-full bg-emerald-600/15 blur-[130px] animate-pulse" />
-
-        {mounted && (
-          <div className="absolute inset-0 overflow-hidden text-emerald-400 font-black select-none pointer-events-none">
-            <div className="absolute top-[20%] left-[15%] text-7xl animate-float-slow opacity-15">X</div>
-            <div className="absolute top-[65%] right-[20%] text-8xl animate-float-delayed opacity-10">X</div>
-          </div>
-        )}
-
-        <div
-          className="absolute inset-0 opacity-[0.04]"
-          style={{
-            backgroundImage: `radial-gradient(#ffffff 1px, transparent 1px)`,
-            backgroundSize: '28px 28px',
           }}
         />
       </div>
@@ -363,14 +348,20 @@ export default function PortalBackground({ type = 'narxoz-x' }: PortalBackground
 
   // Основная тема: армия -> по одной врезается в пустое место логотипа -> вспышка -> красная волна.
   // Название поднимается снизу как рассвет. Цвета подстраиваются под светлую / тёмную тему.
+  const base = hexToRgb(accent ?? (type === 'emerald' ? '#0E9F6E' : '#C8323B'))
+  const hx = (c: [number, number, number]) => rgbToHex(c)
   const themeVars = {
-    '--flash': isLight ? '#ff7a8a' : '#ffffff',
-    '--glow-peak': isLight ? 'rgba(200,50,59,0.55)' : 'rgba(255,70,90,1)',
-    '--glow-hold': isLight ? 'rgba(200,50,59,0.30)' : 'rgba(200,50,59,0.75)',
-    '--glow-zero': 'rgba(200,50,59,0)',
-    '--wave-a': isLight ? 'rgba(200,50,59,0.16)' : 'rgba(140,10,30,0.50)',
-    '--wave-b': isLight ? 'rgba(200,50,59,0.12)' : 'rgba(105,8,24,0.42)',
-    '--wave-c': isLight ? 'rgba(200,50,59,0.22)' : 'rgba(170,18,42,0.55)',
+    '--ac': hx(base),
+    '--ac-1': hx(lighten(base, 0.08)),
+    '--ac-2': hx(lighten(base, 0.16)),
+    '--ac-3': hx(lighten(base, 0.3)),
+    '--flash': isLight ? hx(lighten(base, 0.5)) : '#ffffff',
+    '--glow-peak': isLight ? rgba(base, 0.55) : rgba(lighten(base, 0.3), 1),
+    '--glow-hold': isLight ? rgba(base, 0.3) : rgba(base, 0.75),
+    '--glow-zero': rgba(base, 0),
+    '--wave-a': isLight ? rgba(base, 0.16) : rgba(darken(base, 0.3), 0.5),
+    '--wave-b': isLight ? rgba(base, 0.12) : rgba(darken(base, 0.5), 0.42),
+    '--wave-c': isLight ? rgba(base, 0.22) : rgba(darken(base, 0.15), 0.55),
     height: '100lvh',
   } as CSSProperties
 
@@ -387,14 +378,12 @@ export default function PortalBackground({ type = 'narxoz-x' }: PortalBackground
 
       {/* Мягкие подложки */}
       <div
-        className={`absolute -top-40 -right-40 w-[42rem] h-[42rem] rounded-full blur-[140px] ${
-          isLight ? 'bg-[#C41230]/8' : 'bg-[#C41230]/15'
-        }`}
+        className="absolute -top-40 -right-40 w-[42rem] h-[42rem] rounded-full blur-[140px]"
+        style={{ background: rgba(base, isLight ? 0.08 : 0.15) }}
       />
       <div
-        className={`absolute top-1/2 -left-40 w-[36rem] h-[36rem] rounded-full blur-[130px] ${
-          isLight ? 'bg-[#C41230]/5' : 'bg-[#8B0000]/10'
-        }`}
+        className="absolute top-1/2 -left-40 w-[36rem] h-[36rem] rounded-full blur-[130px]"
+        style={{ background: isLight ? rgba(base, 0.05) : rgba(darken(base, 0.45), 0.2) }}
       />
 
       {mounted && (
@@ -438,7 +427,7 @@ export default function PortalBackground({ type = 'narxoz-x' }: PortalBackground
                 </g>
 
                 {/* Бледный контур места, куда летит армия */}
-                <path className="logo-ghost" d={P_X} fill="none" stroke={BRAND} strokeWidth="2.5" strokeLinejoin="round" style={{ opacity: 0 }} />
+                <path className="logo-ghost" d={P_X} fill="none" strokeWidth="2.5" strokeLinejoin="round" style={{ opacity: 0, stroke: 'var(--ac)' }} />
                 {/* Заполнение X по мере прилёта */}
                 <path className="logo-fill" d={P_X} />
                 {/* Настоящая X логотипа: вспышка и посадка */}
@@ -468,8 +457,8 @@ export default function PortalBackground({ type = 'narxoz-x' }: PortalBackground
                   aspectRatio: '1',
                   opacity: 0,
                   background: isLight
-                    ? 'radial-gradient(circle, rgba(255,110,125,0.85) 0%, rgba(230,60,75,0.6) 25%, rgba(200,50,59,0.25) 50%, transparent 70%)'
-                    : 'radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(255,70,90,0.85) 22%, rgba(200,50,59,0.45) 48%, transparent 70%)',
+                    ? `radial-gradient(circle, ${rgba(lighten(base, 0.4), 0.85)} 0%, ${rgba(lighten(base, 0.15), 0.6)} 25%, ${rgba(base, 0.25)} 50%, transparent 70%)`
+                    : `radial-gradient(circle, rgba(255,255,255,0.95) 0%, ${rgba(lighten(base, 0.3), 0.85)} 22%, ${rgba(base, 0.45)} 48%, transparent 70%)`,
                 }}
               />
               <div
@@ -480,8 +469,8 @@ export default function PortalBackground({ type = 'narxoz-x' }: PortalBackground
                   width: '12%',
                   aspectRatio: '1',
                   opacity: 0,
-                  border: '3px solid rgba(255,100,118,0.9)',
-                  boxShadow: '0 0 40px rgba(230,28,56,0.8), inset 0 0 40px rgba(230,28,56,0.5)',
+                  border: `3px solid ${rgba(lighten(base, 0.35), 0.9)}`,
+                  boxShadow: `0 0 40px ${rgba(lighten(base, 0.1), 0.8)}, inset 0 0 40px ${rgba(lighten(base, 0.1), 0.5)}`,
                 }}
               />
             </div>
@@ -521,7 +510,7 @@ export default function PortalBackground({ type = 'narxoz-x' }: PortalBackground
                     style={{ animationDelay: delay }}
                   >
                     <svg viewBox={X_VIEWBOX} className="block w-full h-full" aria-hidden="true">
-                      <path d={P_X} fill={BRAND} />
+                      <path d={P_X} style={{ fill: 'var(--ac)' }} />
                     </svg>
                   </div>
                 </div>

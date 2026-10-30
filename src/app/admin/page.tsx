@@ -122,7 +122,7 @@ export default async function AdminHome() {
 
   const roleStats = [
     { label: 'Студентов', value: students.count ?? 0, Icon: GraduationCap, bg: 'var(--tint-green)', fg: '#15803D' },
-    { label: 'Преподавателей', value: teachers.count ?? 0, Icon: Users, bg: 'var(--tint-red)', fg: '#C41230' },
+    { label: 'Преподавателей', value: teachers.count ?? 0, Icon: Users, bg: 'var(--tint-red)', fg: 'var(--color-primary)' },
     { label: 'Родителей', value: parents.count ?? 0, Icon: Heart, bg: 'var(--tint-amber)', fg: '#B45309' },
     { label: 'Охранников', value: guards.count ?? 0, Icon: ShieldCheck, bg: 'var(--tint-blue)', fg: '#1D4E89' },
   ]

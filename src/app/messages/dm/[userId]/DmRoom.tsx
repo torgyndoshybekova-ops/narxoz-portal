@@ -8,7 +8,6 @@ import { createClient } from '@/lib/supabase/client'
 import { Send, Trash2, ArrowLeft, Check, CheckCheck, Paperclip, Reply, X, FileText, Download } from 'lucide-react'
 import Avatar from '@/components/Avatar'
 import TypingIndicator from '@/components/TypingIndicator'
-import ChatBackground, { BackgroundType } from '@/components/ChatBackground'
 import EmojiPicker from '@/components/EmojiPicker'
 import MessageSheet, { useLongPress } from '@/components/MessageSheet'
 
@@ -70,7 +69,6 @@ export default function DmRoom({
   const [messages, setMessages] = useState<DirectMessage[]>(initialMessages)
   const [text, setText] = useState('')
   const [contactIsTyping, setContactIsTyping] = useState(false)
-  const [chatBg, setChatBg] = useState<BackgroundType>('narxoz-x')
 
   const [replyingTo, setReplyingTo] = useState<DirectMessage | null>(null)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
@@ -88,17 +86,6 @@ export default function DmRoom({
   const lastTypingSentRef = useRef<number>(0)
 
   const typingKey = [currentUserId, contactId].sort().join('-')
-
-  useEffect(() => {
-    supabase
-      .from('profiles')
-      .select('chat_background')
-      .eq('id', currentUserId)
-      .single()
-      .then(({ data }) => {
-        if (data?.chat_background) setChatBg(data.chat_background as BackgroundType)
-      })
-  }, [currentUserId, supabase])
 
   const fetchReactions = useCallback(async () => {
     const { data } = await supabase
@@ -336,8 +323,6 @@ export default function DmRoom({
 
   return (
     <div className="h-screen flex flex-col w-full relative overflow-hidden bg-transparent">
-      <ChatBackground type={chatBg} />
-
       <MessageSheet
         open={!!sheet}
         rect={sheet?.rect ?? null}
@@ -411,13 +396,13 @@ export default function DmRoom({
                       {...press.bind(m)}
                       className={`msg-press px-4 py-2.5 text-sm relative shadow-md transition-all ${
                         mine
-                          ? 'bg-[#C41230] text-white rounded-[18px] rounded-br-[4px]'
+                          ? 'bg-primary text-white rounded-[18px] rounded-br-[4px]'
                           : 'bg-black/40 backdrop-blur-md text-white border border-white/15 rounded-[18px] rounded-bl-[4px]'
                       }`}
                       style={{ opacity: m.pending ? 0.6 : 1 }}
                     >
                       {(replyTargetMsg || m.reply_to) && (
-                        <div className={`mb-1.5 pl-2.5 border-l-2 text-xs rounded py-1 ${mine ? 'border-white/80 bg-black/20 text-white' : 'border-[#C41230] bg-white/10 text-gray-200'}`}>
+                        <div className={`mb-1.5 pl-2.5 border-l-2 text-xs rounded py-1 ${mine ? 'border-white/80 bg-black/20 text-white' : 'border-primary bg-white/10 text-gray-200'}`}>
                           <p className="truncate max-w-[200px] text-[11px] font-medium opacity-90">
                             {replyTargetMsg?.content || m.reply_to?.content || 'Сообщение'}
                           </p>
@@ -479,7 +464,7 @@ export default function DmRoom({
                           onClick={() => toggleReaction(m.id, r.emoji)}
                           className={`flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full border backdrop-blur-md transition-all ${
                             r.users.includes(currentUserId)
-                              ? 'bg-[#C41230]/40 border-[#C41230] text-white'
+                              ? 'bg-primary/40 border-primary text-white'
                               : 'bg-black/30 border-white/10 text-gray-200 hover:bg-black/50'
                           }`}
                         >
@@ -492,7 +477,7 @@ export default function DmRoom({
 
                   <span className="flex items-center gap-1 text-[0.68rem] text-gray-400 mt-1 px-1">
                     {formatTime(m.created_at)}
-                    {mine && (m.read_at ? <CheckCheck size={13} className="text-[#C41230]" /> : <Check size={13} />)}
+                    {mine && (m.read_at ? <CheckCheck size={13} className="text-primary" /> : <Check size={13} />)}
                   </span>
                 </div>
               </div>
@@ -520,8 +505,8 @@ export default function DmRoom({
 
       {replyingTo && (
         <div className="px-5 py-2.5 bg-black/40 backdrop-blur-md border-t border-white/10 flex items-center justify-between z-10 text-white">
-          <div className="flex items-center gap-2 border-l-2 border-[#C41230] pl-2.5 overflow-hidden">
-            <Reply size={14} className="text-[#C41230] shrink-0" />
+          <div className="flex items-center gap-2 border-l-2 border-primary pl-2.5 overflow-hidden">
+            <Reply size={14} className="text-primary shrink-0" />
             <div className="min-w-0">
               <p className="text-xs font-semibold text-red-400">Ответ на сообщение</p>
               <p className="text-xs text-gray-300 truncate max-w-md">{replyingTo.content}</p>
@@ -536,7 +521,7 @@ export default function DmRoom({
       {selectedFile && (
         <div className="px-5 py-2.5 bg-black/40 backdrop-blur-md border-t border-white/10 flex items-center justify-between z-10 text-white">
           <div className="flex items-center gap-2 text-xs text-gray-200 truncate">
-            <Paperclip size={14} className="text-[#C41230] shrink-0" />
+            <Paperclip size={14} className="text-primary shrink-0" />
             <span className="font-medium truncate">{selectedFile.name}</span>
           </div>
           <button onClick={() => setSelectedFile(null)} className="text-gray-400 hover:text-white p-1">
@@ -575,10 +560,10 @@ export default function DmRoom({
           value={text}
           onChange={(e) => handleTextChange(e.target.value)}
           placeholder={selectedFile ? 'Добавить подпись...' : 'Написать сообщение...'}
-          className="flex-1 bg-black/40 border border-white/15 rounded-full px-4 py-2.5 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-[#C41230] transition-colors"
+          className="flex-1 bg-black/40 border border-white/15 rounded-full px-4 py-2.5 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-primary transition-colors"
         />
         <button
-          className="w-10 h-10 rounded-full flex items-center justify-center bg-[#C41230] text-white shrink-0 hover:bg-[#a00e26] transition-colors disabled:opacity-40"
+          className="w-10 h-10 rounded-full flex items-center justify-center bg-primary text-white shrink-0 hover:bg-primary-dark transition-colors disabled:opacity-40"
           disabled={(!text.trim() && !selectedFile) || uploading}
         >
           <Send size={16} />

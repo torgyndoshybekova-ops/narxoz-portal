@@ -7,7 +7,7 @@ import { X } from 'lucide-react'
 export default function EventGallery({
   images = [],
   emoji,
-  color = '#C8323B',
+  color = 'var(--color-primary)',
   compact = false,
 }: {
   images?: string[]

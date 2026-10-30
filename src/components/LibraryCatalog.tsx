@@ -97,7 +97,7 @@ export default function LibraryCatalog({ books, myLoans, requestAction, cancelAc
             <button
               key={tab.id}
               onClick={() => setFilter(tab.id)}
-              className={`rounded-xl px-4 py-2 text-xs font-bold transition shadow-sm ${filter === tab.id ? 'bg-[#C41230] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+              className={`rounded-xl px-4 py-2 text-xs font-bold transition shadow-sm ${filter === tab.id ? 'bg-primary text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
             >
               {tab.label}
             </button>
@@ -122,7 +122,7 @@ export default function LibraryCatalog({ books, myLoans, requestAction, cancelAc
               placeholder="Поиск..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full rounded-xl border border-gray-200 bg-white pl-10 pr-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-[#C41230] focus:outline-none"
+              className="w-full rounded-xl border border-gray-200 bg-white pl-10 pr-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-primary focus:outline-none"
             />
           </div>
         </div>
@@ -146,7 +146,7 @@ export default function LibraryCatalog({ books, myLoans, requestAction, cancelAc
                   {book.cover_url ? (
                     <img src={book.cover_url} alt="" className="h-16 w-12 object-cover rounded-lg shadow-sm shrink-0 border border-gray-100" />
                   ) : (
-                    <div className="flex h-16 w-12 shrink-0 items-center justify-center rounded-lg bg-[#C41230]/5 text-[#C41230]">
+                    <div className="flex h-16 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/5 text-primary">
                       <BookOpen size={20} />
                     </div>
                   )}
@@ -190,7 +190,7 @@ export default function LibraryCatalog({ books, myLoans, requestAction, cancelAc
                     <button
                       type="submit"
                       disabled={book.available <= 0}
-                      className="rounded-xl bg-[#C41230] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#A00E26] disabled:opacity-40 transition flex items-center gap-1.5"
+                      className="rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-primary-dark disabled:opacity-40 transition flex items-center gap-1.5"
                     >
                       <Plus size={14} /> Запросить
                     </button>

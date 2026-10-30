@@ -9,7 +9,6 @@ import { Send, Trash2, CheckCheck, ChevronRight, Users, Paperclip, Reply, X, Fil
 import Avatar from '@/components/Avatar'
 import GroupInfoPanel from '@/components/GroupInfoPanel'
 import TypingIndicator from '@/components/TypingIndicator'
-import ChatBackground, { BackgroundType } from '@/components/ChatBackground'
 import EmojiPicker from '@/components/EmojiPicker'
 import MessageSheet, { useLongPress } from '@/components/MessageSheet'
 
@@ -86,7 +85,6 @@ export default function ChatRoom({
   const [messages, setMessages] = useState<Message[]>(initialMessages)
   const [text, setText] = useState('')
   const [showInfo, setShowInfo] = useState(false)
-  const [chatBg, setChatBg] = useState<BackgroundType>('narxoz-x')
 
   const [replyingTo, setReplyingTo] = useState<Message | null>(null)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
@@ -113,12 +111,11 @@ export default function ChatRoom({
   useEffect(() => {
     supabase
       .from('profiles')
-      .select('full_name, chat_background')
+      .select('full_name')
       .eq('id', currentUserId)
       .single()
       .then(({ data }) => {
         if (data?.full_name) setMyFullName(data.full_name)
-        if (data?.chat_background) setChatBg(data.chat_background as BackgroundType)
       })
   }, [currentUserId, supabase])
 
@@ -413,8 +410,6 @@ export default function ChatRoom({
 
   return (
     <div className="h-[100dvh] w-full flex flex-col max-w-2xl mx-auto relative overflow-hidden bg-[var(--color-bg)] text-[var(--color-text)]">
-      <ChatBackground type={chatBg} />
-
       <MessageSheet
         open={!!sheet}
         rect={sheet?.rect ?? null}
@@ -525,7 +520,7 @@ export default function ChatRoom({
                       }}
                     >
                       {(replyTargetMsg || m.reply_to) && (
-                        <div className={`mb-1.5 pl-2 border-l-2 text-xs rounded py-0.5 ${mine ? 'border-white/80 bg-black/15 text-white' : 'border-[#C41230] bg-red-500/10 text-[var(--color-text)]'}`}>
+                        <div className={`mb-1.5 pl-2 border-l-2 text-xs rounded py-0.5 ${mine ? 'border-white/80 bg-black/15 text-white' : 'border-primary bg-red-500/10 text-[var(--color-text)]'}`}>
                           <p className="font-semibold text-[10px] opacity-80">
                             {replyTargetMsg?.profiles?.full_name || m.reply_to?.sender_name || 'Пользователь'}
                           </p>
@@ -630,8 +625,8 @@ export default function ChatRoom({
       {/* Reply Bar */}
       {replyingTo && (
         <div className="px-4 py-2 bg-[var(--color-surface)] text-[var(--color-text)] border-t border-[var(--color-border)] flex items-center justify-between z-10 shrink-0">
-          <div className="flex items-center gap-2 border-l-2 border-[#C41230] pl-2 overflow-hidden">
-            <Reply size={14} className="text-[#C41230] shrink-0" />
+          <div className="flex items-center gap-2 border-l-2 border-primary pl-2 overflow-hidden">
+            <Reply size={14} className="text-primary shrink-0" />
             <div className="min-w-0">
               <p className="text-xs font-semibold text-red-500">Ответ для {replyingTo.profiles?.full_name || 'Пользователя'}</p>
               <p className="text-xs opacity-80 truncate max-w-xs sm:max-w-md">{replyingTo.content}</p>
@@ -686,7 +681,7 @@ export default function ChatRoom({
           value={text}
           onChange={handleInputChange}
           placeholder={selectedFile ? 'Добавить подпись...' : 'Сообщение...'}
-          className="flex-1 border rounded-full px-4 py-2.5 text-base sm:text-sm bg-[var(--color-surface)] text-[var(--color-text)] placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#C41230]"
+          className="flex-1 border rounded-full px-4 py-2.5 text-base sm:text-sm bg-[var(--color-surface)] text-[var(--color-text)] placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary"
           style={{ borderColor: 'var(--color-border)' }}
         />
         <button

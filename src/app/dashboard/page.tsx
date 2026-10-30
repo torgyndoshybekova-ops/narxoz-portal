@@ -5,7 +5,6 @@ import DashboardHero from '@/components/DashboardHero'
 import GradeBadge from '@/components/GradeBadge'
 import InsightList from '@/components/InsightList'
 import PraiseCard from '@/components/PraiseCard'
-import PortalBackground from '@/components/PortalBackground'
 import { getI18n } from '@/lib/i18n/server'
 import type { TFn } from '@/lib/i18n/dict'
 import { studentInsights, teacherInsights } from '@/lib/insights'
@@ -154,7 +153,6 @@ export default async function DashboardPage() {
 
     return (
       <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
-        <PortalBackground type="narxoz-x" />
         <div className="relative z-10 p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
           <DashboardHero name={firstName} subtitle={t('dash.student_sub')} />
 
@@ -233,7 +231,6 @@ export default async function DashboardPage() {
 
     return (
       <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
-        <PortalBackground type="narxoz-x" />
         <div className="relative z-10 p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
           <DashboardHero name={firstName} subtitle={t('dash.parent_sub', { child: childName }) + (child?.groups?.name ? t('dash.group_suffix', { g: child.groups.name }) : '')} />
 
@@ -300,7 +297,6 @@ export default async function DashboardPage() {
 
     return (
       <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
-        <PortalBackground type="narxoz-x" />
         <div className="relative z-10 p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
           <DashboardHero name={firstName} subtitle={t('dash.teacher_sub')} />
 
@@ -355,7 +351,6 @@ export default async function DashboardPage() {
 
   return (
     <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
-      <PortalBackground type="narxoz-x" />
       <div className="relative z-10 p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
         <DashboardHero name={firstName} subtitle={t('dash.admin_sub')} />
 

@@ -27,7 +27,7 @@ export function plural(n: number, forms: [string, string, string]) {
 
 export const ROLE_TONE: Record<string, { label: string; bg: string; fg: string }> = {
   student: { label: 'Студент', bg: 'var(--tint-green)', fg: '#15803D' },
-  teacher: { label: 'Преподаватель', bg: 'var(--tint-red)', fg: '#C41230' },
+  teacher: { label: 'Преподаватель', bg: 'var(--tint-red)', fg: 'var(--color-primary)' },
   parent: { label: 'Родитель', bg: 'var(--tint-amber)', fg: '#B45309' },
   guard: { label: 'Охранник', bg: 'var(--tint-blue)', fg: '#1D4E89' },
   library: { label: 'Библиотекарь', bg: 'var(--tint-green)', fg: '#0F6B4A' },

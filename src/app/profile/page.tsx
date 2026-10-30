@@ -6,7 +6,8 @@ import ProfileForm from './ProfileForm'
 import AccountSettingsForm from '@/components/AccountSettingsForm'
 import StreakCard from '@/components/StreakCard'
 import CopyCodeButton from '@/components/CopyCodeButton'
-import BackgroundSelector, { BackgroundType } from '@/components/BackgroundSelector'
+import BackgroundSelector from '@/components/BackgroundSelector'
+import { normalizeSettings, normalizeType } from '@/lib/background'
 import { generateInviteCode, inviteExpiryISO } from '@/lib/inviteCode'
 import { UserPlus, KeyRound, TrendingUp } from 'lucide-react'
 import GradeBadge from '@/components/GradeBadge'
@@ -164,7 +165,8 @@ export default async function ProfilePage() {
         {/* Блок выбора фона профиля и портала */}
         <BackgroundSelector
           userId={user.id}
-          initialBg={(profile.chat_background as BackgroundType) || 'narxoz-x'}
+          initialBg={normalizeType(profile.chat_background)}
+          initialSettings={normalizeSettings(profile.bg_settings)}
         />
 
         {statsSection}

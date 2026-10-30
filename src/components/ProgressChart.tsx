@@ -45,7 +45,7 @@ export default function ProgressChart({ data }: { data: { date: string; value: n
           <Line
             type="monotone"
             dataKey="value"
-            stroke="#C41230"
+            stroke="var(--color-primary)"
             strokeWidth={2}
             dot={<CustomDot />}
             activeDot={{ r: 6 }}

@@ -6,6 +6,9 @@ import ThemeToggle from "@/components/ThemeToggle";
 import AnimationToggle from "@/components/AnimationToggle";
 import { LangProvider } from "@/lib/i18n/client";
 import { getLang } from "@/lib/i18n/server";
+import { createClient } from "@/lib/supabase/server";
+import GlobalBackground from "@/components/GlobalBackground";
+import { normalizeSettings, normalizeType } from "@/lib/background";
 
 const inter = Inter({
   subsets: ["latin", "cyrillic"],
@@ -31,10 +34,24 @@ export default async function RootLayout({
   const theme = cookieStore.get("theme")?.value === "dark" ? "dark" : "light";
   const lang = await getLang();
 
+  // Фон и акцент пользователя: только для вошедших (страницы входа остаются как были)
+  let bg: { type: ReturnType<typeof normalizeType>; settings: ReturnType<typeof normalizeSettings> } | null = null;
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      const { data } = await supabase.from("profiles").select("chat_background, bg_settings").eq("id", user.id).maybeSingle();
+      bg = { type: normalizeType(data?.chat_background), settings: normalizeSettings(data?.bg_settings) };
+    }
+  } catch {
+    bg = null;
+  }
+
   return (
     <html lang={lang} data-theme={theme} suppressHydrationWarning>
       <body className={`${inter.variable} ${spaceGrotesk.variable} font-sans antialiased`}>
         <LangProvider lang={lang}>
+          {bg && <GlobalBackground initial={bg} />}
           <div id="lang-root">{children}</div>
           <ThemeToggle />
           <AnimationToggle />

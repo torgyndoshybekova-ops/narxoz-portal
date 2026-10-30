@@ -18,9 +18,12 @@ export default function ThemeToggle() {
       const html = document.documentElement
       html.dataset.theme = html.dataset.printRestore || 'light'
     }
+    const sync = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
+    window.addEventListener('portal-theme-change', sync)
     window.addEventListener('beforeprint', before)
     window.addEventListener('afterprint', after)
     return () => {
+      window.removeEventListener('portal-theme-change', sync)
       window.removeEventListener('beforeprint', before)
       window.removeEventListener('afterprint', after)
     }

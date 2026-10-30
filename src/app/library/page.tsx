@@ -218,7 +218,7 @@ export default async function LibraryPage() {
   const header = (title: string, subtitle: string) => (
     <div className="mb-8 flex items-center justify-between border-b border-gray-200 pb-5">
       <div className="flex items-center gap-3.5">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#C41230]/10 text-[#C41230]">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
           <BookMarked size={24} />
         </div>
         <div>
@@ -271,7 +271,7 @@ export default async function LibraryPage() {
             {[
               { label: 'Заявки', value: requested.length, bg: 'bg-amber-50 border-amber-200 text-amber-800' },
               { label: 'Ждут выдачи', value: approved.length, bg: 'bg-blue-50 border-blue-200 text-blue-800' },
-              { label: 'На руках', value: issued.length, bg: 'bg-[#C41230]/5 border-[#C41230]/20 text-[#C41230]' },
+              { label: 'На руках', value: issued.length, bg: 'bg-primary/5 border-primary/20 text-primary' },
             ].map((s) => (
               <div key={s.label} className={`rounded-2xl border p-5 shadow-sm ${s.bg}`}>
                 <div className="text-3xl font-extrabold" style={{ fontFamily: 'var(--font-display)' }}>{s.value}</div>
@@ -301,7 +301,7 @@ export default async function LibraryPage() {
                       <button type="submit" formAction={rejectLoan} className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-50 transition">
                         Отклонить
                       </button>
-                      <button type="submit" className="rounded-xl bg-[#C41230] px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#A00E26] transition flex items-center gap-1.5">
+                      <button type="submit" className="rounded-xl bg-primary px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-primary-dark transition flex items-center gap-1.5">
                         <Check size={15} /> Одобрить
                       </button>
                     </div>
@@ -335,11 +335,11 @@ export default async function LibraryPage() {
                           name="due_date"
                           min={today}
                           defaultValue={new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10)}
-                          className="rounded-xl border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-800 shadow-sm focus:border-[#C41230] focus:outline-none"
+                          className="rounded-xl border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-800 shadow-sm focus:border-primary focus:outline-none"
                           required
                         />
                       </div>
-                      <button type="submit" className="mt-5 rounded-xl bg-[#C41230] px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#A00E26] transition">
+                      <button type="submit" className="mt-5 rounded-xl bg-primary px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-primary-dark transition">
                         Выдать книгу
                       </button>
                     </div>
@@ -379,7 +379,7 @@ export default async function LibraryPage() {
 
           <details className="mb-8 rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden group">
             <summary className="flex cursor-pointer list-none items-center justify-between px-6 py-4 text-sm font-bold text-gray-900 hover:bg-gray-50 transition">
-              <span className="flex items-center gap-2 text-[#C41230]">
+              <span className="flex items-center gap-2 text-primary">
                 <Sparkles size={18} /> Добавить новую книгу (ISBN + PDF)
               </span>
               <span className="text-xs text-gray-400 group-open:rotate-180 transition-transform">▼</span>
@@ -387,32 +387,32 @@ export default async function LibraryPage() {
             <form action={addBook} className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-gray-100 p-6 bg-gray-50/50">
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1.5">ISBN (автозаполнение)</label>
-                <input name="isbn" placeholder="Например: 9785170801152..." className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-[#C41230] focus:outline-none" />
+                <input name="isbn" placeholder="Например: 9785170801152..." className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-primary focus:outline-none" />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1.5">Ссылка на PDF e-book (URL)</label>
-                <input name="pdf_url" type="url" placeholder="https://example.com/book.pdf" className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-[#C41230] focus:outline-none" />
+                <input name="pdf_url" type="url" placeholder="https://example.com/book.pdf" className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-primary focus:outline-none" />
               </div>
               <div className="sm:col-span-2">
                 <label className="block text-xs font-semibold text-gray-700 mb-1.5">Название книги</label>
-                <input name="title" placeholder="Введите название..." className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-[#C41230] focus:outline-none" />
+                <input name="title" placeholder="Введите название..." className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-primary focus:outline-none" />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1.5">Автор</label>
-                <input name="author" placeholder="Автор книги..." className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-[#C41230] focus:outline-none" />
+                <input name="author" placeholder="Автор книги..." className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-primary focus:outline-none" />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1.5">Категория</label>
-                <select name="category" className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-[#C41230] focus:outline-none">
+                <select name="category" className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-primary focus:outline-none">
                   {CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}
                 </select>
               </div>
               <div className="sm:col-span-2">
                 <label className="block text-xs font-semibold text-gray-700 mb-1.5">Количество печатных экземпляров</label>
-                <input type="number" name="total_copies" min={1} defaultValue={1} className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-[#C41230] focus:outline-none" />
+                <input type="number" name="total_copies" min={1} defaultValue={1} className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-primary focus:outline-none" />
               </div>
               <div className="sm:col-span-2 flex justify-end mt-2">
-                <button type="submit" className="rounded-xl bg-[#C41230] px-6 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-[#A00E26] transition">
+                <button type="submit" className="rounded-xl bg-primary px-6 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-primary-dark transition">
                   Сохранить в фонд
                 </button>
               </div>
@@ -429,7 +429,7 @@ export default async function LibraryPage() {
                     {b.cover_url ? (
                       <img src={b.cover_url} alt="" className="h-14 w-10 object-cover rounded-md shadow-sm shrink-0 border border-gray-100" />
                     ) : (
-                      <div className="flex h-14 w-10 shrink-0 items-center justify-center rounded-md bg-[#C41230]/5 text-[#C41230]">
+                      <div className="flex h-14 w-10 shrink-0 items-center justify-center rounded-md bg-primary/5 text-primary">
                         <BookOpen size={20} />
                       </div>
                     )}
@@ -438,7 +438,7 @@ export default async function LibraryPage() {
                       <div className="text-xs text-gray-500 mt-0.5 flex flex-wrap items-center gap-2">
                         <span>{b.author || 'Автор не указан'}</span>
                         <span>·</span>
-                        <span className="font-medium text-[#C41230]">{CATEGORY_LABEL[b.category] || b.category}</span>
+                        <span className="font-medium text-primary">{CATEGORY_LABEL[b.category] || b.category}</span>
                       </div>
                       
                       <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px]">
@@ -464,7 +464,7 @@ export default async function LibraryPage() {
                       title="Открыть и скачать QR-код книги"
                       className="flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition shadow-sm"
                     >
-                      <QrCode size={15} className="text-[#C41230]" /> QR-код
+                      <QrCode size={15} className="text-primary" /> QR-код
                     </a>
                     <span className="rounded-full px-3 py-1 text-xs font-semibold bg-gray-100 text-gray-700">
                       Свободно: {b.available} из {b.total_copies}

@@ -22,7 +22,7 @@ export default function SidebarBackground() {
       <div className="sb-glow" />
       <div className="sb-x">
         <svg viewBox="430 8 190 233" className="block w-full h-auto">
-          <path d={P_X} fill="#C8323B" />
+          <path d={P_X} style={{ fill: 'var(--color-primary)' }} />
         </svg>
       </div>
     </div>
