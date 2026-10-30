@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Sparkles, X, Check } from 'lucide-react'
 import { PRAISE_TYPES, type PraiseKind } from '@/lib/praises'
+import { useI18n } from '@/lib/i18n/client'
 
 export default function PraiseButton({
   studentId,
@@ -12,6 +13,7 @@ export default function PraiseButton({
   studentId: string
   studentName?: string
 }) {
+  const { t } = useI18n()
   const supabase = createClient()
   const [open, setOpen] = useState(false)
   const [kind, setKind] = useState<PraiseKind | null>(null)
@@ -54,7 +56,7 @@ export default function PraiseButton({
 
     setSaving(false)
     if (error) {
-      alert('Не удалось отправить похвалу: ' + error.message)
+      alert(t('msg.107') + error.message)
       return
     }
 
@@ -66,8 +68,8 @@ export default function PraiseButton({
     <>
       <button
         onClick={() => setOpen(true)}
-        aria-label={studentName ? `Похвалить ${studentName}` : 'Похвалить'}
-        title="Отправить похвалу"
+        aria-label={studentName ? t('msg.108', { studentName }) : t('msg.109')}
+        title={t('msg.110')}
         className="flex h-8 w-8 items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-[var(--tint-red)] hover:text-[var(--color-primary)]"
       >
         <Sparkles size={16} />
@@ -86,15 +88,15 @@ export default function PraiseButton({
             {sent ? (
               <div className="flex flex-col items-center gap-2 py-6 text-sm font-medium" style={{ color: '#15803D' }}>
                 <Check size={28} />
-                Похвала отправлена
+                {t('msg.111')}
               </div>
             ) : (
               <>
                 <div className="mb-3 flex items-center justify-between">
                   <p className="text-sm font-semibold">
-                    {studentName ? `Похвалить: ${studentName}` : 'Отправить похвалу'}
+                    {studentName ? t('msg.112', { studentName }) : t('msg.110')}
                   </p>
-                  <button onClick={close} className="text-gray-400 hover:text-gray-600" aria-label="Закрыть">
+                  <button onClick={close} className="text-gray-400 hover:text-gray-600" aria-label={t('msg.47')}>
                     <X size={18} />
                   </button>
                 </div>
@@ -124,7 +126,7 @@ export default function PraiseButton({
                 <textarea
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
-                  placeholder="Комментарий (необязательно)"
+                  placeholder={t('msg.113')}
                   rows={2}
                   maxLength={300}
                   className="mt-3 w-full rounded-lg border px-3 py-2 text-sm"
@@ -138,7 +140,7 @@ export default function PraiseButton({
                   style={{ background: 'var(--color-primary)' }}
                 >
                   <Sparkles size={15} />
-                  {saving ? 'Отправка…' : 'Отправить похвалу'}
+                  {saving ? t('adm.97') : t('msg.110')}
                 </button>
               </>
             )}

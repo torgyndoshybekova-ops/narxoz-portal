@@ -4,11 +4,13 @@ import { useEffect, useState } from 'react'
 import { X, Users, User } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { eventToken } from '@/lib/events'
+import { useI18n } from '@/lib/i18n/client'
 
 type Ch = { id: string; name: string }
 type Person = { id: string; full_name: string | null; email: string | null }
 
 export default function ShareEventModal({ eventId, userId, onClose }: { eventId: string; userId: string; onClose: () => void }) {
+  const { t } = useI18n()
   const [channels, setChannels] = useState<Ch[]>([])
   const [people, setPeople] = useState<Person[]>([])
   const [q, setQ] = useState('')
@@ -40,12 +42,12 @@ export default function ShareEventModal({ eventId, userId, onClose }: { eventId:
   async function toChannel(c: Ch) {
     const supabase = createClient()
     const { error } = await supabase.from('messages').insert({ channel_id: c.id, sender_id: userId, content: eventToken(eventId) })
-    setStatus(error ? 'Не удалось отправить: ' + error.message : `Отправлено в «${c.name}»`)
+    setStatus(error ? t('msg.17') + error.message : t('msg.91', { name: c.name }))
   }
   async function toPerson(p: Person) {
     const supabase = createClient()
     const { error } = await supabase.from('direct_messages').insert({ sender_id: userId, recipient_id: p.id, content: eventToken(eventId) })
-    setStatus(error ? 'Не удалось отправить: ' + error.message : `Отправлено: ${p.full_name || p.email}`)
+    setStatus(error ? t('msg.17') + error.message : t('msg.sent_to', { name: p.full_name || p.email }))
   }
 
   const row = 'w-full flex items-center gap-2 px-3 py-2.5 text-left text-sm rounded-md hover:bg-black/5'
@@ -54,20 +56,20 @@ export default function ShareEventModal({ eventId, userId, onClose }: { eventId:
       <div className="w-full sm:max-w-md max-h-[80vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl p-4 space-y-3"
         style={{ background: 'var(--color-surface)', color: 'var(--color-ink)' }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
-          <h3 className="font-medium">Поделиться мероприятием</h3>
-          <button type="button" onClick={onClose} aria-label="Закрыть"><X size={18} /></button>
+          <h3 className="font-medium">{t('msg.92')}</h3>
+          <button type="button" onClick={onClose} aria-label={t('msg.47')}><X size={18} /></button>
         </div>
         {status && <p className="text-sm text-green-700 bg-green-50 rounded-md px-3 py-2">{status}</p>}
         <div>
-          <p className="text-xs text-gray-500 mb-1">Группы и чаты</p>
-          {channels.length === 0 && <p className="text-sm text-gray-400 px-3 py-2">Нет чатов</p>}
+          <p className="text-xs text-gray-500 mb-1">{t('msg.93')}</p>
+          {channels.length === 0 && <p className="text-sm text-gray-400 px-3 py-2">{t('msg.94')}</p>}
           {channels.map((c) => (
             <button key={c.id} type="button" className={row} onClick={() => toChannel(c)}><Users size={16} /> {c.name}</button>
           ))}
         </div>
         <div>
-          <p className="text-xs text-gray-500 mb-1">Личное сообщение</p>
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск по имени"
+          <p className="text-xs text-gray-500 mb-1">{t('msg.95')}</p>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('msg.96')}
             className="w-full rounded-md border px-3 py-2 text-sm bg-transparent" style={{ borderColor: 'var(--color-border)' }} />
           {people.map((p) => (
             <button key={p.id} type="button" className={row} onClick={() => toPerson(p)}><User size={16} /> {p.full_name || p.email}</button>

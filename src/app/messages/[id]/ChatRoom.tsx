@@ -11,6 +11,8 @@ import GroupInfoPanel from '@/components/GroupInfoPanel'
 import TypingIndicator from '@/components/TypingIndicator'
 import EmojiPicker from '@/components/EmojiPicker'
 import MessageSheet, { useLongPress } from '@/components/MessageSheet'
+import { useI18n } from '@/lib/i18n/client'
+import type { TFn } from '@/lib/i18n/dict'
 
 type Reaction = {
   emoji: string
@@ -46,7 +48,7 @@ function formatTime(iso: string) {
   return new Date(iso).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
 }
 
-function formatDateLabel(iso: string) {
+function formatDateLabel(iso: string, t: TFn) {
   const date = new Date(iso)
   const today = new Date()
   const yesterday = new Date()
@@ -55,8 +57,8 @@ function formatDateLabel(iso: string) {
   const sameDay = (a: Date, b: Date) =>
     a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
 
-  if (sameDay(date, today)) return 'Сегодня'
-  if (sameDay(date, yesterday)) return 'Вчера'
+  if (sameDay(date, today)) return t('msg.11')
+  if (sameDay(date, yesterday)) return t('msg.12')
   return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })
 }
 
@@ -81,6 +83,7 @@ export default function ChatRoom({
   currentUserId: string
   initialMessages: Message[]
 }) {
+  const { t } = useI18n()
   const supabase = createClient()
   const [messages, setMessages] = useState<Message[]>(initialMessages)
   const [text, setText] = useState('')
@@ -176,7 +179,7 @@ export default function ChatRoom({
       .on('broadcast', { event: 'typing' }, (payload) => {
         const data = payload.payload
         if (data?.userId && data.userId !== currentUserId) {
-          setTypingUser(data.userName || 'Кто-то')
+          setTypingUser(data.userName || t('msg.13'))
           
           if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current)
           typingTimeoutRef.current = setTimeout(() => {
@@ -247,7 +250,7 @@ export default function ChatRoom({
           event: 'typing',
           payload: { 
             userId: currentUserId, 
-            userName: myFullName || 'Участник' 
+            userName: myFullName || t('msg.14') 
           },
         })
       }
@@ -334,7 +337,7 @@ export default function ChatRoom({
         name: selectedFile.name,
       }
     } catch (err: any) {
-      alert('Ошибка загрузки файла: ' + err.message)
+      alert(t('msg.15') + err.message)
       return null
     } finally {
       setUploading(false)
@@ -366,7 +369,7 @@ export default function ChatRoom({
       profiles: { full_name: myFullName || null },
       reply_to_id: replyTarget?.id || null,
       reply_to: replyTarget
-        ? { id: replyTarget.id, content: replyTarget.content, sender_name: replyTarget.profiles?.full_name || 'Пользователь' }
+        ? { id: replyTarget.id, content: replyTarget.content, sender_name: replyTarget.profiles?.full_name || t('msg.16') }
         : null,
       file_url: fileData?.url || null,
       file_type: fileData?.type || null,
@@ -392,7 +395,7 @@ export default function ChatRoom({
 
     if (error || !insertedMsg) {
       setMessages((prev) => prev.filter((m) => m.id !== tempId))
-      alert('Не удалось отправить: ' + (error?.message || 'Ошибка сервера'))
+      alert(t('msg.17') + (error?.message || t('msg.18')))
       return
     }
 
@@ -405,7 +408,7 @@ export default function ChatRoom({
     setMessages((prev) => prev.filter((m) => m.id !== id))
     if (id.startsWith('temp-')) return
     const { error } = await supabase.from('messages').delete().eq('id', id)
-    if (error) alert('Не удалось удалить: ' + error.message)
+    if (error) alert(t('msg.19') + error.message)
   }
 
   return (
@@ -443,7 +446,7 @@ export default function ChatRoom({
       {/* Header */}
       <div className="p-3 sm:p-5 pb-3 shrink-0 flex items-center justify-between gap-2 relative z-10 bg-[var(--color-bg)]/85 backdrop-blur-md border-b border-[var(--color-border)]">
         <div className="flex items-center gap-2 min-w-0">
-          <a href="/messages" className="lg:hidden p-2 -ml-2 text-gray-400 hover:text-[var(--color-text)]" aria-label="Назад">
+          <a href="/messages" className="lg:hidden p-2 -ml-2 text-gray-400 hover:text-[var(--color-text)]" aria-label={t('msg.20')}>
             <ArrowLeft size={20} />
           </a>
           <button
@@ -455,7 +458,7 @@ export default function ChatRoom({
             {isCustom && members && (
               <p className="text-xs text-gray-400 flex items-center gap-1 mt-0.5">
                 <Users size={12} />
-                {members.length} {members.length === 1 ? 'участник' : 'участников'}
+                {members.length} {members.length === 1 ? t('msg.21') : t('msg.22')}
               </p>
             )}
           </button>
@@ -485,7 +488,7 @@ export default function ChatRoom({
         {messages.map((m, i) => {
           const mine = m.sender_id === currentUserId
           const prev = messages[i - 1]
-          const showDateSeparator = !prev || formatDateLabel(prev.created_at) !== formatDateLabel(m.created_at)
+          const showDateSeparator = !prev || formatDateLabel(prev.created_at, t) !== formatDateLabel(m.created_at, t)
           const sameSenderAsPrev = prev && prev.sender_id === m.sender_id && !showDateSeparator
           const isGroupStart = !sameSenderAsPrev
           const replyTargetMsg = m.reply_to_id ? messages.find((item) => item.id === m.reply_to_id) : null
@@ -495,7 +498,7 @@ export default function ChatRoom({
               {showDateSeparator && (
                 <div className="flex items-center justify-center my-4">
                   <span className="text-[11px] sm:text-xs font-medium text-gray-500 dark:text-gray-400 bg-[var(--color-surface)] border border-[var(--color-border)] px-3 py-1 rounded-full shadow-sm">
-                    {formatDateLabel(m.created_at)}
+                    {formatDateLabel(m.created_at, t)}
                   </span>
                 </div>
               )}
@@ -505,7 +508,7 @@ export default function ChatRoom({
 
                 <div className={`max-w-[82%] sm:max-w-[75%] flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
                   {!mine && isGroupStart && (
-                    <p className="text-[11px] font-semibold text-red-500 mb-0.5 px-1">{m.profiles?.full_name || 'Пользователь'}</p>
+                    <p className="text-[11px] font-semibold text-red-500 mb-0.5 px-1">{m.profiles?.full_name || t('msg.16')}</p>
                   )}
 
                   <div className={`flex items-center gap-1.5 relative ${mine ? 'flex-row-reverse' : ''}`}>
@@ -522,10 +525,10 @@ export default function ChatRoom({
                       {(replyTargetMsg || m.reply_to) && (
                         <div className={`mb-1.5 pl-2 border-l-2 text-xs rounded py-0.5 ${mine ? 'border-white/80 bg-black/15 text-white' : 'border-primary bg-red-500/10 text-[var(--color-text)]'}`}>
                           <p className="font-semibold text-[10px] opacity-80">
-                            {replyTargetMsg?.profiles?.full_name || m.reply_to?.sender_name || 'Пользователь'}
+                            {replyTargetMsg?.profiles?.full_name || m.reply_to?.sender_name || t('msg.16')}
                           </p>
                           <p className="truncate max-w-[180px] text-[11px] opacity-90">
-                            {replyTargetMsg?.content || m.reply_to?.content || 'Сообщение'}
+                            {replyTargetMsg?.content || m.reply_to?.content || t('msg.23')}
                           </p>
                         </div>
                       )}
@@ -534,12 +537,12 @@ export default function ChatRoom({
                         <div className="mb-2">
                           {m.file_type === 'image' ? (
                             <a href={m.file_url} target="_blank" rel="noreferrer">
-                              <img src={m.file_url} alt="Вложение" className="max-w-[200px] max-h-[200px] rounded-lg object-cover" />
+                              <img src={m.file_url} alt={t('msg.24')} className="max-w-[200px] max-h-[200px] rounded-lg object-cover" />
                             </a>
                           ) : (
                             <a href={m.file_url} target="_blank" rel="noreferrer" className={`flex items-center gap-2 p-2 rounded text-xs font-medium ${mine ? 'bg-black/20 text-white' : 'bg-black/5 dark:bg-white/10 text-[var(--color-text)]'}`}>
                               <FileText size={16} />
-                              <span className="truncate max-w-[130px]">{m.file_name || 'Документ'}</span>
+                              <span className="truncate max-w-[130px]">{m.file_name || t('msg.25')}</span>
                               <Download size={14} className="ml-auto shrink-0" />
                             </a>
                           )}
@@ -562,14 +565,14 @@ export default function ChatRoom({
                     </div>
 
                     <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-0.5 shrink-0">
-                      <button onClick={() => setReplyingTo(m)} className="p-1.5 text-gray-400 hover:text-[var(--color-text)]" title="Ответить">
+                      <button onClick={() => setReplyingTo(m)} className="p-1.5 text-gray-400 hover:text-[var(--color-text)]" title={t('adm.80')}>
                         <Reply size={14} />
                       </button>
-                      <button onClick={() => setActiveEmojiPickerMsgId(activeEmojiPickerMsgId === m.id ? null : m.id)} className="p-1.5 text-gray-400 hover:text-[var(--color-text)] text-xs" title="Реакция">
+                      <button onClick={() => setActiveEmojiPickerMsgId(activeEmojiPickerMsgId === m.id ? null : m.id)} className="p-1.5 text-gray-400 hover:text-[var(--color-text)] text-xs" title={t('msg.26')}>
                         😊
                       </button>
                       {mine && !m.pending && (
-                        <button onClick={() => deleteMessage(m.id)} className="p-1.5 text-gray-400 hover:text-red-500" title="Удалить">
+                        <button onClick={() => deleteMessage(m.id)} className="p-1.5 text-gray-400 hover:text-red-500" title={t('msg.27')}>
                           <Trash2 size={14} />
                         </button>
                       )}
@@ -610,14 +613,14 @@ export default function ChatRoom({
           <div className="flex items-end gap-2 mt-3 mb-1">
             <Avatar name={typingUser} size={28} />
             <div className="flex flex-col items-start">
-              <p className="text-[11px] font-semibold text-red-500 mb-0.5 px-1">{typingUser} печатает...</p>
+              <p className="text-[11px] font-semibold text-red-500 mb-0.5 px-1">{t('msg.28', { typingUser })}</p>
               <TypingIndicator />
             </div>
           </div>
         )}
 
         {messages.length === 0 && !typingUser && (
-          <p className="text-gray-400 text-center py-12 text-sm">Пока нет сообщений — начните разговор</p>
+          <p className="text-gray-400 text-center py-12 text-sm">{t('msg.29')}</p>
         )}
         <div ref={bottomRef} />
       </div>
@@ -628,7 +631,7 @@ export default function ChatRoom({
           <div className="flex items-center gap-2 border-l-2 border-primary pl-2 overflow-hidden">
             <Reply size={14} className="text-primary shrink-0" />
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-red-500">Ответ для {replyingTo.profiles?.full_name || 'Пользователя'}</p>
+              <p className="text-xs font-semibold text-red-500">{t('msg.reply_to', { name: replyingTo.profiles?.full_name || t('msg.30') })}</p>
               <p className="text-xs opacity-80 truncate max-w-xs sm:max-w-md">{replyingTo.content}</p>
             </div>
           </div>
@@ -661,7 +664,7 @@ export default function ChatRoom({
             const f = e.target.files?.[0]
             if (!f) return
             if (f.size > 10 * 1024 * 1024) {
-              alert("Файл слишком большой (максимум 10 МБ)")
+              alert(t('msg.31'))
               e.target.value = ""
               return
             }
@@ -672,7 +675,7 @@ export default function ChatRoom({
           type="button"
           onClick={() => fileInputRef.current?.click()}
           className="w-10 h-10 rounded-full flex items-center justify-center text-gray-400 hover:text-[var(--color-text)] hover:bg-black/5 dark:hover:bg-white/10 shrink-0 transition-colors"
-          title="Прикрепить файл"
+          title={t('msg.32')}
         >
           <Paperclip size={18} />
         </button>
@@ -680,7 +683,7 @@ export default function ChatRoom({
         <input
           value={text}
           onChange={handleInputChange}
-          placeholder={selectedFile ? 'Добавить подпись...' : 'Сообщение...'}
+          placeholder={selectedFile ? t('msg.33') : t('msg.34')}
           className="flex-1 border rounded-full px-4 py-2.5 text-base sm:text-sm bg-[var(--color-surface)] text-[var(--color-text)] placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary"
           style={{ borderColor: 'var(--color-border)' }}
         />

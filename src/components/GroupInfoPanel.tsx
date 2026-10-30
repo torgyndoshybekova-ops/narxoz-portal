@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { X, Users, Pencil, LogOut, Trash2, UserPlus, Crown, UserMinus } from 'lucide-react'
 import Avatar from '@/components/Avatar'
 import { inputClass, inputStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
+import { useI18n } from '@/lib/i18n/client'
 
 type Member = { id: string; full_name: string | null; email: string; role: string; avatar_url: string | null }
 type Person = { id: string; full_name: string | null; email: string; role: string; avatar_url: string | null }
@@ -29,6 +30,7 @@ export default function GroupInfoPanel({
   members: Member[]
   onClose: () => void
 }) {
+  const { t } = useI18n()
   const supabase = createClient()
   const router = useRouter()
   const [editing, setEditing] = useState(false)
@@ -41,14 +43,14 @@ export default function GroupInfoPanel({
   const [adding, setAdding] = useState(false)
 
   async function save() {
-    if (name.trim().length < 2) { setMsg('Название слишком короткое'); return }
+    if (name.trim().length < 2) { setMsg(t('msg.40')); return }
     setSaving(true)
     const { error } = await supabase
       .from('channels')
       .update({ name: name.trim(), description: text.trim() || null })
       .eq('id', channelId)
     setSaving(false)
-    if (error) { setMsg('Не удалось сохранить: ' + error.message); return }
+    if (error) { setMsg(t('grades.94') + error.message); return }
     setEditing(false)
     setMsg(null)
     router.refresh()
@@ -69,30 +71,30 @@ export default function GroupInfoPanel({
   async function addMember(p: Person) {
     setMsg(null)
     const { error } = await supabase.from('channel_members').insert({ channel_id: channelId, user_id: p.id })
-    if (error) { setMsg('Не удалось добавить: ' + error.message); return }
+    if (error) { setMsg(t('msg.41') + error.message); return }
     setQuery(''); setFound([]); setAdding(false)
     router.refresh()
   }
 
   async function removeMember(m: Member) {
-    if (!window.confirm(`Убрать ${m.full_name || m.email} из группы?`)) return
+    if (!window.confirm(t('msg.remove_confirm', { name: m.full_name || m.email }))) return
     const { error } = await supabase.from('channel_members').delete().eq('channel_id', channelId).eq('user_id', m.id)
-    if (error) { setMsg('Не удалось убрать: ' + error.message); return }
+    if (error) { setMsg(t('msg.42') + error.message); return }
     router.refresh()
   }
 
   async function leave() {
-    if (!window.confirm('Выйти из группы? Вы перестанете получать её сообщения.')) return
+    if (!window.confirm(t('msg.43'))) return
     const { error } = await supabase.from('channel_members').delete().eq('channel_id', channelId).eq('user_id', currentUserId)
-    if (error) { setMsg('Не удалось выйти: ' + error.message); return }
+    if (error) { setMsg(t('msg.44') + error.message); return }
     router.push('/messages')
     router.refresh()
   }
 
   async function deleteGroup() {
-    if (!window.confirm('Удалить группу для всех участников? Это нельзя отменить.')) return
+    if (!window.confirm(t('msg.45'))) return
     const { error } = await supabase.from('channels').delete().eq('id', channelId)
-    if (error) { setMsg('Не удалось удалить: ' + error.message); return }
+    if (error) { setMsg(t('msg.19') + error.message); return }
     router.push('/messages')
     router.refresh()
   }
@@ -105,8 +107,8 @@ export default function GroupInfoPanel({
         style={{ background: 'var(--color-surface)', paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
       >
         <div className="flex items-center justify-between sticky top-0 py-1 z-10" style={{ background: 'var(--color-surface)' }}>
-          <h2 className="font-display text-lg font-bold">Информация о группе</h2>
-          <button onClick={onClose} className="p-2 -mr-2 text-gray-400 hover:text-gray-600" aria-label="Закрыть">
+          <h2 className="font-display text-lg font-bold">{t('msg.46')}</h2>
+          <button onClick={onClose} className="p-2 -mr-2 text-gray-400 hover:text-gray-600" aria-label={t('msg.47')}>
             <X size={22} />
           </button>
         </div>
@@ -119,12 +121,12 @@ export default function GroupInfoPanel({
             <Users size={32} />
           </div>
           {editing ? (
-            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className={`${inputClass} text-center`} style={inputStyle} aria-label="Название группы" />
+            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className={`${inputClass} text-center`} style={inputStyle} aria-label={t('msg.48')} />
           ) : (
             <p className="font-display text-xl font-bold break-words">{channelName}</p>
           )}
           <p className="text-xs text-gray-500">
-            {members.length} {members.length === 1 ? 'участник' : 'участников'}
+            {members.length} {members.length === 1 ? t('msg.21') : t('msg.22')}
           </p>
         </div>
 
@@ -132,9 +134,9 @@ export default function GroupInfoPanel({
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Описание</h3>
+            <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t('msg.49')}</h3>
             {isCreator && !editing && (
-              <button onClick={() => setEditing(true)} className="p-1 text-gray-400 hover:text-gray-600" aria-label="Редактировать">
+              <button onClick={() => setEditing(true)} className="p-1 text-gray-400 hover:text-gray-600" aria-label={t('msg.50')}>
                 <Pencil size={14} />
               </button>
             )}
@@ -145,41 +147,41 @@ export default function GroupInfoPanel({
               <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} className={`${inputClass} resize-none`} style={inputStyle} />
               <div className="flex gap-2">
                 <button onClick={save} disabled={saving} className={buttonClass} style={buttonStyle}>
-                  {saving ? 'Сохранение...' : 'Сохранить'}
+                  {saving ? t('msg.51') : t('msg.52')}
                 </button>
                 <button
                   onClick={() => { setText(description || ''); setName(channelName); setEditing(false); setMsg(null) }}
                   className="text-sm text-gray-500 px-3"
                 >
-                  Отмена
+                  {t('msg.53')}
                 </button>
               </div>
             </div>
           ) : (
-            <p className="text-sm text-gray-600 whitespace-pre-wrap break-words">{description || 'Описание не добавлено'}</p>
+            <p className="text-sm text-gray-600 whitespace-pre-wrap break-words">{description || t('msg.54')}</p>
           )}
         </div>
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Участники</h3>
+            <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t('msg.55')}</h3>
             {isCreator && (
               <button onClick={() => setAdding((v) => !v)} className="flex items-center gap-1 text-sm font-medium" style={{ color: 'var(--color-primary)' }}>
-                <UserPlus size={16} /> Добавить
+                <UserPlus size={16} /> {t('msg.56')}
               </button>
             )}
           </div>
 
           {adding && (
             <div className="space-y-1">
-              <input value={query} onChange={(e) => search(e.target.value)} placeholder="Найти по имени" className={inputClass} style={inputStyle} autoFocus />
+              <input value={query} onChange={(e) => search(e.target.value)} placeholder={t('msg.57')} className={inputClass} style={inputStyle} autoFocus />
               {found.map((p) => (
                 <button key={p.id} onClick={() => addMember(p)} className="w-full flex items-center gap-3 py-2 px-2 rounded-md hover:bg-black/5 text-left">
                   <Avatar name={p.full_name || p.email} role={p.role} avatarUrl={p.avatar_url} size={32} />
                   <span className="text-sm truncate">{p.full_name || p.email}</span>
                 </button>
               ))}
-              {query.trim() && found.length === 0 && <p className="text-xs text-gray-400 px-2">Никого не найдено</p>}
+              {query.trim() && found.length === 0 && <p className="text-xs text-gray-400 px-2">{t('msg.58')}</p>}
             </div>
           )}
 
@@ -190,15 +192,15 @@ export default function GroupInfoPanel({
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium truncate">
                     {m.full_name || m.email}
-                    {m.id === currentUserId && <span className="text-gray-400 font-normal"> (вы)</span>}
+                    {m.id === currentUserId && <span className="text-gray-400 font-normal"> {t('msg.59')}</span>}
                   </p>
                   <p className="text-xs text-gray-500 truncate">{m.email}</p>
                 </div>
                 {m.id === creatorId && (
-                  <span className="flex items-center gap-1 text-xs text-amber-600 shrink-0"><Crown size={12} /> создатель</span>
+                  <span className="flex items-center gap-1 text-xs text-amber-600 shrink-0"><Crown size={12} /> {t('msg.60')}</span>
                 )}
                 {isCreator && m.id !== currentUserId && (
-                  <button onClick={() => removeMember(m)} className="p-2 text-gray-400 hover:text-red-600 shrink-0" aria-label="Убрать из группы">
+                  <button onClick={() => removeMember(m)} className="p-2 text-gray-400 hover:text-red-600 shrink-0" aria-label={t('msg.61')}>
                     <UserMinus size={16} />
                   </button>
                 )}
@@ -210,15 +212,15 @@ export default function GroupInfoPanel({
         <div className="space-y-2 pt-2 border-t" style={{ borderColor: 'var(--color-border)' }}>
           {!isCreator && (
             <button onClick={leave} className="w-full flex items-center justify-center gap-2 py-3 rounded-md text-sm font-medium border text-red-600" style={{ borderColor: 'var(--color-border)' }}>
-              <LogOut size={16} /> Выйти из группы
+              <LogOut size={16} /> {t('msg.62')}
             </button>
           )}
           {isCreator && (
             <>
               <button onClick={deleteGroup} className="w-full flex items-center justify-center gap-2 py-3 rounded-md text-sm font-medium border text-red-600" style={{ borderColor: 'var(--color-border)' }}>
-                <Trash2 size={16} /> Удалить группу
+                <Trash2 size={16} /> {t('msg.63')}
               </button>
-              <p className="text-xs text-gray-400 text-center">Создатель не может выйти из группы, но может её удалить.</p>
+              <p className="text-xs text-gray-400 text-center">{t('msg.64')}</p>
             </>
           )}
         </div>

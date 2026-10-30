@@ -3,6 +3,8 @@
 import { useMemo, useState } from 'react'
 import { Search, X, Mail, MessageCircle, Copy, Check } from 'lucide-react'
 import Avatar from '@/components/Avatar'
+import { useI18n } from '@/lib/i18n/client'
+import type { TFn } from '@/lib/i18n/dict'
 
 type Person = {
   id: string
@@ -14,13 +16,13 @@ type Person = {
   groups?: { name: string } | null
 }
 
-const sections: { role: Person['role']; label: string }[] = [
-  { role: 'admin', label: 'Администрация' },
-  { role: 'teacher', label: 'Преподаватели' },
-  { role: 'student', label: 'Студенты' },
-  { role: 'parent', label: 'Родители' },
-  { role: 'guard', label: 'Охрана' },
-  { role: 'library', label: 'Библиотека' },
+const sections = (t: TFn): { role: Person['role']; label: string }[] => [
+  { role: 'admin', label: t('msg.65') },
+  { role: 'teacher', label: t('adm.43') },
+  { role: 'student', label: t('adm.42') },
+  { role: 'parent', label: t('adm.46') },
+  { role: 'guard', label: t('msg.66') },
+  { role: 'library', label: t('msg.67') },
 ]
 
 const accentColors: Record<string, string> = {
@@ -32,14 +34,14 @@ const accentColors: Record<string, string> = {
   library: '#0F6B4A',
 }
 
-const roleBadgeLabel: Record<string, string> = {
-  admin: 'Администратор',
-  teacher: 'Преподаватель',
-  student: 'Студент',
-  parent: 'Родитель',
-  guard: 'Охранник',
-  library: 'Библиотекарь',
-}
+const roleBadgeLabel = (t: TFn): Record<string, string> => ({
+  admin: t('adm.1'),
+  teacher: t('grades.18'),
+  student: t('grades.95'),
+  parent: t('adm.2'),
+  guard: t('adm.3'),
+  library: t('adm.4'),
+})
 
 type Filter = 'all' | 'mine' | 'teacher' | 'admin' | 'services'
 
@@ -56,6 +58,7 @@ export default function ContactsList({
   viewerId?: string
   teaching?: Record<string, string[]>
 }) {
+  const { t } = useI18n()
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [open, setOpen] = useState<Person | null>(null)
@@ -80,11 +83,11 @@ export default function ContactsList({
   }, [people, query, filter, myGroupId, viewerId])
 
   const filters: { id: Filter; label: string }[] = [
-    { id: 'all', label: 'Все' },
-    ...(myGroupId ? [{ id: 'mine' as Filter, label: 'Моя группа' }] : []),
-    { id: 'teacher', label: 'Преподаватели' },
-    { id: 'admin', label: 'Администрация' },
-    { id: 'services', label: 'Службы' },
+    { id: 'all', label: t('adm.41') },
+    ...(myGroupId ? [{ id: 'mine' as Filter, label: t('msg.68') }] : []),
+    { id: 'teacher', label: t('adm.43') },
+    { id: 'admin', label: t('msg.65') },
+    { id: 'services', label: t('msg.69') },
   ]
 
   async function copyEmail(email: string) {
@@ -107,7 +110,7 @@ export default function ContactsList({
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Поиск по имени..."
+          placeholder={t('msg.70')}
           className="w-full border rounded-md pl-9 pr-9 py-2.5 text-sm focus:outline-none focus:ring-2"
           style={{ borderColor: 'var(--color-border)', ['--tw-ring-color' as string]: 'var(--color-primary)' }}
         />
@@ -115,7 +118,7 @@ export default function ContactsList({
           <button
             onClick={() => setQuery('')}
             className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-            aria-label="Очистить поиск"
+            aria-label={t('msg.71')}
           >
             <X size={16} />
           </button>
@@ -141,10 +144,10 @@ export default function ContactsList({
       </div>
 
       {totalFound === 0 && (
-        <p className="text-gray-400 text-sm">Никого не найдено.</p>
+        <p className="text-gray-400 text-sm">{t('msg.72')}</p>
       )}
 
-      {sections.map(({ role, label }) => {
+      {sections(t).map(({ role, label }) => {
         const group = filtered.filter((p) => p.role === role)
         if (group.length === 0) return null
 
@@ -187,12 +190,12 @@ export default function ContactsList({
                             className="text-[0.65rem] font-medium px-1.5 py-0.5 rounded"
                             style={{ background: 'var(--color-bg)', color: '#8A8681' }}
                           >
-                            Группа {p.groups.name}
+                            {t('sched.32', { name: p.groups.name })}
                           </span>
                         )}
                       </div>
                       <p className="text-xs mb-1" style={{ color: accentColors[p.role] || accentColors.student }}>
-                        {roleBadgeLabel[p.role]}
+                        {roleBadgeLabel(t)[p.role]}
                       </p>
                       {p.email && (
                         <p className="flex items-center gap-1.5 text-xs text-gray-500 truncate">
@@ -206,7 +209,7 @@ export default function ContactsList({
                       <a
                         href={`/messages/dm/${p.id}`}
                         onClick={(e) => e.stopPropagation()}
-                        aria-label={`Написать ${p.full_name || p.email}`}
+                        aria-label={t('msg.write_to', { name: p.full_name || p.email })}
                         className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-colors"
                         style={{ background: 'var(--color-bg)', color: 'var(--color-primary)' }}
                       >
@@ -229,19 +232,19 @@ export default function ContactsList({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-end">
-              <button onClick={() => setOpen(null)} aria-label="Закрыть" className="p-1 text-gray-400"><X size={20} /></button>
+              <button onClick={() => setOpen(null)} aria-label={t('msg.47')} className="p-1 text-gray-400"><X size={20} /></button>
             </div>
             <div className="flex justify-center">
               <Avatar name={open.full_name || open.email || '?'} role={open.role} size={84} avatarUrl={open.avatar_url} />
             </div>
             <div>
               <p className="font-display text-xl font-bold">{open.full_name || '—'}</p>
-              <p className="text-sm" style={{ color: accentColors[open.role] }}>{roleBadgeLabel[open.role]}</p>
-              {open.groups?.name && <p className="text-xs text-gray-500 mt-1">Группа {open.groups.name}</p>}
+              <p className="text-sm" style={{ color: accentColors[open.role] }}>{roleBadgeLabel(t)[open.role]}</p>
+              {open.groups?.name && <p className="text-xs text-gray-500 mt-1">{t('sched.32', { name: open.groups.name })}</p>}
             </div>
             {open.role === 'teacher' && (teaching[open.id]?.length ?? 0) > 0 && (
               <div className="text-left">
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Ведёт</p>
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">{t('msg.73')}</p>
                 <ul className="text-sm space-y-0.5">
                   {teaching[open.id].map((t) => <li key={t}>{t}</li>)}
                 </ul>
@@ -249,15 +252,15 @@ export default function ContactsList({
             )}
             {open.email && (
               <button type="button" onClick={() => copyEmail(open.email)} className="w-full flex items-center justify-center gap-2 py-2.5 rounded-md border text-sm" style={{ borderColor: 'var(--color-border)' }}>
-                {copied ? <Check size={15} /> : <Copy size={15} />} {copied ? 'Скопировано' : open.email}
+                {copied ? <Check size={15} /> : <Copy size={15} />} {copied ? t('msg.74') : open.email}
               </button>
             )}
             {messageable.has(open.id) ? (
               <a href={`/messages/dm/${open.id}`} className="w-full flex items-center justify-center gap-2 py-3 rounded-md text-sm font-medium" style={{ background: 'var(--color-primary)', color: '#fff' }}>
-                <MessageCircle size={16} /> Написать
+                <MessageCircle size={16} /> {t('msg.75')}
               </a>
             ) : open.id !== viewerId ? (
-              <p className="text-xs text-gray-400">Писать этому человеку напрямую нельзя.</p>
+              <p className="text-xs text-gray-400">{t('msg.76')}</p>
             ) : null}
           </div>
         </div>

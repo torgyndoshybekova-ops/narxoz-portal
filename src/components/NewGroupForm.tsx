@@ -6,10 +6,12 @@ import { createClient } from '@/lib/supabase/client'
 import Avatar from '@/components/Avatar'
 import { ArrowLeft, Users, Check } from 'lucide-react'
 import { inputClass, inputStyle, buttonClass, buttonStyle, cardStyle } from '@/components/adminStyles'
+import { useI18n } from '@/lib/i18n/client'
 
 type Contact = { id: string; full_name: string | null; email: string; role: string; avatar_url: string | null }
 
 export default function NewGroupForm({ currentUserId, contacts }: { currentUserId: string; contacts: Contact[] }) {
+  const { t } = useI18n()
   const router = useRouter()
   const supabase = createClient()
   const [name, setName] = useState('')
@@ -40,7 +42,7 @@ export default function NewGroupForm({ currentUserId, contacts }: { currentUserI
       .single()
 
     if (channelError || !channel) {
-      setError('Не удалось создать группу: ' + channelError?.message)
+      setError(t('msg.79') + channelError?.message)
       setLoading(false)
       return
     }
@@ -53,7 +55,7 @@ export default function NewGroupForm({ currentUserId, contacts }: { currentUserI
     const { error: membersError } = await supabase.from('channel_members').insert(members)
 
     if (membersError) {
-      setError('Группа создана, но не удалось добавить участников: ' + membersError.message)
+      setError(t('msg.80') + membersError.message)
       setLoading(false)
       return
     }
@@ -64,22 +66,22 @@ export default function NewGroupForm({ currentUserId, contacts }: { currentUserI
   return (
     <div className="p-5 sm:p-8 max-w-xl space-y-6">
       <div className="flex items-center gap-3">
-        <a href="/messages" className="p-1 text-gray-400" aria-label="Назад">
+        <a href="/messages" className="p-1 text-gray-400" aria-label={t('msg.20')}>
           <ArrowLeft size={20} />
         </a>
         <h1 className="font-display text-2xl font-bold flex items-center gap-2">
           <Users size={22} style={{ color: 'var(--color-primary)' }} />
-          Новая группа
+          {t('msg.81')}
         </h1>
       </div>
 
       <form onSubmit={createGroup} className="space-y-4">
         <div className="space-y-1">
-          <label className="block text-sm font-medium">Название группы</label>
+          <label className="block text-sm font-medium">{t('msg.48')}</label>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Например, «Классный час 10А»"
+            placeholder={t('msg.82')}
             required
             className={inputClass}
             style={inputStyle}
@@ -87,11 +89,11 @@ export default function NewGroupForm({ currentUserId, contacts }: { currentUserI
         </div>
 
         <div className="space-y-1">
-          <label className="block text-sm font-medium">Описание (необязательно)</label>
+          <label className="block text-sm font-medium">{t('msg.83')}</label>
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="О чём эта группа, для кого..."
+            placeholder={t('msg.84')}
             rows={3}
             className={`${inputClass} resize-none`}
             style={inputStyle}
@@ -99,7 +101,7 @@ export default function NewGroupForm({ currentUserId, contacts }: { currentUserI
         </div>
 
         <div className="space-y-1">
-          <label className="block text-sm font-medium">Участники ({selected.size})</label>
+          <label className="block text-sm font-medium">{t('msg.85', { size: selected.size })}</label>
           <div className="rounded-md border overflow-hidden max-h-96 overflow-y-auto" style={cardStyle}>
             {contacts.map((c) => {
               const isSelected = selected.has(c.id)
@@ -133,7 +135,7 @@ export default function NewGroupForm({ currentUserId, contacts }: { currentUserI
             })}
             {contacts.length === 0 && (
               <p className="px-4 py-6 text-center text-gray-400 text-sm">
-                У вас пока нет контактов, с которыми можно создать группу
+                {t('msg.86')}
               </p>
             )}
           </div>
@@ -146,7 +148,7 @@ export default function NewGroupForm({ currentUserId, contacts }: { currentUserI
           style={buttonStyle}
           disabled={loading || !name.trim() || selected.size === 0}
         >
-          {loading ? 'Создание...' : 'Создать группу'}
+          {loading ? t('msg.87') : t('msg.88')}
         </button>
       </form>
     </div>

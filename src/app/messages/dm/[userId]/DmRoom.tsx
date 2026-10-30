@@ -10,6 +10,8 @@ import Avatar from '@/components/Avatar'
 import TypingIndicator from '@/components/TypingIndicator'
 import EmojiPicker from '@/components/EmojiPicker'
 import MessageSheet, { useLongPress } from '@/components/MessageSheet'
+import { useI18n } from '@/lib/i18n/client'
+import type { TFn } from '@/lib/i18n/dict'
 
 type Reaction = {
   emoji: string
@@ -38,7 +40,7 @@ function formatTime(iso: string) {
   return new Date(iso).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
 }
 
-function formatDateLabel(iso: string) {
+function formatDateLabel(iso: string, t: TFn) {
   const date = new Date(iso)
   const today = new Date()
   const yesterday = new Date()
@@ -47,8 +49,8 @@ function formatDateLabel(iso: string) {
   const sameDay = (a: Date, b: Date) =>
     a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
 
-  if (sameDay(date, today)) return 'Сегодня'
-  if (sameDay(date, yesterday)) return 'Вчера'
+  if (sameDay(date, today)) return t('msg.11')
+  if (sameDay(date, yesterday)) return t('msg.12')
   return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })
 }
 
@@ -65,6 +67,7 @@ export default function DmRoom({
   contactRole?: string | null
   initialMessages: DirectMessage[]
 }) {
+  const { t } = useI18n()
   const supabase = createClient()
   const [messages, setMessages] = useState<DirectMessage[]>(initialMessages)
   const [text, setText] = useState('')
@@ -258,7 +261,7 @@ export default function DmRoom({
         name: selectedFile.name,
       }
     } catch (err: any) {
-      alert('Ошибка загрузки: ' + err.message)
+      alert(t('msg.35') + err.message)
       return null
     } finally {
       setUploading(false)
@@ -310,7 +313,7 @@ export default function DmRoom({
 
     if (error) {
       setMessages((prev) => prev.filter((m) => m.id !== tempId))
-      alert('Не удалось отправить: ' + error.message)
+      alert(t('msg.17') + error.message)
     }
   }
 
@@ -318,7 +321,7 @@ export default function DmRoom({
     setMessages((prev) => prev.filter((m) => m.id !== id))
     if (id.startsWith('temp-')) return
     const { error } = await supabase.from('direct_messages').delete().eq('id', id)
-    if (error) alert('Не удалось удалить: ' + error.message)
+    if (error) alert(t('msg.19') + error.message)
   }
 
   return (
@@ -355,7 +358,7 @@ export default function DmRoom({
 
       {/* Шапка чата — стеклянный полупрозрачный стиль */}
       <div className="flex items-center gap-3 p-4 sm:p-5 shrink-0 relative z-10 bg-black/20 backdrop-blur-xl border-b border-white/10 text-white">
-        <a href="/messages" className="lg:hidden -ml-1 p-1 text-gray-300 hover:text-white" aria-label="Назад">
+        <a href="/messages" className="lg:hidden -ml-1 p-1 text-gray-300 hover:text-white" aria-label={t('msg.20')}>
           <ArrowLeft size={20} />
         </a>
         <Avatar name={contactName} role={contactRole || undefined} size={38} />
@@ -370,7 +373,7 @@ export default function DmRoom({
         {messages.map((m, i) => {
           const mine = m.sender_id === currentUserId
           const prev = messages[i - 1]
-          const showDateSeparator = !prev || formatDateLabel(prev.created_at) !== formatDateLabel(m.created_at)
+          const showDateSeparator = !prev || formatDateLabel(prev.created_at, t) !== formatDateLabel(m.created_at, t)
           const sameSenderAsPrev = prev && prev.sender_id === m.sender_id && !showDateSeparator
           const isGroupStart = !sameSenderAsPrev
           const replyTargetMsg = m.reply_to_id ? messages.find((item) => item.id === m.reply_to_id) : null
@@ -381,7 +384,7 @@ export default function DmRoom({
                 <div className="flex items-center gap-3 my-5">
                   <div className="flex-1 h-px bg-white/10" />
                   <span className="text-[11px] font-semibold text-gray-300 bg-black/30 px-3 py-1 rounded-full backdrop-blur-md border border-white/10">
-                    {formatDateLabel(m.created_at)}
+                    {formatDateLabel(m.created_at, t)}
                   </span>
                   <div className="flex-1 h-px bg-white/10" />
                 </div>
@@ -404,7 +407,7 @@ export default function DmRoom({
                       {(replyTargetMsg || m.reply_to) && (
                         <div className={`mb-1.5 pl-2.5 border-l-2 text-xs rounded py-1 ${mine ? 'border-white/80 bg-black/20 text-white' : 'border-primary bg-white/10 text-gray-200'}`}>
                           <p className="truncate max-w-[200px] text-[11px] font-medium opacity-90">
-                            {replyTargetMsg?.content || m.reply_to?.content || 'Сообщение'}
+                            {replyTargetMsg?.content || m.reply_to?.content || t('msg.23')}
                           </p>
                         </div>
                       )}
@@ -413,12 +416,12 @@ export default function DmRoom({
                         <div className="mb-2">
                           {m.file_type === 'image' ? (
                             <a href={m.file_url} target="_blank" rel="noreferrer">
-                              <img src={m.file_url} alt="Вложение" className="max-w-[220px] max-h-[220px] rounded-lg object-cover border border-white/10" />
+                              <img src={m.file_url} alt={t('msg.24')} className="max-w-[220px] max-h-[220px] rounded-lg object-cover border border-white/10" />
                             </a>
                           ) : (
                             <a href={m.file_url} target="_blank" rel="noreferrer" className="flex items-center gap-2 p-2 rounded-lg bg-black/30 border border-white/10 text-xs text-white hover:bg-black/50">
                               <FileText size={16} />
-                              <span className="truncate max-w-[130px]">{m.file_name || 'Файл'}</span>
+                              <span className="truncate max-w-[130px]">{m.file_name || t('msg.36')}</span>
                               <Download size={14} className="ml-auto opacity-70" />
                             </a>
                           )}
@@ -436,14 +439,14 @@ export default function DmRoom({
                     </div>
 
                     <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 shrink-0">
-                      <button onClick={() => setReplyingTo(m)} className="p-1.5 rounded-full text-gray-400 hover:text-white hover:bg-white/10" title="Ответить">
+                      <button onClick={() => setReplyingTo(m)} className="p-1.5 rounded-full text-gray-400 hover:text-white hover:bg-white/10" title={t('adm.80')}>
                         <Reply size={14} />
                       </button>
-                      <button onClick={() => setActiveEmojiPickerMsgId(activeEmojiPickerMsgId === m.id ? null : m.id)} className="p-1.5 rounded-full text-gray-400 hover:text-white hover:bg-white/10 text-xs" title="Реакция">
+                      <button onClick={() => setActiveEmojiPickerMsgId(activeEmojiPickerMsgId === m.id ? null : m.id)} className="p-1.5 rounded-full text-gray-400 hover:text-white hover:bg-white/10 text-xs" title={t('msg.26')}>
                         😊
                       </button>
                       {mine && !m.pending && (
-                        <button onClick={() => deleteMessage(m.id)} className="p-1.5 rounded-full text-gray-400 hover:text-red-400 hover:bg-white/10" title="Удалить">
+                        <button onClick={() => deleteMessage(m.id)} className="p-1.5 rounded-full text-gray-400 hover:text-red-400 hover:bg-white/10" title={t('msg.27')}>
                           <Trash2 size={14} />
                         </button>
                       )}
@@ -489,7 +492,7 @@ export default function DmRoom({
           <div className="flex items-end gap-2.5 mt-3 mb-1">
             <Avatar name={contactName} role={contactRole || undefined} size={28} />
             <div className="flex flex-col items-start">
-              <p className="text-[11px] font-semibold text-red-400 mb-0.5 px-1">{contactName} печатает...</p>
+              <p className="text-[11px] font-semibold text-red-400 mb-0.5 px-1">{t('msg.37', { contactName })}</p>
               <div className="bg-black/40 backdrop-blur-md border border-white/10 p-2 rounded-2xl">
                 <TypingIndicator />
               </div>
@@ -498,7 +501,7 @@ export default function DmRoom({
         )}
 
         {messages.length === 0 && !contactIsTyping && (
-          <p className="text-gray-400 text-center py-16 text-sm">Пока нет сообщений — начните разговор</p>
+          <p className="text-gray-400 text-center py-16 text-sm">{t('msg.29')}</p>
         )}
         <div ref={bottomRef} />
       </div>
@@ -508,7 +511,7 @@ export default function DmRoom({
           <div className="flex items-center gap-2 border-l-2 border-primary pl-2.5 overflow-hidden">
             <Reply size={14} className="text-primary shrink-0" />
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-red-400">Ответ на сообщение</p>
+              <p className="text-xs font-semibold text-red-400">{t('msg.38')}</p>
               <p className="text-xs text-gray-300 truncate max-w-md">{replyingTo.content}</p>
             </div>
           </div>
@@ -540,7 +543,7 @@ export default function DmRoom({
             const f = e.target.files?.[0]
             if (!f) return
             if (f.size > 10 * 1024 * 1024) {
-              alert("Файл слишком большой (максимум 10 МБ)")
+              alert(t('msg.31'))
               e.target.value = ""
               return
             }
@@ -551,7 +554,7 @@ export default function DmRoom({
           type="button"
           onClick={() => fileInputRef.current?.click()}
           className="w-10 h-10 rounded-full flex items-center justify-center text-gray-300 hover:text-white hover:bg-white/10 shrink-0 transition-colors"
-          title="Прикрепить файл"
+          title={t('msg.32')}
         >
           <Paperclip size={18} />
         </button>
@@ -559,7 +562,7 @@ export default function DmRoom({
         <input
           value={text}
           onChange={(e) => handleTextChange(e.target.value)}
-          placeholder={selectedFile ? 'Добавить подпись...' : 'Написать сообщение...'}
+          placeholder={selectedFile ? t('msg.33') : t('msg.39')}
           className="flex-1 bg-black/40 border border-white/15 rounded-full px-4 py-2.5 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-primary transition-colors"
         />
         <button

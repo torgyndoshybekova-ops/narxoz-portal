@@ -3,10 +3,12 @@ import { redirect } from 'next/navigation'
 import AppShell from '@/components/AppShell'
 import ContactsList from '@/components/ContactsList'
 import AdminRequestForm, { type MyRequest } from '@/components/AdminRequestForm'
+import { getI18n } from '@/lib/i18n/server'
 
 type Person = { id: string; email: string; role: string }
 
 export default async function ContactsPage() {
+  const { t } = await getI18n()
   const supabase = await createClient()
 
   const {
@@ -68,8 +70,8 @@ export default async function ContactsPage() {
     <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
       <div className="p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold">Контакты</h1>
-          <p className="text-gray-500 mt-1 text-sm">Преподаватели, студенты и службы колледжа. Нажмите на человека, чтобы открыть карточку.</p>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold">{t('msg.77')}</h1>
+          <p className="text-gray-500 mt-1 text-sm">{t('msg.78')}</p>
         </div>
 
         {canRequest && <AdminRequestForm userId={user.id} requests={myRequests} />}

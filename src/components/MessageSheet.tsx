@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Reply, Copy, Trash2, Plus } from 'lucide-react'
+import { useI18n } from '@/lib/i18n/client'
 
 const EMOJIS = ['👍', '❤️', '🔥', '😂', '😮', '🙏']
 
@@ -97,6 +98,7 @@ export default function MessageSheet({
   open, rect, mine, myReactions, canCopy, canDelete,
   onReact, onReply, onCopy, onDelete, onMore, onClose,
 }: Props) {
+  const { t } = useI18n()
   const [mounted, setMounted] = useState(false)
   const openedAt = useRef(0)
 
@@ -116,9 +118,9 @@ export default function MessageSheet({
     const cardW = 208
 
     const rows: Row[] = [
-      { key: 'reply', label: 'Ответить', Icon: Reply, run: onReply, danger: false },
-      ...(canCopy ? [{ key: 'copy', label: 'Копировать', Icon: Copy, run: onCopy, danger: false }] : []),
-      ...(canDelete ? [{ key: 'del', label: 'Удалить', Icon: Trash2, run: onDelete, danger: true }] : []),
+      { key: 'reply', label: t('adm.80'), Icon: Reply, run: onReply, danger: false },
+      ...(canCopy ? [{ key: 'copy', label: t('msg.89'), Icon: Copy, run: onCopy, danger: false }] : []),
+      ...(canDelete ? [{ key: 'del', label: t('msg.27'), Icon: Trash2, run: onDelete, danger: true }] : []),
     ]
     const cardH = rows.length * 46 + 8
 
@@ -177,7 +179,7 @@ export default function MessageSheet({
             onClick={onMore}
             className="ms-emoji flex h-11 w-11 items-center justify-center rounded-full"
             style={{ animationDelay: `${EMOJIS.length * 30}ms`, background: 'var(--color-bg)' }}
-            aria-label="Больше эмодзи"
+            aria-label={t('msg.90')}
           >
             <Plus size={18} />
           </button>

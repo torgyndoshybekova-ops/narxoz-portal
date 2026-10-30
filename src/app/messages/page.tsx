@@ -3,24 +3,27 @@ import { redirect } from 'next/navigation'
 import AppShell from '@/components/AppShell'
 import Avatar from '@/components/Avatar'
 import { MessageSquare, ChevronRight, Users, Plus, Check, CheckCheck } from 'lucide-react'
+import { getI18n } from '@/lib/i18n/server'
+import type { TFn } from '@/lib/i18n/dict'
 
-const channelLabel: Record<string, string> = {
-  teachers_only: 'Только преподаватели',
-  students_only: 'Только студенты',
-  parents_only: 'Родители, студенты и преподаватель группы',
-  custom: 'Своя группа',
-}
+const channelLabel = (t: TFn): Record<string, string> => ({
+  teachers_only: t('msg.1'),
+  students_only: t('msg.2'),
+  parents_only: t('msg.3'),
+  custom: t('msg.4'),
+})
 
-const roleLabel: Record<string, string> = {
-  teacher: 'Преподаватель',
-  student: 'Студент',
-  parent: 'Родитель',
-  guard: 'Охранник',
-  library: 'Библиотекарь',
-  admin: 'Администратор',
-}
+const roleLabel = (t: TFn): Record<string, string> => ({
+  teacher: t('grades.18'),
+  student: t('grades.95'),
+  parent: t('adm.2'),
+  guard: t('adm.3'),
+  library: t('adm.4'),
+  admin: t('adm.1'),
+})
 
 export default async function MessagesPage() {
+  const { t } = await getI18n()
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
@@ -97,9 +100,9 @@ export default async function MessagesPage() {
     <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
       <div className="p-5 sm:p-8 max-w-3xl space-y-8">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold">Сообщения</h1>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold">{t('sched.67')}</h1>
           <p className="text-gray-500 mt-1 text-sm sm:text-base">
-            {totalUnread > 0 ? `Непрочитанных: ${totalUnread}` : 'Вы всё прочитали.'}
+            {totalUnread > 0 ? t('sched.68', { totalUnread }) : t('msg.5')}
           </p>
         </div>
 
@@ -108,7 +111,7 @@ export default async function MessagesPage() {
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-2 text-sm font-semibold text-gray-500 uppercase tracking-wide">
                 <Users size={15} />
-                Групповые чаты
+                {t('msg.6')}
               </h2>
               <a
                 href="/messages/new"
@@ -116,7 +119,7 @@ export default async function MessagesPage() {
                 style={{ background: 'var(--color-primary)', color: '#fff' }}
               >
                 <Plus size={14} />
-                Создать
+                {t('msg.7')}
               </a>
             </div>
 
@@ -137,7 +140,7 @@ export default async function MessagesPage() {
                   <div className="flex-1 min-w-0">
                     <p className="font-medium">{c.name}</p>
                     <p className="text-xs text-gray-500 truncate">
-                      {channelLabel[c.type] || c.type}
+                      {channelLabel(t)[c.type] || c.type}
                     </p>
                   </div>
                   {c.unread > 0 && (
@@ -153,7 +156,7 @@ export default async function MessagesPage() {
               ))}
               {channelsWithUnread.length === 0 && (
                 <p className="text-gray-400 text-sm py-6 text-center border rounded-md" style={{ borderColor: 'var(--color-border)' }}>
-                  Нет доступных каналов
+                  {t('msg.8')}
                 </p>
               )}
             </div>
@@ -162,7 +165,7 @@ export default async function MessagesPage() {
           <section className="space-y-3">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-gray-500 uppercase tracking-wide">
               <MessageSquare size={15} />
-              Личные сообщения
+              {t('msg.9')}
             </h2>
 
             <div className="space-y-3">
@@ -187,7 +190,7 @@ export default async function MessagesPage() {
                           ) : (
                             <Check size={12} className="text-gray-400 shrink-0" />
                           ))}
-                        <span className="truncate">{c.lastMsg?.content || roleLabel[c.role] || c.role}</span>
+                        <span className="truncate">{c.lastMsg?.content || roleLabel(t)[c.role] || c.role}</span>
                       </p>
                     </div>
                     {c.unread > 0 && (
@@ -204,7 +207,7 @@ export default async function MessagesPage() {
               })}
               {contactsWithMeta.length === 0 && (
                 <p className="text-gray-400 text-sm py-6 text-center border rounded-md" style={{ borderColor: 'var(--color-border)' }}>
-                  Нет доступных контактов
+                  {t('msg.10')}
                 </p>
               )}
             </div>
