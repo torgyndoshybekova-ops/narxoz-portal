@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { LayoutDashboard, Layers, BookOpen, KeyRound, UserCog, CalendarDays, Inbox } from 'lucide-react'
+import { LayoutDashboard, Layers, BookOpen, KeyRound, UserCog, CalendarDays, Inbox, ScrollText } from 'lucide-react'
 
 const tabs = [
   { href: '/admin', label: 'Обзор', icon: LayoutDashboard },
@@ -13,6 +13,7 @@ const tabs = [
   { href: '/admin/teachers', label: 'Назначения', icon: UserCog },
   { href: '/admin/schedule', label: 'Расписание', icon: CalendarDays },
   { href: '/admin/requests', label: 'Заявки', icon: Inbox },
+  { href: '/admin/log', label: 'Журнал', icon: ScrollText },
 ]
 
 export default function AdminTabs() {
