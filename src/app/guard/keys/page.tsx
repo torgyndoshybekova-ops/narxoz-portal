@@ -6,6 +6,7 @@ import Avatar from '@/components/Avatar'
 import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
 import { fmtDateTime, fmtTime, minutesBetween, fmtDuration } from '@/lib/guardTime'
 import { Key, Plus, Clock } from 'lucide-react'
+import { getI18n } from '@/lib/i18n/server'
 
 async function addKey(formData: FormData) {
   'use server'
@@ -54,6 +55,7 @@ async function returnKey(formData: FormData) {
 }
 
 export default async function GuardKeysPage() {
+  const { t } = await getI18n()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -89,9 +91,9 @@ export default async function GuardKeysPage() {
   const inCount = Math.max(0, keys.length - outCount)
 
   const stats = [
-    { label: 'Всего', value: keys.length, color: 'var(--color-ink)' },
-    { label: 'На месте', value: inCount, color: '#15803D' },
-    { label: 'Выдано', value: outCount, color: '#C41230' },
+    { label: t('th.86'), value: keys.length, color: 'var(--color-ink)' },
+    { label: t('th.87'), value: inCount, color: '#15803D' },
+    { label: t('th.88'), value: outCount, color: '#C41230' },
   ]
 
   return (
@@ -106,9 +108,9 @@ export default async function GuardKeysPage() {
           </div>
           <div>
             <h1 className="text-2xl font-bold leading-tight" style={{ fontFamily: 'var(--font-display)' }}>
-              Ключи от кабинетов
+              {t('th.89')}
             </h1>
-            <p className="text-sm text-gray-500">Кто и когда взял ключ</p>
+            <p className="text-sm text-gray-500">{t('th.90')}</p>
           </div>
         </div>
 
@@ -131,7 +133,7 @@ export default async function GuardKeysPage() {
 
         {sortedKeys.length === 0 ? (
           <div className="mb-6 rounded-xl border p-8 text-center text-sm text-gray-500" style={cardStyle}>
-            Кабинетов пока нет. Добавьте первый кнопкой ниже.
+            {t('th.91')}
           </div>
         ) : (
           <div className="mb-6 grid gap-3 sm:grid-cols-2">
@@ -157,7 +159,7 @@ export default async function GuardKeysPage() {
                         className="h-1.5 w-1.5 rounded-full"
                         style={{ background: log ? '#C41230' : '#15803D' }}
                       />
-                      {log ? 'Выдан' : 'На месте'}
+                      {log ? t('th.92') : t('th.87')}
                     </span>
                   </div>
 
@@ -173,7 +175,7 @@ export default async function GuardKeysPage() {
                             style={{ color: long ? '#B45309' : '#6B7280' }}
                           >
                             <Clock size={12} />
-                            с {fmtTime(log.issued_at)} · {fmtDuration(mins)}
+                            {t('gd.since', { time: fmtTime(log.issued_at), dur: fmtDuration(mins) })}
                           </div>
                         </div>
                       </div>
@@ -182,7 +184,7 @@ export default async function GuardKeysPage() {
                         className="min-h-[44px] w-full rounded-lg px-4 text-sm font-medium text-white transition-opacity hover:opacity-90"
                         style={{ background: '#15803D' }}
                       >
-                        Вернули ключ
+                        {t('th.93')}
                       </button>
                     </form>
                   ) : (
@@ -192,12 +194,12 @@ export default async function GuardKeysPage() {
                         name="taken_by_name"
                         list="teachers-list"
                         required
-                        placeholder="Кто взял ключ"
+                        placeholder={t('th.94')}
                         className={inputClass + ' min-h-[44px]'}
                         style={inputStyle}
                       />
                       <button type="submit" className={buttonClass + ' min-h-[44px]'} style={buttonStyle}>
-                        Выдать ключ
+                        {t('th.95')}
                       </button>
                     </form>
                   )}
@@ -210,28 +212,28 @@ export default async function GuardKeysPage() {
         <details className="mb-8 rounded-xl border" style={cardStyle}>
           <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
             <Plus size={16} style={{ color: 'var(--color-primary)' }} />
-            Добавить кабинет
+            {t('th.96')}
           </summary>
           <form action={addKey} className="flex gap-2 border-t p-4" style={{ borderColor: 'var(--color-border)' }}>
             <input
               name="room"
               required
-              placeholder="Например: Каб. 204"
+              placeholder={t('th.97')}
               className={inputClass + ' min-h-[44px]'}
               style={inputStyle}
             />
             <button type="submit" className={buttonClass + ' min-h-[44px] whitespace-nowrap'} style={buttonStyle}>
-              Добавить
+              {t('msg.56')}
             </button>
           </form>
         </details>
 
         <h2 className="mb-3 text-lg font-semibold" style={{ fontFamily: 'var(--font-display)' }}>
-          Журнал
+          {t('grades.20')}
         </h2>
         <div className="overflow-hidden rounded-xl border" style={cardStyle}>
           {recent.length === 0 ? (
-            <p className="px-4 py-6 text-center text-sm text-gray-500">Записей пока нет</p>
+            <p className="px-4 py-6 text-center text-sm text-gray-500">{t('th.98')}</p>
           ) : (
             <ul>
               {recent.map((l, i) => (
@@ -257,7 +259,7 @@ export default async function GuardKeysPage() {
                         : { background: 'var(--tint-red)', color: '#C41230' }
                     }
                   >
-                    {l.returned_at ? 'Возвращён' : 'Выдан'}
+                    {l.returned_at ? t('th.99') : t('th.92')}
                   </span>
                 </li>
               ))}

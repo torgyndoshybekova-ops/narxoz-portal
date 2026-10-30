@@ -7,6 +7,7 @@ import Avatar from '@/components/Avatar'
 import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
 import { fmtDateTime, fmtTime, minutesBetween, fmtDuration } from '@/lib/guardTime'
 import { ClipboardList, AlertTriangle } from 'lucide-react'
+import { getI18n } from '@/lib/i18n/server'
 
 async function startShift() {
   'use server'
@@ -42,6 +43,7 @@ async function endShift(formData: FormData) {
 }
 
 export default async function GuardShiftPage() {
+  const { t } = await getI18n()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -84,10 +86,10 @@ export default async function GuardShiftPage() {
           </div>
           <div>
             <h1 className="text-2xl font-bold leading-tight" style={{ fontFamily: 'var(--font-display)' }}>
-              {isGuard ? 'Моя смена' : 'Смены охраны'}
+              {isGuard ? t('th.70') : t('th.71')}
             </h1>
             <p className="text-sm text-gray-500">
-              {isGuard ? 'Начало, заметки и завершение смены' : 'История смен всех охранников'}
+              {isGuard ? t('th.72') : t('th.73')}
             </p>
           </div>
         </div>
@@ -105,12 +107,12 @@ export default async function GuardShiftPage() {
                       <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-300 opacity-75" />
                       <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-green-300" />
                     </span>
-                    Смена идёт
+                    {t('th.74')}
                   </div>
                   <div className="mt-2 text-3xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>
                     {fmtDuration(minutesBetween(currentShift.started_at))}
                   </div>
-                  <div className="mt-1 text-sm opacity-80">Начало в {fmtTime(currentShift.started_at)}</div>
+                  <div className="mt-1 text-sm opacity-80">{t('gd.started_at', { time: fmtTime(currentShift.started_at) })}</div>
                 </div>
 
                 <form className="p-5">
@@ -124,7 +126,7 @@ export default async function GuardShiftPage() {
                     >
                       <AlertTriangle size={16} className="mt-0.5 shrink-0" />
                       <span>
-                        Не возвращены ключи ({openKeyLogs.length}):{' '}
+                        {t('gd.keys_open', { n: openKeyLogs.length })}{' '}
                         {openKeyLogs
                           .map((l) => `${roomById.get(l.key_id) || '?'} — ${l.taken_by_name}`)
                           .join('; ')}
@@ -132,12 +134,12 @@ export default async function GuardShiftPage() {
                     </Link>
                   )}
 
-                  <label className="mb-1 block text-sm font-medium">Заметки смены</label>
+                  <label className="mb-1 block text-sm font-medium">{t('th.75')}</label>
                   <textarea
                     name="notes"
                     rows={5}
                     defaultValue={currentShift.notes || ''}
-                    placeholder="Что произошло за смену, что передать следующему охраннику"
+                    placeholder={t('th.76')}
                     className={inputClass}
                     style={inputStyle}
                   />
@@ -149,7 +151,7 @@ export default async function GuardShiftPage() {
                       className="min-h-[44px] flex-1 rounded-lg border px-4 text-sm font-medium"
                       style={{ borderColor: 'var(--color-border)' }}
                     >
-                      Сохранить заметки
+                      {t('th.77')}
                     </button>
                     <button
                       type="submit"
@@ -157,7 +159,7 @@ export default async function GuardShiftPage() {
                       className={buttonClass + ' min-h-[44px] flex-1'}
                       style={buttonStyle}
                     >
-                      Завершить смену
+                      {t('th.78')}
                     </button>
                   </div>
                 </form>
@@ -167,18 +169,18 @@ export default async function GuardShiftPage() {
                 <div className="p-5 text-white" style={{ background: '#1A1A1A' }}>
                   <div className="flex items-center gap-2 text-sm font-medium opacity-90">
                     <span className="h-2.5 w-2.5 rounded-full bg-gray-500" />
-                    Смена не начата
+                    {t('th.79')}
                   </div>
                   <div className="mt-2 text-2xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>
-                    Готовы приступить?
+                    {t('th.80')}
                   </div>
                 </div>
                 <form action={startShift} className="p-5">
                   <p className="mb-4 text-sm text-gray-500">
-                    Нажмите кнопку, когда заступите на дежурство. Время начала запишется автоматически.
+                    {t('th.81')}
                   </p>
                   <button type="submit" className={buttonClass + ' min-h-[44px] w-full'} style={buttonStyle}>
-                    Начать смену
+                    {t('th.82')}
                   </button>
                 </form>
               </>
@@ -187,12 +189,12 @@ export default async function GuardShiftPage() {
         )}
 
         <h2 className="mb-3 text-lg font-semibold" style={{ fontFamily: 'var(--font-display)' }}>
-          История смен
+          {t('th.83')}
         </h2>
         <div className="flex flex-col gap-3">
           {history.length === 0 && (
             <div className="rounded-xl border p-6 text-center text-sm text-gray-500" style={cardStyle}>
-              Смен пока нет
+              {t('th.84')}
             </div>
           )}
           {history.map((s) => {
@@ -204,7 +206,7 @@ export default async function GuardShiftPage() {
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold">{name}</div>
                     <div className="text-xs text-gray-500">
-                      {fmtDateTime(s.started_at)} → {s.ended_at ? fmtDateTime(s.ended_at) : 'идёт'}
+                      {fmtDateTime(s.started_at)} → {s.ended_at ? fmtDateTime(s.ended_at) : t('th.85')}
                     </div>
                   </div>
                   <span
@@ -215,7 +217,7 @@ export default async function GuardShiftPage() {
                         : { background: 'var(--tint-green)', color: '#15803D' }
                     }
                   >
-                    {s.ended_at ? fmtDuration(minutesBetween(s.started_at, s.ended_at)) : 'идёт'}
+                    {s.ended_at ? fmtDuration(minutesBetween(s.started_at, s.ended_at)) : t('th.85')}
                   </span>
                 </div>
                 {s.notes && (

@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Upload } from 'lucide-react'
+import { useI18n } from '@/lib/i18n/client'
 
 export default function HomeworkFileUpload({
   homeworkId,
@@ -14,6 +15,7 @@ export default function HomeworkFileUpload({
   studentId: string
   submissionId: string
 }) {
+  const { t } = useI18n()
   const router = useRouter()
   const inputRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
@@ -24,7 +26,7 @@ export default function HomeworkFileUpload({
     if (!file) return
     setError('')
     if (file.size > 20 * 1024 * 1024) {
-      setError('Файл больше 20 МБ')
+      setError(t('th.35'))
       if (inputRef.current) inputRef.current.value = ''
       return
     }
@@ -37,7 +39,7 @@ export default function HomeworkFileUpload({
       .from('homework')
       .upload(path, file, { contentType: file.type || undefined })
     if (upErr) {
-      setError('Не удалось загрузить: ' + upErr.message)
+      setError(t('th.36') + upErr.message)
       setBusy(false)
       return
     }
@@ -48,7 +50,7 @@ export default function HomeworkFileUpload({
       .eq('id', submissionId)
     if (dbErr) {
       await supabase.storage.from('homework').remove([path])
-      setError('Не удалось сохранить запись: ' + dbErr.message)
+      setError(t('th.37') + dbErr.message)
       setBusy(false)
       return
     }
@@ -65,7 +67,7 @@ export default function HomeworkFileUpload({
         style={{ borderColor: 'var(--color-border)', opacity: busy ? 0.6 : 1 }}
       >
         <Upload size={16} style={{ color: 'var(--color-primary)' }} />
-        {busy ? 'Загрузка…' : 'Прикрепить файл (до 20 МБ)'}
+        {busy ? t('th.38') : t('th.69')}
         <input ref={inputRef} type="file" className="hidden" onChange={onChange} disabled={busy} />
       </label>
       {error && (

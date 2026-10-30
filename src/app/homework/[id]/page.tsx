@@ -9,6 +9,7 @@ import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/c
 import { fmtDueShort, isOverdue, fmtSize } from '@/lib/homework'
 import { gradeStyle } from '@/lib/thesis'
 import { ArrowLeft, Download, FileText, Trash2 } from 'lucide-react'
+import { getI18n } from '@/lib/i18n/server'
 
 async function submitAnswer(formData: FormData) {
   'use server'
@@ -91,6 +92,7 @@ async function gradeSubmission(formData: FormData) {
 }
 
 export default async function HomeworkDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { t } = await getI18n()
   const { id } = await params
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -117,7 +119,7 @@ export default async function HomeworkDetailPage({ params }: { params: Promise<{
 
   const backLink = (
     <Link href="/homework" className="mb-4 inline-flex items-center gap-1.5 text-sm text-gray-500 hover:underline">
-      <ArrowLeft size={14} /> Все задания
+      <ArrowLeft size={14} /> {t('th.54')}
     </Link>
   )
 
@@ -132,12 +134,12 @@ export default async function HomeworkDetailPage({ params }: { params: Promise<{
             className="shrink-0 rounded-full px-2.5 py-1 text-xs font-medium"
             style={{ background: 'var(--tint-red)', color: '#C41230' }}
           >
-            Срок истёк
+            {t('th.55')}
           </span>
         )}
       </div>
       <p className="text-sm text-gray-500">
-        {subjectName} · {groupName} · до {fmtDueShort(hw.due_at)}
+        {t('hw.subj_group_due', { subject: subjectName, group: groupName, date: fmtDueShort(hw.due_at) })}
       </p>
       {hw.description && <p className="mt-3 whitespace-pre-wrap text-sm text-gray-700">{hw.description}</p>}
     </div>
@@ -183,7 +185,7 @@ export default async function HomeworkDetailPage({ params }: { params: Promise<{
           {headerCard}
 
           <h2 className="mb-3 mt-8 text-lg font-semibold" style={{ fontFamily: 'var(--font-display)' }}>
-            Ответы студентов · {gradedCount} проверено из {withUrls.length}
+            {t('th.56', { gradedCount, length: withUrls.length })}
           </h2>
 
           <div className="flex flex-col gap-3">
@@ -197,10 +199,10 @@ export default async function HomeworkDetailPage({ params }: { params: Promise<{
                       <div className="truncate text-sm font-semibold">{name}</div>
                       <div className="text-xs text-gray-500">
                         {!sub
-                          ? 'Не сдано'
+                          ? t('th.45')
                           : sub.status === 'graded'
-                            ? `Проверено · оценка ${sub.grade}`
-                            : 'Ждёт проверки'}
+                            ? t('th.57', { grade: sub.grade })
+                            : t('th.58')}
                       </div>
                     </div>
                     {sub?.status === 'graded' && sub.grade !== null && (
@@ -242,24 +244,24 @@ export default async function HomeworkDetailPage({ params }: { params: Promise<{
                           min={0}
                           max={100}
                           defaultValue={sub.grade ?? ''}
-                          placeholder="Оценка"
+                          placeholder={t('grades.17')}
                           className={inputClass + ' min-h-[40px] !w-24'}
                           style={inputStyle}
                         />
                         <input
                           name="feedback"
                           defaultValue={sub.feedback ?? ''}
-                          placeholder="Комментарий (необязательно)"
+                          placeholder={t('msg.113')}
                           className={inputClass + ' min-h-[40px] flex-1'}
                           style={inputStyle}
                         />
                       </div>
                       <label className="flex items-center gap-2 text-xs text-gray-500">
                         <input type="checkbox" name="also_journal" defaultChecked />
-                        Также записать оценку в общий журнал
+                        {t('th.59')}
                       </label>
                       <button type="submit" className={buttonClass + ' min-h-[40px] self-start'} style={buttonStyle}>
-                        {sub.status === 'graded' ? 'Обновить оценку' : 'Проверить'}
+                        {sub.status === 'graded' ? t('th.60') : t('th.61')}
                       </button>
                     </form>
                   )}
@@ -288,11 +290,11 @@ export default async function HomeworkDetailPage({ params }: { params: Promise<{
           {backLink}
           {headerCard}
           <h2 className="mb-3 mt-8 text-lg font-semibold" style={{ fontFamily: 'var(--font-display)' }}>
-            Ответ ребёнка
+            {t('th.62')}
           </h2>
           {!sub ? (
             <div className="rounded-xl border p-6 text-center text-sm text-gray-500" style={cardStyle}>
-              Ещё не сдано
+              {t('th.63')}
             </div>
           ) : (
             <div className="rounded-xl border p-4" style={cardStyle}>
@@ -345,7 +347,7 @@ export default async function HomeworkDetailPage({ params }: { params: Promise<{
         {locked ? (
           <div className="mt-6 rounded-xl border p-5" style={cardStyle}>
             <h2 className="mb-3 text-lg font-semibold" style={{ fontFamily: 'var(--font-display)' }}>
-              Работа проверена
+              {t('th.64')}
             </h2>
             {mySub?.answer_text && <p className="mb-3 whitespace-pre-wrap text-sm text-gray-700">{mySub.answer_text}</p>}
             {mySub?.file_name && (
@@ -370,18 +372,18 @@ export default async function HomeworkDetailPage({ params }: { params: Promise<{
           <>
             <form action={submitAnswer} className="mt-6 flex flex-col gap-3 rounded-xl border p-5" style={cardStyle}>
               <input type="hidden" name="homework_id" value={id} />
-              <label className="text-sm font-medium">Ваш ответ</label>
+              <label className="text-sm font-medium">{t('th.65')}</label>
               <textarea
                 name="answer_text"
                 rows={5}
                 maxLength={4000}
                 defaultValue={mySub?.answer_text ?? ''}
-                placeholder="Текстовый ответ (необязательно, если прикрепите файл)"
+                placeholder={t('th.66')}
                 className={inputClass}
                 style={inputStyle}
               />
               <button type="submit" className={buttonClass + ' min-h-[44px]'} style={buttonStyle}>
-                {mySub ? 'Обновить ответ' : 'Сдать работу'}
+                {mySub ? t('th.67') : t('th.68')}
               </button>
             </form>
 
@@ -399,7 +401,7 @@ export default async function HomeworkDetailPage({ params }: { params: Promise<{
                     <form action={removeFile}>
                       <input type="hidden" name="submission_id" value={mySub.id} />
                       <input type="hidden" name="homework_id" value={id} />
-                      <button type="submit" aria-label="Удалить файл" className="p-1 text-gray-400 hover:text-red-600">
+                      <button type="submit" aria-label={t('th.34')} className="p-1 text-gray-400 hover:text-red-600">
                         <Trash2 size={16} />
                       </button>
                     </form>
@@ -411,7 +413,7 @@ export default async function HomeworkDetailPage({ params }: { params: Promise<{
             )}
 
             {mySub?.submitted_at && (
-              <p className="mt-2 text-xs text-gray-500">Сдано {fmtDueShort(mySub.submitted_at)}</p>
+              <p className="mt-2 text-xs text-gray-500">{t('hw.submitted_on', { date: fmtDueShort(mySub.submitted_at) })}</p>
             )}
           </>
         )}

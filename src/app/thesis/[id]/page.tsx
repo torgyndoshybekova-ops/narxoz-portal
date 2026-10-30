@@ -9,6 +9,7 @@ import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/c
 import { STATUS, fmtDate, fmtSize, gradeStyle } from '@/lib/thesis'
 import { fmtDateTime } from '@/lib/guardTime'
 import { ArrowLeft, Check, Trash2, Download, Plus, FileText } from 'lucide-react'
+import { getI18n } from '@/lib/i18n/server'
 
 async function updateThesis(formData: FormData) {
   'use server'
@@ -133,6 +134,7 @@ function H2({ children }: { children: React.ReactNode }) {
 }
 
 export default async function ThesisDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { t } = await getI18n()
   const { id } = await params
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -186,7 +188,7 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
       <div className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6 sm:py-8">
         {!isOwner && (
           <Link href="/thesis" className="mb-4 inline-flex items-center gap-1.5 text-sm text-gray-500 hover:underline">
-            <ArrowLeft size={14} /> Все работы
+            <ArrowLeft size={14} /> {t('th.14')}
           </Link>
         )}
 
@@ -209,14 +211,14 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
             <div className="flex items-center gap-3">
               <Avatar name={studentName} role="student" avatarUrl={student?.avatar_url ?? null} size={36} />
               <div className="min-w-0">
-                <div className="text-xs text-gray-500">Студент</div>
+                <div className="text-xs text-gray-500">{t('grades.95')}</div>
                 <div className="truncate text-sm font-medium">{studentName}</div>
               </div>
             </div>
             <div className="flex items-center gap-3">
               <Avatar name={supervisorName} role="teacher" avatarUrl={supervisor?.avatar_url ?? null} size={36} />
               <div className="min-w-0">
-                <div className="text-xs text-gray-500">Руководитель</div>
+                <div className="text-xs text-gray-500">{t('th.6')}</div>
                 <div className="truncate text-sm font-medium">{supervisorName}</div>
               </div>
             </div>
@@ -224,7 +226,7 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
 
           {thesis.status === 'rejected' && (
             <div className="mt-4 rounded-lg p-3 text-sm" style={{ background: 'var(--tint-red)', color: '#C41230' }}>
-              <div className="font-semibold">Заявка отклонена</div>
+              <div className="font-semibold">{t('th.15')}</div>
               {thesis.reject_reason && <div className="mt-1 whitespace-pre-wrap">{thesis.reject_reason}</div>}
             </div>
           )}
@@ -239,7 +241,7 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
               </span>
               <div className="text-sm">
                 <div className="font-semibold" style={{ color: '#1D4E89' }}>
-                  Оценка защиты{thesis.defense_date ? ` · ${fmtDate(thesis.defense_date)}` : ''}
+                  {t('th.defense_grade', { date: thesis.defense_date ? ` · ${fmtDate(thesis.defense_date)}` : '' })}
                 </div>
                 {thesis.defense_comment && (
                   <div className="mt-0.5 whitespace-pre-wrap text-gray-700">{thesis.defense_comment}</div>
@@ -252,7 +254,7 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
         {canEditThesis && (
           <details open={thesis.status === 'rejected'} className="mt-4 rounded-xl border" style={cardStyle}>
             <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
-              Изменить тему и отправить заново
+              {t('th.16')}
             </summary>
             <form
               action={updateThesis}
@@ -273,7 +275,7 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
                 rows={4}
                 maxLength={2000}
                 defaultValue={thesis.description || ''}
-                placeholder="Описание"
+                placeholder={t('msg.49')}
                 className={inputClass}
                 style={inputStyle}
               />
@@ -291,7 +293,7 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
                 ))}
               </select>
               <button type="submit" className={buttonClass + ' min-h-[44px]'} style={buttonStyle}>
-                Отправить на утверждение
+                {t('th.8')}
               </button>
             </form>
           </details>
@@ -300,11 +302,11 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
         {isStaff && thesis.status === 'pending' && (
           <form action={approveThesis} className="mt-4 rounded-xl border p-4" style={cardStyle}>
             <input type="hidden" name="thesis_id" value={thesis.id} />
-            <div className="mb-2 text-sm font-medium">Заявка ждёт решения</div>
+            <div className="mb-2 text-sm font-medium">{t('th.17')}</div>
             <textarea
               name="reason"
               rows={3}
-              placeholder="Причина отказа (нужна, только если отклоняете)"
+              placeholder={t('th.18')}
               className={inputClass}
               style={inputStyle}
             />
@@ -314,7 +316,7 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
                 className="min-h-[44px] flex-1 rounded-lg px-4 text-sm font-medium text-white"
                 style={{ background: '#15803D' }}
               >
-                Утвердить
+                {t('th.19')}
               </button>
               <button
                 type="submit"
@@ -322,7 +324,7 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
                 className="min-h-[44px] flex-1 rounded-lg border px-4 text-sm font-medium"
                 style={{ borderColor: 'var(--color-border)', color: '#C41230' }}
               >
-                Отклонить
+                {t('ev.50')}
               </button>
             </div>
           </form>
@@ -331,7 +333,7 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
         {isStaff && (thesis.status === 'approved' || thesis.status === 'defended') && (
           <details open={thesis.status === 'approved'} className="mt-4 rounded-xl border" style={cardStyle}>
             <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
-              Защита и оценка
+              {t('th.20')}
             </summary>
             <form
               action={saveDefense}
@@ -341,7 +343,7 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
               <input type="hidden" name="thesis_id" value={thesis.id} />
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs text-gray-500">Дата защиты</label>
+                  <label className="mb-1 block text-xs text-gray-500">{t('th.21')}</label>
                   <input
                     type="date"
                     name="defense_date"
@@ -351,7 +353,7 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs text-gray-500">Оценка (0–100)</label>
+                  <label className="mb-1 block text-xs text-gray-500">{t('th.22')}</label>
                   <input
                     type="number"
                     name="defense_grade"
@@ -368,26 +370,26 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
                 name="defense_comment"
                 rows={3}
                 defaultValue={thesis.defense_comment || ''}
-                placeholder="Комментарий комиссии"
+                placeholder={t('th.23')}
                 className={inputClass}
                 style={inputStyle}
               />
               <p className="text-xs text-gray-500">
-                Работа получает статус «Защищена», когда выставлена оценка. Без оценки сохраняется только дата.
+                {t('th.24')}
               </p>
               <button type="submit" className={buttonClass + ' min-h-[44px]'} style={buttonStyle}>
-                Сохранить
+                {t('msg.52')}
               </button>
             </form>
           </details>
         )}
 
-        <H2>Этапы и сроки</H2>
+        <H2>{t('th.25')}</H2>
         {milestones.length > 0 && (
           <div className="mb-3">
             <div className="mb-1 flex justify-between text-xs text-gray-500">
               <span>
-                Выполнено {doneCount} из {milestones.length}
+                {t('th.26', { doneCount, length: milestones.length })}
               </span>
               <span>{progress}%</span>
             </div>
@@ -398,7 +400,7 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
         )}
         <div className="overflow-hidden rounded-xl border" style={cardStyle}>
           {milestones.length === 0 && (
-            <p className="px-4 py-6 text-center text-sm text-gray-500">Этапов пока нет</p>
+            <p className="px-4 py-6 text-center text-sm text-gray-500">{t('th.27')}</p>
           )}
           {milestones.map((m, i) => {
             const overdue = !m.done && m.due_date && m.due_date < today
@@ -415,7 +417,7 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
                   <button
                     type="submit"
                     disabled={!canEditProgress}
-                    aria-label="Отметить выполнение"
+                    aria-label={t('th.28')}
                     className="flex h-7 w-7 items-center justify-center rounded-full border"
                     style={
                       m.done
@@ -430,7 +432,7 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
                   <div className={'text-sm font-medium' + (m.done ? ' text-gray-400 line-through' : '')}>{m.title}</div>
                   {m.due_date && (
                     <div className="text-xs" style={{ color: overdue ? '#C41230' : '#6B7280' }}>
-                      {overdue ? 'Просрочено · ' : 'Срок · '}
+                      {overdue ? t('sched.72') : t('sched.73')}
                       {fmtDate(m.due_date)}
                     </div>
                   )}
@@ -439,7 +441,7 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
                   <form action={deleteMilestone}>
                     <input type="hidden" name="id" value={m.id} />
                     <input type="hidden" name="thesis_id" value={thesis.id} />
-                    <button type="submit" aria-label="Удалить этап" className="p-2 text-gray-400 hover:text-red-600">
+                    <button type="submit" aria-label={t('th.29')} className="p-2 text-gray-400 hover:text-red-600">
                       <Trash2 size={16} />
                     </button>
                   </form>
@@ -456,20 +458,20 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
               name="title"
               required
               maxLength={200}
-              placeholder="Новый этап, например: Введение и цели"
+              placeholder={t('th.30')}
               className={inputClass + ' min-h-[44px] flex-1'}
               style={inputStyle}
             />
             <input type="date" name="due_date" className={inputClass + ' min-h-[44px] sm:!w-44'} style={inputStyle} />
             <button type="submit" className={buttonClass + ' inline-flex min-h-[44px] items-center justify-center gap-1'} style={buttonStyle}>
-              <Plus size={16} /> Добавить
+              <Plus size={16} /> {t('msg.56')}
             </button>
           </form>
         )}
 
-        <H2>Файлы работы</H2>
+        <H2>{t('th.31')}</H2>
         <div className="overflow-hidden rounded-xl border" style={cardStyle}>
-          {files.length === 0 && <p className="px-4 py-6 text-center text-sm text-gray-500">Файлов пока нет</p>}
+          {files.length === 0 && <p className="px-4 py-6 text-center text-sm text-gray-500">{t('th.32')}</p>}
           {files.map((f, i) => (
             <div
               key={f.id}
@@ -482,11 +484,11 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
                 <div className="text-xs text-gray-500">
                   {fmtDateTime(f.created_at)}
                   {f.size_bytes ? ` · ${fmtSize(f.size_bytes)}` : ''}
-                  {` · ${f.uploaded_by === thesis.student_id ? 'студент' : 'руководитель'}`}
+                  {f.uploaded_by === thesis.student_id ? t('th.by_student') : t('th.by_sup')}
                 </div>
               </div>
               {f.url && (
-                <a href={f.url} aria-label="Скачать" className="p-2 text-gray-500 hover:text-[var(--color-primary)]">
+                <a href={f.url} aria-label={t('th.33')} className="p-2 text-gray-500 hover:text-[var(--color-primary)]">
                   <Download size={18} />
                 </a>
               )}
@@ -494,7 +496,7 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
                 <form action={deleteFile}>
                   <input type="hidden" name="file_id" value={f.id} />
                   <input type="hidden" name="thesis_id" value={thesis.id} />
-                  <button type="submit" aria-label="Удалить файл" className="p-2 text-gray-400 hover:text-red-600">
+                  <button type="submit" aria-label={t('th.34')} className="p-2 text-gray-400 hover:text-red-600">
                     <Trash2 size={16} />
                   </button>
                 </form>

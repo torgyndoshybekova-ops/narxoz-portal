@@ -6,6 +6,7 @@ import AppShell from '@/components/AppShell'
 import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
 import { fmtDueShort, isOverdue } from '@/lib/homework'
 import { BookOpenCheck, Plus, ChevronRight } from 'lucide-react'
+import { getI18n } from '@/lib/i18n/server'
 
 function Chip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
   return (
@@ -61,6 +62,7 @@ async function createHomework(formData: FormData) {
 }
 
 export default async function HomeworkPage({ searchParams }: { searchParams: Promise<{ a?: string }> }) {
+  const { t } = await getI18n()
   const sp = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -83,7 +85,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: Pro
       </div>
       <div>
         <h1 className="text-2xl font-bold leading-tight" style={{ fontFamily: 'var(--font-display)' }}>
-          Домашние задания
+          {t('th.40')}
         </h1>
         <p className="text-sm text-gray-500">{subtitle}</p>
       </div>
@@ -98,9 +100,9 @@ export default async function HomeworkPage({ searchParams }: { searchParams: Pro
       return (
         <AppShell {...shell}>
           <div className={wrap}>
-            {header('Список заданий')}
+            {header(t('th.41'))}
             <div className="rounded-xl border p-6 text-center text-sm text-gray-500" style={cardStyle}>
-              Ребёнок не привязан к вашему профилю
+              {t('grades.54')}
             </div>
           </div>
         </AppShell>
@@ -112,9 +114,9 @@ export default async function HomeworkPage({ searchParams }: { searchParams: Pro
       return (
         <AppShell {...shell}>
           <div className={wrap}>
-            {header('Список заданий')}
+            {header(t('th.41'))}
             <div className="rounded-xl border p-6 text-center text-sm text-gray-500" style={cardStyle}>
-              {profile.role === 'student' ? 'Вы' : 'Студент'} пока не привязаны к группе
+              {profile.role === 'student' ? t('hw.no_group_you') : t('hw.no_group_student')}
             </div>
           </div>
         </AppShell>
@@ -137,10 +139,10 @@ export default async function HomeworkPage({ searchParams }: { searchParams: Pro
     return (
       <AppShell {...shell}>
         <div className={wrap}>
-          {header(`${homework.length} заданий`)}
+          {header(t('th.43', { length: homework.length }))}
           {homework.length === 0 ? (
             <div className="rounded-xl border p-6 text-center text-sm text-gray-500" style={cardStyle}>
-              Заданий пока нет
+              {t('th.44')}
             </div>
           ) : (
             <div className="flex flex-col gap-3">
@@ -148,10 +150,10 @@ export default async function HomeworkPage({ searchParams }: { searchParams: Pro
                 const sub = subByHw.get(h.id)
                 const overdue = !sub && isOverdue(h.due_at)
                 const subjectName = (Array.isArray(h.subjects) ? h.subjects[0] : h.subjects)?.name ?? '—'
-                let status = { label: 'Не сдано', bg: 'var(--tint-neutral)', color: 'var(--color-ink)' }
-                if (overdue) status = { label: 'Просрочено', bg: 'var(--tint-red)', color: '#C41230' }
-                if (sub?.status === 'submitted') status = { label: 'На проверке', bg: 'var(--tint-amber)', color: '#B45309' }
-                if (sub?.status === 'graded') status = { label: `Оценка ${sub.grade}`, bg: 'var(--tint-green)', color: '#15803D' }
+                let status = { label: t('th.45'), bg: 'var(--tint-neutral)', color: 'var(--color-ink)' }
+                if (overdue) status = { label: t('ev.80'), bg: 'var(--tint-red)', color: '#C41230' }
+                if (sub?.status === 'submitted') status = { label: t('th.46'), bg: 'var(--tint-amber)', color: '#B45309' }
+                if (sub?.status === 'graded') status = { label: t('th.47', { grade: sub.grade ?? '' }), bg: 'var(--tint-green)', color: '#15803D' }
 
                 return (
                   <Link
@@ -163,7 +165,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: Pro
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-semibold">{h.title}</div>
                       <div className="truncate text-xs text-gray-500">
-                        {subjectName} · до {fmtDueShort(h.due_at)}
+                        {t('hw.subj_due', { subject: subjectName, date: fmtDueShort(h.due_at) })}
                       </div>
                     </div>
                     <span
@@ -204,9 +206,9 @@ export default async function HomeworkPage({ searchParams }: { searchParams: Pro
     return (
       <AppShell {...shell}>
         <div className={wrap}>
-          {header('Создание и проверка заданий')}
+          {header(t('th.48'))}
           <div className="rounded-xl border p-6 text-center text-sm text-gray-500" style={cardStyle}>
-            Вам пока не назначены предметы и группы
+            {t('grades.57')}
           </div>
         </div>
       </AppShell>
@@ -238,7 +240,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: Pro
   return (
     <AppShell {...shell}>
       <div className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6 sm:py-8">
-        {header('Создание и проверка заданий')}
+        {header(t('th.48'))}
 
         <div className="mb-4 flex flex-wrap gap-2">
           {assignments.map((a) => (
@@ -251,7 +253,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: Pro
         <details className="mb-6 rounded-xl border" style={cardStyle}>
           <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
             <Plus size={16} style={{ color: 'var(--color-primary)' }} />
-            Новое задание
+            {t('th.49')}
           </summary>
           <form
             action={createHomework}
@@ -263,7 +265,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: Pro
               name="title"
               required
               maxLength={200}
-              placeholder="Тема задания"
+              placeholder={t('th.50')}
               className={inputClass + ' min-h-[44px]'}
               style={inputStyle}
             />
@@ -271,7 +273,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: Pro
               name="description"
               rows={3}
               maxLength={2000}
-              placeholder="Описание (необязательно)"
+              placeholder={t('msg.83')}
               className={inputClass}
               style={inputStyle}
             />
@@ -293,14 +295,14 @@ export default async function HomeworkPage({ searchParams }: { searchParams: Pro
               />
             </div>
             <button type="submit" className={buttonClass + ' min-h-[44px]'} style={buttonStyle}>
-              Создать задание
+              {t('th.51')}
             </button>
           </form>
         </details>
 
         {(homework ?? []).length === 0 ? (
           <div className="rounded-xl border p-6 text-center text-sm text-gray-500" style={cardStyle}>
-            Заданий по этому предмету и группе пока нет
+            {t('th.52')}
           </div>
         ) : (
           <div className="flex flex-col gap-3">
@@ -317,15 +319,15 @@ export default async function HomeworkPage({ searchParams }: { searchParams: Pro
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold">{h.title}</div>
                     <div className="truncate text-xs text-gray-500">
-                      До {fmtDueShort(h.due_at)}
-                      {overdue ? ' · срок истёк' : ''}
+                      {t('hw.due_x', { date: fmtDueShort(h.due_at) })}
+                      {overdue ? t('th.53') : ''}
                     </div>
                   </div>
                   <span
                     className="shrink-0 rounded-full px-2.5 py-1 text-xs font-medium"
                     style={{ background: 'var(--tint-neutral)', color: 'var(--color-ink)' }}
                   >
-                    {done} / {studentCount ?? 0} сдали
+                    {t('hw.submitted_of', { done, total: studentCount ?? 0 })}
                   </span>
                   <ChevronRight size={16} className="shrink-0 text-gray-400" />
                 </Link>

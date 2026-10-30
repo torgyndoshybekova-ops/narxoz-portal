@@ -6,6 +6,7 @@ import Avatar from '@/components/Avatar'
 import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
 import { STATUS, currentAcademicYear } from '@/lib/thesis'
 import { FileText, ChevronRight } from 'lucide-react'
+import { getI18n } from '@/lib/i18n/server'
 
 async function submitThesis(formData: FormData) {
   'use server'
@@ -27,6 +28,7 @@ async function submitThesis(formData: FormData) {
 }
 
 export default async function ThesisPage() {
+  const { t } = await getI18n()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -48,7 +50,7 @@ export default async function ThesisPage() {
       </div>
       <div>
         <h1 className="text-2xl font-bold leading-tight" style={{ fontFamily: 'var(--font-display)' }}>
-          Дипломные работы
+          {t('th.1')}
         </h1>
         <p className="text-sm text-gray-500">{subtitle}</p>
       </div>
@@ -69,35 +71,35 @@ export default async function ThesisPage() {
     return (
       <AppShell {...shell}>
         <div className={wrap}>
-          {header('Предложите тему и выберите руководителя')}
+          {header(t('th.2'))}
           <form action={submitThesis} className="flex flex-col gap-4 rounded-2xl border p-5" style={cardStyle}>
             <div>
-              <label className="mb-1 block text-sm font-medium">Тема работы</label>
+              <label className="mb-1 block text-sm font-medium">{t('th.3')}</label>
               <input
                 name="title"
                 required
                 maxLength={200}
-                placeholder="Например: Разработка мобильного приложения для..."
+                placeholder={t('th.4')}
                 className={inputClass + ' min-h-[44px]'}
                 style={inputStyle}
               />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium">Описание (необязательно)</label>
+              <label className="mb-1 block text-sm font-medium">{t('msg.83')}</label>
               <textarea
                 name="description"
                 rows={4}
                 maxLength={2000}
-                placeholder="Коротко о цели и задачах работы"
+                placeholder={t('th.5')}
                 className={inputClass}
                 style={inputStyle}
               />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium">Руководитель</label>
+              <label className="mb-1 block text-sm font-medium">{t('th.6')}</label>
               <select name="supervisor_id" required defaultValue="" className={inputClass + ' min-h-[44px]'} style={inputStyle}>
                 <option value="" disabled>
-                  Выберите преподавателя
+                  {t('th.7')}
                 </option>
                 {(teachers ?? []).map((t) => (
                   <option key={t.id} value={t.id}>
@@ -107,7 +109,7 @@ export default async function ThesisPage() {
               </select>
             </div>
             <button type="submit" className={buttonClass + ' min-h-[44px]'} style={buttonStyle}>
-              Отправить на утверждение
+              {t('th.8')}
             </button>
           </form>
         </div>
@@ -124,9 +126,9 @@ export default async function ThesisPage() {
     return (
       <AppShell {...shell}>
         <div className={wrap}>
-          {header('Работа ребёнка')}
+          {header(t('th.9'))}
           <div className="rounded-xl border p-6 text-center text-sm text-gray-500" style={cardStyle}>
-            Ребёнок пока не подал тему дипломной работы
+            {t('th.10')}
           </div>
         </div>
       </AppShell>
@@ -151,10 +153,10 @@ export default async function ThesisPage() {
   return (
     <AppShell {...shell}>
       <div className={wrap}>
-        {header(pendingCount > 0 ? `Ждут утверждения: ${pendingCount}` : 'Работы студентов')}
+        {header(pendingCount > 0 ? t('th.11', { pendingCount }) : t('th.12'))}
         {sorted.length === 0 ? (
           <div className="rounded-xl border p-6 text-center text-sm text-gray-500" style={cardStyle}>
-            Заявок пока нет
+            {t('th.13')}
           </div>
         ) : (
           <div className="flex flex-col gap-3">
@@ -175,7 +177,7 @@ export default async function ThesisPage() {
                     <div className="truncate text-sm font-semibold">{t.title}</div>
                     <div className="truncate text-xs text-gray-500">
                       {stuName}
-                      {profile.role === 'admin' ? ` · рук. ${sup?.full_name || sup?.email || '—'}` : ''}
+                      {profile.role === 'admin' ? t('th.sup_x', { name: sup?.full_name || sup?.email || '—' }) : ''}
                     </div>
                   </div>
                   <span
