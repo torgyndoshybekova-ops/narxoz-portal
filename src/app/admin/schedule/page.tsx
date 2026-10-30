@@ -7,8 +7,8 @@ import { revalidatePath } from 'next/cache'
 import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
 import { PageIntro, Empty, Notice, anim, stagger, plural, one, type One } from '@/components/adminUi'
 import { X, Clock, CalendarDays, Plus, Table2 } from 'lucide-react'
+import { getI18n } from '@/lib/i18n/server'
 
-const dayNames = ['', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье']
 
 async function addLesson(formData: FormData) {
   'use server'
@@ -59,6 +59,8 @@ type LessonRow = {
 }
 
 export default async function ScheduleAdminPage({ searchParams }: { searchParams: Promise<{ err?: string }> }) {
+  const { t, tp } = await getI18n()
+  const dayNames = ['', t('sched.1'), t('sched.2'), t('sched.3'), t('sched.4'), t('sched.5'), t('sched.6'), t('sched.7')]
   const { err } = await searchParams
   const supabase = await createClient()
 
@@ -93,8 +95,8 @@ export default async function ScheduleAdminPage({ searchParams }: { searchParams
       )}
       <PageIntro
         icon={CalendarDays}
-        title="Расписание"
-        hint={`${total} ${plural(total, ['занятие', 'занятия', 'занятий'])} в неделю`}
+        title={t('sched.15')}
+        hint={t('sched.per_week', { total, word: tp('sched.lesson_forms', total) })}
         right={
           <Link
             href="/schedule/week"
@@ -102,13 +104,13 @@ export default async function ScheduleAdminPage({ searchParams }: { searchParams
             style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
           >
             <Table2 size={14} />
-            Таблица недели
+            {t('sched.42')}
           </Link>
         }
       />
 
       {assignList.length === 0 && (
-        <Notice>Сначала назначьте преподавателей на предметы и группы во вкладке «Назначения».</Notice>
+        <Notice>{t('sched.43')}</Notice>
       )}
 
       {assignList.length > 0 && (
@@ -118,7 +120,7 @@ export default async function ScheduleAdminPage({ searchParams }: { searchParams
           style={{ ...cardStyle, ...anim(80) }}
         >
           <div className="space-y-1">
-            <label className="block text-sm font-medium">Предмет / группа / преподаватель</label>
+            <label className="block text-sm font-medium">{t('sched.44')}</label>
             <select name="teacher_subject_id" required className={inputClass + ' min-h-[44px]'} style={inputStyle}>
               {assignList.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -130,7 +132,7 @@ export default async function ScheduleAdminPage({ searchParams }: { searchParams
 
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1">
-              <label className="block text-sm font-medium">День</label>
+              <label className="block text-sm font-medium">{t('sched.21')}</label>
               <select name="day_of_week" required className={inputClass + ' min-h-[44px]'} style={inputStyle}>
                 {dayNames.slice(1, 7).map((name, i) => (
                   <option key={i + 1} value={i + 1}>
@@ -140,7 +142,7 @@ export default async function ScheduleAdminPage({ searchParams }: { searchParams
               </select>
             </div>
             <div className="space-y-1 sm:col-span-2">
-              <label className="block text-sm font-medium">Урок</label>
+              <label className="block text-sm font-medium">{t('sched.45')}</label>
               <select
                 name="lesson_n"
                 required
@@ -149,22 +151,22 @@ export default async function ScheduleAdminPage({ searchParams }: { searchParams
                 style={inputStyle}
               >
                 <option value="" disabled>
-                  Выберите урок
+                  {t('sched.46')}
                 </option>
                 {BELLS.map((b) => (
                   <option key={b.n} value={b.n}>
-                    {b.n} урок · {b.start}–{b.end}
+                    {t('sched.47', { n: b.n, start: b.start, end: b.end })}
                   </option>
                 ))}
               </select>
               <p className="text-xs text-gray-500">
-                Обед {LUNCH.start}–{LUNCH.end}
+                {t('sched.48', { start: LUNCH.start, end: LUNCH.end })}
               </p>
             </div>
           </div>
 
           <div className="space-y-1">
-            <label className="block text-sm font-medium">Аудитория (необязательно)</label>
+            <label className="block text-sm font-medium">{t('sched.24')}</label>
             <input name="room" className={inputClass + ' min-h-[44px]'} style={inputStyle} />
           </div>
 
@@ -173,12 +175,12 @@ export default async function ScheduleAdminPage({ searchParams }: { searchParams
             style={buttonStyle}
           >
             <Plus size={16} />
-            Добавить занятие
+            {t('sched.19')}
           </button>
         </form>
       )}
 
-      {total === 0 && assignList.length > 0 && <Empty>Пока нет занятий. Добавьте первое выше.</Empty>}
+      {total === 0 && assignList.length > 0 && <Empty>{t('sched.49')}</Empty>}
 
       <div className="space-y-5">
         {days.map((day, di) => {
@@ -187,13 +189,13 @@ export default async function ScheduleAdminPage({ searchParams }: { searchParams
             <section key={day} className="admin-rise" style={stagger(di, 160, 70)}>
               <div className="mb-2 flex items-center gap-2">
                 <h3 className="text-sm font-semibold" style={{ fontFamily: 'var(--font-display)' }}>
-                  {dayNames[day] ?? `День ${day}`}
+                  {dayNames[day] ?? t('sched.50', { day })}
                 </h3>
                 <span
                   className="rounded-full px-2 py-0.5 text-[11px] font-medium"
                   style={{ background: 'var(--tint-red)', color: 'var(--color-primary)' }}
                 >
-                  {items.length} {plural(items.length, ['занятие', 'занятия', 'занятий'])}
+                  {t('sched.items', { count: items.length, word: tp('sched.lesson_forms', items.length) })}
                 </span>
               </div>
               <div className="overflow-hidden rounded-xl border" style={cardStyle}>
@@ -213,7 +215,7 @@ export default async function ScheduleAdminPage({ searchParams }: { searchParams
                         {num !== null ? (
                           <>
                             <span className="text-base font-bold leading-none">{num}</span>
-                            <span className="mt-0.5 text-[9px] leading-none opacity-80">урок</span>
+                            <span className="mt-0.5 text-[9px] leading-none opacity-80">{t('sched.51')}</span>
                           </>
                         ) : (
                           <Clock size={18} />
@@ -226,13 +228,13 @@ export default async function ScheduleAdminPage({ searchParams }: { searchParams
                         </div>
                         <div className="truncate text-xs text-gray-500">
                           {l.start_time?.slice(0, 5)}–{l.end_time?.slice(0, 5)}
-                          {l.room ? ` · ауд. ${l.room}` : ''}
+                          {l.room ? t('sched.52', { room: l.room }) : ''}
                         </div>
                       </div>
                       <form action={deleteLesson}>
                         <input type="hidden" name="id" value={l.id} />
                         <button
-                          aria-label="Удалить занятие"
+                          aria-label={t('sched.53')}
                           className="rounded-md p-2 text-gray-400 transition-colors hover:bg-[var(--tint-red)] hover:text-[var(--color-primary)]"
                         >
                           <X size={16} />

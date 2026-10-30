@@ -8,8 +8,8 @@ import AppShell from '@/components/AppShell'
 import { Clock, MapPin, X, CalendarPlus, BookOpen } from 'lucide-react'
 import PrintButton from '@/components/PrintButton'
 import { inputClass, inputStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
+import { getI18n } from '@/lib/i18n/server'
 
-const dayNames = ['', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота']
 
 const SUBJECT_PALETTE = [
   { bg: 'rgba(196,18,48,0.08)', text: '#C41230' },
@@ -83,7 +83,7 @@ async function addTemplate(formData: FormData) {
   }
   revalidatePath('/schedule')
   if (skipped.length) {
-    redirect(`/schedule?err=${encodeURIComponent(`Добавлено: ${added}, пропущено из-за пересечений: ${skipped.length}. ${skipped[0]}`)}`)
+    redirect(`/schedule?err=${encodeURIComponent((await getI18n()).t('sched.added_skipped', { added, skipped: skipped.length, first: skipped[0] }))}`)
   }
 }
 
@@ -96,6 +96,8 @@ async function deleteLesson(formData: FormData) {
 }
 
 export default async function SchedulePage({ searchParams }: { searchParams: Promise<{ err?: string }> }) {
+  const { t } = await getI18n()
+  const dayNames = ['', t('sched.1'), t('sched.2'), t('sched.3'), t('sched.4'), t('sched.5'), t('sched.6')]
   const { err } = await searchParams
   const supabase = await createClient()
 
@@ -158,9 +160,9 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
         )}
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold">Расписание</h1>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold">{t('sched.15')}</h1>
             <p className="text-gray-500 mt-1 text-sm sm:text-base">
-              {profile.role === 'admin' ? 'Все занятия колледжа.' : 'Ваши занятия на неделю.'}
+              {profile.role === 'admin' ? t('sched.16') : t('sched.17')}
             </p>
           </div>
           <div className="no-print">
@@ -172,7 +174,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
           <div className="no-print">
             {myAssignments.length === 0 ? (
               <p className="text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm">
-                Вас пока не назначили ни на один предмет/группу. Обратитесь к администратору.
+                {t('sched.18')}
               </p>
             ) : (
               <div
@@ -184,12 +186,12 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
                   style={{ borderColor: 'var(--color-border)', background: 'rgba(196,18,48,0.05)' }}
                 >
                   <CalendarPlus size={18} style={{ color: 'var(--color-primary)' }} />
-                  <h2 className="font-display font-semibold text-sm sm:text-base">Добавить занятие</h2>
+                  <h2 className="font-display font-semibold text-sm sm:text-base">{t('sched.19')}</h2>
                 </div>
 
                 <form action={addLesson} className="p-5 space-y-4">
                   <div className="space-y-1">
-                    <label className="block text-sm font-medium">Предмет / группа</label>
+                    <label className="block text-sm font-medium">{t('sched.20')}</label>
                     <select name="teacher_subject_id" required className={inputClass} style={inputStyle}>
                       {myAssignments.map((a) => (
                         <option key={a.id} value={a.id}>
@@ -201,7 +203,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="space-y-1">
-                      <label className="block text-sm font-medium">День</label>
+                      <label className="block text-sm font-medium">{t('sched.21')}</label>
                       <select name="day_of_week" required className={inputClass} style={inputStyle}>
                         {dayNames.slice(1).map((d, i) => (
                           <option key={i + 1} value={i + 1}>
@@ -211,22 +213,22 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
                       </select>
                     </div>
                     <div className="space-y-1">
-                      <label className="block text-sm font-medium">Начало</label>
+                      <label className="block text-sm font-medium">{t('sched.22')}</label>
                       <input type="time" name="start_time" required className={inputClass} style={inputStyle} />
                     </div>
                     <div className="space-y-1">
-                      <label className="block text-sm font-medium">Конец</label>
+                      <label className="block text-sm font-medium">{t('sched.23')}</label>
                       <input type="time" name="end_time" required className={inputClass} style={inputStyle} />
                     </div>
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block text-sm font-medium">Аудитория (необязательно)</label>
+                    <label className="block text-sm font-medium">{t('sched.24')}</label>
                     <input name="room" className={inputClass} style={inputStyle} />
                   </div>
 
                   <button className={`${buttonClass} w-full sm:w-auto`} style={buttonStyle}>
-                    Добавить занятие
+                    {t('sched.19')}
                   </button>
                 </form>
               </div>
@@ -238,10 +240,10 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
           <div className="no-print rounded-2xl border overflow-hidden shadow-sm" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
             <div className="flex items-center gap-2 px-5 py-4 border-b" style={{ borderColor: 'var(--color-border)', background: 'rgba(196,18,48,0.05)' }}>
               <CalendarPlus size={18} style={{ color: 'var(--color-primary)' }} />
-              <h2 className="font-display font-semibold text-sm sm:text-base">Быстрый шаблон недели</h2>
+              <h2 className="font-display font-semibold text-sm sm:text-base">{t('sched.25')}</h2>
             </div>
             <form action={addTemplate} className="p-5 space-y-4">
-              <p className="text-sm text-gray-500">Выберите предмет и группу, отметьте галочками пары по расписанию звонков. Уже добавленные занятия повторно не создаются.</p>
+              <p className="text-sm text-gray-500">{t('sched.26')}</p>
               <select name="teacher_subject_id" required className={inputClass} style={inputStyle}>
                 {myAssignments.map((a) => (
                   <option key={a.id} value={a.id}>{a.subjects?.name} — {a.groups?.name}</option>
@@ -251,7 +253,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
                 <table className="w-full text-sm border-collapse">
                   <thead>
                     <tr>
-                      <th className="text-left font-medium text-gray-500 py-1 pr-3">Пара</th>
+                      <th className="text-left font-medium text-gray-500 py-1 pr-3">{t('sched.27')}</th>
                       {dayNames.slice(1).map((d) => (
                         <th key={d} className="font-medium text-gray-500 px-2 py-1">{d.slice(0, 2)}</th>
                       ))}
@@ -266,7 +268,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
                         </td>
                         {[1, 2, 3, 4, 5, 6].map((d) => (
                           <td key={d} className="text-center px-2">
-                            <input type="checkbox" name="slot" value={`${d}-${b.n}`} className="h-5 w-5 accent-[var(--color-primary)]" aria-label={`${dayNames[d]}, ${b.n} пара`} />
+                            <input type="checkbox" name="slot" value={`${d}-${b.n}`} className="h-5 w-5 accent-[var(--color-primary)]" aria-label={t('sched.slot_aria', { day: dayNames[d], n: b.n })} />
                           </td>
                         ))}
                       </tr>
@@ -274,9 +276,9 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
                   </tbody>
                 </table>
               </div>
-              <p className="text-xs text-gray-400">Обед {LUNCH.start}–{LUNCH.end}.</p>
-              <input name="room" placeholder="Аудитория (необязательно)" className={inputClass} style={inputStyle} />
-              <button className={`${buttonClass} w-full sm:w-auto`} style={buttonStyle}>Создать расписание по шаблону</button>
+              <p className="text-xs text-gray-400">{t('sched.28', { start: LUNCH.start, end: LUNCH.end })}</p>
+              <input name="room" placeholder={t('sched.24')} className={inputClass} style={inputStyle} />
+              <button className={`${buttonClass} w-full sm:w-auto`} style={buttonStyle}>{t('sched.29')}</button>
             </form>
           </div>
         )}
@@ -292,7 +294,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
                   className="inline-flex items-center gap-2 px-3 py-1 rounded-full mb-3 font-display font-semibold text-xs sm:text-sm"
                   style={{ background: 'rgba(28,27,26,0.06)', color: 'var(--color-ink)' }}
                 >
-                  {dayNames[day]}{day === nowA.dow && ' · сегодня'}
+                  {dayNames[day]}{day === nowA.dow && t('sched.30')}
                 </div>
                 <div className="space-y-2.5">
                   {dayLessons.map((l) => {
@@ -317,19 +319,19 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
                           <Clock size={14} className="mb-1" />
                           {l.start_time?.slice(0, 5)}
                           <span className="opacity-60">{l.end_time?.slice(0, 5)}</span>
-{lessonNumber(l.start_time) !== null && (<span className="mt-0.5 text-[10px] font-semibold">{lessonNumber(l.start_time)} урок</span>)}
+{lessonNumber(l.start_time) !== null && (<span className="mt-0.5 text-[10px] font-semibold">{t('sched.lesson_suffix', { n: lessonNumber(l.start_time) ?? '' })}</span>)}
                         </div>
 
                         <div className="flex-1 min-w-[140px]">
                           <p className="font-medium text-sm flex items-center gap-1.5">
                             <BookOpen size={14} style={{ color: color.text }} className="shrink-0" />
                             <span className="truncate">{l.teacher_subjects?.subjects?.name}</span>
-                            {isNow && <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold text-white" style={{ background: 'var(--color-primary)' }}>Сейчас</span>}
+                            {isNow && <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold text-white" style={{ background: 'var(--color-primary)' }}>{t('sched.31')}</span>}
                           </p>
                           <p className="text-xs text-gray-500 mt-0.5">
                             {profile.role === 'student'
                               ? l.teacher_subjects?.profiles?.full_name
-                              : `Группа ${l.teacher_subjects?.groups?.name}`}
+                              : t('sched.32', { name: l.teacher_subjects?.groups?.name })}
                           </p>
                         </div>
 
@@ -337,7 +339,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
                           {l.room && (
                             <div className="flex items-center gap-1 text-xs text-gray-500">
                               <MapPin size={14} />
-                              Ауд. {l.room}
+                              {t('sched.33', { room: l.room })}
                             </div>
                           )}
 
@@ -360,7 +362,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
         </div>
 
         {lessons.length === 0 && (
-          <p className="text-gray-400 text-sm py-12 text-center">Расписание пока пустое</p>
+          <p className="text-gray-400 text-sm py-12 text-center">{t('sched.34')}</p>
         )}
       </div>
     </AppShell>

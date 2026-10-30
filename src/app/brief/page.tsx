@@ -8,6 +8,7 @@ import { fmtDate } from '@/lib/thesis'
 import { almatyNow, toMinutes } from '@/lib/almatyTime'
 import { fmtEventDate } from '@/lib/events'
 import { CalendarClock, MessageSquare, FileClock, Clock, MapPin, Sparkles, PartyPopper, Flame, ClipboardCheck, GraduationCap } from 'lucide-react'
+import { getI18n } from '@/lib/i18n/server'
 
 const cardStyle = { borderColor: 'var(--color-border)', background: 'var(--color-surface)' } as const
 
@@ -22,6 +23,7 @@ type LessonRow = {
 type AssignmentMeta = { subjectName: string; groupName: string; subjectId: string; groupId: string }
 
 export default async function BriefPage() {
+  const { t } = await getI18n()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -164,7 +166,7 @@ export default async function BriefPage() {
           </div>
           <div>
             <h1 className="text-2xl font-bold leading-tight capitalize" style={{ fontFamily: 'var(--font-display)' }}>
-              Брифинг дня
+              {t('sched.56')}
             </h1>
             <p className="text-sm text-gray-500 capitalize">{todayLabel}</p>
           </div>
@@ -173,11 +175,11 @@ export default async function BriefPage() {
         <div className="mb-8">
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-500 uppercase tracking-wide">
             <CalendarClock size={15} />
-            Сегодняшние уроки
+            {t('sched.57')}
           </h2>
           {todayLessons.length === 0 ? (
             <div className="rounded-xl border p-5 text-center text-sm text-gray-500" style={cardStyle}>
-              Сегодня уроков нет
+              {t('sched.58')}
             </div>
           ) : (
             <div className="overflow-hidden rounded-xl border" style={cardStyle}>
@@ -204,7 +206,7 @@ export default async function BriefPage() {
                       {num !== null && num !== undefined ? (
                         <>
                           <span className="text-base font-bold leading-none">{num}</span>
-                          <span className="mt-0.5 text-[9px] leading-none opacity-80">урок</span>
+                          <span className="mt-0.5 text-[9px] leading-none opacity-80">{t('sched.51')}</span>
                         </>
                       ) : (
                         <Clock size={18} />
@@ -213,8 +215,8 @@ export default async function BriefPage() {
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-semibold">
                         {meta?.subjectName ?? '—'}
-                        {isNow && <span className="ml-2 rounded-full px-2 py-0.5 text-[10px] font-semibold text-white" style={{ background: 'var(--color-primary)' }}>Сейчас</span>}
-                        {isNext && !isNow && <span className="ml-2 rounded-full border px-2 py-0.5 text-[10px] font-semibold" style={{ borderColor: 'var(--color-border)' }}>Далее</span>}
+                        {isNow && <span className="ml-2 rounded-full px-2 py-0.5 text-[10px] font-semibold text-white" style={{ background: 'var(--color-primary)' }}>{t('sched.31')}</span>}
+                        {isNext && !isNow && <span className="ml-2 rounded-full border px-2 py-0.5 text-[10px] font-semibold" style={{ borderColor: 'var(--color-border)' }}>{t('sched.59')}</span>}
                       </div>
                       <div className="truncate text-xs text-gray-500">{meta?.groupName ?? '—'}</div>
                     </div>
@@ -238,7 +240,7 @@ export default async function BriefPage() {
           <div className="mb-8">
             <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-500 uppercase tracking-wide">
               <ClipboardCheck size={15} />
-              Нужно отметить
+              {t('sched.60')}
             </h2>
             <div className="overflow-hidden rounded-xl border" style={cardStyle}>
               {todoLessons.map((l, i) => {
@@ -249,14 +251,14 @@ export default async function BriefPage() {
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-semibold">{m.subjectName} · {m.groupName}</div>
                       <div className="text-xs text-gray-500">
-                        {!gradedKeys.has(key) && 'нет оценок'}{!gradedKeys.has(key) && !attKeys.has(key) && ' · '}{!attKeys.has(key) && 'нет посещаемости'}
+                        {!gradedKeys.has(key) && t('sched.61')}{!gradedKeys.has(key) && !attKeys.has(key) && ' · '}{!attKeys.has(key) && t('sched.62')}
                       </div>
                     </div>
                     <a href={`/grades?a=${l.teacher_subject_id}`} className="flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium" style={{ borderColor: 'var(--color-border)' }}>
-                      <GraduationCap size={13} /> Журнал
+                      <GraduationCap size={13} /> {t('grades.20')}
                     </a>
                     <a href="/attendance" className="flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium" style={{ borderColor: 'var(--color-border)' }}>
-                      <ClipboardCheck size={13} /> Посещаемость
+                      <ClipboardCheck size={13} /> {t('grades.69')}
                     </a>
                   </div>
                 )
@@ -268,7 +270,7 @@ export default async function BriefPage() {
         <div className="mb-8">
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-500 uppercase tracking-wide">
             <Flame size={15} />
-            Сейчас активно
+            {t('sched.63')}
           </h2>
           <div className="overflow-hidden rounded-xl border" style={cardStyle}>
             {(upcomingEvents ?? []).map((e, i) => (
@@ -281,11 +283,11 @@ export default async function BriefPage() {
                 <PartyPopper size={15} className="shrink-0 text-gray-400" />
               </a>
             ))}
-            {(upcomingEvents ?? []).length === 0 && <div className="px-4 py-4 text-sm text-gray-500">Ближайших мероприятий нет</div>}
+            {(upcomingEvents ?? []).length === 0 && <div className="px-4 py-4 text-sm text-gray-500">{t('sched.64')}</div>}
             <div className="flex flex-wrap gap-x-6 gap-y-1 border-t px-4 py-3 text-xs text-gray-500" style={{ borderColor: 'var(--color-border)' }}>
-              <span>Новых комментариев за сутки: <b>{commentsDay ?? 0}</b></span>
+              <span>{t('sched.65')} <b>{commentsDay ?? 0}</b></span>
               <span>
-                Самый активный чат:{' '}
+                {t('sched.top_chat')}{' '}
                 {topChannel ? <a href={`/messages/${topChannel.id}`} className="font-semibold underline">{topChannel.name} ({perChannel.get(topChannel.id)})</a> : '—'}
               </span>
             </div>
@@ -293,7 +295,7 @@ export default async function BriefPage() {
         </div>
 
         <div className="mb-8">
-          <InsightList insights={insights} title="Требует внимания" />
+          <InsightList insights={insights} title={t('sched.66')} />
         </div>
 
         <div className="mb-8">
@@ -309,9 +311,9 @@ export default async function BriefPage() {
               <MessageSquare size={20} />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-sm font-semibold">Сообщения</div>
+              <div className="text-sm font-semibold">{t('sched.67')}</div>
               <div className="text-xs text-gray-500">
-                {totalUnread > 0 ? `Непрочитанных: ${totalUnread}` : 'Вы всё прочитали'}
+                {totalUnread > 0 ? t('sched.68', { totalUnread }) : t('sched.69')}
               </div>
             </div>
             {totalUnread > 0 && (
@@ -329,11 +331,11 @@ export default async function BriefPage() {
           <div>
             <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-500 uppercase tracking-wide">
               <FileClock size={15} />
-              Ближайшие дедлайны дипломов
+              {t('sched.70')}
             </h2>
             {upcomingMilestones.length === 0 ? (
               <div className="rounded-xl border p-5 text-center text-sm text-gray-500" style={cardStyle}>
-                Нет незавершённых этапов с дедлайнами
+                {t('sched.71')}
               </div>
             ) : (
               <div className="overflow-hidden rounded-xl border" style={cardStyle}>
@@ -351,7 +353,7 @@ export default async function BriefPage() {
                         <div className="truncate text-xs text-gray-500">{thesisTitle.get(m.thesis_id) ?? '—'}</div>
                       </div>
                       <div className="shrink-0 text-xs font-medium" style={{ color: overdue ? '#C41230' : '#6B7280' }}>
-                        {overdue ? 'Просрочено · ' : 'Срок · '}
+                        {overdue ? t('sched.72') : t('sched.73')}
                         {fmtDate(m.due_date)}
                       </div>
                     </a>

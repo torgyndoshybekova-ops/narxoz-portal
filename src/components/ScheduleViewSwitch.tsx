@@ -1,10 +1,12 @@
 import Link from 'next/link'
 import { List, Table2 } from 'lucide-react'
+import { getI18n } from '@/lib/i18n/server'
 
-export default function ScheduleViewSwitch({ active }: { active: 'list' | 'table' }) {
+export default async function ScheduleViewSwitch({ active }: { active: 'list' | 'table' }) {
+  const { t } = await getI18n()
   const items = [
-    { k: 'list', href: '/schedule', label: 'Список', Icon: List },
-    { k: 'table', href: '/schedule/week', label: 'Таблица', Icon: Table2 },
+    { k: 'list', href: '/schedule', label: t('sched.54'), Icon: List },
+    { k: 'table', href: '/schedule/week', label: t('sched.55'), Icon: Table2 },
   ] as const
 
   return (

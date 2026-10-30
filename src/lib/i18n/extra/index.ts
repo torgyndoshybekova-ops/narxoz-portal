@@ -1,8 +1,9 @@
+import { sched } from './sched'
 import { grades } from './grades'
 import { auth } from './auth'
 
 // Все дополнительные строки: ключ -> [ru, kk, en]. Новые разделы подключаются здесь.
-export const EXTRA = { ...auth, ...grades } as const
+export const EXTRA = { ...auth, ...sched, ...grades } as const
 export type ExtraKey = keyof typeof EXTRA
 
 const pick = (i: 0 | 1 | 2) =>

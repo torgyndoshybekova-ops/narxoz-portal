@@ -6,6 +6,7 @@ import ScheduleViewSwitch from '@/components/ScheduleViewSwitch'
 import { cardStyle } from '@/components/adminStyles'
 import { BELLS, LUNCH, lessonNumber } from '@/lib/bells'
 import { MapPin } from 'lucide-react'
+import { getI18n } from '@/lib/i18n/server'
 
 type One<T> = T | T[] | null
 
@@ -29,12 +30,13 @@ function one<T>(x: One<T> | undefined): T | null {
   return x ?? null
 }
 
-const DAYS = ['', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье']
-const DAYS_SHORT = ['', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 
 type Col = { key: string; label: string; time: string; kind: 'lesson' | 'lunch' | 'other' }
 
 export default async function ScheduleWeekPage() {
+  const { t } = await getI18n()
+  const DAYS_SHORT = ['', t('sched.8'), t('sched.9'), t('sched.10'), t('sched.11'), t('sched.12'), t('sched.13'), t('sched.14')]
+  const DAYS = ['', t('sched.1'), t('sched.2'), t('sched.3'), t('sched.4'), t('sched.5'), t('sched.6'), t('sched.7')]
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -69,18 +71,18 @@ export default async function ScheduleWeekPage() {
   const cols: Col[] = [
     ...BELLS.filter((b) => b.n <= 3).map((b) => ({
       key: `l${b.n}`,
-      label: `${b.n} урок`,
+      label: t('sched.35', { n: b.n }),
       time: `${b.start}–${b.end}`,
       kind: 'lesson' as const,
     })),
-    { key: 'lunch', label: 'Обед', time: `${LUNCH.start}–${LUNCH.end}`, kind: 'lunch' as const },
+    { key: 'lunch', label: t('sched.36'), time: `${LUNCH.start}–${LUNCH.end}`, kind: 'lunch' as const },
     ...BELLS.filter((b) => b.n > 3).map((b) => ({
       key: `l${b.n}`,
-      label: `${b.n} урок`,
+      label: t('sched.35', { n: b.n }),
       time: `${b.start}–${b.end}`,
       kind: 'lesson' as const,
     })),
-    ...(hasOther ? [{ key: 'other', label: 'Другое', time: 'время', kind: 'other' as const }] : []),
+    ...(hasOther ? [{ key: 'other', label: t('sched.37'), time: t('sched.38'), kind: 'other' as const }] : []),
   ]
 
   const cell = new Map<string, Lesson[]>()
@@ -112,9 +114,9 @@ export default async function ScheduleWeekPage() {
       <div className="space-y-6 p-5 sm:p-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h1 className="font-display text-2xl font-bold sm:text-3xl">Расписание</h1>
+            <h1 className="font-display text-2xl font-bold sm:text-3xl">{t('sched.15')}</h1>
             <p className="mt-1 text-sm text-gray-500 sm:text-base">
-              {profile.role === 'admin' ? 'Все занятия колледжа по неделе.' : 'Ваша неделя по урокам.'}
+              {profile.role === 'admin' ? t('sched.39') : t('sched.40')}
             </p>
           </div>
           <div className="no-print flex flex-wrap items-center gap-2">
@@ -125,7 +127,7 @@ export default async function ScheduleWeekPage() {
 
         {lessons.length === 0 ? (
           <div className="rounded-xl border p-8 text-center text-sm text-gray-500" style={cardStyle}>
-            Занятий пока нет
+            {t('sched.41')}
           </div>
         ) : (
           <div className="overflow-x-auto rounded-2xl border" style={cardStyle}>
@@ -136,7 +138,7 @@ export default async function ScheduleWeekPage() {
                     className="sticky left-0 z-10 w-24 px-3 py-3 text-left text-xs font-medium text-gray-500"
                     style={{ background: 'var(--color-surface)' }}
                   >
-                    День
+                    {t('sched.21')}
                   </th>
                   {cols.map((c) => (
                     <th
