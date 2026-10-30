@@ -10,7 +10,12 @@ export function isLang(v: unknown): v is Lang {
   return v === 'ru' || v === 'kk' || v === 'en'
 }
 
+import { EXTRA_RU, EXTRA_KK, EXTRA_EN } from './extra'
+
+export const LOCALES: Record<Lang, string> = { ru: 'ru-RU', kk: 'kk-KZ', en: 'en-GB' }
+
 const ru = {
+  ...EXTRA_RU,
   'app.footer': 'Narxoz College · Внутренний портал',
   'common.close': 'Закрыть',
 
@@ -197,6 +202,7 @@ export type Key = keyof typeof ru
 type Dict = Record<Key, string>
 
 const kk: Dict = {
+  ...EXTRA_KK,
   'app.footer': 'Narxoz College · Ішкі портал',
   'common.close': 'Жабу',
 
@@ -380,6 +386,7 @@ const kk: Dict = {
 }
 
 const en: Dict = {
+  ...EXTRA_EN,
   'app.footer': 'Narxoz College · Internal portal',
   'common.close': 'Close',
 

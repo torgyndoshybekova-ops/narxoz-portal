@@ -5,7 +5,7 @@ import "./globals.css";
 import ThemeToggle from "@/components/ThemeToggle";
 import AnimationToggle from "@/components/AnimationToggle";
 import { LangProvider } from "@/lib/i18n/client";
-import { getLang } from "@/lib/i18n/server";
+import { getLang, getI18n } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import GlobalBackground from "@/components/GlobalBackground";
 import { normalizeSettings, normalizeType } from "@/lib/background";
@@ -20,10 +20,10 @@ const spaceGrotesk = Space_Grotesk({
   variable: "--font-space-grotesk",
 });
 
-export const metadata: Metadata = {
-  title: "Портал Нархоз колледжа",
-  description: "Внутренний портал для преподавателей и студентов",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("meta.title"), description: t("meta.desc") };
+}
 
 export default async function RootLayout({
   children,

@@ -1,0 +1,11 @@
+import { auth } from './auth'
+
+// Все дополнительные строки: ключ -> [ru, kk, en]. Новые разделы подключаются здесь.
+export const EXTRA = { ...auth } as const
+export type ExtraKey = keyof typeof EXTRA
+
+const pick = (i: 0 | 1 | 2) =>
+  Object.fromEntries(Object.entries(EXTRA).map(([k, v]) => [k, v[i]])) as Record<ExtraKey, string>
+export const EXTRA_RU = pick(0)
+export const EXTRA_KK = pick(1)
+export const EXTRA_EN = pick(2)

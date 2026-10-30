@@ -3,8 +3,10 @@
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import Logo from '@/components/Logo'
+import { useI18n } from '@/lib/i18n/client'
 
 export default function ForgotPasswordPage() {
+  const { t } = useI18n()
   const supabase = createClient()
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
@@ -24,11 +26,11 @@ export default function ForgotPasswordPage() {
     if (error) {
       const m = `${error.message} ${error.code ?? ''}`.toLowerCase()
       if (error.status === 429 || m.includes('rate limit') || m.includes('over_email_send_rate_limit')) {
-        setError('Слишком много запросов. Подождите около часа и попробуйте снова.')
+        setError(t('forgot.err_rate'))
       } else if (m.includes('not authorized')) {
-        setError('Почтовый сервис ещё не настроен для этого адреса. Обратитесь к администратору.')
+        setError(t('forgot.err_unauth'))
       } else {
-        setError(`Не удалось отправить письмо: ${error.message}`)
+        setError(t('forgot.err_fail', { msg: error.message }))
       }
       return
     }
@@ -43,15 +45,15 @@ export default function ForgotPasswordPage() {
         </div>
 
         <div>
-          <h2 className="font-display text-2xl font-bold">Восстановление пароля</h2>
+          <h2 className="font-display text-2xl font-bold">{t('forgot.title')}</h2>
           <p className="text-sm text-gray-500 mt-1">
-            Введите email — пришлём ссылку для сброса пароля
+            {t('forgot.lead')}
           </p>
         </div>
 
         {sent ? (
           <div className="text-sm rounded-md px-3 py-3" style={{ background: 'var(--tint-green)', color: '#15803D' }}>
-            Письмо отправлено на {email}. Проверьте почту (и папку «Спам») и перейдите по ссылке.
+            {t('forgot.sent', { email })}
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -77,14 +79,14 @@ export default function ForgotPasswordPage() {
               className="w-full text-white py-2.5 rounded-md font-medium transition-colors disabled:opacity-50"
               style={{ background: 'var(--color-primary)' }}
             >
-              {loading ? 'Отправляем...' : 'Отправить ссылку'}
+              {loading ? t('forgot.sending') : t('forgot.send')}
             </button>
           </form>
         )}
 
         <p className="text-sm text-center text-gray-500">
           <a href="/login" className="font-medium" style={{ color: 'var(--color-primary)' }}>
-            ← Вернуться ко входу
+            {t('forgot.back')}
           </a>
         </p>
       </div>

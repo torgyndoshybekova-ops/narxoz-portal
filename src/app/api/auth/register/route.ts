@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { getI18n } from '@/lib/i18n/server'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MIN_PASSWORD_LENGTH = 8
@@ -9,11 +10,12 @@ function fail(error: string, status = 400) {
 }
 
 export async function POST(request: Request) {
+  const { t } = await getI18n()
   let body: Record<string, unknown>
   try {
     body = await request.json()
   } catch {
-    return fail('Некорректный запрос')
+    return fail(t('regapi.bad'))
   }
 
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
@@ -21,12 +23,12 @@ export async function POST(request: Request) {
   const fullName = typeof body.fullName === 'string' ? body.fullName.trim() : ''
   const inviteCode = typeof body.inviteCode === 'string' ? body.inviteCode.trim().toUpperCase() : ''
 
-  if (!email || !password || !fullName || !inviteCode) return fail('Заполните все поля')
-  if (!EMAIL_RE.test(email)) return fail('Введите корректный email')
+  if (!email || !password || !fullName || !inviteCode) return fail(t('regapi.fill'))
+  if (!EMAIL_RE.test(email)) return fail(t('regapi.email'))
   if (password.length < MIN_PASSWORD_LENGTH) {
-    return fail(`Пароль должен содержать не менее ${MIN_PASSWORD_LENGTH} символов`)
+    return fail(t('regapi.pass', { n: MIN_PASSWORD_LENGTH }))
   }
-  if (fullName.length < 2 || fullName.length > 100) return fail('Введите корректное полное имя')
+  if (fullName.length < 2 || fullName.length > 100) return fail(t('regapi.name'))
 
   const supabase = createAdminClient()
 
@@ -43,7 +45,7 @@ export async function POST(request: Request) {
     .maybeSingle()
 
   if (claimError || !invite) {
-    return fail('Код приглашения недействителен, использован или истёк')
+    return fail(t('regapi.code'))
   }
 
   const { data: userData, error: createError } = await supabase.auth.admin.createUser({
@@ -61,7 +63,7 @@ export async function POST(request: Request) {
   if (createError || !userData.user) {
     // Откат: освобождаем код
     await supabase.from('invite_codes').update({ used_at: null }).eq('id', invite.id)
-    return fail(createError?.message || 'Не удалось создать пользователя')
+    return fail(createError?.message || t('regapi.create'))
   }
 
   await supabase.from('invite_codes').update({ used_by: userData.user.id }).eq('id', invite.id)

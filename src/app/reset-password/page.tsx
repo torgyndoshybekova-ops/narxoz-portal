@@ -5,8 +5,10 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import Logo from '@/components/Logo'
 import PasswordHelper from '@/components/PasswordHelper'
+import { useI18n } from '@/lib/i18n/client'
 
 export default function ResetPasswordPage() {
+  const { t } = useI18n()
   const router = useRouter()
   const supabase = createClient()
   const [password, setPassword] = useState('')
@@ -38,11 +40,11 @@ export default function ResetPasswordPage() {
     setError(null)
 
     if (password.length < 8) {
-      setError('Пароль должен быть не короче 8 символов')
+      setError(t('reset.err_short'))
       return
     }
     if (password !== confirm) {
-      setError('Пароли не совпадают')
+      setError(t('reset.err_mismatch'))
       return
     }
 
@@ -51,7 +53,7 @@ export default function ResetPasswordPage() {
     setLoading(false)
 
     if (error) {
-      setError('Ссылка недействительна или устарела. Запросите новую.')
+      setError(t('reset.err_link'))
       return
     }
     setDone(true)
@@ -68,13 +70,13 @@ export default function ResetPasswordPage() {
         </div>
 
         <div>
-          <h2 className="font-display text-2xl font-bold">Новый пароль</h2>
-          <p className="text-sm text-gray-500 mt-1">Придумайте новый пароль для входа</p>
+          <h2 className="font-display text-2xl font-bold">{t('reset.title')}</h2>
+          <p className="text-sm text-gray-500 mt-1">{t('reset.lead')}</p>
         </div>
 
         {done ? (
           <div className="text-sm rounded-md px-3 py-3" style={{ background: 'var(--tint-green)', color: '#15803D' }}>
-            Пароль изменён. Переходим ко входу...
+            {t('reset.done')}
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -84,7 +86,7 @@ export default function ResetPasswordPage() {
               </p>
             )}
             <div className="space-y-1">
-              <label className="block text-sm font-medium">Новый пароль</label>
+              <label className="block text-sm font-medium">{t('reset.new')}</label>
               <input
                 type="password"
                 required
@@ -100,7 +102,7 @@ export default function ResetPasswordPage() {
               onSavedChange={setSavedOk}
             />
             <div className="space-y-1">
-              <label className="block text-sm font-medium font-sans">Повторите пароль</label>
+              <label className="block text-sm font-medium font-sans">{t('reset.repeat')}</label>
               <input
                 type="password"
                 required
@@ -116,7 +118,7 @@ export default function ResetPasswordPage() {
               className="w-full text-white py-2.5 rounded-md font-medium transition-colors disabled:opacity-50"
               style={{ background: 'var(--color-primary)' }}
             >
-              {loading ? 'Сохраняем...' : 'Сохранить пароль'}
+              {loading ? t('reset.saving') : t('reset.save')}
             </button>
           </form>
         )}
