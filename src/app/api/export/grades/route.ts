@@ -1,18 +1,20 @@
 import ExcelJS from 'exceljs'
 import { createClient } from '@/lib/supabase/server'
 import { currentAcademicYear } from '@/lib/thesis'
+import { getI18n } from '@/lib/i18n/server'
+import type { TFn } from '@/lib/i18n/dict'
 
 export const runtime = 'nodejs'
 
-const FINAL_COLS = [
-  { key: 'quarter-1', label: '1 четверть' },
-  { key: 'quarter-2', label: '2 четверть' },
-  { key: 'quarter-3', label: '3 четверть' },
-  { key: 'quarter-4', label: '4 четверть' },
-  { key: 'semester-1', label: '1 семестр' },
-  { key: 'semester-2', label: '2 семестр' },
-  { key: 'year-1', label: 'Год' },
-  { key: 'exam-1', label: 'Экзамен' },
+const FINAL_COLS = (t: TFn) => [
+  { key: 'quarter-1', label: t('grades.38') },
+  { key: 'quarter-2', label: t('grades.40') },
+  { key: 'quarter-3', label: t('grades.42') },
+  { key: 'quarter-4', label: t('grades.44') },
+  { key: 'semester-1', label: t('grades.46') },
+  { key: 'semester-2', label: t('grades.48') },
+  { key: 'year-1', label: t('grades.50') },
+  { key: 'exam-1', label: t('grades.51') },
 ]
 
 function fillColor(v: number) {
@@ -48,6 +50,7 @@ function styleGradeCell(cell: ExcelJS.Cell, v: number) {
 }
 
 export async function GET(req: Request) {
+  const { t } = await getI18n()
   const url = new URL(req.url)
   const assignmentId = url.searchParams.get('a') || ''
   const year = Number(url.searchParams.get('y')) || currentAcademicYear()
@@ -110,8 +113,8 @@ export async function GET(req: Request) {
   wb.creator = 'Narxoz College Portal'
   wb.created = new Date()
 
-  const ws = wb.addWorksheet('Журнал', { views: [{ state: 'frozen', xSplit: 1, ySplit: 1 }] })
-  ws.addRow(['Студент', ...dates.map(fmtDate), 'Средний'])
+  const ws = wb.addWorksheet(t('grades.20'), { views: [{ state: 'frozen', xSplit: 1, ySplit: 1 }] })
+  ws.addRow([t('grades.95'), ...dates.map(fmtDate), t('grades.14')])
   styleHeader(ws.getRow(1))
   ws.getColumn(1).width = 32
   for (let i = 0; i < dates.length; i++) ws.getColumn(i + 2).width = 8
@@ -129,11 +132,11 @@ export async function GET(req: Request) {
     if (avg !== null) styleGradeCell(row.getCell(dates.length + 2), avg)
   }
 
-  const wf = wb.addWorksheet('Итоги', { views: [{ state: 'frozen', xSplit: 1, ySplit: 1 }] })
-  wf.addRow(['Студент', ...FINAL_COLS.map((c) => c.label)])
+  const wf = wb.addWorksheet(t('adm.26'), { views: [{ state: 'frozen', xSplit: 1, ySplit: 1 }] })
+  wf.addRow([t('grades.95'), ...FINAL_COLS(t).map((c) => c.label)])
   styleHeader(wf.getRow(1))
   wf.getColumn(1).width = 32
-  for (let i = 0; i < FINAL_COLS.length; i++) wf.getColumn(i + 2).width = 13
+  for (let i = 0; i < FINAL_COLS(t).length; i++) wf.getColumn(i + 2).width = 13
 
   const finalsBy = new Map<string, Map<string, number>>()
   for (const f of finalsRes.data ?? []) {
@@ -142,7 +145,7 @@ export async function GET(req: Request) {
   }
   for (const s of students) {
     const marks = finalsBy.get(s.id)
-    const values = FINAL_COLS.map((c) => marks?.get(c.key) ?? null)
+    const values = FINAL_COLS(t).map((c) => marks?.get(c.key) ?? null)
     const row = wf.addRow([nameOf(s), ...values])
     values.forEach((v, i) => {
       if (v !== null) styleGradeCell(row.getCell(i + 2), v)

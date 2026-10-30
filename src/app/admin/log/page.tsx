@@ -4,24 +4,26 @@ import { cardStyle } from '@/components/adminStyles'
 import { fmtDateTime } from '@/lib/guardTime'
 import { PageIntro, Empty } from '@/components/adminUi'
 import { ScrollText } from 'lucide-react'
+import { getI18n } from '@/lib/i18n/server'
+import type { TFn } from '@/lib/i18n/dict'
 
-const TABLES: Record<string, string> = {
-  grades: 'Оценки',
-  attendance: 'Посещаемость',
-  lessons: 'Уроки',
-  teacher_subjects: 'Назначения',
-  invite_codes: 'Коды приглашений',
-  groups: 'Группы',
-  profiles: 'Профили и роли',
-}
-const ACTION: Record<string, { label: string; color: string }> = {
-  INSERT: { label: 'создано', color: '#2E7D32' },
-  UPDATE: { label: 'изменено', color: '#B45309' },
-  DELETE: { label: 'удалено', color: '#C62828' },
-}
-const ROLE: Record<string, string> = {
-  admin: 'админ', teacher: 'преподаватель', student: 'студент', parent: 'родитель', guard: 'охрана', library: 'библиотека',
-}
+const TABLES = (t: TFn): Record<string, string> => ({
+  grades: t('grades.24'),
+  attendance: t('grades.69'),
+  lessons: t('log.1'),
+  teacher_subjects: t('adm.23'),
+  invite_codes: t('adm.48'),
+  groups: t('adm.20'),
+  profiles: t('log.2'),
+})
+const ACTION = (t: TFn): Record<string, { label: string; color: string }> => ({
+  INSERT: { label: t('log.3'), color: '#2E7D32' },
+  UPDATE: { label: t('log.4'), color: '#B45309' },
+  DELETE: { label: t('log.5'), color: '#C62828' },
+})
+const ROLE = (t: TFn): Record<string, string> => ({
+  admin: t('log.6'), teacher: t('log.7'), student: t('log.8'), parent: t('log.9'), guard: t('log.10'), library: t('log.11'),
+})
 
 type Row = {
   id: number
@@ -37,7 +39,7 @@ const val = (v: unknown) => (v === null || v === undefined ? '—' : typeof v ==
 // технические идентификаторы человеку ничего не говорят
 const hidden = (k: string) => k === 'id' || k.endsWith('_id')
 
-function describe(r: Row) {
+function describe(r: Row, t: TFn) {
   const d = r.details ?? {}
   if (r.action === 'UPDATE') {
     return Object.entries(d)
@@ -46,7 +48,7 @@ function describe(r: Row) {
         const c = v as { from?: unknown; to?: unknown }
         return `${k}: ${val(c.from)} → ${val(c.to)}`
       })
-      .join('; ') || 'изменены служебные поля'
+      .join('; ') || t('log.12')
   }
   return Object.entries(d)
     .filter(([k, v]) => !hidden(k) && v !== null && v !== '')
@@ -55,7 +57,8 @@ function describe(r: Row) {
 }
 
 export default async function AuditLogPage({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
-  const { t } = await searchParams
+  const { t, lang } = await getI18n()
+  const { t: tbl } = await searchParams
   const supabase = await createClient()
 
   let q = supabase
@@ -63,17 +66,17 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
     .select('id, at, actor_role, table_name, action, details, profiles!audit_log_actor_id_fkey(full_name, email)')
     .order('at', { ascending: false })
     .limit(200)
-  if (t && TABLES[t]) q = q.eq('table_name', t)
+  if (tbl && TABLES(t)[tbl]) q = q.eq('table_name', tbl)
   const { data, error } = await q
   const rows = (data || []) as unknown as Row[]
 
   return (
     <div className="max-w-4xl space-y-4">
-      <PageIntro icon={ScrollText} title="Журнал действий" hint="Последние 200 записей. Журнал пишется автоматически, его нельзя изменить из интерфейса." />
+      <PageIntro icon={ScrollText} title={t('log.13')} hint={t('log.14')} />
 
       <div className="flex gap-2 flex-wrap">
-        {[['', 'Все'], ...Object.entries(TABLES)].map(([k, label]) => {
-          const active = (t ?? '') === k || (!t && k === '') || (t && !TABLES[t] && k === '')
+        {[['', t('adm.41')], ...Object.entries(TABLES(t))].map(([k, label]) => {
+          const active = (tbl ?? '') === k || (!tbl && k === '') || (tbl && !TABLES(t)[tbl] && k === '')
           return (
             <Link
               key={k || 'all'}
@@ -91,24 +94,24 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
         })}
       </div>
 
-      {error && <p className="text-sm text-red-700">Не удалось загрузить журнал: {error.message}</p>}
-      {!error && rows.length === 0 && <Empty>Записей пока нет.</Empty>}
+      {error && <p className="text-sm text-red-700">{t('log.15', { message: error.message })}</p>}
+      {!error && rows.length === 0 && <Empty>{t('log.16')}</Empty>}
 
       <div className="space-y-2">
         {rows.map((r) => {
           const p = Array.isArray(r.profiles) ? r.profiles[0] : r.profiles
-          const a = ACTION[r.action]
+          const a = ACTION(t)[r.action]
           return (
             <div key={r.id} className="rounded-lg border px-4 py-3 text-sm" style={cardStyle}>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="font-medium">{TABLES[r.table_name] ?? r.table_name}</span>
+                <span className="font-medium">{TABLES(t)[r.table_name] ?? r.table_name}</span>
                 <span className="text-xs font-medium" style={{ color: a.color }}>{a.label}</span>
                 <span className="text-xs text-gray-500 ml-auto">{fmtDateTime(r.at, lang)}</span>
               </div>
               <p className="text-xs text-gray-500 mt-0.5">
-                {p?.full_name || p?.email || 'система'}{r.actor_role ? ` · ${ROLE[r.actor_role] ?? r.actor_role}` : ''}
+                {p?.full_name || p?.email || t('log.17')}{r.actor_role ? ` · ${ROLE(t)[r.actor_role] ?? r.actor_role}` : ''}
               </p>
-              {describe(r) && <p className="text-xs mt-1.5 break-words" style={{ color: '#5F5B56' }}>{describe(r)}</p>}
+              {describe(r, t) && <p className="text-xs mt-1.5 break-words" style={{ color: '#5F5B56' }}>{describe(r, t)}</p>}
             </div>
           )
         })}

@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import { Moon, Sun } from 'lucide-react'
+import { useI18n } from '@/lib/i18n/client'
 
 export default function ThemeToggle() {
+  const { t } = useI18n()
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
 
   useEffect(() => {
@@ -40,8 +42,8 @@ export default function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      aria-label="Сменить тему"
-      title={theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'}
+      aria-label={t('log.22')}
+      title={theme === 'dark' ? t('log.23') : t('log.24')}
       className="no-print"
       style={{
         position: 'fixed',

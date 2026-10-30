@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Plus, X } from 'lucide-react'
 import PraiseButton from './PraiseButton'
+import { useI18n } from '@/lib/i18n/client'
 
 type Student = { id: string; full_name: string | null; email: string }
 type Grade = { id: string; student_id: string; lesson_date: string; value: number }
@@ -30,6 +31,7 @@ export default function GradesGrid({
   subjectId: string
   groupId: string
 }) {
+  const { t } = useI18n()
   const supabase = createClient()
   const [grades, setGrades] = useState<Grade[]>(initialGrades)
   const [editing, setEditing] = useState<{ studentId: string; date: string } | null>(null)
@@ -90,7 +92,7 @@ export default function GradesGrid({
     setSaving(false)
 
     if (error) {
-      alert('Не удалось сохранить: ' + error.message)
+      alert(t('grades.94') + error.message)
       return
     }
 
@@ -123,7 +125,7 @@ export default function GradesGrid({
                   className="sticky left-0 z-10 px-4 py-3 text-left font-medium text-gray-600 border-b border-r whitespace-nowrap"
                   style={{ borderColor: 'var(--color-border)', background: 'var(--color-bg)', minWidth: 180 }}
                 >
-                  Студент
+                  {t('grades.95')}
                 </th>
                 {visibleDates.map((date) => (
                   <th
@@ -140,7 +142,7 @@ export default function GradesGrid({
                       onClick={() => setAddingDate(true)}
                       className="w-8 h-8 rounded-md flex items-center justify-center text-white mx-auto"
                       style={{ background: 'var(--color-primary)' }}
-                      aria-label="Добавить дату"
+                      aria-label={t('grades.97')}
                     >
                       <Plus size={16} />
                     </button>
@@ -233,7 +235,7 @@ export default function GradesGrid({
               {students.length === 0 && (
                 <tr>
                   <td colSpan={visibleDates.length + 2} className="px-4 py-6 text-gray-400 text-center">
-                    В группе пока нет студентов
+                    {t('grades.98')}
                   </td>
                 </tr>
               )}
@@ -242,7 +244,7 @@ export default function GradesGrid({
         </div>
       </div>
       <p className="text-xs text-gray-400">
-        Нажмите на дату «+», чтобы добавить занятие, и на ячейку — чтобы поставить или изменить оценку. Пустое значение удаляет оценку. ✨ — отправить похвалу.
+        {t('grid.hint')}
       </p>
     </div>
   )

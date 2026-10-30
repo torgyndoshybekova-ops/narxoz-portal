@@ -1,8 +1,10 @@
 'use client'
 
 import { Printer } from 'lucide-react'
+import { useI18n } from '@/lib/i18n/client'
 
 export default function PrintButton() {
+  const { t } = useI18n()
   return (
     <button
       onClick={() => window.print()}
@@ -10,7 +12,7 @@ export default function PrintButton() {
       style={{ borderColor: 'var(--color-border)' }}
     >
       <Printer size={16} />
-      Распечатать
+      {t('log.21')}
     </button>
   )
 }

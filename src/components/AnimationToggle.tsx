@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from 'react'
 import { Sparkles, SquareDashed } from 'lucide-react'
+import { useI18n } from '@/lib/i18n/client'
 
 // Кнопка включает и выключает анимацию фона. Выбор запоминается в браузере.
 export default function AnimationToggle() {
+  const { t } = useI18n()
   const [on, setOn] = useState(true)
 
   useEffect(() => {
@@ -27,8 +29,8 @@ export default function AnimationToggle() {
     <button
       type="button"
       onClick={toggle}
-      aria-label="Анимация фона"
-      title={on ? 'Выключить анимацию фона' : 'Включить анимацию фона'}
+      aria-label={t('log.18')}
+      title={on ? t('log.19') : t('log.20')}
       className="no-print"
       style={{
         position: 'fixed',
