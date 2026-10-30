@@ -21,7 +21,7 @@ import {
   Check,
 } from 'lucide-react'
 import { getI18n } from '@/lib/i18n/server'
-import type { TFn } from '@/lib/i18n/dict'
+import { LOCALES, type Lang, type TFn } from '@/lib/i18n/dict'
 
 const TZ = 'Asia/Almaty'
 
@@ -47,8 +47,8 @@ function greeting(t: TFn) {
   return t('adm.8')
 }
 
-function dateLabel() {
-  const s = new Date().toLocaleDateString('ru-RU', {
+function dateLabel(lang: Lang) {
+  const s = new Date().toLocaleDateString(LOCALES[lang], {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -79,7 +79,7 @@ function SectionTitle({ children, delay = 0 }: { children: React.ReactNode; dela
 }
 
 export default async function AdminHome() {
-  const { t } = await getI18n()
+  const { t, lang } = await getI18n()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -181,7 +181,7 @@ export default async function AdminHome() {
         />
         <div className="relative">
           <div className="text-xs font-medium uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.7)' }}>
-            {dateLabel()}
+            {dateLabel(lang)}
           </div>
           <h2 className="mt-1 break-words text-2xl font-bold sm:text-3xl" style={{ fontFamily: 'var(--font-display)' }}>
             {greeting(t)}, {firstName}

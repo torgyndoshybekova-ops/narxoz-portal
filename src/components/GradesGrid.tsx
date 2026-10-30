@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Plus, X } from 'lucide-react'
 import PraiseButton from './PraiseButton'
 import { useI18n } from '@/lib/i18n/client'
+import { LOCALES, type Lang } from '@/lib/i18n/dict'
 import { dbMsg } from '@/lib/dbError'
 
 type Student = { id: string; full_name: string | null; email: string }
@@ -16,9 +17,9 @@ function gradeColor(value: number) {
   return { bg: '#FCE9E9', text: '#B91C2C' }
 }
 
-function formatDateShort(iso: string) {
+function formatDateShort(iso: string, lang: Lang) {
   const d = new Date(iso + 'T00:00:00')
-  return d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })
+  return d.toLocaleDateString(LOCALES[lang], { day: '2-digit', month: '2-digit' })
 }
 
 export default function GradesGrid({
@@ -32,7 +33,7 @@ export default function GradesGrid({
   subjectId: string
   groupId: string
 }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const supabase = createClient()
   const [grades, setGrades] = useState<Grade[]>(initialGrades)
   const [editing, setEditing] = useState<{ studentId: string; date: string } | null>(null)
@@ -134,7 +135,7 @@ export default function GradesGrid({
                     className="px-3 py-3 text-center font-medium text-gray-600 border-b whitespace-nowrap"
                     style={{ borderColor: 'var(--color-border)', minWidth: 64 }}
                   >
-                    {formatDateShort(date)}
+                    {formatDateShort(date, lang)}
                   </th>
                 ))}
                 <th className="px-2 py-3 border-b" style={{ borderColor: 'var(--color-border)' }}>

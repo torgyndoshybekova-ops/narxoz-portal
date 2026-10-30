@@ -12,7 +12,7 @@ import EmojiPicker from '@/components/EmojiPicker'
 import MessageSheet, { useLongPress } from '@/components/MessageSheet'
 import { useI18n } from '@/lib/i18n/client'
 import { dbMsg } from '@/lib/dbError'
-import type { TFn } from '@/lib/i18n/dict'
+import { LOCALES, type Lang, type TFn } from '@/lib/i18n/dict'
 
 type Reaction = {
   emoji: string
@@ -37,11 +37,11 @@ type DirectMessage = {
   pending?: boolean
 }
 
-function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+function formatTime(iso: string, lang: Lang) {
+  return new Date(iso).toLocaleTimeString(LOCALES[lang], { hour: '2-digit', minute: '2-digit' })
 }
 
-function formatDateLabel(iso: string, t: TFn) {
+function formatDateLabel(iso: string, t: TFn, lang: Lang) {
   const date = new Date(iso)
   const today = new Date()
   const yesterday = new Date()
@@ -52,7 +52,7 @@ function formatDateLabel(iso: string, t: TFn) {
 
   if (sameDay(date, today)) return t('msg.11')
   if (sameDay(date, yesterday)) return t('msg.12')
-  return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })
+  return date.toLocaleDateString(LOCALES[lang], { day: 'numeric', month: 'long' })
 }
 
 export default function DmRoom({
@@ -68,7 +68,7 @@ export default function DmRoom({
   contactRole?: string | null
   initialMessages: DirectMessage[]
 }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const supabase = createClient()
   const [messages, setMessages] = useState<DirectMessage[]>(initialMessages)
   const [text, setText] = useState('')
@@ -374,7 +374,7 @@ export default function DmRoom({
         {messages.map((m, i) => {
           const mine = m.sender_id === currentUserId
           const prev = messages[i - 1]
-          const showDateSeparator = !prev || formatDateLabel(prev.created_at, t) !== formatDateLabel(m.created_at, t)
+          const showDateSeparator = !prev || formatDateLabel(prev.created_at, t, lang) !== formatDateLabel(m.created_at, t, lang)
           const sameSenderAsPrev = prev && prev.sender_id === m.sender_id && !showDateSeparator
           const isGroupStart = !sameSenderAsPrev
           const replyTargetMsg = m.reply_to_id ? messages.find((item) => item.id === m.reply_to_id) : null
@@ -385,7 +385,7 @@ export default function DmRoom({
                 <div className="flex items-center gap-3 my-5">
                   <div className="flex-1 h-px bg-white/10" />
                   <span className="text-[11px] font-semibold text-gray-300 bg-black/30 px-3 py-1 rounded-full backdrop-blur-md border border-white/10">
-                    {formatDateLabel(m.created_at, t)}
+                    {formatDateLabel(m.created_at, t, lang)}
                   </span>
                   <div className="flex-1 h-px bg-white/10" />
                 </div>
@@ -480,7 +480,7 @@ export default function DmRoom({
                   )}
 
                   <span className="flex items-center gap-1 text-[0.68rem] text-gray-400 mt-1 px-1">
-                    {formatTime(m.created_at)}
+                    {formatTime(m.created_at, lang)}
                     {mine && (m.read_at ? <CheckCheck size={13} className="text-primary" /> : <Check size={13} />)}
                   </span>
                 </div>

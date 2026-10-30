@@ -7,6 +7,7 @@ import GradesGrid from '@/components/GradesGrid'
 import { averageGpa, honorsStatus, HONORS_SHARE } from '@/lib/gpa'
 import { Trophy, AlertTriangle, GraduationCap, BarChart3 } from 'lucide-react'
 import { getI18n } from '@/lib/i18n/server'
+import { LOCALES } from '@/lib/i18n/dict'
 
 function MiniStat({
   icon: Icon,
@@ -41,7 +42,7 @@ export default async function GradesPage({
 }: {
   searchParams: Promise<{ a?: string }>
 }) {
-  const { t } = await getI18n()
+  const { t, lang } = await getI18n()
   const { a: selectedAssignmentId } = await searchParams
   const supabase = await createClient()
 
@@ -60,7 +61,7 @@ export default async function GradesPage({
       .order('lesson_date', { ascending: true })
 
     const chartData = (grades || []).map((g) => ({
-      date: new Date(g.lesson_date).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }),
+      date: new Date(g.lesson_date).toLocaleDateString(LOCALES[lang], { day: '2-digit', month: '2-digit' }),
       value: Number(g.value),
     }))
 
@@ -85,7 +86,7 @@ export default async function GradesPage({
       .sort(([a], [b]) => a.localeCompare(b))
       .slice(-8)
       .map(([key, v]) => ({
-        label: new Date(`${key}-01`).toLocaleDateString('ru-RU', { month: 'short' }),
+        label: new Date(`${key}-01`).toLocaleDateString(LOCALES[lang], { month: 'short' }),
         gpa: averageGpa(v)!,
       }))
     const avgScore = gradeCount
@@ -209,7 +210,7 @@ export default async function GradesPage({
                 {sortedDesc.map((g) => (
                   <tr key={g.id} className="border-b last:border-0" style={{ borderColor: 'var(--color-border)' }}>
                     <td className="px-4 py-3 text-gray-500 whitespace-nowrap">
-                      {new Date(g.lesson_date).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                      {new Date(g.lesson_date).toLocaleDateString(LOCALES[lang], { day: '2-digit', month: '2-digit', year: 'numeric' })}
                     </td>
                     <td className="px-4 py-3">{g.subjects?.name}</td>
                     <td className="px-4 py-3"><GradeBadge value={Number(g.value)} /></td>

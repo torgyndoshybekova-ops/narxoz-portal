@@ -13,7 +13,7 @@ import EmojiPicker from '@/components/EmojiPicker'
 import MessageSheet, { useLongPress } from '@/components/MessageSheet'
 import { useI18n } from '@/lib/i18n/client'
 import { dbMsg } from '@/lib/dbError'
-import type { TFn } from '@/lib/i18n/dict'
+import { LOCALES, type Lang, type TFn } from '@/lib/i18n/dict'
 
 type Reaction = {
   emoji: string
@@ -44,12 +44,12 @@ type Member = {
   avatar_url: string | null 
 }
 
-function formatTime(iso: string) {
+function formatTime(iso: string, lang: Lang) {
   if (!iso) return ''
-  return new Date(iso).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+  return new Date(iso).toLocaleTimeString(LOCALES[lang], { hour: '2-digit', minute: '2-digit' })
 }
 
-function formatDateLabel(iso: string, t: TFn) {
+function formatDateLabel(iso: string, t: TFn, lang: Lang) {
   const date = new Date(iso)
   const today = new Date()
   const yesterday = new Date()
@@ -60,7 +60,7 @@ function formatDateLabel(iso: string, t: TFn) {
 
   if (sameDay(date, today)) return t('msg.11')
   if (sameDay(date, yesterday)) return t('msg.12')
-  return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })
+  return date.toLocaleDateString(LOCALES[lang], { day: 'numeric', month: 'long' })
 }
 
 export default function ChatRoom({
@@ -84,7 +84,7 @@ export default function ChatRoom({
   currentUserId: string
   initialMessages: Message[]
 }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const supabase = createClient()
   const [messages, setMessages] = useState<Message[]>(initialMessages)
   const [text, setText] = useState('')
@@ -489,7 +489,7 @@ export default function ChatRoom({
         {messages.map((m, i) => {
           const mine = m.sender_id === currentUserId
           const prev = messages[i - 1]
-          const showDateSeparator = !prev || formatDateLabel(prev.created_at, t) !== formatDateLabel(m.created_at, t)
+          const showDateSeparator = !prev || formatDateLabel(prev.created_at, t, lang) !== formatDateLabel(m.created_at, t, lang)
           const sameSenderAsPrev = prev && prev.sender_id === m.sender_id && !showDateSeparator
           const isGroupStart = !sameSenderAsPrev
           const replyTargetMsg = m.reply_to_id ? messages.find((item) => item.id === m.reply_to_id) : null
@@ -499,7 +499,7 @@ export default function ChatRoom({
               {showDateSeparator && (
                 <div className="flex items-center justify-center my-4">
                   <span className="text-[11px] sm:text-xs font-medium text-gray-500 dark:text-gray-400 bg-[var(--color-surface)] border border-[var(--color-border)] px-3 py-1 rounded-full shadow-sm">
-                    {formatDateLabel(m.created_at, t)}
+                    {formatDateLabel(m.created_at, t, lang)}
                   </span>
                 </div>
               )}
@@ -560,7 +560,7 @@ export default function ChatRoom({
                       })()}
 
                       <span className={`absolute bottom-1 right-2 flex items-center gap-0.5 text-[10px] select-none ${mine ? 'text-white/80' : 'text-gray-400'}`}>
-                        {formatTime(m.created_at)}
+                        {formatTime(m.created_at, lang)}
                         {mine && <CheckCheck size={12} className="text-white/80" />}
                       </span>
                     </div>

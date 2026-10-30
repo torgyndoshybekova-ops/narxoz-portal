@@ -9,6 +9,7 @@ import { almatyNow, toMinutes } from '@/lib/almatyTime'
 import { fmtEventDate } from '@/lib/events'
 import { CalendarClock, MessageSquare, FileClock, Clock, MapPin, Sparkles, PartyPopper, Flame, ClipboardCheck, GraduationCap } from 'lucide-react'
 import { getI18n } from '@/lib/i18n/server'
+import { LOCALES } from '@/lib/i18n/dict'
 
 const cardStyle = { borderColor: 'var(--color-border)', background: 'var(--color-surface)' } as const
 
@@ -61,7 +62,7 @@ export default async function BriefPage() {
     : { data: [] as LessonRow[] }
 
   const todayLessons = (lessonRows ?? []) as LessonRow[]
-  const todayLabel = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Almaty' })
+  const todayLabel = new Date().toLocaleDateString(LOCALES[lang], { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Almaty' })
 
   // Что уже отмечено сегодня: оценки и посещаемость по паре (предмет + группа)
   const [{ data: gradesToday }, { data: attToday }] = await Promise.all([
