@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { inputClass, inputStyle, buttonClass, buttonStyle, cardStyle } from '@/components/adminStyles'
+import { useI18n } from '@/lib/i18n/client'
 
 type Row = { id: string; name: string; avg: number | null; count: number; current: number | null }
 
@@ -16,6 +17,7 @@ export default function FinalsForm({
   hidden: Record<string, string>
   hasSuggestions: boolean
 }) {
+  const { t } = useI18n()
   const [values, setValues] = useState<Record<string, string>>(() => {
     const init: Record<string, string> = {}
     for (const r of rows) init[r.id] = r.current !== null ? String(r.current) : ''
@@ -40,7 +42,7 @@ export default function FinalsForm({
 
       <div className="overflow-hidden rounded-xl border" style={cardStyle}>
         {rows.length === 0 && (
-          <p className="px-4 py-6 text-center text-sm text-gray-500">В этой группе пока нет студентов</p>
+          <p className="px-4 py-6 text-center text-sm text-gray-500">{t('grades.33')}</p>
         )}
         {rows.map((r, i) => (
           <div
@@ -58,10 +60,10 @@ export default function FinalsForm({
                     className="mt-0.5 text-xs underline decoration-dotted"
                     style={{ color: 'var(--color-primary)' }}
                   >
-                    сред. {r.avg} ({r.count} оц.)
+                    {t('grades.34', { avg: r.avg, count: r.count })}
                   </button>
                 ) : (
-                  <div className="mt-0.5 text-xs text-gray-500">оценок за период нет</div>
+                  <div className="mt-0.5 text-xs text-gray-500">{t('grades.35')}</div>
                 ))}
             </div>
             <input
@@ -88,11 +90,11 @@ export default function FinalsForm({
             className="min-h-[44px] flex-1 rounded-lg border px-4 text-sm font-medium"
             style={{ borderColor: 'var(--color-border)' }}
           >
-            Подставить средние
+            {t('grades.36')}
           </button>
         )}
         <button type="submit" className={buttonClass + ' min-h-[44px] flex-1'} style={buttonStyle}>
-          Сохранить итоги
+          {t('grades.37')}
         </button>
       </div>
     </form>

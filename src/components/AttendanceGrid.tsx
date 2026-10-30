@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Plus, X, Check, Clock, Ban, ShieldCheck } from 'lucide-react'
 import PraiseButton from './PraiseButton'
+import { useI18n } from '@/lib/i18n/client'
+import type { Key } from '@/lib/i18n/dict'
 
 type Student = { id: string; full_name: string | null; email: string }
 type Status = 'present' | 'late' | 'absent' | 'excused'
@@ -11,11 +13,11 @@ type Row = { id: string; student_id: string; lesson_date: string; status: Status
 
 const ORDER: (Status | null)[] = [null, 'present', 'late', 'absent', 'excused']
 
-const LOOK: Record<Status, { bg: string; fg: string; Icon: typeof Check; label: string }> = {
-  present: { bg: 'var(--tint-green)', fg: '#15803D', Icon: Check, label: 'Был' },
-  late: { bg: 'var(--tint-amber)', fg: '#B45309', Icon: Clock, label: 'Опоздал' },
-  absent: { bg: 'var(--tint-red)', fg: '#C41230', Icon: Ban, label: 'Отсутствовал' },
-  excused: { bg: 'var(--tint-blue)', fg: '#1D4E89', Icon: ShieldCheck, label: 'Уважительная' },
+const LOOK: Record<Status, { bg: string; fg: string; Icon: typeof Check; label: Key }> = {
+  present: { bg: 'var(--tint-green)', fg: '#15803D', Icon: Check, label: 'grades.92' },
+  late: { bg: 'var(--tint-amber)', fg: '#B45309', Icon: Clock, label: 'grades.77' },
+  absent: { bg: 'var(--tint-red)', fg: '#C41230', Icon: Ban, label: 'grades.76' },
+  excused: { bg: 'var(--tint-blue)', fg: '#1D4E89', Icon: ShieldCheck, label: 'grades.93' },
 }
 
 function fmtShort(iso: string) {
@@ -34,6 +36,7 @@ export default function AttendanceGrid({
   subjectId: string
   groupId: string
 }) {
+  const { t } = useI18n()
   const supabase = createClient()
   const [rows, setRows] = useState<Row[]>(initialRows)
   const [busy, setBusy] = useState<string | null>(null)
@@ -84,7 +87,7 @@ export default function AttendanceGrid({
 
     setBusy(null)
     if (error) {
-      alert('Не удалось сохранить: ' + error.message)
+      alert(t('grades.94') + error.message)
       return
     }
     setRows((prev) => [...prev.filter((r) => !(r.student_id === studentId && r.lesson_date === date)), data as Row])
@@ -110,7 +113,7 @@ export default function AttendanceGrid({
       .select()
     setBusy(null)
     if (error) {
-      alert('Не удалось сохранить: ' + error.message)
+      alert(t('grades.94') + error.message)
       return
     }
     setRows((prev) => [...prev, ...((data ?? []) as Row[])])
@@ -132,7 +135,7 @@ export default function AttendanceGrid({
                   className="sticky left-0 z-10 whitespace-nowrap border-b border-r px-4 py-3 text-left font-medium text-gray-600"
                   style={{ borderColor: 'var(--color-border)', background: 'var(--color-bg)', minWidth: 180 }}
                 >
-                  Студент
+                  {t('grades.95')}
                 </th>
                 {dates.map((date) => (
                   <th
@@ -147,7 +150,7 @@ export default function AttendanceGrid({
                       className="mt-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
                       style={{ background: 'var(--tint-green)', color: '#15803D' }}
                     >
-                      Все ✓
+                      {t('grades.96')}
                     </button>
                   </th>
                 ))}
@@ -157,7 +160,7 @@ export default function AttendanceGrid({
                       onClick={() => setAddingDate(true)}
                       className="mx-auto flex h-8 w-8 items-center justify-center rounded-md text-white"
                       style={{ background: 'var(--color-primary)' }}
-                      aria-label="Добавить дату"
+                      aria-label={t('grades.97')}
                     >
                       <Plus size={16} />
                     </button>
@@ -207,7 +210,7 @@ export default function AttendanceGrid({
                         <button
                           onClick={() => cycle(s.id, date)}
                           disabled={busy === key}
-                          title={look?.label}
+                          title={look ? t(look.label) : undefined}
                           className="mx-auto flex h-8 w-9 items-center justify-center rounded-md transition-transform hover:scale-105"
                           style={
                             look
@@ -228,7 +231,7 @@ export default function AttendanceGrid({
               {students.length === 0 && (
                 <tr>
                   <td colSpan={dates.length + 2} className="px-4 py-6 text-center text-gray-400">
-                    В группе пока нет студентов
+                    {t('grades.98')}
                   </td>
                 </tr>
               )}
@@ -245,10 +248,10 @@ export default function AttendanceGrid({
             >
               <v.Icon size={10} />
             </span>
-            {v.label}
+            {t(v.label)}
           </span>
         ))}
-        <span>· Клик по ячейке переключает статус, «Все ✓» отмечает весь класс присутствующим, ✨ — отправить похвалу</span>
+        <span>{t('grades.99')}</span>
       </div>
     </div>
   )

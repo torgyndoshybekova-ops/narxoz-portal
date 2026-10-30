@@ -7,6 +7,7 @@ import { cardStyle } from '@/components/adminStyles'
 import { PRAISE_TYPES, type PraiseKind } from '@/lib/praises'
 import { fmtDateTime } from '@/lib/guardTime'
 import { Sparkles } from 'lucide-react'
+import { getI18n } from '@/lib/i18n/server'
 
 type PersonRef = { full_name: string | null; email: string | null } | { full_name: string | null; email: string | null }[] | null
 
@@ -16,6 +17,7 @@ function personName(p: PersonRef) {
 }
 
 export default async function PraisesPage() {
+  const { t } = await getI18n()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -37,7 +39,7 @@ export default async function PraisesPage() {
       </div>
       <div>
         <h1 className="text-2xl font-bold leading-tight" style={{ fontFamily: 'var(--font-display)' }}>
-          Похвалы
+          {t('grades.79')}
         </h1>
         <p className="text-sm text-gray-500">{subtitle}</p>
       </div>
@@ -63,9 +65,9 @@ export default async function PraisesPage() {
     return (
       <AppShell {...shell}>
         <div className={wrap}>
-          {header(list.length > 0 ? `Всего получено: ${list.length}` : 'Полученные похвалы')}
+          {header(list.length > 0 ? t('grades.80', { length: list.length }) : t('grades.81'))}
           {list.length === 0 ? (
-            empty('Пока нет похвал. Они появятся здесь, как только преподаватель их отправит.')
+            empty(t('grades.82'))
           ) : (
             <div className="flex flex-col gap-3">
               {list.map((p, i) => (
@@ -91,8 +93,8 @@ export default async function PraisesPage() {
       return (
         <AppShell {...shell}>
           <div className={wrap}>
-            {header('Похвалы ребёнка')}
-            {empty('Ребёнок пока не привязан к вашему аккаунту.')}
+            {header(t('grades.83'))}
+            {empty(t('grades.84'))}
           </div>
         </AppShell>
       )
@@ -109,9 +111,9 @@ export default async function PraisesPage() {
     return (
       <AppShell {...shell}>
         <div className={wrap}>
-          {header(list.length > 0 ? `Всего получено: ${list.length}` : 'Похвалы ребёнка')}
+          {header(list.length > 0 ? t('grades.80', { length: list.length }) : t('grades.83'))}
           {list.length === 0 ? (
-            empty('Пока нет похвал. Они появятся здесь, как только преподаватель их отправит.')
+            empty(t('grades.82'))
           ) : (
             <div className="flex flex-col gap-3">
               {list.map((p, i) => (
@@ -144,9 +146,9 @@ export default async function PraisesPage() {
     return (
       <AppShell {...shell}>
         <div className={wrap}>
-          {header(list.length > 0 ? `Отправлено: ${list.length}` : 'Отправленные похвалы')}
+          {header(list.length > 0 ? t('grades.85', { length: list.length }) : t('grades.86'))}
           {list.length === 0 ? (
-            empty('Вы ещё не отправляли похвалы. Кнопка ✨ есть в журнале оценок и посещаемости рядом со студентом.')
+            empty(t('grades.87'))
           ) : (
             <div className="overflow-hidden rounded-xl border" style={cardStyle}>
               {list.map((p, i) => {
@@ -196,9 +198,9 @@ export default async function PraisesPage() {
   return (
     <AppShell {...shell}>
       <div className={wrap}>
-        {header(list.length > 0 ? `Последние ${list.length}` : 'Похвалы по колледжу')}
+        {header(list.length > 0 ? t('grades.88', { length: list.length }) : t('grades.89'))}
         {list.length === 0 ? (
-          empty('Похвал пока не было.')
+          empty(t('grades.90'))
         ) : (
           <div className="overflow-hidden rounded-xl border" style={cardStyle}>
             {list.map((p, i) => {
@@ -225,7 +227,7 @@ export default async function PraisesPage() {
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium">{studentName}</div>
                     <div className="truncate text-xs text-gray-500">
-                      {type.label} · от {senderName}
+                      {t('grades.91', { label: type.label, senderName })}
                     </div>
                   </div>
                   <div className="shrink-0 text-xs text-gray-400">{fmtDateTime(p.created_at)}</div>

@@ -6,6 +6,7 @@ import { cardStyle } from '@/components/adminStyles'
 import { fmtDate } from '@/lib/thesis'
 import { ClipboardCheck } from 'lucide-react'
 import Link from 'next/link'
+import { getI18n } from '@/lib/i18n/server'
 
 function Chip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
   return (
@@ -24,6 +25,7 @@ function Chip({ href, active, children }: { href: string; active: boolean; child
 }
 
 export default async function AttendancePage({ searchParams }: { searchParams: Promise<{ a?: string }> }) {
+  const { t } = await getI18n()
   const sp = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -46,7 +48,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
       </div>
       <div>
         <h1 className="text-2xl font-bold leading-tight" style={{ fontFamily: 'var(--font-display)' }}>
-          Посещаемость
+          {t('grades.69')}
         </h1>
         <p className="text-sm text-gray-500">{subtitle}</p>
       </div>
@@ -61,9 +63,9 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
       return (
         <AppShell {...shell}>
           <div className={wrap}>
-            {header('Статистика по предметам')}
+            {header(t('grades.70'))}
             <div className="rounded-xl border p-6 text-center text-sm text-gray-500" style={cardStyle}>
-              Ребёнок не привязан к вашему профилю
+              {t('grades.54')}
             </div>
           </div>
         </AppShell>
@@ -93,10 +95,10 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
     return (
       <AppShell {...shell}>
         <div className={wrap}>
-          {header('Статистика по предметам')}
+          {header(t('grades.70'))}
           {subjectIds.length === 0 ? (
             <div className="rounded-xl border p-6 text-center text-sm text-gray-500" style={cardStyle}>
-              Отметок посещаемости пока нет
+              {t('grades.71')}
             </div>
           ) : (
             <>
@@ -114,10 +116,10 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-sm font-medium">{subjectName.get(sid) || '—'}</div>
                         <div className="text-xs text-gray-500">
-                          Был {st.present} из {st.total}
-                          {st.late > 0 ? ` · опозданий ${st.late}` : ''}
-                          {st.absent > 0 ? ` · пропусков ${st.absent}` : ''}
-                          {st.excused > 0 ? ` · уваж. ${st.excused}` : ''}
+                          {t('grades.present_of', { n: st.present, total: st.total })}
+                          {st.late > 0 ? t('grades.72', { late: st.late }) : ''}
+                          {st.absent > 0 ? t('grades.73', { absent: st.absent }) : ''}
+                          {st.excused > 0 ? t('grades.74', { excused: st.excused }) : ''}
                         </div>
                       </div>
                       <span
@@ -134,7 +136,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
               {problems.length > 0 && (
                 <>
                   <h2 className="mb-3 text-lg font-semibold" style={{ fontFamily: 'var(--font-display)' }}>
-                    Последние пропуски и опоздания
+                    {t('grades.75')}
                   </h2>
                   <div className="overflow-hidden rounded-xl border" style={cardStyle}>
                     {problems.map((r, i) => (
@@ -155,7 +157,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
                               : { background: 'var(--tint-amber)', color: '#B45309' }
                           }
                         >
-                          {r.status === 'absent' ? 'Отсутствовал' : 'Опоздал'}
+                          {r.status === 'absent' ? t('grades.76') : t('grades.77')}
                         </span>
                       </div>
                     ))}
@@ -190,9 +192,9 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
     return (
       <AppShell {...shell}>
         <div className={wrap}>
-          {header('Отметки по группам')}
+          {header(t('grades.78'))}
           <div className="rounded-xl border p-6 text-center text-sm text-gray-500" style={cardStyle}>
-            Вам пока не назначены предметы и группы
+            {t('grades.57')}
           </div>
         </div>
       </AppShell>
@@ -217,7 +219,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
   return (
     <AppShell {...shell}>
       <div className="mx-auto w-full max-w-4xl px-4 py-5 sm:px-6 sm:py-8">
-        {header('Отметки по группам')}
+        {header(t('grades.78'))}
 
         <div className="mb-4 flex flex-wrap gap-2">
           {assignments.map((a) => (

@@ -6,6 +6,7 @@ import { cardStyle } from '@/components/adminStyles'
 import { fmtDateTime } from '@/lib/guardTime'
 import { fmtDate, gradeStyle } from '@/lib/thesis'
 import { History as HistoryIcon } from 'lucide-react'
+import { getI18n } from '@/lib/i18n/server'
 
 type HistoryRow = {
   id: string
@@ -31,11 +32,12 @@ function Badge({ v }: { v: number }) {
   )
 }
 
-function Change({ r }: { r: HistoryRow }) {
+async function Change({ r }: { r: HistoryRow }) {
+  const { t } = await getI18n()
   if (r.action === 'insert' && r.new_value !== null) {
     return (
       <div className="flex items-center gap-2">
-        <span className="text-xs text-gray-500">Выставлена</span>
+        <span className="text-xs text-gray-500">{t('grades.62')}</span>
         <Badge v={r.new_value} />
       </div>
     )
@@ -52,7 +54,7 @@ function Change({ r }: { r: HistoryRow }) {
   if (r.action === 'delete' && r.old_value !== null) {
     return (
       <div className="flex items-center gap-2">
-        <span className="text-xs" style={{ color: '#C41230' }}>Удалена</span>
+        <span className="text-xs" style={{ color: '#C41230' }}>{t('grades.63')}</span>
         <span className="opacity-60 line-through">
           <Badge v={r.old_value} />
         </span>
@@ -79,6 +81,7 @@ function Chip({ href, active, children }: { href: string; active: boolean; child
 }
 
 export default async function GradeHistoryPage({ searchParams }: { searchParams: Promise<{ a?: string }> }) {
+  const { t } = await getI18n()
   const sp = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -102,7 +105,7 @@ export default async function GradeHistoryPage({ searchParams }: { searchParams:
       </div>
       <div>
         <h1 className="text-2xl font-bold leading-tight" style={{ fontFamily: 'var(--font-display)' }}>
-          История оценок
+          {t('grades.64')}
         </h1>
         <p className="text-sm text-gray-500">{subtitle}</p>
       </div>
@@ -126,11 +129,11 @@ export default async function GradeHistoryPage({ searchParams }: { searchParams:
 
   let rows: HistoryRow[] = []
   let chips: React.ReactNode = null
-  let subtitle = 'Кто и когда менял оценки'
+  let subtitle = t('grades.65')
 
   if (isViewer) {
     const targetId = profile.role === 'student' ? user.id : profile.child_id
-    if (!targetId) return empty('Ребёнок не привязан к вашему профилю', subtitle)
+    if (!targetId) return empty(t('grades.54'), subtitle)
     const { data } = await supabase
       .from('grade_history')
       .select('*')
@@ -149,7 +152,7 @@ export default async function GradeHistoryPage({ searchParams }: { searchParams:
       .map((a) => ({ ...a, label: `${subjectName.get(a.subject_id) || '?'} · ${groupName.get(a.group_id) || '?'}` }))
       .sort((a, b) => a.label.localeCompare(b.label, 'ru'))
 
-    if (assignments.length === 0) return empty('Вам пока не назначены предметы и группы', subtitle)
+    if (assignments.length === 0) return empty(t('grades.57'), subtitle)
 
     const selected = assignments.find((a) => a.id === sp.a) ?? assignments[0]
     subtitle = selected.label
@@ -189,7 +192,7 @@ export default async function GradeHistoryPage({ searchParams }: { searchParams:
         {chips}
         {rows.length === 0 ? (
           <div className="rounded-xl border p-6 text-center text-sm text-gray-500" style={cardStyle}>
-            Изменений пока нет
+            {t('grades.66')}
           </div>
         ) : (
           <div className="flex flex-col gap-3">
@@ -202,7 +205,7 @@ export default async function GradeHistoryPage({ searchParams }: { searchParams:
                     </div>
                     <div className="text-xs text-gray-500">
                       {isViewer ? '' : ''}
-                      {r.lesson_date ? `Урок ${fmtDate(r.lesson_date)}` : 'Дата урока не указана'}
+                      {r.lesson_date ? t('grades.lesson_on', { date: fmtDate(r.lesson_date) }) : t('grades.67')}
                     </div>
                   </div>
                   <Change r={r} />
@@ -213,7 +216,7 @@ export default async function GradeHistoryPage({ searchParams }: { searchParams:
               </div>
             ))}
             {rows.length >= 100 && (
-              <p className="text-center text-xs text-gray-500">Показаны последние 100 изменений</p>
+              <p className="text-center text-xs text-gray-500">{t('grades.68')}</p>
             )}
           </div>
         )}

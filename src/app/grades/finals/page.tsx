@@ -6,16 +6,18 @@ import AppShell from '@/components/AppShell'
 import { cardStyle } from '@/components/adminStyles'
 import FinalsForm from './FinalsForm'
 import { Award, Download } from 'lucide-react'
+import { getI18n } from '@/lib/i18n/server'
+import type { Key } from '@/lib/i18n/dict'
 
-const PERIODS = [
-  { key: 'quarter-1', type: 'quarter', number: 1, label: '1 четверть', short: 'Ч1' },
-  { key: 'quarter-2', type: 'quarter', number: 2, label: '2 четверть', short: 'Ч2' },
-  { key: 'quarter-3', type: 'quarter', number: 3, label: '3 четверть', short: 'Ч3' },
-  { key: 'quarter-4', type: 'quarter', number: 4, label: '4 четверть', short: 'Ч4' },
-  { key: 'semester-1', type: 'semester', number: 1, label: '1 семестр', short: 'С1' },
-  { key: 'semester-2', type: 'semester', number: 2, label: '2 семестр', short: 'С2' },
-  { key: 'year-1', type: 'year', number: 1, label: 'Год', short: 'Год' },
-  { key: 'exam-1', type: 'exam', number: 1, label: 'Экзамен', short: 'Экз' },
+const PERIODS: { key: string; type: string; number: number; label: Key; short: Key }[] = [
+  { key: 'quarter-1', type: 'quarter', number: 1, label: 'grades.38', short: 'grades.39' },
+  { key: 'quarter-2', type: 'quarter', number: 2, label: 'grades.40', short: 'grades.41' },
+  { key: 'quarter-3', type: 'quarter', number: 3, label: 'grades.42', short: 'grades.43' },
+  { key: 'quarter-4', type: 'quarter', number: 4, label: 'grades.44', short: 'grades.45' },
+  { key: 'semester-1', type: 'semester', number: 1, label: 'grades.46', short: 'grades.47' },
+  { key: 'semester-2', type: 'semester', number: 2, label: 'grades.48', short: 'grades.49' },
+  { key: 'year-1', type: 'year', number: 1, label: 'grades.50', short: 'grades.50' },
+  { key: 'exam-1', type: 'exam', number: 1, label: 'grades.51', short: 'grades.52' },
 ]
 
 function currentAcademicYear() {
@@ -122,6 +124,7 @@ export default async function FinalsPage({
 }: {
   searchParams: Promise<{ a?: string; p?: string; y?: string }>
 }) {
+  const { t } = await getI18n()
   const sp = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -144,7 +147,7 @@ export default async function FinalsPage({
       </div>
       <div>
         <h1 className="text-2xl font-bold leading-tight" style={{ fontFamily: 'var(--font-display)' }}>
-          Итоговые оценки
+          {t('grades.53')}
         </h1>
         <p className="text-sm text-gray-500">{subtitle}</p>
       </div>
@@ -159,9 +162,9 @@ export default async function FinalsPage({
       return (
         <AppShell {...shell}>
           <div className="mx-auto w-full max-w-4xl px-4 py-5 sm:px-6 sm:py-8">
-            {header(`${year}/${String(year + 1).slice(2)} учебный год`)}
+            {header(t('grades.year_label', { y: `${year}/${String(year + 1).slice(2)}` }))}
             <div className="rounded-xl border p-6 text-center text-sm text-gray-500" style={cardStyle}>
-              Ребёнок не привязан к вашему профилю
+              {t('grades.54')}
             </div>
           </div>
         </AppShell>
@@ -188,20 +191,20 @@ export default async function FinalsPage({
     return (
       <AppShell {...shell}>
         <div className="mx-auto w-full max-w-4xl px-4 py-5 sm:px-6 sm:py-8">
-          {header(`${year}/${String(year + 1).slice(2)} учебный год`)}
+          {header(t('grades.year_label', { y: `${year}/${String(year + 1).slice(2)}` }))}
           {subjectIds.length === 0 ? (
             <div className="rounded-xl border p-6 text-center text-sm text-gray-500" style={cardStyle}>
-              Итоговых оценок пока нет
+              {t('grades.55')}
             </div>
           ) : (
             <div className="overflow-x-auto rounded-xl border" style={cardStyle}>
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b text-left text-gray-500" style={{ borderColor: 'var(--color-border)' }}>
-                    <th className="px-4 py-3 font-medium">Предмет</th>
+                    <th className="px-4 py-3 font-medium">{t('grades.12')}</th>
                     {PERIODS.map((p) => (
                       <th key={p.key} className="px-2 py-3 text-center font-medium">
-                        {p.short}
+                        {t(p.short)}
                       </th>
                     ))}
                   </tr>
@@ -259,9 +262,9 @@ export default async function FinalsPage({
     return (
       <AppShell {...shell}>
         <div className="mx-auto w-full max-w-4xl px-4 py-5 sm:px-6 sm:py-8">
-          {header('Выставление итогов')}
+          {header(t('grades.56'))}
           <div className="rounded-xl border p-6 text-center text-sm text-gray-500" style={cardStyle}>
-            Вам пока не назначены предметы и группы
+            {t('grades.57')}
           </div>
         </div>
       </AppShell>
@@ -307,7 +310,7 @@ export default async function FinalsPage({
 
     if (pr) {
       hasSuggestions = true
-      periodNote = `Средний балл за ${pr.start_date} — ${pr.end_date}`
+      periodNote = t('grades.58', { start_date: pr.start_date, end_date: pr.end_date })
       const { data: gr } = await supabase
         .from('grades')
         .select('student_id, value')
@@ -322,10 +325,10 @@ export default async function FinalsPage({
         sums.set(g.student_id, cur)
       }
     } else {
-      periodNote = 'Даты этого периода не заданы (таблица academic_periods)'
+      periodNote = t('grades.59')
     }
   } else {
-    periodNote = 'Экзамен: оценка ставится вручную'
+    periodNote = t('grades.60')
   }
 
   const rows = sortedStudents.map((s) => {
@@ -342,7 +345,7 @@ export default async function FinalsPage({
   return (
     <AppShell {...shell}>
       <div className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6 sm:py-8">
-        {header(`${year}/${String(year + 1).slice(2)} учебный год`)}
+        {header(t('grades.year_label', { y: `${year}/${String(year + 1).slice(2)}` }))}
 
         <div className="mb-3 flex flex-wrap gap-2">
           {assignments.map((a) => (
@@ -355,12 +358,12 @@ export default async function FinalsPage({
         <div className="mb-4 flex flex-wrap gap-2">
           {PERIODS.map((p) => (
             <Chip key={p.key} href={`/grades/finals?a=${selected.id}&p=${p.key}`} active={p.key === period.key}>
-              {p.label}
+              {t(p.label)}
             </Chip>
           ))}
         </div>
 
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-gray-500">{periodNote}</p><a href={"/api/export/grades?a=" + selected.id + "&y=" + year} className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 text-xs font-medium" style={{ borderColor: "var(--color-border)" }}><Download size={14} />Журнал в Excel</a></div>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-gray-500">{periodNote}</p><a href={"/api/export/grades?a=" + selected.id + "&y=" + year} className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 text-xs font-medium" style={{ borderColor: "var(--color-border)" }}><Download size={14} />{t('grades.61')}</a></div>
 
         <FinalsForm
           key={`${selected.id}-${period.key}`}
