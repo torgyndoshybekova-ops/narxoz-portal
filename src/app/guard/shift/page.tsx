@@ -43,7 +43,7 @@ async function endShift(formData: FormData) {
 }
 
 export default async function GuardShiftPage() {
-  const { t } = await getI18n()
+  const { t, lang } = await getI18n()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -110,9 +110,9 @@ export default async function GuardShiftPage() {
                     {t('th.74')}
                   </div>
                   <div className="mt-2 text-3xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>
-                    {fmtDuration(minutesBetween(currentShift.started_at))}
+                    {fmtDuration(minutesBetween(currentShift.started_at), lang)}
                   </div>
-                  <div className="mt-1 text-sm opacity-80">{t('gd.started_at', { time: fmtTime(currentShift.started_at) })}</div>
+                  <div className="mt-1 text-sm opacity-80">{t('gd.started_at', { time: fmtTime(currentShift.started_at, lang) })}</div>
                 </div>
 
                 <form className="p-5">
@@ -206,7 +206,7 @@ export default async function GuardShiftPage() {
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold">{name}</div>
                     <div className="text-xs text-gray-500">
-                      {fmtDateTime(s.started_at)} → {s.ended_at ? fmtDateTime(s.ended_at) : t('th.85')}
+                      {fmtDateTime(s.started_at, lang)} → {s.ended_at ? fmtDateTime(s.ended_at, lang) : t('th.85')}
                     </div>
                   </div>
                   <span
@@ -217,7 +217,7 @@ export default async function GuardShiftPage() {
                         : { background: 'var(--tint-green)', color: '#15803D' }
                     }
                   >
-                    {s.ended_at ? fmtDuration(minutesBetween(s.started_at, s.ended_at)) : t('th.85')}
+                    {s.ended_at ? fmtDuration(minutesBetween(s.started_at, s.ended_at), lang) : t('th.85')}
                   </span>
                 </div>
                 {s.notes && (

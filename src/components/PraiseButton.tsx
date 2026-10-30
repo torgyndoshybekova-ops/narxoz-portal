@@ -117,7 +117,7 @@ export default function PraiseButton({
                         }
                       >
                         <Icon size={18} className="shrink-0" />
-                        <span className="text-xs font-medium leading-tight">{v.label}</span>
+                        <span className="text-xs font-medium leading-tight">{t(v.label)}</span>
                       </button>
                     )
                   })}

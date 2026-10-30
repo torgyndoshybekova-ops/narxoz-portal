@@ -1,7 +1,8 @@
+import { getI18n } from '@/lib/i18n/server'
 import { PRAISE_TYPES, type PraiseKind } from '@/lib/praises'
 import { fmtDateTime } from '@/lib/guardTime'
 
-export default function PraiseCard({
+export default async function PraiseCard({
   kind,
   comment,
   senderName,
@@ -14,6 +15,7 @@ export default function PraiseCard({
   createdAt: string
   index?: number
 }) {
+  const { t, lang } = await getI18n()
   const type = PRAISE_TYPES[kind as PraiseKind] ?? PRAISE_TYPES.excellent_work
   const Icon = type.Icon
 
@@ -29,10 +31,10 @@ export default function PraiseCard({
         <Icon size={20} />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold">{type.label}</p>
+        <p className="text-sm font-semibold">{t(type.label)}</p>
         {comment && <p className="mt-0.5 whitespace-pre-wrap text-sm text-gray-600">{comment}</p>}
         <p className="mt-1 text-xs text-gray-400">
-          {senderName} · {fmtDateTime(createdAt)}
+          {senderName} · {fmtDateTime(createdAt, lang)}
         </p>
       </div>
     </div>

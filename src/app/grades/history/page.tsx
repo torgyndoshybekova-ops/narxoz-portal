@@ -33,7 +33,7 @@ function Badge({ v }: { v: number }) {
 }
 
 async function Change({ r }: { r: HistoryRow }) {
-  const { t } = await getI18n()
+  const { t, lang } = await getI18n()
   if (r.action === 'insert' && r.new_value !== null) {
     return (
       <div className="flex items-center gap-2">
@@ -81,7 +81,7 @@ function Chip({ href, active, children }: { href: string; active: boolean; child
 }
 
 export default async function GradeHistoryPage({ searchParams }: { searchParams: Promise<{ a?: string }> }) {
-  const { t } = await getI18n()
+  const { t, lang } = await getI18n()
   const sp = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -211,7 +211,7 @@ export default async function GradeHistoryPage({ searchParams }: { searchParams:
                   <Change r={r} />
                 </div>
                 <div className="text-xs text-gray-500">
-                  {r.changed_by ? people.get(r.changed_by) || '—' : '—'} · {fmtDateTime(r.changed_at)}
+                  {r.changed_by ? people.get(r.changed_by) || '—' : '—'} · {fmtDateTime(r.changed_at, lang)}
                 </div>
               </div>
             ))}

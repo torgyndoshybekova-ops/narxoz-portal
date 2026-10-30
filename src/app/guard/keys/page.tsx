@@ -55,7 +55,7 @@ async function returnKey(formData: FormData) {
 }
 
 export default async function GuardKeysPage() {
-  const { t } = await getI18n()
+  const { t, lang } = await getI18n()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -175,7 +175,7 @@ export default async function GuardKeysPage() {
                             style={{ color: long ? '#B45309' : '#6B7280' }}
                           >
                             <Clock size={12} />
-                            {t('gd.since', { time: fmtTime(log.issued_at), dur: fmtDuration(mins) })}
+                            {t('gd.since', { time: fmtTime(log.issued_at, lang), dur: fmtDuration(mins, lang) })}
                           </div>
                         </div>
                       </div>
@@ -247,8 +247,8 @@ export default async function GuardKeysPage() {
                       {roomById.get(l.key_id) || '—'} · {l.taken_by_name}
                     </div>
                     <div className="text-xs text-gray-500">
-                      {fmtDateTime(l.issued_at)}
-                      {l.returned_at ? ` → ${fmtTime(l.returned_at)}` : ''}
+                      {fmtDateTime(l.issued_at, lang)}
+                      {l.returned_at ? ` → ${fmtTime(l.returned_at, lang)}` : ''}
                     </div>
                   </div>
                   <span

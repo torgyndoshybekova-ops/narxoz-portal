@@ -23,7 +23,7 @@ type LessonRow = {
 type AssignmentMeta = { subjectName: string; groupName: string; subjectId: string; groupId: string }
 
 export default async function BriefPage() {
-  const { t } = await getI18n()
+  const { t, lang } = await getI18n()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -278,7 +278,7 @@ export default async function BriefPage() {
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xl" style={{ background: 'var(--tint-red)' }}>{e.emoji}</span>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold">{e.title}</div>
-                  <div className="truncate text-xs text-gray-500">{fmtEventDate(e.starts_at)}{e.location ? ` · ${e.location}` : ''}</div>
+                  <div className="truncate text-xs text-gray-500">{fmtEventDate(e.starts_at, lang)}{e.location ? ` · ${e.location}` : ''}</div>
                 </div>
                 <PartyPopper size={15} className="shrink-0 text-gray-400" />
               </a>

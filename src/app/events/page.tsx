@@ -19,7 +19,7 @@ function one<T>(v: T | T[] | null | undefined): T | null {
 }
 
 export default async function EventsPage({ searchParams }: { searchParams: Promise<{ tab?: string; c?: string }> }) {
-  const { t } = await getI18n()
+  const { t, lang } = await getI18n()
   const { tab, c: communityParam } = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -83,7 +83,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
         <EventGallery images={e.images} emoji={e.emoji} color={comm?.color} />
         <div className="p-4 space-y-2">
           <h2 className="font-display text-lg font-bold">{e.title}</h2>
-          <p className="text-sm text-gray-500">{fmtEventDate(e.starts_at)}{e.location ? ` · ${e.location}` : ''}</p>
+          <p className="text-sm text-gray-500">{fmtEventDate(e.starts_at, lang)}{e.location ? ` · ${e.location}` : ''}</p>
           {e.description && <p className="text-sm whitespace-pre-wrap">{e.description}</p>}
           <EventActions eventId={e.id} userId={user.id} />
         </div>

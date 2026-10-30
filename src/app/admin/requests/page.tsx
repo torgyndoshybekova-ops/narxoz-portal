@@ -19,7 +19,7 @@ type Req = {
 const roleName = (t: TFn): Record<string, string> => ({ student: t('grades.95'), parent: t('adm.2') })
 
 export default async function AdminRequestsPage() {
-  const { t } = await getI18n()
+  const { t, lang } = await getI18n()
   const supabase = await createClient()
   const { data } = await supabase
     .from('admin_requests')
@@ -39,7 +39,7 @@ export default async function AdminRequestsPage() {
           <div className="min-w-0">
             <p className="font-semibold text-sm">{r.subject}</p>
             <p className="text-xs text-gray-500">
-              {p?.full_name || p?.email || '—'} · {roleName(t)[p?.role || ''] || p?.role} · {fmtDateTime(r.created_at)}
+              {p?.full_name || p?.email || '—'} · {roleName(t)[p?.role || ''] || p?.role} · {fmtDateTime(r.created_at, lang)}
             </p>
           </div>
           {r.status === 'new' ? (

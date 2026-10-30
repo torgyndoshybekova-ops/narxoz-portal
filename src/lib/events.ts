@@ -1,3 +1,5 @@
+import type { Lang } from '@/lib/i18n/dict'
+import { loc } from '@/lib/i18n/units'
 // Мероприятие в чате — обычное сообщение с токеном [[event:<uuid>]].
 const RE = /\[\[event:([0-9a-f-]{36})\]\]/i
 
@@ -28,6 +30,6 @@ export type EventRow = {
   profiles?: { full_name: string | null } | { full_name: string | null }[] | null
 }
 
-export function fmtEventDate(iso: string) {
-  return new Date(iso).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+export function fmtEventDate(iso: string, lang: Lang = 'ru') {
+  return new Date(iso).toLocaleString(loc(lang), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 }

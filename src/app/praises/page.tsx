@@ -17,7 +17,7 @@ function personName(p: PersonRef) {
 }
 
 export default async function PraisesPage() {
-  const { t } = await getI18n()
+  const { t, lang } = await getI18n()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -172,10 +172,10 @@ export default async function PraisesPage() {
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-medium">{name}</div>
                       <div className="truncate text-xs text-gray-500">
-                        {type.label}{p.comment ? ` · ${p.comment}` : ''}
+                        {t(type.label)}{p.comment ? ` · ${p.comment}` : ''}
                       </div>
                     </div>
-                    <div className="shrink-0 text-xs text-gray-400">{fmtDateTime(p.created_at)}</div>
+                    <div className="shrink-0 text-xs text-gray-400">{fmtDateTime(p.created_at, lang)}</div>
                   </div>
                 )
               })}
@@ -227,10 +227,10 @@ export default async function PraisesPage() {
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium">{studentName}</div>
                     <div className="truncate text-xs text-gray-500">
-                      {t('grades.91', { label: type.label, senderName })}
+                      {t('grades.91', { label: t(type.label), senderName })}
                     </div>
                   </div>
-                  <div className="shrink-0 text-xs text-gray-400">{fmtDateTime(p.created_at)}</div>
+                  <div className="shrink-0 text-xs text-gray-400">{fmtDateTime(p.created_at, lang)}</div>
                 </div>
               )
             })}

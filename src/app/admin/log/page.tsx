@@ -103,7 +103,7 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="font-medium">{TABLES[r.table_name] ?? r.table_name}</span>
                 <span className="text-xs font-medium" style={{ color: a.color }}>{a.label}</span>
-                <span className="text-xs text-gray-500 ml-auto">{fmtDateTime(r.at)}</span>
+                <span className="text-xs text-gray-500 ml-auto">{fmtDateTime(r.at, lang)}</span>
               </div>
               <p className="text-xs text-gray-500 mt-0.5">
                 {p?.full_name || p?.email || 'система'}{r.actor_role ? ` · ${ROLE[r.actor_role] ?? r.actor_role}` : ''}

@@ -62,7 +62,7 @@ async function createHomework(formData: FormData) {
 }
 
 export default async function HomeworkPage({ searchParams }: { searchParams: Promise<{ a?: string }> }) {
-  const { t } = await getI18n()
+  const { t, lang } = await getI18n()
   const sp = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -165,7 +165,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: Pro
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-semibold">{h.title}</div>
                       <div className="truncate text-xs text-gray-500">
-                        {t('hw.subj_due', { subject: subjectName, date: fmtDueShort(h.due_at) })}
+                        {t('hw.subj_due', { subject: subjectName, date: fmtDueShort(h.due_at, lang) })}
                       </div>
                     </div>
                     <span
@@ -319,7 +319,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: Pro
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold">{h.title}</div>
                     <div className="truncate text-xs text-gray-500">
-                      {t('hw.due_x', { date: fmtDueShort(h.due_at) })}
+                      {t('hw.due_x', { date: fmtDueShort(h.due_at, lang) })}
                       {overdue ? t('th.53') : ''}
                     </div>
                   </div>

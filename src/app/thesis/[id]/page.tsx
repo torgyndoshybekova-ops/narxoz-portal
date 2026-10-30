@@ -134,7 +134,7 @@ function H2({ children }: { children: React.ReactNode }) {
 }
 
 export default async function ThesisDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { t } = await getI18n()
+  const { t, lang } = await getI18n()
   const { id } = await params
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -201,7 +201,7 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
               className="shrink-0 rounded-full px-2.5 py-1 text-xs font-medium"
               style={{ background: st.bg, color: st.color }}
             >
-              {st.label}
+              {t(st.label)}
             </span>
           </div>
           {thesis.description && (
@@ -482,8 +482,8 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-medium">{f.file_name}</div>
                 <div className="text-xs text-gray-500">
-                  {fmtDateTime(f.created_at)}
-                  {f.size_bytes ? ` · ${fmtSize(f.size_bytes)}` : ''}
+                  {fmtDateTime(f.created_at, lang)}
+                  {f.size_bytes ? ` · ${fmtSize(f.size_bytes, lang)}` : ''}
                   {f.uploaded_by === thesis.student_id ? t('th.by_student') : t('th.by_sup')}
                 </div>
               </div>

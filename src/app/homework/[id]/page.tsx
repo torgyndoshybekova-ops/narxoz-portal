@@ -92,7 +92,7 @@ async function gradeSubmission(formData: FormData) {
 }
 
 export default async function HomeworkDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { t } = await getI18n()
+  const { t, lang } = await getI18n()
   const { id } = await params
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -139,7 +139,7 @@ export default async function HomeworkDetailPage({ params }: { params: Promise<{
         )}
       </div>
       <p className="text-sm text-gray-500">
-        {t('hw.subj_group_due', { subject: subjectName, group: groupName, date: fmtDueShort(hw.due_at) })}
+        {t('hw.subj_group_due', { subject: subjectName, group: groupName, date: fmtDueShort(hw.due_at, lang) })}
       </p>
       {hw.description && <p className="mt-3 whitespace-pre-wrap text-sm text-gray-700">{hw.description}</p>}
     </div>
@@ -413,7 +413,7 @@ export default async function HomeworkDetailPage({ params }: { params: Promise<{
             )}
 
             {mySub?.submitted_at && (
-              <p className="mt-2 text-xs text-gray-500">{t('hw.submitted_on', { date: fmtDueShort(mySub.submitted_at) })}</p>
+              <p className="mt-2 text-xs text-gray-500">{t('hw.submitted_on', { date: fmtDueShort(mySub.submitted_at, lang) })}</p>
             )}
           </>
         )}

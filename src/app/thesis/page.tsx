@@ -160,21 +160,21 @@ export default async function ThesisPage() {
           </div>
         ) : (
           <div className="flex flex-col gap-3">
-            {sorted.map((t) => {
-              const st = STATUS[t.status] ?? STATUS.pending
-              const stu = people.get(t.student_id)
-              const sup = people.get(t.supervisor_id)
+            {sorted.map((th) => {
+              const st = STATUS[th.status] ?? STATUS.pending
+              const stu = people.get(th.student_id)
+              const sup = people.get(th.supervisor_id)
               const stuName = stu?.full_name || stu?.email || '—'
               return (
                 <Link
-                  key={t.id}
-                  href={`/thesis/${t.id}`}
+                  key={th.id}
+                  href={`/thesis/${th.id}`}
                   className="flex items-center gap-3 rounded-xl border p-4 transition-colors hover:border-[var(--color-primary)]"
                   style={cardStyle}
                 >
                   <Avatar name={stuName} role="student" avatarUrl={stu?.avatar_url ?? null} size={44} />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-semibold">{t.title}</div>
+                    <div className="truncate text-sm font-semibold">{th.title}</div>
                     <div className="truncate text-xs text-gray-500">
                       {stuName}
                       {profile.role === 'admin' ? t('th.sup_x', { name: sup?.full_name || sup?.email || '—' }) : ''}
@@ -184,7 +184,7 @@ export default async function ThesisPage() {
                     className="shrink-0 rounded-full px-2.5 py-1 text-xs font-medium"
                     style={{ background: st.bg, color: st.color }}
                   >
-                    {st.label}
+                    {t(st.label)}
                   </span>
                   <ChevronRight size={16} className="shrink-0 text-gray-400" />
                 </Link>

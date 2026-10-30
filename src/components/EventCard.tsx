@@ -9,7 +9,7 @@ import { useI18n } from '@/lib/i18n/client'
 
 // Карточка мероприятия внутри чата.
 export default function EventCard({ eventId, userId }: { eventId: string; userId: string }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [ev, setEv] = useState<EventRow | null | undefined>(undefined)
 
   useEffect(() => {
@@ -25,7 +25,7 @@ export default function EventCard({ eventId, userId }: { eventId: string; userId
       <EventGallery images={ev.images?.slice(0, 1)} emoji={ev.emoji} compact />
       <div className="p-3 space-y-2">
         <a href={`/events#event-${ev.id}`} className="font-medium leading-snug block">{ev.title}</a>
-        <p className="text-xs text-gray-500">{fmtEventDate(ev.starts_at)}{ev.location ? ` · ${ev.location}` : ''}</p>
+        <p className="text-xs text-gray-500">{fmtEventDate(ev.starts_at, lang)}{ev.location ? ` · ${ev.location}` : ''}</p>
         <EventActions eventId={ev.id} userId={userId} />
       </div>
     </div>

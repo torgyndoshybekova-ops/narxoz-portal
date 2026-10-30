@@ -59,7 +59,7 @@ function statusOf(inv: Invite, t: TFn) {
 }
 
 export default async function InvitesPage({ searchParams }: { searchParams: Promise<{ role?: string }> }) {
-  const { t } = await getI18n()
+  const { t, lang } = await getI18n()
   const sp = await searchParams
   const filter = sp.role && sp.role in ROLE_TONE(t) ? sp.role : ''
 
@@ -182,7 +182,7 @@ export default async function InvitesPage({ searchParams }: { searchParams: Prom
                   <div className="truncate text-xs text-gray-500">
                     {tone.label}
                     {groupName ? ` · ${groupName}` : ''}
-                    {inv.created_at ? ` · ${fmtDateTime(inv.created_at)}` : ''}
+                    {inv.created_at ? ` · ${fmtDateTime(inv.created_at, lang)}` : ''}
                   </div>
                 </div>
                 <span
