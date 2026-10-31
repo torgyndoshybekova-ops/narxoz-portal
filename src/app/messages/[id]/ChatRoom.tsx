@@ -13,7 +13,8 @@ import EmojiPicker from '@/components/EmojiPicker'
 import MessageSheet, { useLongPress } from '@/components/MessageSheet'
 import { useI18n } from '@/lib/i18n/client'
 import { dbMsg } from '@/lib/dbError'
-import { LOCALES, type Lang, type TFn } from '@/lib/i18n/dict'
+import type { Lang, TFn } from '@/lib/i18n/dict'
+import { fmtHM, fmtDayMonth } from '@/lib/i18n/units'
 
 type Reaction = {
   emoji: string
@@ -44,9 +45,9 @@ type Member = {
   avatar_url: string | null 
 }
 
-function formatTime(iso: string, lang: Lang) {
+function formatTime(iso: string, _lang?: Lang) {
   if (!iso) return ''
-  return new Date(iso).toLocaleTimeString(LOCALES[lang], { hour: '2-digit', minute: '2-digit' })
+  return fmtHM(iso)
 }
 
 function formatDateLabel(iso: string, t: TFn, lang: Lang) {
@@ -60,7 +61,7 @@ function formatDateLabel(iso: string, t: TFn, lang: Lang) {
 
   if (sameDay(date, today)) return t('msg.11')
   if (sameDay(date, yesterday)) return t('msg.12')
-  return date.toLocaleDateString(LOCALES[lang], { day: 'numeric', month: 'long' })
+  return fmtDayMonth(date, lang)
 }
 
 export default function ChatRoom({

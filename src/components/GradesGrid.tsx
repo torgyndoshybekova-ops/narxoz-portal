@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Plus, X } from 'lucide-react'
 import PraiseButton from './PraiseButton'
 import { useI18n } from '@/lib/i18n/client'
-import { LOCALES, type Lang } from '@/lib/i18n/dict'
+import { fmtDM } from '@/lib/i18n/units'
 import { dbMsg } from '@/lib/dbError'
 import { almatyToday } from '@/lib/dates'
 
@@ -18,9 +18,8 @@ function gradeColor(value: number) {
   return { bg: '#FCE9E9', text: '#B91C2C' }
 }
 
-function formatDateShort(iso: string, lang: Lang) {
-  const d = new Date(iso + 'T00:00:00')
-  return d.toLocaleDateString(LOCALES[lang], { day: '2-digit', month: '2-digit' })
+function formatDateShort(iso: string) {
+  return fmtDM(iso)
 }
 
 export default function GradesGrid({
@@ -137,7 +136,7 @@ export default function GradesGrid({
                     className="px-3 py-3 text-center font-medium text-gray-600 border-b whitespace-nowrap"
                     style={{ borderColor: 'var(--color-border)', minWidth: 64 }}
                   >
-                    {formatDateShort(date, lang)}
+                    {formatDateShort(date)}
                   </th>
                 ))}
                 <th className="px-2 py-3 border-b" style={{ borderColor: 'var(--color-border)' }}>

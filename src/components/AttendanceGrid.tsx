@@ -6,7 +6,8 @@ import { Plus, X, Check, Clock, Ban, ShieldCheck } from 'lucide-react'
 import PraiseButton from './PraiseButton'
 import { useI18n } from '@/lib/i18n/client'
 import { dbMsg } from '@/lib/dbError'
-import { LOCALES, type Key, type Lang } from '@/lib/i18n/dict'
+import type { Key } from '@/lib/i18n/dict'
+import { fmtDM } from '@/lib/i18n/units'
 import { almatyToday } from '@/lib/dates'
 
 type Student = { id: string; full_name: string | null; email: string }
@@ -22,9 +23,8 @@ const LOOK: Record<Status, { bg: string; fg: string; Icon: typeof Check; label: 
   excused: { bg: 'var(--tint-blue)', fg: '#1D4E89', Icon: ShieldCheck, label: 'grades.93' },
 }
 
-function fmtShort(iso: string, lang: Lang) {
-  const d = new Date(iso + 'T00:00:00')
-  return d.toLocaleDateString(LOCALES[lang], { day: '2-digit', month: '2-digit' })
+function fmtShort(iso: string) {
+  return fmtDM(iso)
 }
 
 export default function AttendanceGrid({
@@ -146,7 +146,7 @@ export default function AttendanceGrid({
                     className="border-b px-2 py-2 text-center font-medium text-gray-600"
                     style={{ borderColor: 'var(--color-border)', minWidth: 74 }}
                   >
-                    <div>{fmtShort(date, lang)}</div>
+                    <div>{fmtShort(date)}</div>
                     <button
                       onClick={() => markAllPresent(date)}
                       disabled={busy === `col-${date}`}
