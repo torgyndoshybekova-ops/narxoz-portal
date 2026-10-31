@@ -16,6 +16,14 @@ const RULES: { re: RegExp; key: Parameters<TFn>[0]; vars?: (m: RegExpMatchArray)
   { re: /Слишком много комментариев/, key: 'dberr.rl_comments' },
   { re: /Слишком много мероприятий/, key: 'dberr.rl_events' },
   { re: /Слишком много заявок/, key: 'dberr.rl_requests' },
+  { re: /Есть просроченные книги/, key: 'dberr.lib_overdue' },
+  { re: /Достигнут лимит книг \((\d+)\)/, key: 'dberr.lib_limit', vars: (m) => ({ n: m[1] }) },
+  { re: /Нельзя менять читателя или книгу/, key: 'dberr.lib_fixed' },
+  { re: /Недопустимый переход статуса: (\S+) → (\S+)/, key: 'dberr.lib_transition', vars: (m) => ({ from: m[1], to: m[2] }) },
+  { re: /Свободных экземпляров этой книги нет/, key: 'dberr.lib_no_copies' },
+  { re: /Укажите срок возврата не раньше/, key: 'dberr.lib_due' },
+  { re: /Экземпляров должно быть не меньше одного/, key: 'dberr.lib_copies_min' },
+  { re: /Нельзя оставить меньше экземпляров, чем сейчас занято \((\d+)\)/, key: 'dberr.lib_copies_taken', vars: (m) => ({ n: m[1] }) },
 ]
 
 export function dbMsg(msg: string | null | undefined, t: TFn): string {

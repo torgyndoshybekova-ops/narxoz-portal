@@ -91,7 +91,8 @@ async function addBook(formData: FormData) {
   'use server'
   let title = String(formData.get('title') || '').trim().slice(0, 200)
   let author = String(formData.get('author') || '').trim().slice(0, 200)
-  const category = String(formData.get('category') || 'fiction')
+  const rawCategory = String(formData.get('category') || 'fiction')
+  const category = (CATEGORIES as readonly string[]).includes(rawCategory) ? rawCategory : 'fiction'
   const totalCopies = Math.max(1, Math.round(Number(formData.get('total_copies')) || 1))
   const isbn = String(formData.get('isbn') || '').trim().replace(/[- ]/g, '')
   const pdfUrl = String(formData.get('pdf_url') || '').trim()
@@ -161,6 +162,7 @@ async function approveLoan(formData: FormData) {
     .from('book_loans')
     .update({ status: 'approved', approved_at: new Date().toISOString(), librarian_id: user?.id })
     .eq('id', loanId)
+    .eq('status', 'requested')
   revalidatePath('/library')
 }
 
@@ -175,6 +177,7 @@ async function rejectLoan(formData: FormData) {
     .from('book_loans')
     .update({ status: 'rejected', reject_reason: reason || null, librarian_id: user?.id })
     .eq('id', loanId)
+    .in('status', ['requested', 'approved'])
   revalidatePath('/library')
 }
 
@@ -192,6 +195,7 @@ async function issueLoan(formData: FormData) {
     .from('book_loans')
     .update({ status: 'issued', issued_at: new Date().toISOString(), due_date: dueDate })
     .eq('id', loanId)
+    .eq('status', 'approved')
     
   revalidatePath('/library')
 }
@@ -201,7 +205,7 @@ async function returnLoan(formData: FormData) {
   const loanId = String(formData.get('loan_id') || '')
   if (!loanId) return
   const supabase = await createClient()
-  await supabase.from('book_loans').update({ status: 'returned', returned_at: new Date().toISOString() }).eq('id', loanId)
+  await supabase.from('book_loans').update({ status: 'returned', returned_at: new Date().toISOString() }).eq('id', loanId).eq('status', 'issued')
   revalidatePath('/library')
 }
 

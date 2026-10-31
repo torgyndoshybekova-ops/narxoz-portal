@@ -15,4 +15,12 @@ export const dberr = {
   'dberr.rl_comments': ['Слишком много комментариев. Подождите минуту.', 'Пікірлер тым көп. Бір минут күтіңіз.', 'Too many comments. Wait a minute.'],
   'dberr.rl_events': ['Слишком много мероприятий за час. Попробуйте позже.', 'Бір сағатта іс-шаралар тым көп. Кейінірек қайталаңыз.', 'Too many events in an hour. Try again later.'],
   'dberr.rl_requests': ['Слишком много заявок за час. Подождите.', 'Бір сағатта өтінімдер тым көп. Күте тұрыңыз.', 'Too many requests in an hour. Please wait.'],
+  'dberr.lib_overdue': ['Есть просроченные книги: сначала верните их в библиотеку', 'Мерзімі өткен кітаптар бар: алдымен оларды кітапханаға қайтарыңыз', 'You have overdue books: return them to the library first'],
+  'dberr.lib_limit': ['Достигнут лимит книг ({n})', 'Кітап лимиті жетті ({n})', 'Book limit reached ({n})'],
+  'dberr.lib_fixed': ['Нельзя менять читателя или книгу в заявке', 'Өтінімде оқырманды немесе кітапты өзгертуге болмайды', 'The reader or the book of a request cannot be changed'],
+  'dberr.lib_transition': ['Недопустимый переход статуса: {from} → {to}', 'Мәртебені мұндай өзгертуге болмайды: {from} → {to}', 'Invalid status change: {from} → {to}'],
+  'dberr.lib_no_copies': ['Свободных экземпляров этой книги нет', 'Бұл кітаптың бос даналары жоқ', 'No free copies of this book'],
+  'dberr.lib_due': ['Укажите срок возврата не раньше сегодняшнего дня', 'Қайтару мерзімін бүгіннен кешіктірмей көрсетіңіз', 'Set a return date no earlier than today'],
+  'dberr.lib_copies_min': ['Экземпляров должно быть не меньше одного', 'Даналар саны біреуден кем болмауы керек', 'There must be at least one copy'],
+  'dberr.lib_copies_taken': ['Нельзя оставить меньше экземпляров, чем сейчас занято ({n})', 'Қазір бос емес даналардан ({n}) аз қалдыруға болмайды', 'You cannot keep fewer copies than are currently taken ({n})'],
 } as const satisfies Rows
