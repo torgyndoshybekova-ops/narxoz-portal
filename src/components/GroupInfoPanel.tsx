@@ -178,7 +178,7 @@ export default function GroupInfoPanel({
               <input value={query} onChange={(e) => search(e.target.value)} placeholder={t('msg.57')} className={inputClass} style={inputStyle} autoFocus />
               {found.map((p) => (
                 <button key={p.id} onClick={() => addMember(p)} className="w-full flex items-center gap-3 py-2 px-2 rounded-md hover:bg-black/5 text-left">
-                  <Avatar name={p.full_name || p.email} role={p.role} avatarUrl={p.avatar_url} size={32} />
+                  <Avatar name={p.full_name || p.email} role={p.role} avatarUrl={p.avatar_url} size={32} userId={p.id} />
                   <span className="text-sm truncate">{p.full_name || p.email}</span>
                 </button>
               ))}
@@ -189,7 +189,7 @@ export default function GroupInfoPanel({
           <div className="space-y-1">
             {members.map((m) => (
               <div key={m.id} className="flex items-center gap-3 py-2">
-                <a href={`/u/${m.id}`} className="shrink-0"><Avatar name={m.full_name || m.email} role={m.role} avatarUrl={m.avatar_url} size={36} /></a>
+                <a href={`/u/${m.id}`} className="shrink-0"><Avatar name={m.full_name || m.email} role={m.role} avatarUrl={m.avatar_url} size={36} userId={m.id} /></a>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium truncate">
                     {m.full_name || m.email}

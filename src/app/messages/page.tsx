@@ -178,7 +178,7 @@ export default async function MessagesPage() {
                     className="channel-card group flex items-center gap-4 rounded-md border p-4 transition-colors"
                     style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
                   >
-                    <Avatar name={c.full_name || c.email} role={c.role} avatarUrl={c.avatar_url} size={44} />
+                    <Avatar name={c.full_name || c.email} role={c.role} avatarUrl={c.avatar_url} size={44} userId={c.id} />
                     <div className="flex-1 min-w-0">
                       <p className="font-medium truncate">{c.full_name || c.email}</p>
                       <p className="text-xs text-gray-500 truncate flex items-center gap-1">

@@ -119,7 +119,7 @@ export default async function UserProfilePage({ params }: { params: Promise<{ id
         <div className="px-5 pb-6 sm:px-8">
           <div className="-mt-14 flex items-end justify-between gap-3 sm:-mt-16">
             <div className="rounded-full p-1" style={{ background: 'var(--color-surface)' }}>
-              <Avatar name={name} role={p.role} size={112} avatarUrl={p.avatar_url} />
+              <Avatar name={name} role={p.role} size={112} avatarUrl={p.avatar_url} userId={p.id} />
             </div>
             <div className="flex items-center gap-2 pb-1">
               {isSelf ? (

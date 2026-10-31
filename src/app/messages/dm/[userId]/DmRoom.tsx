@@ -366,7 +366,7 @@ export default function DmRoom({
           <ArrowLeft size={20} />
         </a>
         <a href={`/u/${contactId}`} className="flex min-w-0 items-center gap-3 hover:opacity-90">
-          <Avatar name={contactName} role={contactRole || undefined} size={38} />
+          <Avatar name={contactName} role={contactRole || undefined} size={38} userId={contactId} />
           <div className="min-w-0">
             <h1 className="font-display text-base sm:text-lg font-bold truncate text-white drop-shadow-sm">{contactName}</h1>
             {contactRole && <p className="text-[11px] text-gray-300 truncate">{contactRole}</p>}

@@ -38,4 +38,7 @@ export const prof = {
   'prof.saved': ['Сохранено ✓', 'Сақталды ✓', 'Saved ✓'],
   'prof.preview': ['Посмотреть, как видят другие', 'Басқалар қалай көретінін қарау', 'See how others view it'],
   'prof.err_save': ['Не удалось сохранить: ', 'Сақтау мүмкін болмады: ', 'Could not save: '],
+  'prof.online': ['В сети', 'Желіде', 'Online'],
+  'prof.show_online': ['Показывать, что я в сети', 'Желіде екенімді көрсету', 'Show that I am online'],
+  'prof.show_online_d': ['Зелёный значок рядом с аватаркой. Если выключить, другие не увидят вас в сети, но вы продолжите видеть их.', 'Аватар жанындағы жасыл белгі. Өшірсеңіз, сіз жоқ сияқты көрінесіз, ал басқаларды көре бересіз.', 'A green dot next to your avatar. If turned off, others will not see you online, but you still see them.'],
 } as const satisfies Rows

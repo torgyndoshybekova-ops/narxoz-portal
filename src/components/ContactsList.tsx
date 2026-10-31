@@ -181,7 +181,7 @@ export default function ContactsList({
                       className="absolute left-0 top-0 bottom-0 w-1"
                       style={{ background: accentColors[p.role] || accentColors.student }}
                     />
-                    <Avatar name={p.full_name || p.email || '?'} role={p.role} size={46} avatarUrl={p.avatar_url} />
+                    <Avatar name={p.full_name || p.email || '?'} role={p.role} size={46} avatarUrl={p.avatar_url} userId={p.id} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <p className="font-semibold text-sm truncate">{p.full_name || '—'}</p>
@@ -235,7 +235,7 @@ export default function ContactsList({
               <button onClick={() => setOpen(null)} aria-label={t('msg.47')} className="p-1 text-gray-400"><X size={20} /></button>
             </div>
             <div className="flex justify-center">
-              <Avatar name={open.full_name || open.email || '?'} role={open.role} size={84} avatarUrl={open.avatar_url} />
+              <Avatar name={open.full_name || open.email || '?'} role={open.role} size={84} avatarUrl={open.avatar_url} userId={open.id} />
             </div>
             <div>
               <p className="font-display text-xl font-bold">{open.full_name || '—'}</p>

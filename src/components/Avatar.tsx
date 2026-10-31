@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import OnlineDot from './OnlineDot'
 
 const roleColors: Record<string, { bg: string; text: string }> = {
   admin: { bg: '#1C1B1A', text: '#fff' },
@@ -14,10 +15,33 @@ export default function Avatar({
   role,
   size = 40,
   avatarUrl,
+  userId,
 }: {
   name: string
   role?: string
   size?: number
+  avatarUrl?: string | null
+  userId?: string
+}) {
+  const base = <AvatarBase name={name} role={role} size={size} avatarUrl={avatarUrl} />
+  if (!userId) return base
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      {base}
+      <OnlineDot userId={userId} size={size} />
+    </div>
+  )
+}
+
+function AvatarBase({
+  name,
+  role,
+  size,
+  avatarUrl,
+}: {
+  name: string
+  role?: string
+  size: number
   avatarUrl?: string | null
 }) {
   if (avatarUrl) {

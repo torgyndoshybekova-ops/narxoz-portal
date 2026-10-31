@@ -46,7 +46,7 @@ export default async function ProfilePage() {
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
   if (!profile) redirect('/login')
 
-  const { data: about } = await supabase.from('profile_about').select('bio, visibility, show_activity').eq('id', user.id).maybeSingle()
+  const { data: about } = await supabase.from('profile_about').select('bio, visibility, show_activity, show_online').eq('id', user.id).maybeSingle()
 
   let parentSection = null
   let statsSection = null
@@ -152,6 +152,7 @@ export default async function ProfilePage() {
           initialBio={about?.bio ?? ''}
           initialVisibility={(about?.visibility as 'college' | 'group' | 'private') ?? 'college'}
           initialShowActivity={about?.show_activity ?? true}
+          initialShowOnline={about?.show_online ?? true}
         />
 
         <div

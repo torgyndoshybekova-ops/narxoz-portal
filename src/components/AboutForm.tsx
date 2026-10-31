@@ -6,6 +6,7 @@ import { Globe, Users, Lock, Eye } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/client'
 import { dbMsg } from '@/lib/dbError'
+import { setPresenceVisible } from '@/lib/presence'
 
 type Vis = 'college' | 'group' | 'private'
 const MAX = 300
@@ -15,17 +16,20 @@ export default function AboutForm({
   initialBio,
   initialVisibility,
   initialShowActivity,
+  initialShowOnline,
 }: {
   userId: string
   initialBio: string
   initialVisibility: Vis
   initialShowActivity: boolean
+  initialShowOnline: boolean
 }) {
   const { t } = useI18n()
   const supabase = createClient()
   const [bio, setBio] = useState(initialBio)
   const [vis, setVis] = useState<Vis>(initialVisibility)
   const [showActivity, setShowActivity] = useState(initialShowActivity)
+  const [showOnline, setShowOnline] = useState(initialShowOnline)
   const [state, setState] = useState<'idle' | 'saving' | 'saved'>('idle')
   const [error, setError] = useState<string | null>(null)
 
@@ -40,12 +44,13 @@ export default function AboutForm({
     setError(null)
     const { error: err } = await supabase
       .from('profile_about')
-      .upsert({ id: userId, bio: bio.trim().slice(0, MAX), visibility: vis, show_activity: showActivity })
+      .upsert({ id: userId, bio: bio.trim().slice(0, MAX), visibility: vis, show_activity: showActivity, show_online: showOnline })
     if (err) {
       setError(t('prof.err_save') + dbMsg(err.message, t))
       setState('idle')
       return
     }
+    setPresenceVisible(showOnline)
     setState('saved')
     setTimeout(() => setState('idle'), 2000)
   }
@@ -118,6 +123,19 @@ export default function AboutForm({
           checked={showActivity}
           onChange={(e) => setShowActivity(e.target.checked)}
           className="h-5 w-5 accent-[var(--color-primary)]"
+        />
+      </label>
+
+      <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3 py-2.5" style={{ borderColor: 'var(--color-border)' }}>
+        <span className="min-w-0">
+          <span className="block text-sm font-medium">{t('prof.show_online')}</span>
+          <span className="block text-xs text-gray-500">{t('prof.show_online_d')}</span>
+        </span>
+        <input
+          type="checkbox"
+          checked={showOnline}
+          onChange={(e) => setShowOnline(e.target.checked)}
+          className="h-5 w-5 shrink-0 accent-[var(--color-primary)]"
         />
       </label>
 

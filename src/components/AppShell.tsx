@@ -5,6 +5,7 @@ import Sidebar from './Sidebar'
 import { Menu, X } from 'lucide-react'
 import Logo from './Logo'
 import { useI18n } from '@/lib/i18n/client'
+import PresenceBoot from './PresenceBoot'
 
 type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library'
 
@@ -24,6 +25,7 @@ export default function AppShell({
 
   return (
     <div className="min-h-screen flex relative">
+      <PresenceBoot />
       <div
         className="lg:hidden fixed top-0 left-0 right-0 z-30 flex items-center justify-between px-4 h-14 border-b no-print"
         style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}

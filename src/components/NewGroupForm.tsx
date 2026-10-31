@@ -117,7 +117,7 @@ export default function NewGroupForm({ currentUserId, contacts }: { currentUserI
                     background: isSelected ? 'rgba(196,18,48,0.06)' : 'transparent',
                   }}
                 >
-                  <Avatar name={c.full_name || c.email} role={c.role} avatarUrl={c.avatar_url} size={36} />
+                  <Avatar name={c.full_name || c.email} role={c.role} avatarUrl={c.avatar_url} size={36} userId={c.id} />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">{c.full_name || c.email}</p>
                     <p className="text-xs text-gray-500 truncate">{c.email}</p>
