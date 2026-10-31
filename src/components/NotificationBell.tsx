@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/client'
 import type { TFn } from '@/lib/i18n/dict'
@@ -82,6 +83,8 @@ type Pos = { mobile: boolean; left: number; top: number }
 
 export default function NotificationBell({ userId }: { userId?: string }) {
   const { t } = useI18n()
+  const pathname = usePathname()
+  const pathRef = useRef(pathname)
   const supabase = createClient()
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [isOpen, setIsOpen] = useState(false)
@@ -93,6 +96,14 @@ export default function NotificationBell({ userId }: { userId?: string }) {
   const btnRef = useRef<HTMLButtonElement>(null)
 
   const unreadCount = notifications.filter((n) => !n.is_read).length
+
+  // Открыт чат, в который приходит сообщение, — уведомление о нём не нужно: сразу считаем прочитанным
+  useEffect(() => {
+    pathRef.current = pathname
+    if (!activeUserId || !pathname.startsWith('/messages/')) return
+    setNotifications((prev) => prev.map((n) => (n.link === pathname ? { ...n, is_read: true } : n)))
+    void supabase.from('notifications').update({ is_read: true }).eq('user_id', activeUserId).eq('link', pathname).eq('is_read', false)
+  }, [pathname, activeUserId, supabase])
 
   useEffect(() => {
     setMounted(true)
@@ -162,6 +173,13 @@ export default function NotificationBell({ userId }: { userId?: string }) {
         },
         (payload) => {
           const newNotif = payload.new as Notification
+
+          // Пользователь уже в этом чате (вкладка активна) — без всплывашки, звука и бейджа
+          if (newNotif.link && newNotif.link === pathRef.current && !document.hidden) {
+            setNotifications((prev) => [{ ...newNotif, is_read: true }, ...prev.slice(0, 9)])
+            void supabase.from('notifications').update({ is_read: true }).eq('id', newNotif.id)
+            return
+          }
 
           setNotifications((prev) => [newNotif, ...prev.slice(0, 9)])
           setActiveToasts((prev) => [...prev, newNotif])
