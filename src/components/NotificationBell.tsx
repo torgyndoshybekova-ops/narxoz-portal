@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/client'
 import type { TFn } from '@/lib/i18n/dict'
 import {
-  Bell, BellOff, Check, ExternalLink, X, MessageSquare,
+  Bell, BellOff, Check, X, MessageSquare,
   GraduationCap, ClipboardCheck, BookOpenCheck, FileText, BookMarked, Sparkles,
 } from 'lucide-react'
 
@@ -19,27 +19,27 @@ type Notification = {
   created_at: string
 }
 
-function kindOf(n: Notification): { Icon: typeof Bell; bg: string; fg: string; action: 'act.grades' | 'act.attendance' | 'act.task' | 'act.thesis' | 'act.library' | 'act.praise' | 'act.chat' } {
+function kindOf(n: Notification): { Icon: typeof Bell; bg: string; fg: string; grad: string; action: 'act.grades' | 'act.attendance' | 'act.task' | 'act.thesis' | 'act.library' | 'act.praise' | 'act.chat' } {
   const t = n.title.toLowerCase()
   if (t.includes('оценк') && !t.includes('защит')) {
-    return { Icon: GraduationCap, bg: 'var(--tint-green)', fg: '#15803D', action: 'act.grades' }
+    return { Icon: GraduationCap, bg: 'var(--tint-green)', fg: '#15803D', grad: 'linear-gradient(135deg,#34d399,#059669)', action: 'act.grades' }
   }
   if (t.includes('пропуск') || t.includes('опоздан')) {
-    return { Icon: ClipboardCheck, bg: 'var(--tint-amber)', fg: '#B45309', action: 'act.attendance' }
+    return { Icon: ClipboardCheck, bg: 'var(--tint-amber)', fg: '#B45309', grad: 'linear-gradient(135deg,#fbbf24,#d97706)', action: 'act.attendance' }
   }
   if (t.includes('задани') || t.includes('работа')) {
-    return { Icon: BookOpenCheck, bg: 'var(--tint-blue)', fg: '#1D4E89', action: 'act.task' }
+    return { Icon: BookOpenCheck, bg: 'var(--tint-blue)', fg: '#1D4E89', grad: 'linear-gradient(135deg,#60a5fa,#2563eb)', action: 'act.task' }
   }
   if (t.includes('диплом') || t.includes('тема') || t.includes('защит')) {
-    return { Icon: FileText, bg: 'var(--tint-red)', fg: 'var(--color-primary)', action: 'act.thesis' }
+    return { Icon: FileText, bg: 'var(--tint-red)', fg: 'var(--color-primary)', grad: 'linear-gradient(135deg,#fb7185,#e11d48)', action: 'act.thesis' }
   }
   if (t.includes('книг') || t.includes('заявка на книгу')) {
-    return { Icon: BookMarked, bg: 'var(--tint-blue)', fg: '#1D4E89', action: 'act.library' }
+    return { Icon: BookMarked, bg: 'var(--tint-blue)', fg: '#1D4E89', grad: 'linear-gradient(135deg,#a78bfa,#6d28d9)', action: 'act.library' }
   }
   if (t.includes('похвал')) {
-    return { Icon: Sparkles, bg: 'var(--tint-amber)', fg: '#B45309', action: 'act.praise' }
+    return { Icon: Sparkles, bg: 'var(--tint-amber)', fg: '#B45309', grad: 'linear-gradient(135deg,#fcd34d,#f59e0b)', action: 'act.praise' }
   }
-  return { Icon: MessageSquare, bg: 'var(--tint-neutral)', fg: 'var(--color-ink)', action: 'act.chat' }
+  return { Icon: MessageSquare, bg: 'var(--tint-neutral)', fg: 'var(--color-ink)', grad: 'linear-gradient(135deg,#94a3b8,#475569)', action: 'act.chat' }
 }
 
 function timeAgo(iso: string, t: TFn): string {
@@ -55,24 +55,26 @@ function timeAgo(iso: string, t: TFn): string {
 const TOAST_MS = 4500
 
 const CSS = `
-@keyframes toastSlideIn{0%{opacity:0;transform:translateX(120%) scale(.9)}100%{opacity:1;transform:translateX(0) scale(1)}}
-@keyframes panelIn{0%{opacity:0;transform:translate3d(-8px,6px,0) scale(.96)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
-@keyframes itemIn{0%{opacity:0;transform:translate3d(0,10px,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes toastSlideIn{0%{opacity:0;transform:translate3d(0,-18px,0) scale(.96)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes panelIn{0%{opacity:0;transform:translate3d(-8px,6px,0) scale(.97)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes itemIn{0%{opacity:0;transform:translate3d(0,8px,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
 @keyframes overlayIn{0%{opacity:0}100%{opacity:1}}
 @keyframes bellRing{0%,100%{transform:rotate(0)}15%{transform:rotate(16deg)}30%{transform:rotate(-14deg)}45%{transform:rotate(10deg)}60%{transform:rotate(-8deg)}75%{transform:rotate(4deg)}}
 @keyframes badgePop{0%{transform:scale(.4)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
-@keyframes dotPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(1.5)}}
 @keyframes toastBar{0%{transform:scaleX(1)}100%{transform:scaleX(0)}}
-.animate-notif-toast{animation:toastSlideIn .4s cubic-bezier(.16,1,.3,1) forwards}
-.notif-panel{animation:panelIn .28s cubic-bezier(.16,1,.3,1) both;transform-origin:left top}
+.animate-notif-toast{animation:toastSlideIn .38s cubic-bezier(.16,1,.3,1) forwards}
+.notif-panel{animation:panelIn .26s cubic-bezier(.16,1,.3,1) both;transform-origin:left top}
 .notif-overlay{animation:overlayIn .2s ease both}
-.notif-item{animation:itemIn .35s cubic-bezier(.16,1,.3,1) both}
+.notif-item{animation:itemIn .3s cubic-bezier(.16,1,.3,1) both}
+.notif-row{transition:background .15s ease}
+.notif-row:hover{background:var(--color-bg)}
+.notif-row:active{background:var(--tint-neutral)}
 .bell-ring{animation:bellRing .9s ease-in-out;transform-origin:50% 10%}
 .badge-pop{animation:badgePop .4s cubic-bezier(.16,1,.3,1)}
-.notif-dot{animation:dotPulse 1.8s ease-in-out infinite}
 .toast-bar{transform-origin:left;animation:toastBar ${TOAST_MS}ms linear forwards}
+.notif-scroll{scrollbar-width:thin}
 @media (prefers-reduced-motion:reduce){
-.animate-notif-toast,.notif-panel,.notif-overlay,.notif-item,.bell-ring,.badge-pop,.notif-dot,.toast-bar{animation:none!important}
+.animate-notif-toast,.notif-panel,.notif-overlay,.notif-item,.bell-ring,.badge-pop,.toast-bar{animation:none!important}
 }
 `
 
@@ -251,145 +253,110 @@ export default function NotificationBell({ userId }: { userId?: string }) {
             <>
               <div
                 className="notif-overlay fixed inset-0 z-[9990]"
-                style={{ background: 'rgba(0,0,0,0.25)' }}
+                style={{ background: 'rgba(0,0,0,0.3)', backdropFilter: 'blur(2px)' }}
                 onClick={() => setIsOpen(false)}
               />
               <div
-                className="notif-panel fixed z-[9991] rounded-2xl border overflow-hidden"
+                className="notif-panel fixed z-[9991] overflow-hidden"
                 style={{
                   ...panelStyle,
                   background: 'var(--color-surface)',
-                  borderColor: 'var(--color-border)',
-                  boxShadow: '0 24px 48px -12px rgba(0,0,0,0.45), 0 8px 16px -8px rgba(0,0,0,0.3)',
+                  borderRadius: 18,
+                  boxShadow: '0 30px 60px -15px rgba(0,0,0,0.45), 0 0 0 1px var(--color-border)',
                 }}
               >
-                <div
-                  className="h-[3px]"
-                  style={{ background: 'linear-gradient(90deg, var(--color-primary), #ff6b7a, var(--color-primary))' }}
-                />
-
-                <div className="flex items-center justify-between px-4 pt-4 pb-3">
-                  <div className="flex items-center gap-2.5">
-                    <h3 className="font-semibold text-[15px]" style={{ color: 'var(--color-ink)' }}>
-                      {t('bell.title')}
-                    </h3>
+                <div className="flex items-center justify-between px-5 pt-4 pb-2">
+                  <h3 className="font-bold text-[17px]" style={{ color: 'var(--color-ink)' }}>
+                    {t('bell.title')}
+                  </h3>
+                  <div className="flex items-center gap-1">
                     {unreadCount > 0 && (
-                      <span
-                        className="text-[11px] px-2 py-0.5 rounded-full font-semibold"
-                        style={{ background: 'var(--tint-red)', color: 'var(--color-primary)' }}
+                      <button
+                        onClick={markAllAsRead}
+                        className="flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold transition-opacity hover:opacity-80"
+                        style={{ color: 'var(--color-primary)' }}
                       >
-                        {t('bell.new', { n: unreadCount })}
-                      </span>
+                        <Check size={13} /> {t('bell.read_all')}
+                      </button>
                     )}
-                  </div>
-                  <button
-                    onClick={() => setIsOpen(false)}
-                    className="p-1.5 rounded-lg text-gray-400 hover:text-[var(--color-ink)] transition-colors"
-                    aria-label={t('common.close')}
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-
-                {unreadCount > 0 && (
-                  <div className="px-4 pb-3">
                     <button
-                      onClick={markAllAsRead}
-                      className="text-xs font-medium flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition-opacity hover:opacity-80"
-                      style={{ background: 'var(--tint-red)', color: 'var(--color-primary)' }}
+                      onClick={() => setIsOpen(false)}
+                      className="rounded-full p-1.5 text-gray-400 transition-colors hover:text-[var(--color-ink)]"
+                      aria-label={t('common.close')}
                     >
-                      <Check size={12} /> {t('bell.read_all')}
+                      <X size={17} />
                     </button>
                   </div>
-                )}
+                </div>
 
-                <div
-                  className="overflow-y-auto space-y-2 px-3 pb-3"
-                  style={{ maxHeight: 'min(60vh, 26rem)' }}
-                >
+                <div className="notif-scroll overflow-y-auto pb-2" style={{ maxHeight: 'min(64vh, 28rem)' }}>
                   {notifications.map((n, i) => {
-                    const { Icon, bg, fg } = kindOf(n)
+                    const { Icon, grad } = kindOf(n)
                     const unread = !n.is_read
+                    const open = () => {
+                      markAsRead(n.id)
+                      setIsOpen(false)
+                      if (n.link) window.location.href = n.link
+                    }
                     return (
-                      <div
+                      <button
                         key={n.id}
-                        className="notif-item relative flex gap-3 p-3 rounded-xl overflow-hidden"
-                        style={{
-                          animationDelay: `${i * 45}ms`,
-                          background: unread ? 'var(--tint-red)' : 'var(--color-bg)',
-                          border: `1px solid ${unread ? 'var(--color-border)' : 'transparent'}`,
-                        }}
+                        type="button"
+                        onClick={open}
+                        className="notif-item notif-row flex w-full items-center gap-3 px-4 py-2.5 text-left"
+                        style={{ animationDelay: `${Math.min(i, 8) * 35}ms` }}
                       >
-                        {unread && (
-                          <span
-                            className="absolute left-0 top-0 bottom-0 w-[3px]"
-                            style={{ background: 'var(--color-primary)' }}
-                          />
-                        )}
                         <div
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
-                          style={{ background: bg, color: fg }}
+                          className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full text-white"
+                          style={{ background: grad, boxShadow: '0 4px 10px -4px rgba(0,0,0,0.35)' }}
                         >
-                          <Icon size={17} />
+                          <Icon size={22} strokeWidth={2.2} />
                         </div>
-                        <div className="min-w-0 flex-1 flex flex-col gap-1">
-                          <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-baseline justify-between gap-2">
                             <span
-                              className="truncate text-[13px] font-semibold"
-                              style={{ color: 'var(--color-ink)' }}
+                              className="truncate text-[15px]"
+                              style={{ color: 'var(--color-ink)', fontWeight: unread ? 700 : 600 }}
                             >
                               {n.title}
                             </span>
+                            <span
+                              className="shrink-0 text-[11.5px]"
+                              style={{ color: unread ? 'var(--color-primary)' : 'var(--color-muted, #9ca3af)' }}
+                            >
+                              {timeAgo(n.created_at, t)}
+                            </span>
+                          </div>
+                          <div className="mt-0.5 flex items-center justify-between gap-2">
+                            <p
+                              className="line-clamp-2 text-[13.5px] leading-snug"
+                              style={{ color: unread ? 'var(--color-ink)' : '#8b95a1', opacity: unread ? 0.8 : 1 }}
+                            >
+                              {n.message}
+                            </p>
                             {unread && (
                               <span
-                                className="notif-dot h-2 w-2 shrink-0 rounded-full"
+                                className="h-[10px] w-[10px] shrink-0 rounded-full"
                                 style={{ background: 'var(--color-primary)' }}
+                                aria-label={t('bell.new', { n: 1 })}
                               />
                             )}
                           </div>
-                          <p className="text-xs leading-relaxed text-gray-500 line-clamp-3">{n.message}</p>
-                          <div className="flex items-center justify-between gap-2 mt-0.5">
-                            <span className="text-[10px] text-gray-400">{timeAgo(n.created_at, t)}</span>
-                            <div className="flex items-center gap-3">
-                              {unread && (
-                                <button
-                                  onClick={() => markAsRead(n.id)}
-                                  className="text-[11px] text-gray-400 hover:text-[var(--color-ink)] flex items-center gap-1"
-                                  title={t('bell.mark_read')}
-                                >
-                                  <Check size={11} /> {t('bell.read')}
-                                </button>
-                              )}
-                              {n.link && (
-                                <a
-                                  href={n.link}
-                                  onClick={() => {
-                                    markAsRead(n.id)
-                                    setIsOpen(false)
-                                  }}
-                                  className="flex items-center gap-1 text-[11px] font-semibold hover:underline"
-                                  style={{ color: 'var(--color-primary)' }}
-                                >
-                                  {t('bell.go')} <ExternalLink size={10} />
-                                </a>
-                              )}
-                            </div>
-                          </div>
                         </div>
-                      </div>
+                      </button>
                     )
                   })}
 
                   {notifications.length === 0 && (
-                    <div className="flex flex-col items-center gap-2 py-10 text-gray-500">
+                    <div className="flex flex-col items-center gap-2 py-12 text-gray-500">
                       <div
-                        className="flex h-12 w-12 items-center justify-center rounded-2xl"
+                        className="flex h-16 w-16 items-center justify-center rounded-full"
                         style={{ background: 'var(--color-bg)' }}
                       >
-                        <BellOff size={22} />
+                        <BellOff size={28} />
                       </div>
-                      <p className="text-sm font-medium">{t('bell.empty')}</p>
-                      <p className="text-xs text-gray-400">{t('bell.empty_sub')}</p>
+                      <p className="text-[15px] font-semibold">{t('bell.empty')}</p>
+                      <p className="text-[13px] text-gray-400">{t('bell.empty_sub')}</p>
                     </div>
                   )}
                 </div>
@@ -398,61 +365,60 @@ export default function NotificationBell({ userId }: { userId?: string }) {
           )}
 
           <div
-            className="fixed right-3 sm:right-5 left-3 sm:left-auto z-[9999] flex flex-col gap-3 sm:max-w-sm sm:w-full pointer-events-none"
+            className="fixed right-3 sm:right-5 left-3 sm:left-auto z-[9999] flex flex-col gap-2 sm:max-w-[22rem] sm:w-full pointer-events-none"
             style={{ top: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}
           >
             {activeToasts.map((toast) => {
-              const { Icon, bg, fg, action } = kindOf(toast)
+              const { Icon, grad } = kindOf(toast)
               return (
                 <div
                   key={toast.id}
-                  className="animate-notif-toast pointer-events-auto p-4 rounded-2xl border flex items-start gap-3 relative overflow-hidden"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => {
+                    markAsRead(toast.id)
+                    removeToast(toast.id)
+                    if (toast.link) window.location.href = toast.link
+                  }}
+                  className="animate-notif-toast pointer-events-auto relative flex cursor-pointer items-center gap-3 overflow-hidden px-3.5 py-3"
                   style={{
-                    background: 'var(--color-surface)',
-                    borderColor: 'var(--color-border)',
-                    boxShadow: '0 20px 25px -5px rgba(0,0,0,0.25), 0 8px 10px -6px rgba(0,0,0,0.2)',
+                    background: 'rgba(24,26,32,0.92)',
+                    backdropFilter: 'blur(16px) saturate(1.4)',
+                    WebkitBackdropFilter: 'blur(16px) saturate(1.4)',
+                    borderRadius: 16,
+                    color: '#fff',
+                    boxShadow: '0 18px 40px -12px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.06)',
                   }}
                 >
-                  <div className="absolute left-0 top-0 bottom-0 w-1" style={{ background: 'var(--color-primary)' }} />
-
-                  <div className="p-2 rounded-xl shrink-0 mt-0.5" style={{ background: bg, color: fg }}>
-                    <Icon size={18} />
+                  <div
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white"
+                    style={{ background: grad }}
+                  >
+                    <Icon size={20} strokeWidth={2.2} />
                   </div>
 
-                  <div className="flex-1 min-w-0 pr-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <h4 className="text-xs font-bold truncate" style={{ color: 'var(--color-ink)' }}>
-                        {toast.title}
-                      </h4>
-                      <span className="text-[10px] text-gray-400 shrink-0">{t('bell.now')}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h4 className="truncate text-[14px] font-bold">{toast.title}</h4>
+                      <span className="shrink-0 text-[11px]" style={{ color: 'rgba(255,255,255,0.5)' }}>{t('bell.now')}</span>
                     </div>
-                    <p className="text-xs mt-1 line-clamp-2 leading-relaxed text-gray-500">{toast.message}</p>
-                    {toast.link && (
-                      <a
-                        href={toast.link}
-                        onClick={() => {
-                          markAsRead(toast.id)
-                          removeToast(toast.id)
-                        }}
-                        className="mt-2 text-[11px] inline-flex items-center gap-1 font-semibold hover:underline"
-                        style={{ color: 'var(--color-primary)' }}
-                      >
-                        {t(action)} <ExternalLink size={10} />
-                      </a>
-                    )}
+                    <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug" style={{ color: 'rgba(255,255,255,0.78)' }}>
+                      {toast.message}
+                    </p>
                   </div>
 
                   <button
-                    onClick={() => removeToast(toast.id)}
-                    className="p-1 rounded-lg shrink-0 text-gray-400 hover:text-[var(--color-ink)]"
+                    onClick={(e) => { e.stopPropagation(); removeToast(toast.id) }}
+                    className="shrink-0 rounded-full p-1 transition-colors hover:text-white"
+                    style={{ color: 'rgba(255,255,255,0.45)' }}
                     aria-label={t('common.close')}
                   >
                     <X size={14} />
                   </button>
 
                   <div
-                    className="toast-bar absolute left-0 right-0 bottom-0 h-[3px]"
-                    style={{ background: 'var(--color-primary)', opacity: 0.55 }}
+                    className="toast-bar absolute bottom-0 left-0 right-0 h-[2px]"
+                    style={{ background: 'var(--color-primary)' }}
                   />
                 </div>
               )
