@@ -365,11 +365,13 @@ export default function DmRoom({
         <a href="/messages" className="lg:hidden -ml-1 p-1 text-gray-300 hover:text-white" aria-label={t('msg.20')}>
           <ArrowLeft size={20} />
         </a>
-        <Avatar name={contactName} role={contactRole || undefined} size={38} />
-        <div className="min-w-0">
-          <h1 className="font-display text-base sm:text-lg font-bold truncate text-white drop-shadow-sm">{contactName}</h1>
-          {contactRole && <p className="text-[11px] text-gray-300 truncate">{contactRole}</p>}
-        </div>
+        <a href={`/u/${contactId}`} className="flex min-w-0 items-center gap-3 hover:opacity-90">
+          <Avatar name={contactName} role={contactRole || undefined} size={38} />
+          <div className="min-w-0">
+            <h1 className="font-display text-base sm:text-lg font-bold truncate text-white drop-shadow-sm">{contactName}</h1>
+            {contactRole && <p className="text-[11px] text-gray-300 truncate">{contactRole}</p>}
+          </div>
+        </a>
       </div>
 
       {/* Область сообщений */}

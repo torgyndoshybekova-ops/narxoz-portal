@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Search, X, Mail, MessageCircle, Copy, Check } from 'lucide-react'
+import { Search, X, Mail, MessageCircle, Copy, Check, UserRound } from 'lucide-react'
 import Avatar from '@/components/Avatar'
 import { useI18n } from '@/lib/i18n/client'
 import type { TFn } from '@/lib/i18n/dict'
@@ -255,6 +255,9 @@ export default function ContactsList({
                 {copied ? <Check size={15} /> : <Copy size={15} />} {copied ? t('msg.74') : open.email}
               </button>
             )}
+            <a href={`/u/${open.id}`} className="w-full flex items-center justify-center gap-2 py-2.5 rounded-md border text-sm font-medium" style={{ borderColor: 'var(--color-border)' }}>
+              <UserRound size={15} /> {t('prof.open')}
+            </a>
             {messageable.has(open.id) ? (
               <a href={`/messages/dm/${open.id}`} className="w-full flex items-center justify-center gap-2 py-3 rounded-md text-sm font-medium" style={{ background: 'var(--color-primary)', color: '#fff' }}>
                 <MessageCircle size={16} /> {t('msg.75')}

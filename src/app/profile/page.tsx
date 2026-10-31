@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import AppShell from '@/components/AppShell'
 import ProfileForm from './ProfileForm'
+import AboutForm from '@/components/AboutForm'
 import AccountSettingsForm from '@/components/AccountSettingsForm'
 import StreakCard from '@/components/StreakCard'
 import CopyCodeButton from '@/components/CopyCodeButton'
@@ -44,6 +45,8 @@ export default async function ProfilePage() {
 
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
   if (!profile) redirect('/login')
+
+  const { data: about } = await supabase.from('profile_about').select('bio, visibility, show_activity').eq('id', user.id).maybeSingle()
 
   let parentSection = null
   let statsSection = null
@@ -142,6 +145,13 @@ export default async function ProfilePage() {
           fullName={profile.full_name || ''}
           role={profile.role}
           avatarUrl={profile.avatar_url}
+        />
+
+        <AboutForm
+          userId={user.id}
+          initialBio={about?.bio ?? ''}
+          initialVisibility={(about?.visibility as 'college' | 'group' | 'private') ?? 'college'}
+          initialShowActivity={about?.show_activity ?? true}
         />
 
         <div

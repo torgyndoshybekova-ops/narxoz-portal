@@ -114,7 +114,7 @@ export default function EventComments({ eventId, userId, onCount }: { eventId: s
           {nameOf(c, t).slice(0, 1).toUpperCase()}
         </div>
         <div className="min-w-0 flex-1">
-          <span className="font-medium">{nameOf(c, t)}</span>{' '}
+          <a href={`/u/${c.user_id}`} className="font-medium hover:underline">{nameOf(c, t)}</a>{' '}
           <span className="whitespace-pre-wrap break-words"><Text value={c.content} /></span>
           {!isReply && (
             <button type="button" onClick={() => { setReplyTo(c); inputRef.current?.focus() }}
