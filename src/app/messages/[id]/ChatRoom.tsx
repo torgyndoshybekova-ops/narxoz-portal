@@ -407,6 +407,7 @@ export default function ChatRoom({
   }
 
   async function deleteMessage(id: string) {
+    if (!window.confirm(t('msg.del_confirm'))) return
     setMessages((prev) => prev.filter((m) => m.id !== id))
     if (id.startsWith('temp-')) return
     const { error } = await supabase.from('messages').delete().eq('id', id)
@@ -566,7 +567,7 @@ export default function ChatRoom({
                       </span>
                     </div>
 
-                    <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-0.5 shrink-0">
+                    <div className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:hidden transition-opacity flex items-center gap-0.5 shrink-0">
                       <button onClick={() => setReplyingTo(m)} className="p-1.5 text-gray-400 hover:text-[var(--color-text)]" title={t('adm.80')}>
                         <Reply size={14} />
                       </button>

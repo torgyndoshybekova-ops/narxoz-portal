@@ -121,4 +121,5 @@ export const msg = {
   'msg.sent_to': ['Отправлено: {name}', 'Жіберілді: {name}', 'Sent: {name}'],
   'msg.follow_n': ['{state} · {count}', '{state} · {count}', '{state} · {count}'],
   'msg.unread_n': ['Непрочитанных: {n}', 'Оқылмаған: {n}', 'Unread: {n}'],
+  'msg.del_confirm': ['Удалить сообщение? Это нельзя отменить.', 'Хабарлама жойылсын ба? Мұны қайтару мүмкін емес.', 'Delete this message? This cannot be undone.'],
 } as const satisfies Rows

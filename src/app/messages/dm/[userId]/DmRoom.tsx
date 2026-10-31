@@ -321,6 +321,7 @@ export default function DmRoom({
   }
 
   async function deleteMessage(id: string) {
+    if (!window.confirm(t('msg.del_confirm'))) return
     setMessages((prev) => prev.filter((m) => m.id !== id))
     if (id.startsWith('temp-')) return
     const { error } = await supabase.from('direct_messages').delete().eq('id', id)
@@ -441,7 +442,7 @@ export default function DmRoom({
                       })()}
                     </div>
 
-                    <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 shrink-0">
+                    <div className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:hidden transition-opacity flex items-center gap-1 shrink-0">
                       <button onClick={() => setReplyingTo(m)} className="p-1.5 rounded-full text-gray-400 hover:text-white hover:bg-white/10" title={t('adm.80')}>
                         <Reply size={14} />
                       </button>
