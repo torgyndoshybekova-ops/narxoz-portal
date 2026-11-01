@@ -67,7 +67,7 @@ async function saveFinals(formData: FormData) {
   if (!ts) return
 
   const { data: me } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-  if (me?.role !== 'admin' && ts.teacher_id !== user.id) return
+  if (me?.role !== 'admin' && me?.role !== 'deputy' && ts.teacher_id !== user.id) return
 
   const { data: students } = await supabase
     .from('profiles')

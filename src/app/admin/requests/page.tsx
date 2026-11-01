@@ -1,3 +1,4 @@
+import { adminOnly } from '@/lib/adminOnly'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { cardStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
@@ -19,6 +20,7 @@ type Req = {
 const roleName = (t: TFn): Record<string, string> => ({ student: t('grades.95'), parent: t('adm.2') })
 
 export default async function AdminRequestsPage() {
+  await adminOnly()
   const { t, lang } = await getI18n()
   const supabase = await createClient()
   const { data } = await supabase

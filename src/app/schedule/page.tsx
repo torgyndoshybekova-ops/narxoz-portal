@@ -166,7 +166,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
           <div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold">{t('sched.15')}</h1>
             <p className="text-gray-500 mt-1 text-sm sm:text-base">
-              {profile.role === 'admin' ? t('sched.16') : t('sched.17')}
+              {profile.role === 'admin' || profile.role === 'deputy' ? t('sched.16') : t('sched.17')}
             </p>
           </div>
           <div className="no-print">

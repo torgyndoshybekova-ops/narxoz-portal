@@ -1,3 +1,4 @@
+import { adminOnly } from '@/lib/adminOnly'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { cardStyle } from '@/components/adminStyles'
@@ -22,7 +23,7 @@ const ACTION = (t: TFn): Record<string, { label: string; color: string }> => ({
   DELETE: { label: t('log.5'), color: '#C62828' },
 })
 const ROLE = (t: TFn): Record<string, string> => ({
-  admin: t('log.6'), teacher: t('log.7'), student: t('log.8'), parent: t('log.9'), guard: t('log.10'), library: t('log.11'), director: t('role.director'),
+  admin: t('log.6'), teacher: t('log.7'), student: t('log.8'), parent: t('log.9'), guard: t('log.10'), library: t('log.11'), director: t('role.director'), deputy: t('role.deputy'),
 })
 
 type Row = {
@@ -57,6 +58,7 @@ function describe(r: Row, t: TFn) {
 }
 
 export default async function AuditLogPage({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
+  await adminOnly()
   const { t, lang } = await getI18n()
   const { t: tbl } = await searchParams
   const supabase = await createClient()

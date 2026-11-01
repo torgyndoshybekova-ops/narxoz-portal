@@ -9,6 +9,7 @@ const roleColors: Record<string, { bg: string; text: string }> = {
   guard: { bg: 'var(--tint-blue)', text: '#1D4E89' },
   library: { bg: '#E0F2E9', text: '#0F6B4A' },
   director: { bg: '#3B0A14', text: '#FFD7DE' },
+  deputy: { bg: '#E8EEFB', text: '#1E3A8A' },
 }
 
 export default function Avatar({

@@ -18,14 +18,20 @@ const tabs = (t: TFn) => [
   { href: '/admin/log', label: t('grades.20'), icon: ScrollText },
 ]
 
-export default function AdminTabs() {
+const visibleFor = (role: string) => (t: TFn) => tabs(t).filter((x) => role !== 'deputy' || DEPUTY_TABS.includes(x.href))
+
+// завучу — только учебная часть
+const DEPUTY_TABS = ['/admin/groups', '/admin/subjects', '/admin/teachers', '/admin/schedule']
+
+export default function AdminTabs({ role = 'admin' }: { role?: string }) {
   const { t } = useI18n()
+  const visible = visibleFor(role)
   const pathname = usePathname()
   const refs = useRef<Record<string, HTMLAnchorElement | null>>({})
   const [ind, setInd] = useState<{ left: number; width: number } | null>(null)
 
   const activeHref =
-    tabs(t).find((x) => (x.href === '/admin' ? pathname === x.href : pathname.startsWith(x.href)))?.href ?? null
+    visible(t).find((x) => (x.href === '/admin' ? pathname === x.href : pathname.startsWith(x.href)))?.href ?? null
 
   useEffect(() => {
     function measure() {
@@ -45,7 +51,7 @@ export default function AdminTabs() {
       className="relative flex gap-1 overflow-x-auto border-b px-4 sm:px-8"
       style={{ borderColor: 'var(--color-border)' }}
     >
-      {tabs(t).map((tab) => {
+      {visible(t).map((tab) => {
         const isActive = tab.href === activeHref
         const Icon = tab.icon
         return (

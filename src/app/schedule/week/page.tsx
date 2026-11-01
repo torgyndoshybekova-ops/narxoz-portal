@@ -105,7 +105,7 @@ export default async function ScheduleWeekPage() {
     const group = one(ts?.groups)?.name
     const teacher = one(ts?.profiles)?.full_name
     if (profile.role === 'teacher') return group || ''
-    if (profile.role === 'admin') return [group, teacher].filter(Boolean).join(' · ')
+    if (profile.role === 'admin' || profile.role === 'deputy') return [group, teacher].filter(Boolean).join(' · ')
     return teacher || ''
   }
 
@@ -116,7 +116,7 @@ export default async function ScheduleWeekPage() {
           <div>
             <h1 className="font-display text-2xl font-bold sm:text-3xl">{t('sched.15')}</h1>
             <p className="mt-1 text-sm text-gray-500 sm:text-base">
-              {profile.role === 'admin' ? t('sched.39') : t('sched.40')}
+              {profile.role === 'admin' || profile.role === 'deputy' ? t('sched.39') : t('sched.40')}
             </p>
           </div>
           <div className="no-print flex flex-wrap items-center gap-2">

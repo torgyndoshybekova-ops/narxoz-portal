@@ -1,3 +1,4 @@
+import { adminOnly } from '@/lib/adminOnly'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
@@ -35,6 +36,7 @@ const roleLabel = (t: TFn): Record<string, string> => ({
   guard: t('adm.3'),
   library: t('adm.4'),
   director: t('role.director'),
+  deputy: t('role.deputy'),
 })
 
 function almatyHour() {
@@ -81,6 +83,7 @@ function SectionTitle({ children, delay = 0 }: { children: React.ReactNode; dela
 }
 
 export default async function AdminHome() {
+  await adminOnly()
   const { t, lang } = await getI18n()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()

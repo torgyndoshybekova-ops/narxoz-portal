@@ -67,7 +67,7 @@ export async function GET(req: Request) {
     .maybeSingle()
   if (!ts) return new Response('Not found', { status: 404 })
 
-  const allowed = me?.role === 'admin' || (me?.role === 'teacher' && ts.teacher_id === user.id)
+  const allowed = me?.role === 'admin' || me?.role === 'deputy' || (me?.role === 'teacher' && ts.teacher_id === user.id)
   if (!allowed) return new Response('Forbidden', { status: 403 })
 
   const [subjRes, groupRes, studentsRes, finalsRes] = await Promise.all([

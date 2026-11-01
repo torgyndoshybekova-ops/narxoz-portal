@@ -1,3 +1,4 @@
+import { adminOnly } from '@/lib/adminOnly'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
@@ -50,6 +51,7 @@ const FILTERS = (t: TFn) => [
   { key: 'library', label: t('adm.45') },
   { key: 'parent', label: t('adm.46') },
   { key: 'director', label: t('role.director') },
+  { key: 'deputy', label: t('role.deputy') },
   { key: 'admin', label: t('adm.47') },
 ]
 
@@ -64,6 +66,7 @@ function statusOf(inv: Invite, t: TFn) {
 }
 
 export default async function InvitesPage({ searchParams }: { searchParams: Promise<{ role?: string; err?: string }> }) {
+  await adminOnly()
   const { t, lang } = await getI18n()
   const sp = await searchParams
   const filter = sp.role && sp.role in ROLE_TONE(t) ? sp.role : ''
@@ -108,6 +111,7 @@ export default async function InvitesPage({ searchParams }: { searchParams: Prom
               <option value="guard">{t('adm.3')}</option>
               <option value="library">{t('adm.4')}</option>
               <option value="director">{t('role.director')}</option>
+              <option value="deputy">{t('role.deputy')}</option>
               <option value="admin">{t('adm.1')}</option>
             </select>
           </div>

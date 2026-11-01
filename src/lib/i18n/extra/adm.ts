@@ -161,4 +161,8 @@ export const adm = {
   'off.auto': ['Проверяем связь каждые 5 секунд', 'Байланысты әр 5 секунд сайын тексереміз', 'Checking the connection every 5 seconds'],
   'off.tries': ['попыток: {n}', 'әрекеттер: {n}', 'attempts: {n}'],
   'off.back': ['Связь восстановлена', 'Байланыс қалпына келді', 'Connection restored'],
+  'role.deputy': ['Завуч', 'Оқу ісінің меңгерушісі', 'Deputy (academic)'],
+  'nav.academic': ['Учебная часть', 'Оқу бөлімі', 'Academic office'],
+  'dep.title': ['Учебная часть', 'Оқу бөлімі', 'Academic office'],
+  'dep.sub': ['Расписание, предметы, группы и назначения преподавателей.', 'Кесте, пәндер, топтар және оқытушыларды тағайындау.', 'Schedule, subjects, groups and teacher assignments.'],
 } as const satisfies Rows

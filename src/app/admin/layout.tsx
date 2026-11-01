@@ -21,7 +21,8 @@ export default async function AdminLayout({
 
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
 
-  if (profile?.role !== 'admin') redirect('/dashboard')
+  if (profile?.role !== 'admin' && profile?.role !== 'deputy') redirect('/dashboard')
+  const deputy = profile.role === 'deputy'
 
   return (
     <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
@@ -34,11 +35,11 @@ export default async function AdminLayout({
             <ShieldCheck size={22} />
           </div>
           <div>
-            <h1 className="font-display text-xl font-bold leading-tight sm:text-2xl">{t('adm.87')}</h1>
-            <p className="text-sm text-gray-500">{t('adm.88')}</p>
+            <h1 className="font-display text-xl font-bold leading-tight sm:text-2xl">{deputy ? t('dep.title') : t('adm.87')}</h1>
+            <p className="text-sm text-gray-500">{deputy ? t('dep.sub') : t('adm.88')}</p>
           </div>
         </div>
-        <AdminTabs />
+        <AdminTabs role={profile.role} />
         <div className="w-full max-w-6xl p-4 sm:p-8">{children}</div>
       </div>
     </AppShell>

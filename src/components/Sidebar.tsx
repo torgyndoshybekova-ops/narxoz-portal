@@ -7,9 +7,9 @@ import LogoButton from './LogoButton'
 import Avatar from './Avatar'
 import NotificationBell from './NotificationBell'
 import SidebarBackground from './SidebarBackground'
-import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3 } from 'lucide-react'
+import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School } from 'lucide-react'
 
-type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director'
+type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy'
 
 const baseNavItems = [
   { href: '/dashboard', label: 'nav.dashboard', icon: LayoutDashboard },
@@ -58,6 +58,18 @@ const directorNavItems = [
   { href: '/messages', label: 'nav.messages', icon: MessageSquare },
 ]
 
+const deputyNavItems = [
+  { href: '/director', label: 'nav.director', icon: BarChart3 },
+  { href: '/admin/schedule', label: 'nav.academic', icon: School },
+  { href: '/schedule', label: 'nav.schedule', icon: CalendarDays },
+  { href: '/grades', label: 'nav.grades', icon: GraduationCap },
+  { href: '/attendance', label: 'nav.attendance', icon: ClipboardCheck },
+  { href: '/grades/finals', label: 'nav.finals', icon: Award },
+  { href: '/events', label: 'nav.events', icon: PartyPopper },
+  { href: '/contacts', label: 'nav.contacts', icon: Users },
+  { href: '/messages', label: 'nav.messages', icon: MessageSquare },
+]
+
 const libraryNavItems = [
   { href: '/dashboard', label: 'nav.dashboard', icon: LayoutDashboard },
   { href: '/events', label: 'nav.events', icon: PartyPopper },
@@ -82,6 +94,7 @@ export default function Sidebar({
     role === 'guard' ? [...guardNavItems] :
     role === 'library' ? [...libraryNavItems] :
     role === 'director' ? [...directorNavItems] :
+    role === 'deputy' ? [...deputyNavItems] :
     [...baseNavItems]
 
   if (role === 'teacher') {
