@@ -174,8 +174,8 @@ export default function AiChat({ configured, role, firstName }: { configured: bo
         items.push(<Row key="ok" icon={<CheckCircle2 size={16} />} tone="#16a34a">{t('ai.b_all_good')}</Row>)
     }
     return (
-      <div className="flex items-start gap-2 pt-2">
-        <BotIcon />
+      <div className="ai-in flex items-start gap-2 pt-2">
+        <span className="ai-float"><BotIcon /></span>
         <div className="max-w-[92%] flex-1 rounded-2xl rounded-tl-md border px-4 py-3" style={surface}>
           <p className="font-semibold">{firstName ? t('ai.hello', { name: firstName }) : t('ai.hello_noname')}</p>
           <p className="mb-1 text-sm text-gray-500">{items.length ? t('ai.b_noticed') : role === 'student' ? t('ai.intro_student') : t('ai.intro_teacher')}</p>
@@ -247,16 +247,16 @@ export default function AiChat({ configured, role, firstName }: { configured: bo
             <div className="space-y-3 pt-2">
               {msgs.map((m, i) =>
                 m.role === 'user' ? (
-                  <div key={i} className="flex justify-end">
+                  <div key={i} className="ai-in flex justify-end">
                     <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md px-3.5 py-2 text-sm text-white" style={{ background: 'var(--color-primary)' }}>
                       {m.content}
                     </div>
                   </div>
                 ) : (
-                  <div key={i} className="flex items-start gap-2">
+                  <div key={i} className="ai-in flex items-start gap-2">
                     <BotIcon />
                     <div className="max-w-[85%] rounded-2xl rounded-tl-md border px-3.5 py-2.5 text-sm leading-relaxed" style={surface}>
-                      {m.content ? <Rich text={m.content} /> : <span className="inline-flex gap-1 py-1"><Dot d={0} /><Dot d={150} /><Dot d={300} /></span>}
+                      {m.content ? <div className={busy && i === msgs.length - 1 ? 'ai-caret' : ''}><Rich text={m.content} /></div> : <span className="inline-flex gap-1 py-1"><Dot d={0} /><Dot d={150} /><Dot d={300} /></span>}
                     </div>
                   </div>
                 ),

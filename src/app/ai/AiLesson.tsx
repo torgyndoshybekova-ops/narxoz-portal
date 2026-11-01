@@ -6,6 +6,7 @@ import { useI18n } from '@/lib/i18n/client'
 import { dbMsg } from '@/lib/dbError'
 import { aiFail } from '@/lib/aiErrors'
 import Rich from './Rich'
+import Confetti from './Confetti'
 
 type Step = { title: string; explain: string; example: string; question: string; options: string[]; correct: number; why: string }
 type Lesson = { subject: string; topic: string; plan: string[] }
@@ -34,6 +35,7 @@ export default function AiLesson({
   const [loading, setLoading] = useState<null | 'start' | 'next' | 'simpler'>(null)
   const [done, setDone] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [burst, setBurst] = useState(0)
   const nextRef = useRef<Promise<Step> | null>(null)
   const topRef = useRef<HTMLDivElement>(null)
 
@@ -90,7 +92,10 @@ export default function AiLesson({
     setPicked(i)
     const ok = i === step.correct
     const m = ok ? mistakes : [...mistakes, `${step.question} → ${step.options[i]}`]
-    if (ok) setScore((s) => s + 1)
+    if (ok) {
+      setScore((s) => s + 1)
+      setBurst((b) => b + 1)
+    }
     else setMistakes(m)
     // заранее готовим следующий шаг, пока студент читает пояснение
     if (index < lesson.plan.length - 1) {
@@ -103,6 +108,7 @@ export default function AiLesson({
     if (!lesson) return
     if (index >= lesson.plan.length - 1) {
       setDone(true)
+      if (score / lesson.plan.length >= 0.6) setTimeout(() => setBurst((b) => b + 1), 250)
       return
     }
     setError(null)
@@ -201,6 +207,7 @@ export default function AiLesson({
           </button>
           {errorBox}
         </div>
+        {loading === 'start' && <Skeleton label={t('ai.l_preparing')} />}
       </div>
     )
   }
@@ -212,8 +219,10 @@ export default function AiLesson({
     const pct = score / total
     return (
       <div ref={topRef} className="pb-6 pt-4">
-        <div className="rounded-2xl border p-6 text-center" style={surface}>
-          <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full text-white" style={{ background: grad }}>
+        <Confetti burst={burst} count={40} />
+        <div className="ai-in rounded-2xl border p-6 text-center" style={surface}>
+          <span className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-full text-white ai-trophy" style={{ background: grad }}>
+            <span className="ai-ring" />
             <Trophy size={30} />
           </span>
           <p className="mt-3 text-sm text-gray-500">{lesson.topic}</p>
@@ -221,7 +230,7 @@ export default function AiLesson({
           <p className="mt-1 text-sm">{pct === 1 ? t('ai.l_r_perfect') : pct >= 0.6 ? t('ai.l_r_good') : t('ai.l_r_again')}</p>
           <div className="mt-2 flex justify-center gap-1">
             {lesson.plan.map((_, i) => (
-              <span key={i} className="h-2 w-6 rounded-full" style={{ background: i < score ? '#22c55e' : 'var(--color-border)' }} />
+              <span key={i} className="ai-in h-2 w-6 rounded-full" style={{ background: i < score ? '#22c55e' : 'var(--color-border)', animationDelay: `${0.4 + i * 0.12}s` }} />
             ))}
           </div>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
@@ -254,7 +263,8 @@ export default function AiLesson({
         </button>
       </div>
 
-      <div className="mb-4 flex gap-1.5">
+      <Confetti burst={burst} />
+      <div className="ai-bar mb-4 flex gap-1.5">
         {lesson.plan.map((p, i) => (
           <div key={i} className="flex-1" title={p}>
             <div className="h-1.5 rounded-full transition-colors" style={{ background: i < index || (i === index && picked !== null) ? 'var(--color-primary)' : i === index ? 'color-mix(in srgb, var(--color-primary) 35%, transparent)' : 'var(--color-border)' }} />
@@ -262,9 +272,11 @@ export default function AiLesson({
         ))}
       </div>
 
-      {step && (
-        <div className="space-y-3">
-          <div className="rounded-2xl border p-4 text-sm leading-relaxed" style={surface}>
+      {loading === 'next' || loading === 'simpler' ? (
+        <Skeleton label={loading === 'simpler' ? t('ai.l_simplifying') : t('ai.l_next_loading')} />
+      ) : step && (
+        <div key={`${index}-${step.question}`} className="space-y-3">
+          <div className="ai-in rounded-2xl border p-4 text-sm leading-relaxed" style={surface}>
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--color-primary)' }}>
               {t('ai.l_step', { n: index + 1, total })} · {step.title}
             </p>
@@ -272,7 +284,7 @@ export default function AiLesson({
           </div>
 
           {step.example && (
-            <div className="rounded-2xl border p-4 text-sm" style={{ borderColor: 'color-mix(in srgb, var(--color-primary) 25%, transparent)', background: 'var(--tint-red)' }}>
+            <div className="ai-in ai-in-1 rounded-2xl border p-4 text-sm" style={{ borderColor: 'color-mix(in srgb, var(--color-primary) 25%, transparent)', background: 'var(--tint-red)' }}>
               <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--color-primary)' }}>
                 <Lightbulb size={14} /> {t('ai.l_example')}
               </p>
@@ -280,39 +292,41 @@ export default function AiLesson({
             </div>
           )}
 
-          <div className="rounded-2xl border p-4" style={surface}>
+          <div className="ai-in ai-in-2 rounded-2xl border p-4" style={surface}>
             <p className="mb-3 text-sm font-semibold">{step.question}</p>
             <div className="space-y-2">
               {step.options.map((o, i) => {
                 const isRight = picked !== null && i === step.correct
                 const isWrong = picked === i && i !== step.correct
+                const tone = isRight ? 'ai-ok ai-tone' : isWrong ? 'ai-bad ai-tone' : ''
+                const anim = isRight && picked === i ? 'ai-pop' : isRight ? 'ai-pop' : isWrong ? 'ai-shake' : ''
                 return (
                   <button
                     key={i}
                     onClick={() => pick(i)}
                     disabled={picked !== null}
-                    className="flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors enabled:hover:border-[var(--color-primary)]"
+                    className={`ai-option ai-in flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm enabled:hover:border-[var(--color-primary)] ${tone} ${anim}`}
                     style={{
-                      borderColor: isRight ? '#22c55e' : isWrong ? '#ef4444' : 'var(--color-border)',
-                      background: isRight ? '#f0fdf4' : isWrong ? '#fef2f2' : 'transparent',
-                      opacity: picked !== null && !isRight && !isWrong ? 0.6 : 1,
+                      borderColor: 'var(--color-border)',
+                      opacity: picked !== null && !isRight && !isWrong ? 0.45 : 1,
+                      animationDelay: anim ? undefined : `${0.3 + i * 0.07}s`,
                     }}
                   >
                     <span
-                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold"
-                      style={{ borderColor: isRight ? '#22c55e' : isWrong ? '#ef4444' : 'var(--color-border)', background: isRight ? '#22c55e' : isWrong ? '#ef4444' : 'transparent', color: isRight || isWrong ? '#fff' : 'inherit' }}
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${isRight || isWrong ? (isRight ? 'ai-ok ai-tone-dot' : 'ai-bad ai-tone-dot') : ''}`}
+                      style={{ borderColor: 'var(--color-border)' }}
                     >
                       {isRight ? <Check size={14} /> : isWrong ? <XIcon size={14} /> : 'ABCD'[i]}
                     </span>
-                    <span>{o}</span>
+                    <span className="font-medium">{o}</span>
                   </button>
                 )
               })}
             </div>
 
             {picked !== null && (
-              <div className="mt-3 rounded-xl px-3 py-2.5 text-sm" style={{ background: picked === step.correct ? '#f0fdf4' : '#fff7ed', color: picked === step.correct ? '#166534' : '#9a3412' }}>
-                <p className="font-semibold">{picked === step.correct ? t('ai.l_right') : t('ai.l_wrong')}</p>
+              <div className={`ai-in mt-3 rounded-xl border px-3 py-2.5 text-sm ai-tone ${picked === step.correct ? 'ai-ok' : 'ai-warn'}`}>
+                <p className="ai-tone-title font-semibold">{picked === step.correct ? `🎉 ${t('ai.l_right')}` : `💡 ${t('ai.l_wrong')}`}</p>
                 <p className="mt-0.5">{step.why}</p>
               </div>
             )}
@@ -326,7 +340,7 @@ export default function AiLesson({
                 className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm disabled:opacity-50"
                 style={{ borderColor: 'var(--color-border)' }}
               >
-                {loading === 'simpler' ? <Loader2 size={15} className="animate-spin" /> : <HelpCircle size={15} />}
+                {false ? <Loader2 size={15} className="animate-spin" /> : <HelpCircle size={15} />}
                 {t('ai.l_simpler')}
               </button>
             ) : (
@@ -336,15 +350,35 @@ export default function AiLesson({
                 className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
                 style={{ background: grad }}
               >
-                {loading === 'next' ? <Loader2 size={15} className="animate-spin" /> : <ArrowRight size={15} />}
+                {false ? <Loader2 size={15} className="animate-spin" /> : <ArrowRight size={15} />}
                 {index >= total - 1 ? t('ai.l_finish') : t('ai.l_next')}
               </button>
             )}
-            <span className="ml-auto text-xs text-gray-500">{t('ai.l_score_live', { score })}</span>
+            <span className="ml-auto text-xs text-gray-500">
+              {t('ai.l_score_live', { score: '' })}
+              <span key={score} className="ai-bump font-semibold" style={{ color: 'var(--color-primary)' }}>{score}</span>
+            </span>
           </div>
           {errorBox}
         </div>
       )}
+    </div>
+  )
+}
+
+function Skeleton({ label }: { label: string }) {
+  return (
+    <div className="ai-in mt-4 space-y-3 rounded-2xl border p-4" style={surface}>
+      <p className="flex items-center gap-2 text-xs text-gray-500">
+        <Loader2 size={14} className="animate-spin" style={{ color: 'var(--color-primary)' }} /> {label}
+      </p>
+      <div className="ai-skel h-4 w-2/5" />
+      <div className="ai-skel h-3 w-full" />
+      <div className="ai-skel h-3 w-11/12" />
+      <div className="ai-skel h-3 w-4/5" />
+      <div className="grid gap-2 pt-2">
+        {[0, 1, 2, 3].map((i) => <div key={i} className="ai-skel h-10 w-full" style={{ animationDelay: `${i * 0.1}s` }} />)}
+      </div>
     </div>
   )
 }

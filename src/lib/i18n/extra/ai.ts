@@ -78,4 +78,6 @@ export const ai = {
   'ai.e_model': ['Модель Gemini недоступна. Укажите другую в GEMINI_MODEL.', 'Gemini моделі қолжетімсіз. GEMINI_MODEL ішінде басқасын көрсетіңіз.', 'The Gemini model is unavailable. Set another one in GEMINI_MODEL.'],
   'ai.e_format': ['ИИ ответил в неверном формате. Нажмите ещё раз.', 'ЖИ қате форматта жауап берді. Қайта басыңыз.', 'The AI replied in a wrong format. Try again.'],
   'ai.e_timeout': ['Gemini слишком долго не отвечает. Попробуйте ещё раз через минуту.', 'Gemini тым ұзақ жауап бермей тұр. Бір минуттан кейін қайта көріңіз.', 'Gemini is taking too long to respond. Try again in a minute.'],
+  'ai.l_next_loading': ['Готовлю следующий шаг…', 'Келесі қадамды дайындап жатырмын…', 'Preparing the next step…'],
+  'ai.l_simplifying': ['Объясняю проще…', 'Оңайырақ түсіндіріп жатырмын…', 'Explaining it simpler…'],
 } as const satisfies Rows

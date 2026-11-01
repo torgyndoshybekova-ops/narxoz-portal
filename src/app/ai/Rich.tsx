@@ -1,21 +1,20 @@
 // Лёгкая разметка ответов ИИ: **жирный**, `код`, ```блоки```, списки, заголовки.
 export default function Rich({ text }: { text: string }) {
-  const inline = (s: string, k: number | string) =>
-    s.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, i) =>
-      part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (
-        <strong key={`${k}-${i}`}>{part.slice(2, -2)}</strong>
-      ) : part.startsWith('`') && part.endsWith('`') && part.length > 2 ? (
-        <code key={`${k}-${i}`} className="rounded bg-black/5 px-1 text-[0.9em]">{part.slice(1, -1)}</code>
-      ) : (
-        part
-      ),
-    )
+  const inline = (s: string, k: number | string): React.ReactNode[] =>
+    s.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*)/g).map((part, i) => {
+      const key = `${k}-${i}`
+      if (part.startsWith('**') && part.endsWith('**') && part.length > 4) return <strong key={key}>{inline(part.slice(2, -2), key)}</strong>
+      if (part.startsWith('`') && part.endsWith('`') && part.length > 2)
+        return <code key={key} className="rounded px-1 text-[0.9em]" style={{ background: 'color-mix(in srgb, var(--color-primary) 12%, transparent)' }}>{part.slice(1, -1)}</code>
+      if (part.startsWith('*') && part.endsWith('*') && part.length > 2) return <em key={key}>{part.slice(1, -1)}</em>
+      return part
+    })
   const blocks = text.split(/```[a-zA-Z]*\n?/)
   return (
     <div className="space-y-1.5">
       {blocks.map((block, bi) =>
         bi % 2 === 1 ? (
-          <pre key={bi} className="overflow-x-auto rounded-lg bg-black/[0.06] p-2.5 text-[12px] leading-snug"><code>{block.replace(/\n$/, '')}</code></pre>
+          <pre key={bi} className="overflow-x-auto rounded-lg p-2.5 text-[12px] leading-snug" style={{ background: 'color-mix(in srgb, var(--color-ink, #000) 8%, transparent)' }}><code>{block.replace(/\n$/, '')}</code></pre>
         ) : (
           block.split('\n').map((line, i) => {
             const k = `${bi}-${i}`

@@ -461,3 +461,59 @@ body.lang-swap #lang-root {
 @media (prefers-reduced-motion: reduce) {
   body.lang-swap #lang-root { animation: none; }
 }
+
+/* ===== ИИ-учитель: цвета ответов (светлая и тёмная тема) и анимации ===== */
+.ai-ok { --ai-c: #16a34a; --ai-bg: #f0fdf4; --ai-ink: #14532d; }
+.ai-bad { --ai-c: #dc2626; --ai-bg: #fef2f2; --ai-ink: #7f1d1d; }
+.ai-warn { --ai-c: #ea580c; --ai-bg: #fff7ed; --ai-ink: #7c2d12; }
+html[data-theme='dark'] .ai-ok { --ai-c: #4ade80; --ai-bg: rgba(34, 197, 94, 0.14); --ai-ink: #bbf7d0; }
+html[data-theme='dark'] .ai-bad { --ai-c: #f87171; --ai-bg: rgba(239, 68, 68, 0.14); --ai-ink: #fecaca; }
+html[data-theme='dark'] .ai-warn { --ai-c: #fb923c; --ai-bg: rgba(249, 115, 22, 0.14); --ai-ink: #fed7aa; }
+.ai-tone { border-color: var(--ai-c) !important; background: var(--ai-bg) !important; color: var(--ai-ink); }
+.ai-tone-dot { border-color: var(--ai-c) !important; background: var(--ai-c) !important; color: #fff; }
+.ai-tone-title { color: var(--ai-c); }
+
+@keyframes ai-in { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes ai-pop { 0% { transform: scale(1); } 35% { transform: scale(1.035); } 100% { transform: scale(1); } }
+@keyframes ai-glow { 0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); } 100% { box-shadow: 0 0 0 14px rgba(34, 197, 94, 0); } }
+@keyframes ai-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+@keyframes ai-blink { 50% { opacity: 0; } }
+@keyframes ai-shimmer { from { background-position: -400px 0; } to { background-position: 400px 0; } }
+@keyframes ai-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes ai-bump { 0% { transform: scale(1); } 40% { transform: scale(1.45); } 100% { transform: scale(1); } }
+@keyframes ai-confetti {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0; }
+}
+@keyframes ai-trophy { 0% { transform: scale(0) rotate(-25deg); } 60% { transform: scale(1.15) rotate(8deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes ai-pulse-ring { 0% { transform: scale(0.9); opacity: 0.7; } 100% { transform: scale(1.6); opacity: 0; } }
+
+.ai-in { animation: ai-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.ai-in-1 { animation-delay: 0.08s; }
+.ai-in-2 { animation-delay: 0.18s; }
+.ai-in-3 { animation-delay: 0.28s; }
+.ai-pop { animation: ai-pop 0.35s ease, ai-glow 0.9s ease-out; }
+.ai-shake { animation: ai-shake 0.45s ease; }
+.ai-bump { display: inline-block; animation: ai-bump 0.45s ease; }
+.ai-float { animation: ai-float 3s ease-in-out infinite; }
+.ai-trophy { animation: ai-trophy 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+.ai-ring { position: absolute; inset: 0; border-radius: 9999px; border: 2px solid var(--color-primary); animation: ai-pulse-ring 1.8s ease-out infinite; }
+.ai-caret::after { content: '▍'; margin-left: 1px; color: var(--color-primary); animation: ai-blink 1s steps(1) infinite; }
+.ai-skel {
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--color-border) 0%, color-mix(in srgb, var(--color-border) 40%, transparent) 50%, var(--color-border) 100%);
+  background-size: 800px 100%;
+  animation: ai-shimmer 1.3s linear infinite;
+}
+.ai-option { transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease, opacity 0.3s ease; }
+.ai-option:enabled:hover { transform: translateX(4px); }
+.ai-option:enabled:active { transform: scale(0.98); }
+.ai-bar > div { transition: background 0.5s ease, transform 0.5s ease; }
+.ai-confetti { position: fixed; left: 50%; top: 45%; pointer-events: none; z-index: 60; }
+.ai-confetti i {
+  position: absolute; width: 8px; height: 12px; border-radius: 2px;
+  animation: ai-confetti 1.1s cubic-bezier(0.15, 0.6, 0.35, 1) forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-in, .ai-pop, .ai-shake, .ai-bump, .ai-float, .ai-trophy, .ai-ring, .ai-skel, .ai-confetti i { animation: none !important; }
+}
