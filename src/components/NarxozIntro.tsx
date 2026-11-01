@@ -159,7 +159,19 @@ export default function NarxozIntro({ from, onClose }: { from: Rect; onClose: ()
             if (ch === 'X')
               return (
                 <span key={ch} className="relative inline-block" style={style}>
-                  <span style={{ color: 'transparent', WebkitTextStroke: `0.035em ${RED}` }}>X</span>
+                  {/* невидимая X держит ширину и линию букв, сверху — ровный контурный X как в логотипе */}
+                  <span style={{ color: 'transparent' }}>X</span>
+                  <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden className="absolute" style={{ left: '0.02em', right: '0.02em', top: '0.17em', height: '0.7em', width: 'calc(100% - 0.04em)', overflow: 'visible' }}>
+                    <polygon
+                      points="2,2 24,2 50,36 76,2 98,2 62,50 98,98 76,98 50,64 24,98 2,98 38,50"
+                      fill="none"
+                      stroke={RED}
+                      strokeWidth="4.5"
+                      strokeLinejoin="miter"
+                      vectorEffect="non-scaling-stroke"
+                      style={{ strokeWidth: '0.035em' } as React.CSSProperties}
+                    />
+                  </svg>
                 </span>
               )
             if (ch === 'O')
