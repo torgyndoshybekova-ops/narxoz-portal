@@ -9,9 +9,9 @@ export function aiConfigured() {
   return !!process.env.GEMINI_API_KEY
 }
 
-// Модели по очереди: если Google снял одну с поддержки (404), берём следующую.
+// Модели по очереди: сначала быстрая lite, если Google снял модель (404) или она зависла — следующая.
 function models() {
-  return [...new Set([process.env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-3.8-flash', 'gemini-2.5-flash'].filter(Boolean) as string[])]
+  return [...new Set([process.env.GEMINI_MODEL, 'gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-3.8-flash'].filter(Boolean) as string[])]
 }
 
 // Варианты отключения «размышлений»: у Gemini 3 это thinkingLevel, у 2.5 — thinkingBudget.
@@ -35,20 +35,39 @@ async function request(method: string, system: string, messages: ChatMsg[], extr
     const start = working.get(m) ?? 0
     for (let i = start; i < THINK.length; i++) {
       const t0 = Date.now()
-      const res = await fetch(`${BASE}/${m}:${method}`, { method: 'POST', headers: headers(), body: body(system, messages, extra, THINK[i]) })
-      if (process.env.NODE_ENV === 'development') console.log(`[ai] ${m} think=${JSON.stringify(THINK[i])} → ${res.status} за ${Date.now() - t0} мс (до первого байта)`)
+      let res: Response
+      const ctrl = new AbortController()
+      // ждём начала ответа не дольше 25 секунд, иначе пробуем следующий вариант
+      const timer = setTimeout(() => ctrl.abort(new Error('timeout')), 25000)
+      try {
+        res = await fetch(`${BASE}/${m}:${method}`, {
+          method: 'POST',
+          headers: headers(),
+          body: body(system, messages, extra, THINK[i]),
+          signal: ctrl.signal,
+        })
+        clearTimeout(timer) // заголовки пришли — дальше поток читается без ограничения
+      } catch (e) {
+        clearTimeout(timer)
+        last = `Gemini timeout (${m}): ${(e as Error).message}`
+        if (process.env.NODE_ENV === 'development') console.log(`[ai] ${m} think=${JSON.stringify(THINK[i])} → нет ответа за ${Date.now() - t0} мс`)
+        break
+      }
+      const dev = process.env.NODE_ENV === 'development'
       if (res.ok) {
+        if (dev) console.log(`[ai] ${m} think=${JSON.stringify(THINK[i])} → 200 за ${Date.now() - t0} мс`)
         working.set(m, i)
         return res
       }
       const txt = await res.text().catch(() => '')
+      if (dev) console.log(`[ai] ${m} think=${JSON.stringify(THINK[i])} → ${res.status}: ${txt.replace(/\s+/g, ' ').slice(0, 200)}`)
       last = `Gemini ${res.status} (${m}): ${txt.slice(0, 400)}`
       if (res.status === 400 && /think/i.test(txt)) continue
       if (res.status === 404) break
       throw new AiError(res.status, last)
     }
   }
-  throw new AiError(404, last)
+  throw new AiError(/timeout/.test(last) ? 504 : 404, last)
 }
 
 export class AiError extends Error {
@@ -64,6 +83,7 @@ export function aiReason(e: unknown): string {
   if (st === 400 && /API key|API_KEY/i.test(msg)) return 'bad_key'
   if (st === 403) return /location|region|country/i.test(msg) ? 'region' : 'bad_key'
   if (st === 429) return 'quota'
+  if (st === 504) return 'timeout'
   if (st === 404) return 'model'
   if (/JSON|Unexpected|bad json/i.test(msg)) return 'format'
   return 'other'
