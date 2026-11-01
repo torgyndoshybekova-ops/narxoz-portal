@@ -22,6 +22,7 @@ export default function NarxozIntro({ from, onClose }: { from: Rect; onClose: ()
   const [phase, setPhase] = useState<Phase>('enter')
   const [flying, setFlying] = useState(false) // логотип в центре
   const [eyes, setEyes] = useState(false) // второй глаз выкатился
+  const [logoOn, setLogoOn] = useState(true) // картинка логотипа видна (во время полёта)
   const [blink, setBlink] = useState(false)
   const [look, setLook] = useState({ x: 0, y: 0 })
   const stage = useRef<HTMLDivElement>(null)
@@ -41,7 +42,10 @@ export default function NarxozIntro({ from, onClose }: { from: Rect; onClose: ()
     reduced.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     document.documentElement.classList.add('intro-open')
     const r1 = requestAnimationFrame(() => requestAnimationFrame(() => setFlying(true)))
-    const t1 = setTimeout(() => setPhase('shown'), reduced.current ? 50 : 750)
+    const t1 = setTimeout(() => {
+      setPhase('shown')
+      setLogoOn(false)
+    }, reduced.current ? 50 : 750)
     const t2 = setTimeout(() => setEyes(true), reduced.current ? 100 : 1900)
     return () => {
       cancelAnimationFrame(r1)
@@ -53,10 +57,13 @@ export default function NarxozIntro({ from, onClose }: { from: Rect; onClose: ()
 
   const close = useCallback(() => {
     if (phase === 'leave') return
+    // по очереди, чтобы ничего не накладывалось: глаза и буквы уходят → появляется логотип → он улетает в меню
     setPhase('leave')
     setEyes(false)
-    setTimeout(() => setFlying(false), reduced.current ? 0 : 280)
-    setTimeout(onClose, reduced.current ? 150 : 1050)
+    const q = reduced.current
+    setTimeout(() => setLogoOn(true), q ? 0 : 520)
+    setTimeout(() => setFlying(false), q ? 0 : 860)
+    setTimeout(onClose, q ? 150 : 1750)
   }, [phase, onClose])
 
   // Esc — назад
@@ -118,7 +125,7 @@ export default function NarxozIntro({ from, onClose }: { from: Rect; onClose: ()
           backgroundImage: 'radial-gradient(rgba(28,27,26,0.09) 1px, transparent 1px)',
           backgroundSize: '22px 22px',
           clipPath: `circle(${flying ? r : 0}px at ${cx}px ${cy}px)`,
-          transition: `clip-path ${leaving ? '0.75s cubic-bezier(.6,0,.8,.3) .25s' : '0.8s cubic-bezier(.2,.7,.2,1)'}`,
+          transition: `clip-path ${leaving ? '0.8s cubic-bezier(.55,0,.75,.35) .1s' : '0.8s cubic-bezier(.2,.7,.2,1)'}`,
         }}
       />
 
@@ -131,8 +138,8 @@ export default function NarxozIntro({ from, onClose }: { from: Rect; onClose: ()
           width: from.width,
           height: from.height,
           transform: flying ? `translate(${dx}px, ${dy}px) scale(${scale})` : 'none',
-          opacity: phase === 'shown' ? 0 : 1,
-          transition: `transform 0.8s cubic-bezier(.2,.75,.2,1), opacity ${phase === 'shown' ? '0.35s ease .1s' : '0.2s ease'}`,
+          opacity: logoOn ? 1 : 0,
+          transition: `transform 0.85s cubic-bezier(.45,0,.2,1), opacity ${logoOn ? '0.3s ease' : '0.3s ease .05s'}`,
         }}
       >
         <Image src="/narxoz-logo.png" alt="" width={870} height={265} className="h-full w-auto" priority />
@@ -161,9 +168,9 @@ export default function NarxozIntro({ from, onClose }: { from: Rect; onClose: ()
                 <span key={ch} className="relative inline-block" style={style}>
                   {/* невидимая X держит ширину и линию букв, сверху — ровный контурный X как в логотипе */}
                   <span style={{ color: 'transparent' }}>X</span>
-                  <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden className="absolute" style={{ left: '0.02em', right: '0.02em', top: '0.17em', height: '0.7em', width: 'calc(100% - 0.04em)', overflow: 'visible' }}>
+                  <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden className="absolute" style={{ left: '-0.02em', top: '0.1em', height: '1.02em', width: 'calc(100% + 0.04em)', overflow: 'visible' }}>
                     <polygon
-                      points="2,2 24,2 50,36 76,2 98,2 62,50 98,98 76,98 50,64 24,98 2,98 38,50"
+                      points="3,1 23,1 50,41 77,1 97,1 61,50 97,99 77,99 50,59 23,99 3,99 39,50"
                       fill="none"
                       stroke={RED}
                       strokeWidth="4.5"
