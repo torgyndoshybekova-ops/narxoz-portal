@@ -534,10 +534,11 @@ html[data-theme='dark'] .ai-warn { --ai-c: #fb923c; --ai-bg: rgba(249, 115, 22, 
   100% { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 @keyframes intro-out { to { opacity: 0; transform: translateY(0.25em) scale(0.85); } }
-html.intro-open main, html.intro-open aside { transform: scale(0.97); transition: transform .6s ease; }
-html:not(.intro-open) main, html:not(.intro-open) aside { transition: filter .6s ease, transform .6s ease; }
-@media (min-width: 768px) and (hover: hover) {
-  html.intro-open main, html.intro-open aside { filter: blur(6px); transition: filter .6s ease, transform .6s ease; }
+/* Отдаление и размытие фона — только на компьютере. На телефоне меню (aside) сдвинуто transform-ом за экран:
+   scale() его «вытаскивал» обратно и заставлял перерисовывать всю страницу — отсюда подтормаживание. */
+@media (min-width: 1024px) and (hover: hover) {
+  html.intro-open main, html.intro-open aside { filter: blur(6px); transform: scale(0.97); transition: filter .6s ease, transform .6s ease; }
+  html:not(.intro-open) main, html:not(.intro-open) aside { transition: filter .6s ease, transform .6s ease; }
 }
 @media (prefers-reduced-motion: reduce) {
   html.intro-open main, html.intro-open aside { filter: none; transform: none; }

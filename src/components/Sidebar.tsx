@@ -144,6 +144,11 @@ export default function Sidebar({
     navItems.push({ href: '/guard/keys', label: 'nav.keys', icon: Key })
   }
 
+  const activeHref = navItems
+    .map((i) => i.href)
+    .filter((h) => (h === '/dashboard' ? pathname === h : pathname === h || pathname.startsWith(h + '/')))
+    .sort((x, y) => y.length - x.length)[0]
+
   return (
     <aside
       className="relative overflow-hidden w-64 shrink-0 h-full flex flex-col p-5 border-r"
@@ -157,8 +162,8 @@ export default function Sidebar({
 
       <nav className="relative z-10 flex-1 min-h-0 overflow-y-auto space-y-1 pr-1">
         {navItems.map((item) => {
-          const isActive =
-            item.href === '/dashboard' ? pathname === item.href : pathname.startsWith(item.href)
+          // активен самый точный пункт: на /canteen/manage подсвечивается «Меню на сегодня», а не ещё и «Столовая»
+          const isActive = item.href === activeHref
 
           return (
             <a
