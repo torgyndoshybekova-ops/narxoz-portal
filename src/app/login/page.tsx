@@ -57,7 +57,7 @@ export default function LoginPage() {
       <div className="min-h-screen flex">
         {/* Левая панель */}
         <div
-          className="hidden lg:flex w-1/2 flex-col justify-between p-12"
+          className="relative hidden lg:flex w-1/2 flex-col justify-between overflow-hidden p-12"
           style={{ background: 'var(--color-primary)' }}
         >
           <div className="self-start">

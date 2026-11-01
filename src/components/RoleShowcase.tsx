@@ -1,167 +1,317 @@
 'use client'
 
-import { useEffect, useState, type ReactElement } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useI18n } from '@/lib/i18n/client'
 import type { Key } from '@/lib/i18n/dict'
 
-type SlideRole = 'student' | 'teacher' | 'parent' | 'guard' | 'admin'
+// Витрина на экране входа: для каждой роли — живая мини-сцена портала (расписание, журнал, уведомление,
+// аналитика, ИИ-учитель, ключи). Ноутбук: большая карточка с 3D-наклоном за курсором и плавающими X.
+// Телефон: компактная карточка, листается свайпом.
+type SlideRole = 'student' | 'teacher' | 'parent' | 'director' | 'ai' | 'guard'
+const ROLES: SlideRole[] = ['student', 'teacher', 'parent', 'director', 'ai', 'guard']
+const DURATION = 4600
 
-type Slide = {
-  role: SlideRole
-  chipBg: string
-  chipColor: string
+function useSlides() {
+  const [index, setIndex] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const [tick, setTick] = useState(0) // перезапуск полоски прогресса
+  useEffect(() => {
+    if (paused) return
+    const tm = setTimeout(() => {
+      setIndex((i) => (i + 1) % ROLES.length)
+      setTick((n) => n + 1)
+    }, DURATION)
+    return () => clearTimeout(tm)
+  }, [index, paused, tick])
+  const go = useCallback((i: number) => {
+    setIndex(((i % ROLES.length) + ROLES.length) % ROLES.length)
+    setTick((n) => n + 1)
+  }, [])
+  return { index, go, paused, setPaused, tick }
 }
 
-const icons: Record<SlideRole, ReactElement> = {
-  student: (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M4 5.5C4 4.67 4.67 4 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5v-13Z" />
-      <path d="M20 5.5c0-.83-.67-1.5-1.5-1.5H13v16h5.5A1.5 1.5 0 0 0 20 18.5v-13Z" />
-    </svg>
-  ),
-  teacher: (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="6" y="3" width="12" height="18" rx="2" />
-      <path d="M9 3V2h6v1" />
-      <path d="m9.5 13 2 2 3.5-4" />
-    </svg>
-  ),
-  parent: (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="9" cy="8" r="3" />
-      <circle cx="17" cy="9" r="2.3" />
-      <path d="M3.5 20c0-3 2.5-5.2 5.5-5.2s5.5 2.2 5.5 5.2" />
-      <path d="M15 15.3c2.2.3 3.9 2.1 3.9 4.7" />
-    </svg>
-  ),
-  guard: (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 3 5 6v5c0 4.4 3 8.4 7 10 4-1.6 7-5.6 7-10V6l-7-3Z" />
-      <circle cx="12" cy="10.5" r="1.6" />
-      <path d="M12 12.1V15" />
-    </svg>
-  ),
-  admin: (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 3 5 6v5c0 4.4 3 8.4 7 10 4-1.6 7-5.6 7-10V6l-7-3Z" />
-      <path d="m9.5 12 1.8 1.8L15 10" />
-    </svg>
-  ),
+/* ---------------- мини-сцены ---------------- */
+
+function SceneStudent({ t }: { t: (k: Key) => string }) {
+  const rows = [
+    { time: '08:30', name: t('sc.s_db'), room: '204' },
+    { time: '10:10', name: t('sc.s_math'), room: '118' },
+    { time: '11:50', name: 'English', room: '301' },
+  ]
+  return (
+    <div className="space-y-2">
+      <p className="sc-in text-[11px] font-semibold uppercase tracking-wider text-gray-400">{t('sc.today')}</p>
+      {rows.map((r, i) => (
+        <div key={i} className="sc-in flex items-center gap-3 rounded-xl px-3 py-2" style={{ background: '#F6F4F1', animationDelay: `${0.15 + i * 0.12}s` }}>
+          <span className="text-xs font-semibold text-gray-500">{r.time}</span>
+          <span className="flex-1 truncate text-sm font-medium text-[#1C1B1A]">{r.name}</span>
+          <span className="text-[11px] text-gray-400">{r.room}</span>
+        </div>
+      ))}
+      <div className="sc-in flex items-center justify-between pt-1" style={{ animationDelay: '.6s' }}>
+        <span className="text-xs text-gray-500">{t('sc.last_grade')}</span>
+        <span className="sc-pop rounded-lg px-2.5 py-1 text-sm font-bold text-white" style={{ background: '#16a34a', animationDelay: '.9s' }}>95</span>
+      </div>
+    </div>
+  )
 }
 
-const slides: Slide[] = [
-  {
-    role: 'student',
-    chipBg: '#EFEDE8',
-    chipColor: '#4B4A47',
-  },
-  {
-    role: 'teacher',
-    chipBg: '#FCE4E8',
-    chipColor: '#C41230',
-  },
-  {
-    role: 'parent',
-    chipBg: 'var(--tint-amber)',
-    chipColor: '#B45309',
-  },
-  {
-    role: 'guard',
-    chipBg: 'var(--tint-blue)',
-    chipColor: '#1D4E89',
-  },
-  {
-    role: 'admin',
-    chipBg: '#1C1B1A',
-    chipColor: '#FFFFFF',
-  },
-]
+function SceneTeacher({ t }: { t: (k: Key) => string }) {
+  const names = ['Аружан С.', 'Диас Қ.', 'Мадина Т.']
+  const marks = [['✓', '✓', '92', '✓'], ['✓', 'Н', '78', '✓'], ['✓', '✓', '88', '✓']]
+  return (
+    <div>
+      <p className="sc-in mb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">{t('sc.journal')} · A-1</p>
+      <div className="space-y-1.5">
+        {names.map((n, r) => (
+          <div key={n} className="sc-in flex items-center gap-2" style={{ animationDelay: `${0.1 + r * 0.1}s` }}>
+            <span className="w-20 truncate text-xs font-medium text-[#1C1B1A]">{n}</span>
+            {marks[r].map((m, c) => (
+              <span
+                key={c}
+                className="sc-pop flex h-7 flex-1 items-center justify-center rounded-md text-xs font-bold"
+                style={{
+                  animationDelay: `${0.45 + (r * 4 + c) * 0.07}s`,
+                  background: m === 'Н' ? '#FEE2E2' : /\d/.test(m) ? '#DCFCE7' : '#F6F4F1',
+                  color: m === 'Н' ? '#DC2626' : /\d/.test(m) ? '#15803D' : '#6B6863',
+                }}
+              >
+                {m}
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function SceneParent({ t }: { t: (k: Key) => string }) {
+  return (
+    <div className="relative">
+      <div className="sc-drop flex items-start gap-3 rounded-2xl p-3 shadow-lg" style={{ background: '#fff', border: '1px solid #EEE' }}>
+        <span className="sc-ring flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white" style={{ background: '#C41230' }}>🔔</span>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-[#1C1B1A]">{t('sc.new_grade')}</p>
+          <p className="text-xs text-gray-500">{t('sc.s_math')} · <b style={{ color: '#16a34a' }}>95</b></p>
+        </div>
+      </div>
+      <div className="sc-drop mt-2 flex items-start gap-3 rounded-2xl p-3 opacity-90" style={{ background: '#fff', border: '1px solid #EEE', animationDelay: '.7s' }}>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full" style={{ background: '#FEF3C7' }}>📅</span>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-[#1C1B1A]">{t('sc.attended')}</p>
+          <p className="text-xs text-gray-500">5/5 · {t('sc.this_week')}</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function SceneDirector({ t }: { t: (k: Key) => string }) {
+  const bars = [62, 78, 54, 88, 71]
+  return (
+    <div>
+      <div className="sc-in mb-3 flex items-end justify-between">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">{t('sc.attendance')}</p>
+          <p className="text-2xl font-bold text-[#1C1B1A]"><Count to={93} />%</p>
+        </div>
+        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: '#DCFCE7', color: '#15803D' }}>▲ 4%</span>
+      </div>
+      <div className="flex h-20 items-end gap-2">
+        {bars.map((h, i) => (
+          <div key={i} className="flex flex-1 flex-col items-center gap-1">
+            <div className="sc-bar w-full rounded-t-md" style={{ height: `${h}%`, background: i === 3 ? '#C41230' : '#F3C6CF', animationDelay: `${0.2 + i * 0.1}s` }} />
+            <span className="text-[10px] text-gray-400">{['A-1', 'A-2', 'B-1', 'B-2', 'C-1'][i]}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function SceneAi({ t }: { t: (k: Key) => string }) {
+  return (
+    <div className="space-y-2">
+      <div className="sc-in ml-auto w-fit max-w-[80%] rounded-2xl rounded-br-md px-3 py-2 text-xs text-white" style={{ background: '#C41230' }}>
+        {t('sc.ai_q')}
+      </div>
+      <div className="sc-in flex items-end gap-2" style={{ animationDelay: '.5s' }}>
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs text-white" style={{ background: 'linear-gradient(135deg,#C41230,#8E0C22)' }}>AI</span>
+        <div className="relative rounded-2xl rounded-bl-md px-3 py-2 text-xs text-[#1C1B1A]" style={{ background: '#F6F4F1' }}>
+          <span className="sc-dots inline-flex gap-1"><i /><i /><i /></span>
+          <span className="sc-answer">{t('sc.ai_a')}</span>
+        </div>
+      </div>
+      <div className="sc-in flex gap-1.5 pt-1" style={{ animationDelay: '2.2s' }}>
+        {['A', 'B', 'C', 'D'].map((x, i) => (
+          <span key={x} className="flex h-7 flex-1 items-center justify-center rounded-lg border text-xs font-semibold" style={i === 1 ? { background: '#DCFCE7', borderColor: '#16a34a', color: '#15803D' } : { borderColor: '#E7E4DE', color: '#6B6863' }}>
+            {x}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function SceneGuard({ t }: { t: (k: Key) => string }) {
+  return (
+    <div className="flex items-center gap-4">
+      <div className="sc-key flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl text-4xl" style={{ background: '#E0EAF7' }}>🔑</div>
+      <div className="min-w-0 flex-1 space-y-2">
+        <div className="sc-in rounded-xl px-3 py-2" style={{ background: '#F6F4F1', animationDelay: '.2s' }}>
+          <p className="text-xs text-gray-500">{t('sc.room')} 204</p>
+          <p className="text-sm font-semibold text-[#1C1B1A]">{t('sc.key_out')}</p>
+        </div>
+        <div className="sc-pop inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold" style={{ background: '#DCFCE7', color: '#15803D', animationDelay: '.8s' }}>
+          ✓ 08:12 · Kamil
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Count({ to }: { to: number }) {
+  const [v, setV] = useState(0)
+  useEffect(() => {
+    let raf = 0
+    const t0 = performance.now()
+    const step = (now: number) => {
+      const p = Math.min(1, (now - t0) / 1100)
+      setV(Math.round(to * (1 - Math.pow(1 - p, 3))))
+      if (p < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [to])
+  return <>{v}</>
+}
+
+const SCENES: Record<SlideRole, (p: { t: (k: Key) => string }) => React.ReactElement> = {
+  student: SceneStudent,
+  teacher: SceneTeacher,
+  parent: SceneParent,
+  director: SceneDirector,
+  ai: SceneAi,
+  guard: SceneGuard,
+}
+const EMOJI: Record<SlideRole, string> = { student: '🎓', teacher: '📘', parent: '👨‍👩‍👧', director: '📊', ai: '🤖', guard: '🛡️' }
+
+/* ---------------- витрина ---------------- */
 
 export default function RoleShowcase({ variant = 'panel' }: { variant?: 'panel' | 'compact' }) {
   const { t } = useI18n()
-  const title = (r: SlideRole) => t(`showcase.${r}.title` as Key)
-  const subtitle = (r: SlideRole) => t(`showcase.${r}.sub` as Key)
-  const [index, setIndex] = useState(0)
-  const [visible, setVisible] = useState(true)
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setVisible(false)
-      setTimeout(() => {
-        setIndex((i) => (i + 1) % slides.length)
-        setVisible(true)
-      }, 300)
-    }, 3800)
-    return () => clearInterval(timer)
-  }, [index])
+  const tk = (k: Key) => t(k)
+  const { index, go, paused, setPaused, tick } = useSlides()
+  const role = ROLES[index]
+  const Scene = SCENES[role]
+  const title = t(`showcase.${role}.title` as Key)
+  const sub = t(`showcase.${role}.sub` as Key)
+  const card = useRef<HTMLDivElement>(null)
+  const touch = useRef<number | null>(null)
 
-  function goTo(i: number) {
-    if (i === index) return
-    setVisible(false)
-    setTimeout(() => {
-      setIndex(i)
-      setVisible(true)
-    }, 300)
+  // 3D-наклон карточки за курсором (только ноутбук)
+  function tilt(e: React.PointerEvent) {
+    const el = card.current
+    if (!el || e.pointerType !== 'mouse') return
+    const r = el.getBoundingClientRect()
+    const x = (e.clientX - r.left) / r.width - 0.5
+    const y = (e.clientY - r.top) / r.height - 0.5
+    el.style.transform = `perspective(900px) rotateY(${x * 10}deg) rotateX(${-y * 10}deg) translateZ(0)`
+  }
+  function untilt() {
+    if (card.current) card.current.style.transform = ''
   }
 
-  const slide = slides[index]
+  const progress = (i: number, light: boolean) => (
+    <button
+      key={ROLES[i]}
+      aria-label={t(`showcase.${ROLES[i]}.title` as Key)}
+      onClick={() => go(i)}
+      className="relative h-1.5 overflow-hidden rounded-full transition-all"
+      style={{ width: i === index ? 28 : 8, background: light ? 'rgba(255,255,255,.3)' : 'var(--color-border)' }}
+    >
+      {i === index && (
+        <span
+          key={tick}
+          className="absolute inset-y-0 left-0 rounded-full"
+          style={{ background: light ? '#fff' : 'var(--color-primary)', animation: `sc-progress ${DURATION}ms linear forwards`, animationPlayState: paused ? 'paused' : 'running' }}
+        />
+      )}
+    </button>
+  )
 
   if (variant === 'compact') {
     return (
       <div
-        className="lg:hidden flex items-center gap-3 mb-6 px-3 py-2.5 rounded-lg"
-        style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)' }}
+        className="sc-compact relative mb-6 overflow-hidden rounded-2xl p-4 lg:hidden"
+        style={{ background: 'linear-gradient(135deg, #C41230, #8E0C22)' }}
+        onTouchStart={(e) => {
+          touch.current = e.touches[0].clientX
+          setPaused(true)
+        }}
+        onTouchEnd={(e) => {
+          const s = touch.current
+          touch.current = null
+          setPaused(false)
+          if (s === null) return
+          const dx = e.changedTouches[0].clientX - s
+          if (Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1))
+        }}
       >
-        <div
-          className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-opacity duration-300 ${visible ? 'opacity-100' : 'opacity-0'}`}
-          style={{ background: slide.chipBg, color: slide.chipColor }}
-        >
-          {icons[slide.role]}
+        <FloatingX small />
+        <div key={role} className="relative">
+          <div className="sc-in mb-3 flex items-center gap-2 text-white">
+            <span className="text-lg">{EMOJI[role]}</span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold">{title}</p>
+              <p className="truncate text-[11px] text-white/75">{sub}</p>
+            </div>
+          </div>
+          <div className="sc-card rounded-xl bg-white p-3 shadow-lg" style={{ colorScheme: 'light' }}>
+            <Scene t={tk} />
+          </div>
         </div>
-        <div className={`min-w-0 transition-all duration-300 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1'}`}>
-          <p className="text-sm font-medium truncate">{title(slide.role)}</p>
-          <p className="text-xs text-gray-500 truncate">{subtitle(slide.role)}</p>
-        </div>
-        <div className="flex gap-1 ml-auto shrink-0">
-          {slides.map((s, i) => (
-            <button
-              key={s.role}
-              aria-label={title(s.role)}
-              onClick={() => goTo(i)}
-              className="w-1.5 h-1.5 rounded-full transition-colors"
-              style={{ background: i === index ? 'var(--color-primary)' : 'var(--color-border)' }}
-            />
-          ))}
-        </div>
+        <div className="relative mt-3 flex justify-center gap-1.5">{ROLES.map((_, i) => progress(i, true))}</div>
       </div>
     )
   }
 
   return (
-    <div className="max-w-sm">
-      <div
-        className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-all duration-300 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'}`}
-        style={{ background: slide.chipBg, color: slide.chipColor }}
-      >
-        {icons[slide.role]}
+    <div className="relative" onMouseEnter={() => setPaused(true)} onMouseLeave={() => { setPaused(false); untilt() }} onPointerMove={tilt}>
+      <FloatingX />
+      <div key={role} className="relative max-w-md">
+        <div className="sc-in mb-5 flex items-center gap-3">
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 text-2xl backdrop-blur">{EMOJI[role]}</span>
+          <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white/90">{index + 1} / {ROLES.length}</span>
+        </div>
+        <h1 className="sc-title font-display text-4xl font-bold leading-tight text-white">
+          {title.split(' ').map((w, i) => (
+            <span key={i} className="sc-word" style={{ animationDelay: `${i * 0.08}s` }}>{w}&nbsp;</span>
+          ))}
+        </h1>
+        <p className="sc-in mt-3 text-white/80" style={{ animationDelay: '.25s' }}>{sub}</p>
+        <div ref={card} className="sc-card mt-8 rounded-2xl bg-white p-5 shadow-2xl" style={{ transition: 'transform .2s ease-out', colorScheme: 'light' }}>
+          <Scene t={tk} />
+        </div>
       </div>
-      <div className={`space-y-3 mt-6 transition-all duration-300 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'}`}>
-        <h1 className="font-display text-4xl font-bold leading-tight text-white">{title(slide.role)}</h1>
-        <p className="text-white/80">{subtitle(slide.role)}</p>
-      </div>
-      <div className="flex gap-2 pt-6">
-        {slides.map((s, i) => (
-          <button
-            key={s.role}
-            aria-label={title(s.role)}
-            onClick={() => goTo(i)}
-            className="h-1.5 rounded-full transition-all"
-            style={{
-              width: i === index ? 24 : 8,
-              background: i === index ? '#fff' : 'rgba(255,255,255,0.35)',
-            }}
-          />
-        ))}
-      </div>
+      <div className="relative flex gap-2 pt-8">{ROLES.map((_, i) => progress(i, true))}</div>
+    </div>
+  )
+}
+
+// Плавающие фирменные X на фоне (CSS-анимация, без JS)
+function FloatingX({ small = false }: { small?: boolean }) {
+  const items = small
+    ? [{ l: '78%', t: '-10%', s: 70, d: 0 }, { l: '-8%', t: '60%', s: 50, d: 2 }]
+    : [{ l: '70%', t: '-30%', s: 160, d: 0 }, { l: '-20%', t: '55%', s: 120, d: 3 }, { l: '85%', t: '70%', s: 90, d: 1.5 }, { l: '35%', t: '-55%', s: 70, d: 4 }]
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0">
+      {items.map((x, i) => (
+        <span key={i} className="sc-x absolute font-display font-bold text-white" style={{ left: x.l, top: x.t, fontSize: x.s, animationDelay: `${x.d}s` }}>
+          X
+        </span>
+      ))}
     </div>
   )
 }
