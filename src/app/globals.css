@@ -539,3 +539,27 @@ html:not(.intro-open) main, html:not(.intro-open) aside { transition: filter .6s
 @media (prefers-reduced-motion: reduce) {
   html.intro-open main, html.intro-open aside { filter: none; transform: none; }
 }
+
+/* ===== Нет связи: робот ===== */
+@keyframes or-float { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-8px) rotate(1.5deg); } }
+@keyframes or-shadow { 0%, 100% { transform: scaleX(1); opacity: .16; } 50% { transform: scaleX(.82); opacity: .09; } }
+@keyframes or-bulb { 0%, 100% { fill: #C41230; } 50% { fill: #F7B7C2; } }
+@keyframes or-look { 0%, 30% { transform: translateX(0); } 40%, 55% { transform: translateX(-9px); } 65%, 80% { transform: translateX(9px); } 90%, 100% { transform: translateX(0); } }
+@keyframes or-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes or-swing { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
+@keyframes or-wifi { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(.92); } }
+@keyframes or-in { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes or-dot { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+.offline-robot .or-body { animation: or-float 3.2s ease-in-out infinite; transform-origin: 120px 200px; }
+.offline-robot .or-shadow { fill: #1C1B1A; animation: or-shadow 3.2s ease-in-out infinite; transform-origin: 120px 222px; }
+.offline-robot .or-bulb { animation: or-bulb 1.2s ease-in-out infinite; }
+.offline-robot .or-eyes { animation: or-look 5s ease-in-out infinite; }
+.offline-robot .or-blink { animation: or-blink 4s infinite; transform-origin: 120px 90px; }
+.offline-robot .or-arm { animation: or-swing 2.4s ease-in-out infinite; transform-origin: 160px 152px; }
+.offline-robot .or-wifi { animation: or-wifi 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.offline-screen { animation: or-in .45s ease both; }
+.offline-back { animation: or-in .35s ease both; }
+.offline-dot { animation: or-dot 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .offline-robot *, .offline-screen, .offline-back, .offline-dot { animation: none !important; }
+}

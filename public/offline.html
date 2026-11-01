@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Narxoz Portal — нет связи</title>
+<style>
+  html,body{margin:0;height:100%;background:#FAF9F7;color:#1C1B1A;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+  body{display:flex;align-items:center;justify-content:center;background-image:radial-gradient(rgba(28,27,26,.08) 1px,transparent 1px);background-size:22px 22px}
+  main{display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px}
+  h1{font-size:26px;margin:16px 0 8px}
+  p{margin:0;max-width:360px;color:#6B6863;font-size:14px;line-height:1.5}
+  button{margin-top:24px;border:0;border-radius:999px;background:#C41230;color:#fff;font-size:14px;font-weight:600;padding:11px 22px;cursor:pointer}
+  small{margin-top:16px;display:inline-flex;align-items:center;gap:8px;color:#8C877F;font-size:12px}
+  .offline-dot{width:8px;height:8px;border-radius:50%;background:#C41230;display:inline-block}
+  .brand{position:fixed;top:20px;left:24px;font-weight:800;letter-spacing:.02em;color:#C41230}
+/* ===== Нет связи: робот ===== */
+@keyframes or-float { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-8px) rotate(1.5deg); } }
+@keyframes or-shadow { 0%, 100% { transform: scaleX(1); opacity: .16; } 50% { transform: scaleX(.82); opacity: .09; } }
+@keyframes or-bulb { 0%, 100% { fill: #C41230; } 50% { fill: #F7B7C2; } }
+@keyframes or-look { 0%, 30% { transform: translateX(0); } 40%, 55% { transform: translateX(-9px); } 65%, 80% { transform: translateX(9px); } 90%, 100% { transform: translateX(0); } }
+@keyframes or-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes or-swing { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
+@keyframes or-wifi { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(.92); } }
+@keyframes or-in { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes or-dot { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+.offline-robot .or-body { animation: or-float 3.2s ease-in-out infinite; transform-origin: 120px 200px; }
+.offline-robot .or-shadow { fill: #1C1B1A; animation: or-shadow 3.2s ease-in-out infinite; transform-origin: 120px 222px; }
+.offline-robot .or-bulb { animation: or-bulb 1.2s ease-in-out infinite; }
+.offline-robot .or-eyes { animation: or-look 5s ease-in-out infinite; }
+.offline-robot .or-blink { animation: or-blink 4s infinite; transform-origin: 120px 90px; }
+.offline-robot .or-arm { animation: or-swing 2.4s ease-in-out infinite; transform-origin: 160px 152px; }
+.offline-robot .or-wifi { animation: or-wifi 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.offline-screen { animation: or-in .45s ease both; }
+.offline-back { animation: or-in .35s ease both; }
+.offline-dot { animation: or-dot 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .offline-robot *, .offline-screen, .offline-back, .offline-dot { animation: none !important; }
+}
+
+</style>
+</head>
+<body>
+<div class="brand">NARXOZ <span style="color:#1C1B1A;font-weight:600">PORTAL</span></div>
+<main class="offline-screen">
+<svg viewBox="0 0 240 240" width="220" height="220" aria-hidden="true" class="offline-robot">
+      <ellipse cx="120" cy="222" rx="62" ry="8" class="or-shadow" />
+      <g class="or-body">
+        
+        <line x1="120" y1="44" x2="120" y2="22" stroke="#4B4A47" stroke-width="5" stroke-linecap="round" />
+        <circle cx="120" cy="18" r="8" class="or-bulb" />
+        
+        <rect x="58" y="44" width="124" height="92" rx="28" fill="#fff" stroke="#1C1B1A" stroke-width="5" />
+        <rect x="74" y="62" width="92" height="56" rx="18" fill="#1C1B1A" />
+        <g class="or-eyes">
+          <g class="or-blink">
+            <circle cx="100" cy="90" r="9" fill="#C41230" />
+            <circle cx="140" cy="90" r="9" fill="#C41230" />
+          </g>
+        </g>
+        <path d="M106 108 q14 -8 28 0" stroke="#C41230" stroke-width="4" fill="none" stroke-linecap="round" />
+        
+        <rect x="46" y="76" width="14" height="30" rx="6" fill="#C41230" />
+        <rect x="180" y="76" width="14" height="30" rx="6" fill="#C41230" />
+        
+        <rect x="80" y="140" width="80" height="58" rx="18" fill="#fff" stroke="#1C1B1A" stroke-width="5" />
+        <circle cx="120" cy="168" r="11" fill="none" stroke="#C41230" stroke-width="4" />
+        <path d="M120 160 v7" stroke="#C41230" stroke-width="4" stroke-linecap="round" />
+        
+        <path d="M80 152 q-22 6 -26 26" stroke="#1C1B1A" stroke-width="6" fill="none" stroke-linecap="round" />
+        <g class="or-arm">
+          <path d="M160 152 q24 -4 30 -26" stroke="#1C1B1A" stroke-width="6" fill="none" stroke-linecap="round" />
+          <g class="or-plug">
+            <path d="M190 126 q10 30 -8 52 q-14 18 4 34" stroke="#8C877F" stroke-width="4" fill="none" stroke-linecap="round" />
+            <rect x="182" y="110" width="16" height="18" rx="4" fill="#C41230" />
+            <rect x="185" y="102" width="3" height="9" rx="1" fill="#4B4A47" />
+            <rect x="192" y="102" width="3" height="9" rx="1" fill="#4B4A47" />
+          </g>
+        </g>
+      </g>
+      
+      <g class="or-wifi" transform="translate(18 18)">
+        <path d="M2 18 a28 28 0 0 1 40 0" stroke="#C41230" stroke-width="4.5" fill="none" stroke-linecap="round" />
+        <path d="M10 26 a17 17 0 0 1 24 0" stroke="#C41230" stroke-width="4.5" fill="none" stroke-linecap="round" />
+        <circle cx="22" cy="34" r="3.5" fill="#C41230" />
+        <line x1="4" y1="40" x2="40" y2="4" stroke="#1C1B1A" stroke-width="4.5" stroke-linecap="round" />
+      </g>
+    </svg>
+<h1 id="t">Нет связи с порталом</h1>
+<p id="d">Похоже, пропал интернет или сеть колледжа. Робот уже ищет провод — как только связь появится, страница откроется сама.</p>
+<button id="b" onclick="location.reload()">Попробовать снова</button>
+<small><span class="offline-dot"></span><span id="a">Проверяем связь каждые 5 секунд</span></small>
+</main>
+<script>
+  var L = (document.cookie.match(/(?:^|; )lang=([^;]+)/) || [])[1] || 'ru';
+  var T = {
+    kk: ['Порталмен байланыс жоқ', 'Интернет немесе колледж желісі жоғалған сияқты. Робот сымды іздеп жатыр — байланыс пайда болғанда бет өзі ашылады.', 'Қайта көру', 'Байланысты әр 5 секунд сайын тексереміз'],
+    en: ['No connection to the portal', 'The internet or the college network seems to be down. The robot is looking for the cable — the page will open by itself once you are back online.', 'Try again', 'Checking the connection every 5 seconds']
+  }[L];
+  if (T) { document.documentElement.lang = L; ['t','d','b','a'].forEach(function (id, i) { document.getElementById(id).textContent = T[i]; }); }
+  function check() {
+    fetch('/api/health?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (r.ok) location.reload(); }).catch(function () {});
+  }
+  setInterval(check, 5000);
+  window.addEventListener('online', check);
+</script>
+</body>
+</html>

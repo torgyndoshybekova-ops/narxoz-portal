@@ -155,4 +155,10 @@ export const adm = {
   'dir.a_msgs': ['Сообщений в портале', 'Порталдағы хабарламалар', 'Messages in the portal'],
   'dir.privacy': ['Директор видит только сводные показатели: доступ к оценкам и журналам на уровне базы данных не открыт.', 'Директор тек жиынтық көрсеткіштерді көреді: бағалар мен журналдарға дерекқор деңгейінде қолжетімділік ашылмаған.', 'The director sees only aggregates: raw grades and journals are not opened at the database level.'],
   'adm.inv_role_db': ['База данных пока не знает эту роль. Выполните в Supabase → SQL Editor миграцию 20261101000005_director_role.sql и повторите.', 'Дерекқор бұл рөлді әлі білмейді. Supabase → SQL Editor ішінде 20261101000005_director_role.sql миграциясын орындап, қайталаңыз.', 'The database does not know this role yet. Run migration 20261101000005_director_role.sql in Supabase → SQL Editor and try again.'],
+  'off.title': ['Нет связи с порталом', 'Порталмен байланыс жоқ', 'No connection to the portal'],
+  'off.text': ['Похоже, пропал интернет или сеть колледжа. Робот уже ищет провод — как только связь появится, всё продолжит работать само.', 'Интернет немесе колледж желісі жоғалған сияқты. Робот сымды іздеп жатыр — байланыс пайда болғанда бәрі өзі жалғасады.', 'The internet or the college network seems to be down. The robot is looking for the cable — everything continues by itself once the connection is back.'],
+  'off.retry': ['Попробовать снова', 'Қайта көру', 'Try again'],
+  'off.auto': ['Проверяем связь каждые 5 секунд', 'Байланысты әр 5 секунд сайын тексереміз', 'Checking the connection every 5 seconds'],
+  'off.tries': ['попыток: {n}', 'әрекеттер: {n}', 'attempts: {n}'],
+  'off.back': ['Связь восстановлена', 'Байланыс қалпына келді', 'Connection restored'],
 } as const satisfies Rows

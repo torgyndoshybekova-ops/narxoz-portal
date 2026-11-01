@@ -4,6 +4,7 @@ import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import ThemeToggle from "@/components/ThemeToggle";
 import AnimationToggle from "@/components/AnimationToggle";
+import OfflineGuard from "@/components/OfflineGuard";
 import { LangProvider } from "@/lib/i18n/client";
 import { getLang, getI18n } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
@@ -55,6 +56,7 @@ export default async function RootLayout({
           <div id="lang-root">{children}</div>
           <ThemeToggle />
           <AnimationToggle />
+          <OfflineGuard />
         </LangProvider>
       </body>
     </html>
