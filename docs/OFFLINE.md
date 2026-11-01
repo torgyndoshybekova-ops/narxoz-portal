@@ -37,6 +37,8 @@ PORT=3001 ./scripts/lan.sh
 
 ## Тестовые аккаунты (пароль у всех `Demo12345`)
 - admin@demo.kz — администратор
+- director@demo.kz — директор, deputy@demo.kz — завуч
+- educator@demo.kz — воспитательная работа, registrar@demo.kz — регистратор
 - teacher1@demo.kz … teacher3@demo.kz — преподаватели
 - student1@demo.kz … student12@demo.kz — студенты (1–4: A-1, 5–8: A-2, 9–12: B-1)
 - parent@demo.kz — родитель (ребёнок student1)

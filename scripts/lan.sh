@@ -28,10 +28,12 @@ set -a
 . ./.env.lan
 set +a
 
-if [ ! -f .next-lan/.lan-ip ] || [ "$(cat .next-lan/.lan-ip)" != "$HOST" ]; then
+# пересобираем, если сменился адрес или код (новый коммит)
+STAMP="$HOST $(git rev-parse --short HEAD 2>/dev/null || echo nogit)"
+if [ ! -f .next-lan/.lan-ip ] || [ "$(cat .next-lan/.lan-ip)" != "$STAMP" ]; then
   echo "Сборка для адреса $HOST (нужен интернет только для загрузки шрифтов)..."
   npm run build
-  echo "$HOST" > .next-lan/.lan-ip
+  echo "$STAMP" > .next-lan/.lan-ip
 fi
 
 echo ""
