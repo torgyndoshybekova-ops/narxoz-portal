@@ -10,6 +10,10 @@ import { fmtDM, fmtHM } from '@/lib/i18n/units'
 import type { Key } from '@/lib/i18n/dict'
 import Rich from './Rich'
 import AiLesson from './AiLesson'
+import AiAssign from './AiAssign'
+import AiProgress from './AiProgress'
+import type { AiPageData } from './page'
+import { Users, LineChart } from 'lucide-react'
 
 type Msg = { role: 'user' | 'assistant'; content: string }
 type HwItem = { id: string; title: string; subject: string; due_at: string }
@@ -34,9 +38,25 @@ function BotIcon({ size = 28 }: { size?: number }) {
   )
 }
 
-export default function AiChat({ configured, role, firstName }: { configured: boolean; role: string; firstName: string }) {
+type Tab = 'chat' | 'lesson' | 'assign' | 'progress'
+
+export default function AiChat({
+  configured,
+  role,
+  firstName,
+  data,
+  openAssignment,
+  initialTab,
+}: {
+  configured: boolean
+  role: string
+  firstName: string
+  data: AiPageData
+  openAssignment: string | null
+  initialTab: Tab | null
+}) {
   const { t } = useI18n()
-  const [tab, setTab] = useState<'chat' | 'lesson'>('chat')
+  const [tab, setTab] = useState<Tab>(initialTab ?? (role === 'parent' ? 'progress' : 'chat'))
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -55,6 +75,7 @@ export default function AiChat({ configured, role, firstName }: { configured: bo
       if (raw) setMsgs(JSON.parse(raw))
     } catch {}
     loaded.current = true
+    if (role === 'parent') return
     fetch('/api/ai/brief')
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => j && setBrief(j))
@@ -219,11 +240,11 @@ export default function AiChat({ configured, role, firstName }: { configured: bo
       </header>
 
       <div className="mb-1 flex gap-1 rounded-xl border p-1" style={surface}>
-        {(
-          [
-            ['chat', MessageSquare, t('ai.tab_chat')],
-            ['lesson', BookOpen, t('ai.tab_lesson')],
-          ] as const
+        {(role === 'parent'
+          ? ([['progress', LineChart, t('ai.tab_progress')]] as const)
+          : role === 'student'
+            ? ([['chat', MessageSquare, t('ai.tab_chat')], ['lesson', BookOpen, t('ai.tab_lesson')]] as const)
+            : ([['chat', MessageSquare, t('ai.tab_chat')], ['lesson', BookOpen, t('ai.tab_lesson')], ['assign', Users, t('ai.tab_assign')]] as const)
         ).map(([k, Icon, label]) => (
           <button
             key={k}
@@ -237,9 +258,20 @@ export default function AiChat({ configured, role, firstName }: { configured: bo
       </div>
 
       <div className="flex-1 overflow-y-auto pb-4">
-        {!configured && <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">{t('ai.no_key')}</div>}
+        {!configured && role !== 'parent' && <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">{t('ai.no_key')}</div>}
 
-        {configured && tab === 'lesson' && <AiLesson subjects={subjects} preset={preset} onAskChat={askFromLesson} />}
+        {configured && tab === 'lesson' && (
+          <AiLesson
+            subjects={subjects}
+            preset={preset}
+            onAskChat={askFromLesson}
+            assignments={role === 'student' ? data.assignments : []}
+            history={data.history}
+            openAssignment={role === 'student' ? openAssignment : null}
+          />
+        )}
+        {tab === 'assign' && <AiAssign data={data} openAssignment={openAssignment} onAskChat={(text) => send(text)} />}
+        {tab === 'progress' && <AiProgress data={data} />}
 
         {configured && tab === 'chat' && (
           <>

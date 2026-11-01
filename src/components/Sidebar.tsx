@@ -40,6 +40,7 @@ const parentNavItems = [
   { href: '/events', label: 'nav.events', icon: PartyPopper },
   { href: '/thesis', label: 'nav.thesis', icon: FileText },
   { href: '/library', label: 'nav.library', icon: BookMarked },
+  { href: '/ai', label: 'nav.ai', icon: Bot },
   { href: '/messages', label: 'nav.messages', icon: MessageSquare },
 ]
 

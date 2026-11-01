@@ -1,0 +1,37 @@
+import { createClient } from '@/lib/supabase/server'
+
+export const runtime = 'nodejs'
+const clip = (s: unknown, n: number) => String(s ?? '').trim().slice(0, n)
+
+// Задание группе: «пройдите ИИ-урок по теме». Права проверяет RLS (преподаватель этой группы или админ).
+export async function POST(req: Request) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return Response.json({ error: 'unauthorized' }, { status: 401 })
+  const b = await req.json().catch(() => null)
+  const group_id = typeof b?.group_id === 'string' ? b.group_id : ''
+  const subject = clip(b?.subject, 100)
+  const topic = clip(b?.topic, 200)
+  const note = clip(b?.note, 500) || null
+  const due = typeof b?.due_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.due_date) ? `${b.due_date}T23:59:00+05:00` : null
+  if (!group_id || !subject || !topic) return Response.json({ error: 'bad_request' }, { status: 400 })
+  if (due && new Date(due).getTime() < Date.now()) return Response.json({ error: 'past_date' }, { status: 400 })
+  const { data, error } = await supabase
+    .from('ai_assignments')
+    .insert({ teacher_id: user.id, group_id, subject, topic, note, due_at: due })
+    .select('id')
+    .single()
+  if (error) return Response.json({ error: 'db', message: error.message }, { status: 400 })
+  return Response.json({ id: data.id })
+}
+
+export async function DELETE(req: Request) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return Response.json({ error: 'unauthorized' }, { status: 401 })
+  const id = new URL(req.url).searchParams.get('id')
+  if (!id) return Response.json({ error: 'bad_request' }, { status: 400 })
+  const { error } = await supabase.from('ai_assignments').delete().eq('id', id)
+  if (error) return Response.json({ error: 'db', message: error.message }, { status: 400 })
+  return Response.json({ ok: true })
+}
