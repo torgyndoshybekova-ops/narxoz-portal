@@ -39,6 +39,7 @@ const roleLabel = (t: TFn): Record<string, string> => ({
   deputy: t('role.deputy'),
   educator: t('role.educator'),
   registrar: t('role.registrar'),
+  canteen: t('role.canteen'),
 })
 
 function almatyHour() {

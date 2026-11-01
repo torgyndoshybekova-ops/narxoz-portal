@@ -128,6 +128,7 @@ export default async function DashboardPage() {
   if (profile.role === 'library') redirect('/library')
   if (profile.role === 'director' || profile.role === 'deputy' || profile.role === 'educator') redirect('/director')
   if (profile.role === 'registrar') redirect('/admin/invites')
+  if (profile.role === 'canteen') redirect('/canteen/manage')
   if (profile.role === 'student') {
     const [{ data: grades }, insights, { data: praiseRows }] = await Promise.all([
       supabase

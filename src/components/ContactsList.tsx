@@ -10,7 +10,7 @@ type Person = {
   id: string
   full_name: string | null
   email: string
-  role: 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library'
+  role: 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar' | 'canteen'
   avatar_url?: string | null
   group_id?: string | null
   groups?: { name: string } | null
@@ -36,6 +36,7 @@ const accentColors: Record<string, string> = {
   deputy: '#1E3A8A',
   educator: '#9A3412',
   registrar: '#0F5132',
+  canteen: '#9A5B13',
 }
 
 const roleBadgeLabel = (t: TFn): Record<string, string> => ({
@@ -49,6 +50,7 @@ const roleBadgeLabel = (t: TFn): Record<string, string> => ({
   deputy: t('role.deputy'),
   educator: t('role.educator'),
   registrar: t('role.registrar'),
+  canteen: t('role.canteen'),
 })
 
 type Filter = 'all' | 'mine' | 'teacher' | 'admin' | 'services'
@@ -79,7 +81,7 @@ export default function ContactsList({
       if (filter === 'mine') return !!myGroupId && p.group_id === myGroupId && p.id !== viewerId
       if (filter === 'teacher') return p.role === 'teacher'
       if (filter === 'admin') return p.role === 'admin'
-      if (filter === 'services') return p.role === 'guard' || p.role === 'library'
+      if (filter === 'services') return p.role === 'guard' || p.role === 'library' || p.role === 'canteen'
       return true
     })
     if (!q) return byFilter

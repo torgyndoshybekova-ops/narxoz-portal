@@ -23,7 +23,7 @@ const ACTION = (t: TFn): Record<string, { label: string; color: string }> => ({
   DELETE: { label: t('log.5'), color: '#C62828' },
 })
 const ROLE = (t: TFn): Record<string, string> => ({
-  admin: t('log.6'), teacher: t('log.7'), student: t('log.8'), parent: t('log.9'), guard: t('log.10'), library: t('log.11'), director: t('role.director'), deputy: t('role.deputy'), educator: t('role.educator'), registrar: t('role.registrar'),
+  admin: t('log.6'), teacher: t('log.7'), student: t('log.8'), parent: t('log.9'), guard: t('log.10'), library: t('log.11'), director: t('role.director'), deputy: t('role.deputy'), educator: t('role.educator'), registrar: t('role.registrar'), canteen: t('role.canteen'),
 })
 
 type Row = {

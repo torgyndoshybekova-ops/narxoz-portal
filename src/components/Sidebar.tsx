@@ -7,9 +7,9 @@ import LogoButton from './LogoButton'
 import Avatar from './Avatar'
 import NotificationBell from './NotificationBell'
 import SidebarBackground from './SidebarBackground'
-import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School, HeartHandshake, IdCard, Inbox, ShieldCheck, Trophy, LifeBuoy, NotebookPen } from 'lucide-react'
+import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School, HeartHandshake, IdCard, Inbox, ShieldCheck, Trophy, LifeBuoy, NotebookPen, UtensilsCrossed, ChefHat } from 'lucide-react'
 
-type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar'
+type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar' | 'canteen'
 
 const baseNavItems = [
   { href: '/dashboard', label: 'nav.dashboard', icon: LayoutDashboard },
@@ -84,6 +84,12 @@ const educatorNavItems = [
   { href: '/messages', label: 'nav.messages', icon: MessageSquare },
 ]
 
+const canteenNavItems = [
+  { href: '/canteen/manage', label: 'nav.canteen_manage', icon: ChefHat },
+  { href: '/canteen', label: 'nav.canteen', icon: UtensilsCrossed },
+  { href: '/contacts', label: 'nav.contacts', icon: Users },
+]
+
 const registrarNavItems = [
   { href: '/admin/invites', label: 'nav.registrar', icon: IdCard },
   { href: '/admin/groups', label: 'nav.groups', icon: Users },
@@ -119,11 +125,16 @@ export default function Sidebar({
     role === 'deputy' ? [...deputyNavItems] :
     role === 'educator' ? [...educatorNavItems] :
     role === 'registrar' ? [...registrarNavItems] :
+    role === 'canteen' ? [...canteenNavItems] :
     [...baseNavItems]
 
   if (role === 'teacher') {
     navItems.splice(1, 0, { href: '/brief', label: 'nav.brief', icon: ClipboardList })
     navItems.splice(2, 0, { href: '/curator', label: 'nav.curator', icon: NotebookPen })
+  }
+  if (role !== 'canteen') {
+    const at = navItems.findIndex((i) => i.href === '/contacts')
+    navItems.splice(at < 0 ? navItems.length : at, 0, { href: '/canteen', label: 'nav.canteen', icon: UtensilsCrossed })
   }
   if (role === 'admin') {
     navItems.push({ href: '/director', label: 'nav.director', icon: BarChart3 })

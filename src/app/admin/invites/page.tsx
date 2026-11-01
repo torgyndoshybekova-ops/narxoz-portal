@@ -57,6 +57,7 @@ const FILTERS = (t: TFn) => [
   { key: 'deputy', label: t('role.deputy') },
   { key: 'educator', label: t('role.educator') },
   { key: 'registrar', label: t('role.registrar') },
+  { key: 'canteen', label: t('role.canteen') },
   { key: 'admin', label: t('adm.47') },
 ]
 
@@ -121,6 +122,9 @@ export default async function InvitesPage({ searchParams }: { searchParams: Prom
               {!isRegistrar && <option value="library">{t('adm.4')}</option>}
               {!isRegistrar && <option value="director">{t('role.director')}</option>}
               {!isRegistrar && <option value="deputy">{t('role.deputy')}</option>}
+              {!isRegistrar && <option value="educator">{t('role.educator')}</option>}
+              {!isRegistrar && <option value="registrar">{t('role.registrar')}</option>}
+              {!isRegistrar && <option value="canteen">{t('role.canteen')}</option>}
               {!isRegistrar && <option value="admin">{t('adm.1')}</option>}
             </select>
           </div>
