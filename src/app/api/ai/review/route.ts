@@ -59,6 +59,6 @@ ${sub.answer_text.slice(0, 6000)}
     })
   } catch (e) {
     console.error('[ai/review]', e)
-    return Response.json({ error: 'ai_failed', reason: aiReason(e) }, { status: 502 })
+    return Response.json({ error: 'ai_failed', reason: aiReason(e), ...(process.env.NODE_ENV === 'development' ? { detail: String((e as Error)?.message ?? e).replace(/AIza[\w-]+/g, '***').slice(0, 300) } : {}) }, { status: 502 })
   }
 }

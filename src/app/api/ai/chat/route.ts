@@ -48,6 +48,6 @@ export async function POST(req: Request) {
     return new Response(stream, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } })
   } catch (e) {
     console.error('[ai/chat]', e)
-    return Response.json({ error: 'ai_failed', reason: aiReason(e) }, { status: 502 })
+    return Response.json({ error: 'ai_failed', reason: aiReason(e), ...(process.env.NODE_ENV === 'development' ? { detail: String((e as Error)?.message ?? e).replace(/AIza[\w-]+/g, '***').slice(0, 300) } : {}) }, { status: 502 })
   }
 }

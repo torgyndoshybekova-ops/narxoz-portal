@@ -91,7 +91,7 @@ export default function AiChat({ configured, role, firstName }: { configured: bo
       })
       if (!res.ok || !res.body) {
         const j = await res.json().catch(() => ({}))
-        throw new Error(j.error === 'limit' ? dbMsg(j.message || '', t) : j.error === 'no_key' ? t('ai.no_key') : aiFail(j.reason, t))
+        throw new Error(j.error === 'limit' ? dbMsg(j.message || '', t) : j.error === 'no_key' ? t('ai.no_key') : aiFail(j.reason, t) + (j.detail ? ` [${j.detail}]` : ''))
       }
       const reader = res.body.getReader()
       const dec = new TextDecoder()

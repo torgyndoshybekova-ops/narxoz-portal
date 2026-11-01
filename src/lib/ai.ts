@@ -11,7 +11,7 @@ export function aiConfigured() {
 
 // Модели по очереди: если Google снял одну с поддержки (404), берём следующую.
 function models() {
-  return [...new Set([process.env.GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash'].filter(Boolean) as string[])]
+  return [...new Set([process.env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-3.8-flash', 'gemini-2.5-flash'].filter(Boolean) as string[])]
 }
 
 function body(system: string, messages: ChatMsg[], extra: Record<string, unknown>, noThinking: boolean) {

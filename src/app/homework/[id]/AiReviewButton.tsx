@@ -28,7 +28,7 @@ export default function AiReviewButton({ submissionId, hasText }: { submissionId
         body: JSON.stringify({ submission_id: submissionId }),
       })
       const j = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(j.error === 'limit' ? dbMsg(j.message || '', t) : j.error === 'no_key' ? t('ai.no_key') : aiFail(j.reason, t))
+      if (!res.ok) throw new Error(j.error === 'limit' ? dbMsg(j.message || '', t) : j.error === 'no_key' ? t('ai.no_key') : aiFail(j.reason, t) + (j.detail ? ` [${j.detail}]` : ''))
       setR(j)
     } catch (e) {
       setErr((e as Error).message)
