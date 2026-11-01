@@ -7,8 +7,8 @@ import type { Key } from '@/lib/i18n/dict'
 // Витрина на экране входа: для каждой роли — живая мини-сцена портала (расписание, журнал, уведомление,
 // аналитика, ИИ-учитель, ключи). Ноутбук: большая карточка с 3D-наклоном за курсором и плавающими X.
 // Телефон: компактная карточка, листается свайпом.
-type SlideRole = 'student' | 'teacher' | 'parent' | 'director' | 'ai' | 'guard'
-const ROLES: SlideRole[] = ['student', 'teacher', 'parent', 'director', 'ai', 'guard']
+type SlideRole = 'student' | 'teacher' | 'parent' | 'director' | 'ai' | 'guard' | 'canteen' | 'events' | 'library'
+const ROLES: SlideRole[] = ['student', 'teacher', 'ai', 'canteen', 'parent', 'events', 'director', 'library', 'guard']
 const DURATION = 4600
 
 function useSlides() {
@@ -120,7 +120,7 @@ function SceneDirector({ t }: { t: (k: Key) => string }) {
       </div>
       <div className="flex h-20 items-end gap-2">
         {bars.map((h, i) => (
-          <div key={i} className="flex flex-1 flex-col items-center gap-1">
+          <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
             <div className="sc-bar w-full rounded-t-md" style={{ height: `${h}%`, background: i === 3 ? '#C41230' : '#F3C6CF', animationDelay: `${0.2 + i * 0.1}s` }} />
             <span className="text-[10px] text-gray-400">{['A-1', 'A-2', 'B-1', 'B-2', 'C-1'][i]}</span>
           </div>
@@ -171,6 +171,80 @@ function SceneGuard({ t }: { t: (k: Key) => string }) {
   )
 }
 
+function SceneCanteen({ t }: { t: (k: Key) => string }) {
+  const rows = [
+    { e: '☕', n: t('sc.c_cappu'), p: '700 ₸' },
+    { e: '🥟', n: t('sc.c_samsa'), p: '350 ₸', flip: true },
+    { e: '🍛', n: t('sc.c_plov'), p: '1 200 ₸' },
+  ]
+  return (
+    <div className="space-y-1.5">
+      <div className="sc-in flex items-center justify-between">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">{t('sc.c_menu')}</p>
+        <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: '#DCFCE7', color: '#15803D' }}><i className="sc-live h-1.5 w-1.5 rounded-full" style={{ background: '#16a34a' }} />{t('sc.c_open')}</span>
+      </div>
+      {rows.map((r, i) => (
+        <div key={i} className="sc-in flex items-center gap-2.5 rounded-xl px-2.5 py-1.5" style={{ background: '#F6F4F1', animationDelay: `${0.12 + i * 0.1}s` }}>
+          <span className={`text-xl ${i === 0 ? 'sc-steamy' : ''}`}>{r.e}</span>
+          <span className="flex-1 truncate text-sm font-medium text-[#1C1B1A]">{r.n}</span>
+          <span className="text-sm font-bold" style={{ color: '#C41230' }}>{r.p}</span>
+          <span className="relative inline-grid text-[10px] font-semibold">
+            <span className={`col-start-1 row-start-1 rounded-full px-1.5 py-0.5 ${r.flip ? 'sc-out' : ''}`} style={{ background: '#DCFCE7', color: '#15803D' }}>{t('sc.c_have')}</span>
+            {r.flip && <span className="sc-flipin col-start-1 row-start-1 rounded-full px-1.5 py-0.5" style={{ background: '#FFEDD5', color: '#C2410C' }}>{t('sc.c_low')}</span>}
+          </span>
+        </div>
+      ))}
+      <div className="sc-ticket flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-white" style={{ background: '#16a34a' }}>
+        <span className="text-lg font-black tracking-wider">042</span><span className="flex-1">{t('sc.c_ready')}</span><span>🎉</span>
+      </div>
+    </div>
+  )
+}
+
+const QR = '1111111010010111000001110100101110101110100011101011101011010001001100000111011001111111010101'
+function SceneEvents({ t }: { t: (k: Key) => string }) {
+  return (
+    <div className="flex items-center gap-4">
+      <div className="relative shrink-0 overflow-hidden rounded-xl p-1.5" style={{ background: '#fff', border: '1px solid #EEE' }}>
+        <div className="grid grid-cols-8 gap-[2px]">
+          {Array.from(QR.slice(0, 64)).map((b, i) => (
+            <span key={i} className="sc-qr h-2.5 w-2.5 rounded-[2px]" style={{ background: b === '1' ? '#1C1B1A' : 'transparent', animationDelay: `${((i * 37) % 64) * 0.012}s` }} />
+          ))}
+        </div>
+        <span className="sc-scan pointer-events-none absolute inset-x-0 h-6" style={{ background: 'linear-gradient(to bottom, transparent, rgba(196,18,48,.35), transparent)' }} />
+      </div>
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <p className="sc-in truncate text-sm font-semibold text-[#1C1B1A]">🎉 {t('sc.e_title')}</p>
+        <p className="sc-in text-xs text-gray-500" style={{ animationDelay: '.2s' }}>{t('sc.e_checked')} <b className="text-[#1C1B1A]"><Count to={128} /></b></p>
+        <div className="relative h-7">
+          <span className="sc-pop inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold" style={{ background: '#DCFCE7', color: '#15803D', animationDelay: '1.1s' }}>✓ {t('sc.e_you')}</span>
+          <span className="sc-points absolute left-24 top-0 text-sm font-black" style={{ color: '#d97706' }}>+5 ★</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function SceneLibrary({ t }: { t: (k: Key) => string }) {
+  const bars = [3, 1, 2, 1, 3, 2, 1, 1, 3, 1, 2, 3, 1, 2, 1, 3, 1, 2]
+  return (
+    <div className="flex items-center gap-4">
+      <div className="sc-book relative flex h-24 w-16 shrink-0 flex-col justify-end rounded-r-lg rounded-l-sm p-1.5" style={{ background: 'linear-gradient(135deg,#C41230,#8E0C22)', boxShadow: 'inset 4px 0 0 rgba(0,0,0,.18)' }}>
+        <div className="relative flex h-7 items-end gap-[1.5px] rounded-sm bg-white px-1 pb-0.5">
+          {bars.map((w, i) => <span key={i} className="h-5" style={{ width: w, background: '#1C1B1A' }} />)}
+          <span className="sc-laser absolute inset-y-0 w-[2px]" style={{ background: '#ef4444', boxShadow: '0 0 6px #ef4444' }} />
+        </div>
+      </div>
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <p className="sc-in text-[11px] font-semibold uppercase tracking-wider text-gray-400" style={{ animationDelay: '.1s' }}>ISBN</p>
+        <p className="sc-type overflow-hidden whitespace-nowrap font-mono text-sm font-semibold text-[#1C1B1A]">978-601-7-12345-6</p>
+        <p className="sc-in truncate text-sm text-gray-500" style={{ animationDelay: '1.2s' }}>{t('sc.l_book')}</p>
+        <span className="sc-pop inline-flex rounded-full px-2.5 py-1 text-xs font-semibold" style={{ background: '#DCFCE7', color: '#15803D', animationDelay: '1.6s' }}>✓ {t('sc.l_issued')}</span>
+      </div>
+    </div>
+  )
+}
+
 function Count({ to }: { to: number }) {
   const [v, setV] = useState(0)
   useEffect(() => {
@@ -194,8 +268,11 @@ const SCENES: Record<SlideRole, (p: { t: (k: Key) => string }) => React.ReactEle
   director: SceneDirector,
   ai: SceneAi,
   guard: SceneGuard,
+  canteen: SceneCanteen,
+  events: SceneEvents,
+  library: SceneLibrary,
 }
-const EMOJI: Record<SlideRole, string> = { student: '🎓', teacher: '📘', parent: '👨‍👩‍👧', director: '📊', ai: '🤖', guard: '🛡️' }
+const EMOJI: Record<SlideRole, string> = { student: '🎓', teacher: '📘', parent: '👨‍👩‍👧', director: '📊', ai: '🤖', guard: '🛡️', canteen: '☕', events: '🎟️', library: '📚' }
 
 /* ---------------- витрина ---------------- */
 
@@ -268,7 +345,8 @@ export default function RoleShowcase({ variant = 'panel' }: { variant?: 'panel' 
               <p className="truncate text-[11px] text-white/75">{sub}</p>
             </div>
           </div>
-          <div className="sc-card rounded-xl bg-white p-3 shadow-lg" style={{ colorScheme: 'light' }}>
+          {/* одинаковая высота у всех сцен — форма входа под карточкой не прыгает */}
+          <div className="sc-card flex min-h-[232px] flex-col justify-center rounded-xl p-3 shadow-lg" style={{ colorScheme: 'light', background: '#fff' }}>
             <Scene t={tk} />
           </div>
         </div>
@@ -291,7 +369,7 @@ export default function RoleShowcase({ variant = 'panel' }: { variant?: 'panel' 
           ))}
         </h1>
         <p className="sc-in mt-3 text-white/80" style={{ animationDelay: '.25s' }}>{sub}</p>
-        <div ref={card} className="sc-card mt-8 rounded-2xl bg-white p-5 shadow-2xl" style={{ transition: 'transform .2s ease-out', colorScheme: 'light' }}>
+        <div ref={card} className="sc-card mt-8 flex min-h-[260px] flex-col justify-center rounded-2xl p-5 shadow-2xl" style={{ transition: 'transform .2s ease-out', colorScheme: 'light', background: '#fff' }}>
           <Scene t={tk} />
         </div>
       </div>
