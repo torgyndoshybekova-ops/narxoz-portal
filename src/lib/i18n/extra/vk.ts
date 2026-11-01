@@ -133,5 +133,6 @@ export const vk = {
   'dberr.cw_grade': ['Укажите оценку за защиту.', 'Қорғау бағасын көрсетіңіз.', 'Enter the defense grade.'],
   'dberr.cw_stage': ['Студент может только отметить этап выполненным.', 'Студент тек кезеңді орындалды деп белгілей алады.', 'Students can only mark a stage as done.'],
   'dberr.cw_fixed': ['Нельзя менять студента, предмет и семестр.', 'Студентті, пәнді және семестрді өзгертуге болмайды.', 'Student, subject and term cannot be changed.'],
+  'dberr.ev_far': ['Дата мероприятия слишком далеко в будущем (больше 2 лет).', 'Іс-шара күні тым алыс (2 жылдан артық).', 'Event date is too far ahead (over 2 years).'],
   'dberr.vs_sum': ['Сумма долей должна быть 100%.', 'Үлестер қосындысы 100% болуы керек.', 'Weights must add up to 100%.'],
 } as const satisfies Rows

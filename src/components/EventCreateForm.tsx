@@ -60,7 +60,8 @@ export default function EventCreateForm({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
-    if (new Date(startsAt).getTime() < Date.now()) { setErr(t('ev.18')); return }
+    const ts = new Date(startsAt).getTime()
+    if (!startsAt || Number.isNaN(ts) || ts < Date.now()) { setErr(t('ev.18')); return }
     setBusy(true); setErr(null)
     const supabase = createClient()
     const uploaded: string[] = []
@@ -97,6 +98,8 @@ export default function EventCreateForm({
     router.refresh()
   }
 
+  // сравнение строк ГГГГ-ММ-ДДTчч:мм; minDate — момент открытия формы
+  const past = !!startsAt && !!minDate && startsAt < minDate
   const input = 'w-full rounded-md border px-3 py-2 text-sm bg-transparent'
   const bs = { borderColor: 'var(--color-border)' }
   if (!open) {
@@ -127,7 +130,9 @@ export default function EventCreateForm({
       <input className={input} style={bs} required minLength={3} maxLength={120} placeholder={t('ev.24')} value={title} onChange={(e) => setTitle(e.target.value)} />
       <textarea className={input} style={bs} maxLength={2000} rows={3} placeholder={t('msg.49')} value={description} onChange={(e) => setDescription(e.target.value)} />
       <input className={input} style={bs} maxLength={120} placeholder={t('ev.25')} value={location} onChange={(e) => setLocation(e.target.value)} />
-      <input className={input} style={bs} type="datetime-local" required min={minDate} value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
+      <input className={input} style={past ? { borderColor: '#dc2626', boxShadow: '0 0 0 2px rgba(220,38,38,.2)' } : bs} type="datetime-local" required min={minDate} value={startsAt}
+        aria-invalid={past} onChange={(e) => { setStartsAt(e.target.value); setErr(null) }} />
+      {past && <p className="-mt-1 text-xs font-medium text-red-600">{t('ev.18')}</p>}
       <div className="space-y-2">
         {files.length > 0 && (
           <div className="flex gap-2 flex-wrap">
@@ -151,7 +156,7 @@ export default function EventCreateForm({
       </div>
       {err && <p className="text-sm text-red-600">{err}</p>}
       <div className="flex gap-2">
-        <button disabled={busy} className="px-4 py-2 rounded-md text-sm font-medium" style={{ background: 'var(--color-primary)', color: '#fff' }}>{busy ? t('ev.28') : t('ev.29')}</button>
+        <button disabled={busy || past} className="px-4 py-2 rounded-md text-sm font-medium disabled:opacity-50" style={{ background: 'var(--color-primary)', color: '#fff' }}>{busy ? t('ev.28') : t('ev.29')}</button>
         <button type="button" onClick={() => setOpen(false)} className="px-4 py-2 rounded-md text-sm border" style={bs}>{t('msg.53')}</button>
       </div>
     </form>
