@@ -170,8 +170,8 @@ export default function NarxozIntro({ from, onClose }: { from: Rect; onClose: ()
                   <span style={{ color: 'transparent' }}>X</span>
                   <svg viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden className="absolute" style={{ left: 0, top: '0.17em', height: '0.98em', width: '100%', overflow: 'visible' }}>
                     {/* как в фирменном логотипе: «/» в высоту букв, «\» длиннее и уходит под строку */}
-                    <polygon points="2,100 24,100 98,0 76,0" fill={RED} />
-                    <polygon points="2,0 24,0 128,140 106,140" fill={RED} />
+                    <polygon points="-3,100 20,100 103,0 80,0" fill={RED} />
+                    <polygon points="0,-21 25,-21 133,148 108,148" fill={RED} />
                   </svg>
                 </span>
               )
