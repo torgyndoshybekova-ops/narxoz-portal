@@ -34,6 +34,8 @@ const accentColors: Record<string, string> = {
   library: '#0F6B4A',
   director: '#8E0C22',
   deputy: '#1E3A8A',
+  educator: '#9A3412',
+  registrar: '#0F5132',
 }
 
 const roleBadgeLabel = (t: TFn): Record<string, string> => ({
@@ -45,6 +47,8 @@ const roleBadgeLabel = (t: TFn): Record<string, string> => ({
   library: t('adm.4'),
   director: t('role.director'),
   deputy: t('role.deputy'),
+  educator: t('role.educator'),
+  registrar: t('role.registrar'),
 })
 
 type Filter = 'all' | 'mine' | 'teacher' | 'admin' | 'services'

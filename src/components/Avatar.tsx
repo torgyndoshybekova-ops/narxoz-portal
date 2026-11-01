@@ -10,6 +10,8 @@ const roleColors: Record<string, { bg: string; text: string }> = {
   library: { bg: '#E0F2E9', text: '#0F6B4A' },
   director: { bg: '#3B0A14', text: '#FFD7DE' },
   deputy: { bg: '#E8EEFB', text: '#1E3A8A' },
+  educator: { bg: '#FDF2E9', text: '#9A3412' },
+  registrar: { bg: '#EEF6F3', text: '#0F5132' },
 }
 
 export default function Avatar({

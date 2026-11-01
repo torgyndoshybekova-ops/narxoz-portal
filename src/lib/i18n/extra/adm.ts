@@ -183,4 +183,12 @@ export const adm = {
   'sc.room': ['Кабинет', 'Кабинет', 'Room'],
   'sc.key_out': ['Ключ выдан', 'Кілт берілді', 'Key handed out'],
   'regapi.many': ['Слишком много попыток регистрации. Подождите 10 минут.', 'Тіркелу әрекеттері тым көп. 10 минут күтіңіз.', 'Too many registration attempts. Wait 10 minutes.'],
+  'role.educator': ['Воспитательная работа', 'Тәрбие жұмысы', 'Student affairs'],
+  'role.registrar': ['Регистратор', 'Тіркеуші', 'Registrar'],
+  'nav.registrar': ['Офис регистратора', 'Тіркеуші кеңсесі', 'Registrar office'],
+  'nav.groups': ['Группы', 'Топтар', 'Groups'],
+  'nav.requests': ['Заявки', 'Өтінімдер', 'Requests'],
+  'reg.title': ['Офис регистратора', 'Тіркеуші кеңсесі', 'Registrar office'],
+  'reg.sub': ['Приём студентов: коды приглашений, группы и заявки.', 'Студенттерді қабылдау: шақыру кодтары, топтар және өтінімдер.', 'Admissions: invite codes, groups and requests.'],
+  'reg.only_students': ['Регистратор создаёт коды только для студентов. Коды для сотрудников выдаёт администратор.', 'Тіркеуші тек студенттерге код жасайды. Қызметкерлерге кодты әкімші береді.', 'The registrar creates codes for students only. Staff codes are issued by the administrator.'],
 } as const satisfies Rows

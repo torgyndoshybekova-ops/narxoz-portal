@@ -1,3 +1,4 @@
+import { adminOnly } from '@/lib/adminOnly'
 import { createClient } from '@/lib/supabase/server'
 import { requireAdmin } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
@@ -33,6 +34,7 @@ type Person = { id: string; full_name: string | null; email: string | null; avat
 type Assignment = { id: string; teacher_id: string; subjects: One<{ name: string }>; groups: One<{ name: string }> }
 
 export default async function TeachersPage() {
+  await adminOnly(['deputy'])
   const { t, tp } = await getI18n()
   const supabase = await createClient()
 

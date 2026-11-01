@@ -7,9 +7,9 @@ import LogoButton from './LogoButton'
 import Avatar from './Avatar'
 import NotificationBell from './NotificationBell'
 import SidebarBackground from './SidebarBackground'
-import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School } from 'lucide-react'
+import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School, HeartHandshake, IdCard, Inbox } from 'lucide-react'
 
-type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy'
+type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar'
 
 const baseNavItems = [
   { href: '/dashboard', label: 'nav.dashboard', icon: LayoutDashboard },
@@ -70,6 +70,22 @@ const deputyNavItems = [
   { href: '/messages', label: 'nav.messages', icon: MessageSquare },
 ]
 
+const educatorNavItems = [
+  { href: '/director', label: 'nav.director', icon: BarChart3 },
+  { href: '/events', label: 'nav.events', icon: PartyPopper },
+  { href: '/praises', label: 'nav.praises', icon: Sparkles },
+  { href: '/contacts', label: 'nav.contacts', icon: Users },
+  { href: '/messages', label: 'nav.messages', icon: MessageSquare },
+]
+
+const registrarNavItems = [
+  { href: '/admin/invites', label: 'nav.registrar', icon: IdCard },
+  { href: '/admin/groups', label: 'nav.groups', icon: Users },
+  { href: '/admin/requests', label: 'nav.requests', icon: Inbox },
+  { href: '/contacts', label: 'nav.contacts', icon: HeartHandshake },
+  { href: '/messages', label: 'nav.messages', icon: MessageSquare },
+]
+
 const libraryNavItems = [
   { href: '/dashboard', label: 'nav.dashboard', icon: LayoutDashboard },
   { href: '/events', label: 'nav.events', icon: PartyPopper },
@@ -95,6 +111,8 @@ export default function Sidebar({
     role === 'library' ? [...libraryNavItems] :
     role === 'director' ? [...directorNavItems] :
     role === 'deputy' ? [...deputyNavItems] :
+    role === 'educator' ? [...educatorNavItems] :
+    role === 'registrar' ? [...registrarNavItems] :
     [...baseNavItems]
 
   if (role === 'teacher') {

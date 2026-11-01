@@ -20,7 +20,7 @@ type Req = {
 const roleName = (t: TFn): Record<string, string> => ({ student: t('grades.95'), parent: t('adm.2') })
 
 export default async function AdminRequestsPage() {
-  await adminOnly()
+  await adminOnly(['registrar'])
   const { t, lang } = await getI18n()
   const supabase = await createClient()
   const { data } = await supabase

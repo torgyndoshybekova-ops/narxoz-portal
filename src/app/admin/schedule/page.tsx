@@ -1,3 +1,4 @@
+import { adminOnly } from '@/lib/adminOnly'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { BELLS, LUNCH, bellByNumber, lessonNumber } from '@/lib/bells'
@@ -60,6 +61,7 @@ type LessonRow = {
 }
 
 export default async function ScheduleAdminPage({ searchParams }: { searchParams: Promise<{ err?: string }> }) {
+  await adminOnly(['deputy'])
   const { t, tp } = await getI18n()
   const dayNames = ['', t('sched.1'), t('sched.2'), t('sched.3'), t('sched.4'), t('sched.5'), t('sched.6'), t('sched.7')]
   const { err } = await searchParams

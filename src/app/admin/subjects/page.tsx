@@ -1,3 +1,4 @@
+import { adminOnly } from '@/lib/adminOnly'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { requireAdmin } from '@/lib/auth'
@@ -18,6 +19,7 @@ async function addSubject(formData: FormData) {
 }
 
 export default async function SubjectsPage() {
+  await adminOnly(['deputy'])
   const { t, tp } = await getI18n()
   const supabase = await createClient()
   const [subjectsRes, assignsRes] = await Promise.all([

@@ -1,11 +1,15 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 
-/** Разделы админ-панели, которые не относятся к учебной части: завуча перенаправляем в расписание. */
-export async function adminOnly() {
+// Кому какие разделы админ-панели доступны (права дополнительно закреплены в RLS).
+const HOME: Record<string, string> = { deputy: '/admin/schedule', registrar: '/admin/invites' }
+
+/** Пускает администратора и перечисленные роли; остальных отправляет в их раздел. */
+export async function adminOnly(allow: string[] = []) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
   const { data } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-  if (data?.role !== 'admin') redirect('/admin/schedule')
+  const role = data?.role ?? ''
+  if (role !== 'admin' && !allow.includes(role)) redirect(HOME[role] ?? '/dashboard')
 }

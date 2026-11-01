@@ -11,7 +11,7 @@ export default async function DirectorPage({ searchParams }: { searchParams: Pro
   if (!user) redirect('/login')
   const { data: profile } = await supabase.from('profiles').select('role, full_name, email, avatar_url').eq('id', user.id).single()
   if (!profile) redirect('/login')
-  if (!['director', 'admin', 'deputy'].includes(profile.role)) redirect('/dashboard')
+  if (!['director', 'admin', 'deputy', 'educator'].includes(profile.role)) redirect('/dashboard')
 
   const days = [7, 30, 90].includes(Number(sp.days)) ? Number(sp.days) : 30
   const { data, error } = await supabase.rpc('director_overview', { p_days: days })

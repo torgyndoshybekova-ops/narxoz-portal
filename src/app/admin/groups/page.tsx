@@ -1,3 +1,4 @@
+import { adminOnly } from '@/lib/adminOnly'
 import { createClient } from '@/lib/supabase/server'
 import { requireAdmin } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
@@ -145,6 +146,7 @@ async function StudentRowItem({
 }
 
 export default async function GroupsPage() {
+  await adminOnly(['deputy', 'registrar'])
   const { t, tp } = await getI18n()
   const supabase = await createClient()
   const { data: groups } = await supabase.from('groups').select('*').order('name')

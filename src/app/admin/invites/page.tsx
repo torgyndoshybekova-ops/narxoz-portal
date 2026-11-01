@@ -19,6 +19,8 @@ async function createInvite(formData: FormData) {
   if (role === 'student' && !groupId) redirect('/admin/invites?err=need_group')
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  const { data: meRole } = await supabase.from('profiles').select('role').eq('id', user?.id ?? '').single()
+  if (meRole?.role === 'registrar' && role !== 'student') redirect('/admin/invites?err=registrar_role')
 
   const { error } = await supabase.from('invite_codes').insert({
     code: generateInviteCode(),
@@ -53,6 +55,8 @@ const FILTERS = (t: TFn) => [
   { key: 'parent', label: t('adm.46') },
   { key: 'director', label: t('role.director') },
   { key: 'deputy', label: t('role.deputy') },
+  { key: 'educator', label: t('role.educator') },
+  { key: 'registrar', label: t('role.registrar') },
   { key: 'admin', label: t('adm.47') },
 ]
 
@@ -67,7 +71,11 @@ function statusOf(inv: Invite, t: TFn) {
 }
 
 export default async function InvitesPage({ searchParams }: { searchParams: Promise<{ role?: string; err?: string }> }) {
-  await adminOnly()
+  await adminOnly(['registrar'])
+  const supa0 = await createClient()
+  const { data: { user: me0 } } = await supa0.auth.getUser()
+  const { data: meP } = await supa0.from('profiles').select('role').eq('id', me0?.id ?? '').single()
+  const isRegistrar = meP?.role === 'registrar'
   const { t, lang } = await getI18n()
   const sp = await searchParams
   const filter = sp.role && sp.role in ROLE_TONE(t) ? sp.role : ''
@@ -89,7 +97,7 @@ export default async function InvitesPage({ searchParams }: { searchParams: Prom
     <div className="max-w-3xl">
       {sp.err && (
         <p className="ai-bad ai-tone mb-4 rounded-xl border px-4 py-3 text-sm">
-          {sp.err === 'need_group' ? t('adm.inv_need_group') : /role_check/.test(sp.err) ? t('adm.inv_role_db') : sp.err}
+          {sp.err === 'need_group' ? t('adm.inv_need_group') : sp.err === 'registrar_role' ? t('reg.only_students') : /role_check/.test(sp.err) ? t('adm.inv_role_db') : sp.err}
         </p>
       )}
       <PageIntro
@@ -108,12 +116,12 @@ export default async function InvitesPage({ searchParams }: { searchParams: Prom
             <label className="block text-sm font-medium">{t('adm.50')}</label>
             <select name="role" required className={inputClass + ' min-h-[44px]'} style={inputStyle}>
               <option value="student">{t('grades.95')}</option>
-              <option value="teacher">{t('grades.18')}</option>
-              <option value="guard">{t('adm.3')}</option>
-              <option value="library">{t('adm.4')}</option>
-              <option value="director">{t('role.director')}</option>
-              <option value="deputy">{t('role.deputy')}</option>
-              <option value="admin">{t('adm.1')}</option>
+              {!isRegistrar && <option value="teacher">{t('grades.18')}</option>}
+              {!isRegistrar && <option value="guard">{t('adm.3')}</option>}
+              {!isRegistrar && <option value="library">{t('adm.4')}</option>}
+              {!isRegistrar && <option value="director">{t('role.director')}</option>}
+              {!isRegistrar && <option value="deputy">{t('role.deputy')}</option>}
+              {!isRegistrar && <option value="admin">{t('adm.1')}</option>}
             </select>
           </div>
           <div className="space-y-1">

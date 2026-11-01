@@ -27,7 +27,8 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
   if (!profile) redirect('/login')
 
-  const isStaff = profile.role === 'admin' || profile.role === 'teacher'
+  const isStaff = profile.role === 'admin' || profile.role === 'teacher' || profile.role === 'educator'
+  const isMod = profile.role === 'admin' || profile.role === 'educator'
   const inCommunities = tab === 'communities'
 
   const [{ data: commData }, { data: followData }, { data: editorData }] = await Promise.all([
@@ -40,7 +41,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
   const editorLinks = (editorData || []) as { community_id: string; user_id: string }[]
 
   const postable: PostableCommunity[] = communities
-    .filter((c) => profile.role === 'admin' || c.created_by === user.id || editorLinks.some((e) => e.community_id === c.id && e.user_id === user.id))
+    .filter((c) => isMod || c.created_by === user.id || editorLinks.some((e) => e.community_id === c.id && e.user_id === user.id))
     .map((c) => ({ id: c.id, name: c.name, emoji: c.emoji }))
 
   const activeCommunity = inCommunities && communityParam ? communities.find((c) => c.id === communityParam) : undefined
@@ -68,7 +69,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
     const headBg = comm ? comm.color : 'var(--color-primary)'
     const headMark = comm ? comm.emoji : headName.slice(0, 1).toUpperCase()
     const owner = communities.find((c) => c.id === e.community_id)?.created_by
-    const canPin = !faded && (profile.role === 'admin' || e.created_by === user.id || owner === user.id)
+    const canPin = !faded && (isMod || e.created_by === user.id || owner === user.id)
     return (
       <article key={e.id} id={`event-${e.id}`} className="scroll-mt-20 rounded-2xl overflow-hidden border" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)', opacity: faded ? 0.7 : 1 }}>
         <div className="flex items-center gap-2 px-4 py-3">
@@ -104,7 +105,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
       editors = (ppl || []) as Person[]
     }
   }
-  const canManage = activeCommunity && (profile.role === 'admin' || activeCommunity.created_by === user.id)
+  const canManage = activeCommunity && (isMod || activeCommunity.created_by === user.id)
   const canPostHere = activeCommunity && postable.some((p) => p.id === activeCommunity.id)
 
   return (

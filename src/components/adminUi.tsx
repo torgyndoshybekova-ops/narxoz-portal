@@ -35,6 +35,8 @@ export const ROLE_TONE = (t: TFn): Record<string, { label: string; bg: string; f
   admin: { label: t('adm.1'), bg: 'var(--tint-neutral)', fg: 'var(--color-ink)' },
   director: { label: t('role.director'), bg: 'var(--tint-red)', fg: 'var(--color-primary)' },
   deputy: { label: t('role.deputy'), bg: 'var(--tint-blue)', fg: '#1E3A8A' },
+  educator: { label: t('role.educator'), bg: 'var(--tint-amber)', fg: '#9A3412' },
+  registrar: { label: t('role.registrar'), bg: 'var(--tint-green)', fg: '#0F5132' },
 })
 
 export function PageIntro({

@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import PraiseButton from '@/components/PraiseButton'
 import { redirect } from 'next/navigation'
 import { ArrowLeft, Lock, MessageCircle, Pencil, CalendarDays, GraduationCap, Users, Clock } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
@@ -14,7 +15,7 @@ const first = <T,>(v: One<T>): T | null => (Array.isArray(v) ? v[0] ?? null : v)
 
 const ROLE_KEY: Record<string, Key> = {
   admin: 'role.admin', teacher: 'role.teacher', student: 'role.student',
-  parent: 'role.parent', guard: 'role.guard', library: 'role.library', director: 'role.director', deputy: 'role.deputy',
+  parent: 'role.parent', guard: 'role.guard', library: 'role.library', director: 'role.director', deputy: 'role.deputy', educator: 'role.educator', registrar: 'role.registrar',
 }
 const ROLE_TONE: Record<string, { bg: string; fg: string }> = {
   admin: { bg: '#1C1B1A', fg: '#fff' },
@@ -25,6 +26,8 @@ const ROLE_TONE: Record<string, { bg: string; fg: string }> = {
   library: { bg: 'var(--tint-green)', fg: '#0F6B4A' },
   director: { bg: '#3B0A14', fg: '#FFD7DE' },
   deputy: { bg: 'var(--tint-blue)', fg: '#1E3A8A' },
+  educator: { bg: 'var(--tint-amber)', fg: '#9A3412' },
+  registrar: { bg: 'var(--tint-green)', fg: '#0F5132' },
 }
 
 export default async function UserProfilePage({ params }: { params: Promise<{ id: string }> }) {
@@ -141,6 +144,9 @@ export default async function UserProfilePage({ params }: { params: Promise<{ id
                   <MessageCircle size={15} /> {t('prof.message')}
                 </Link>
               ) : null}
+              {!isSelf && p.role === 'student' && (me?.role === 'educator' || me?.role === 'admin') && (
+                <PraiseButton studentId={p.id} studentName={name} />
+              )}
             </div>
           </div>
 
