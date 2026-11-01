@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getI18n } from '@/lib/i18n/server'
+import { attemptState, clientIp, logAttempt } from '@/lib/authGuard'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MIN_PASSWORD_LENGTH = 8
@@ -10,20 +11,14 @@ function fail(error: string, status = 400) {
 }
 
 // Защита от перебора кодов приглашения: не больше 10 попыток за 10 минут с одного адреса.
-const attempts = new Map<string, number[]>()
-function tooMany(ip: string) {
-  const now = Date.now()
-  const list = (attempts.get(ip) ?? []).filter((t) => now - t < 10 * 60 * 1000)
-  list.push(now)
-  attempts.set(ip, list)
-  if (attempts.size > 5000) attempts.clear()
-  return list.length > 10
-}
+// Попытки хранятся в базе (auth_attempts), поэтому лимит общий для всех копий сервера и не сбрасывается.
 
 export async function POST(request: Request) {
   const { t } = await getI18n()
-  const ip = (request.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'local'
-  if (tooMany(ip)) return fail(t('regapi.many'), 429)
+  const ip = clientIp(request)
+  const st = await attemptState('register', 'ip', ip)
+  if (st.ip_count >= 10) return fail(t('regapi.many'), 429)
+  await logAttempt('register', 'ip', ip, false)
   let body: Record<string, unknown>
   try {
     body = await request.json()

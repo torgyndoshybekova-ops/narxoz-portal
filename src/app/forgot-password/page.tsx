@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import Logo from '@/components/Logo'
 import { useI18n } from '@/lib/i18n/client'
@@ -13,10 +13,25 @@ export default function ForgotPasswordPage() {
   const [sent, setSent] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // со страницы входа почта приходит в ссылке — подставляем её
+  useEffect(() => {
+    const e = new URLSearchParams(window.location.search).get('email')
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (e) setEmail(e)
+  }, [])
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
     setLoading(true)
+
+    // не больше 3 писем на одну почту в час (проверяет сервер)
+    const gate = await fetch('/api/auth/reset-check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }).catch(() => null)
+    if (gate && gate.status === 429) {
+      setLoading(false)
+      setError(t('forgot.err_rate'))
+      return
+    }
 
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/reset-password`,

@@ -666,3 +666,36 @@ html[data-theme='dark'] .ai-warn { --ai-c: #fb923c; --ai-bg: rgba(249, 115, 22, 
 @keyframes co-num { from { opacity: 0; transform: translateY(8px) scale(.8); } to { opacity: 1; transform: none; } }
 .co-num { animation: co-num .5s cubic-bezier(.3,1.4,.5,1) both; }
 @media (prefers-reduced-motion: reduce) { .co-bar, .co-sheet, .co-pop, .co-step, .co-ready, .co-num { animation: none !important; } }
+
+/* ===== Защита входа ===== */
+@keyframes lg-drop { 0% { opacity: 0; transform: translateY(-18px) rotate(-12deg); } 70% { opacity: 1; transform: translateY(3px) rotate(4deg); } 100% { opacity: 1; transform: none; } }
+@keyframes lg-wave { 0%, 100% { transform: none; } 50% { transform: translateY(-4px); } }
+.lg-ch { animation: lg-drop .5s cubic-bezier(.3,1.4,.5,1) both, lg-wave 2.4s ease-in-out infinite; }
+.lg-hint { animation: lg-in .4s ease both; }
+@keyframes lg-in { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes lg-shake { 0%, 100% { transform: none; } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+.lg-shake { animation: lg-shake .45s ease; }
+.lg-card { animation: lg-pop .35s cubic-bezier(.3,1.3,.5,1) both; }
+@keyframes lg-pop { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+/* замок: ключ входит → поворачивается (щёлк) → дужка опускается */
+.lg-shackle, .lg-key, .lg-body, .lg-spark { transform-box: fill-box; }
+.lg-shackle { transform-origin: 50% 100%; animation: lg-shackle 1.35s cubic-bezier(.4,0,.2,1) both; }
+@keyframes lg-shackle { 0%, 72% { transform: translateY(-16px); } 84% { transform: translateY(3px); } 100% { transform: translateY(0); } }
+.lg-key { transform-origin: 0% 50%; animation: lg-key 1.5s cubic-bezier(.4,0,.2,1) both; }
+@keyframes lg-key {
+  0% { opacity: 0; transform: translateX(46px); }
+  15% { opacity: 1; }
+  45% { transform: translateX(-4px); }
+  55% { transform: translateX(-4px) scaleY(1); }
+  68% { transform: translateX(-4px) scaleY(.2); }
+  85% { opacity: 1; transform: translateX(-4px) scaleY(.2); }
+  100% { opacity: 0; transform: translateX(-4px) scaleY(.2); }
+}
+.lg-body { transform-origin: 50% 50%; animation: lg-body 1.5s ease both; }
+@keyframes lg-body { 0%, 66% { transform: none; } 72% { transform: rotate(-4deg) scale(1.03); } 80% { transform: rotate(3deg); } 88%, 100% { transform: none; } }
+.lg-spark { transform-origin: 50% 100%; animation: lg-spark 1.5s ease both; }
+@keyframes lg-spark { 0%, 70% { opacity: 0; transform: scale(.5); } 80% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0; transform: scale(1.3); } }
+.lg-unlock .lg-shackle { animation: lg-open .6s cubic-bezier(.3,1.4,.5,1) both; }
+@keyframes lg-open { from { transform: translateY(0); } to { transform: translateY(-16px); } }
+.lg-unlock .lg-key, .lg-unlock .lg-spark { animation: none; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .lg-ch, .lg-hint, .lg-shake, .lg-card, .lg-shackle, .lg-key, .lg-body, .lg-spark { animation: none !important; } .lg-key { opacity: 0; } }

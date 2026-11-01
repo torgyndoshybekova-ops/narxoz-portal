@@ -9,6 +9,7 @@ import AuthLoader from '@/components/AuthLoader'
 import { Eye, EyeOff } from 'lucide-react'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import { useI18n } from '@/lib/i18n/client'
+import { ForgotHint, LockScreen } from '@/components/LoginGuard'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -19,6 +20,9 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [fails, setFails] = useState(0)
+  const [lockedUntil, setLockedUntil] = useState<string | null>(null)
+  const [shake, setShake] = useState(0)
 
   const [registered, setRegistered] = useState(false)
   const [showIntro, setShowIntro] = useState(true)
@@ -48,11 +52,29 @@ export default function LoginPage() {
     setError(null)
     setLoading(true)
 
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
-
-    if (error) {
+    // вход идёт через сервер: он считает неверные пароли и закрывает вход после 10 подряд
+    let res: Response
+    try {
+      res = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) })
+    } catch {
       setLoading(false)
-      setError(t('auth.login.error'))
+      setError(t('lg.network'))
+      return
+    }
+    const data = (await res.json().catch(() => ({}))) as { fails?: number; until?: string; error?: string }
+    if (res.status === 423 && data.until) {
+      setLoading(false)
+      setFails(data.fails ?? 10)
+      setLockedUntil(data.until)
+      setPassword('')
+      return
+    }
+    if (!res.ok) {
+      setLoading(false)
+      if (res.status === 429) setError(t('lg.ip'))
+      else setError(t('auth.login.error'))
+      if (typeof data.fails === 'number') setFails(data.fails)
+      setShake((n) => n + 1)
       return
     }
 
@@ -98,10 +120,12 @@ export default function LoginPage() {
             )}
 
             {error && (
-              <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-md px-3 py-2">
+              <p key={shake} className={`text-sm text-red-700 bg-red-50 border border-red-200 rounded-md px-3 py-2 ${shake ? 'lg-shake' : ''}`}>
                 {error}
               </p>
             )}
+
+            {fails >= 5 && !lockedUntil && <ForgotHint fails={fails} max={10} email={email} />}
 
             <div className="space-y-1">
               <label className="block text-sm font-medium">{t('auth.email')}</label>
@@ -164,6 +188,7 @@ export default function LoginPage() {
           </form>
         </div>
       </div>
+      {lockedUntil && <LockScreen until={lockedUntil} email={email} onClose={() => setLockedUntil(null)} />}
     </>
   )
 }
