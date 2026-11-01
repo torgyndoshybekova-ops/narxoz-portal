@@ -177,7 +177,7 @@ for (let i = 0; i < grd.length; i += 200) {
       { vsk: 2, kind: 'srs', title: 'Задачи для самостоятельного решения', due_date: d(m2, 10) },
       { vsk: 2, kind: 'sros', title: 'Защита группового проекта', due_date: d(m2, 18), team_work: true },
     ]
-    const { data: rows, error } = await sb.from('assessments').insert(WORKS.map((w) => ({ ...w, subject_id: as.subject, group_id: groupId['A-1'], teacher_id: as.teacher, academic_year: year, semester: sem })))
+    const { data: rows, error } = await sb.from('assessments').insert(WORKS.map((w) => ({ team_work: false, ...w, subject_id: as.subject, group_id: groupId['A-1'], teacher_id: as.teacher, academic_year: year, semester: sem })))
       .select('id, vsk, kind, team_work')
     if (error) die('assessments', error)
     const sc = []
