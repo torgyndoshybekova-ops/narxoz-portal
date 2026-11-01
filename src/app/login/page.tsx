@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import Logo from '@/components/Logo'
+import LogoButton from '@/components/LogoButton'
 import RoleShowcase from '@/components/RoleShowcase'
 import AuthLoader from '@/components/AuthLoader'
 import { Eye, EyeOff } from 'lucide-react'
@@ -72,7 +72,7 @@ export default function LoginPage() {
           style={{ background: 'var(--color-primary)' }}
         >
           <div className="self-start">
-            <Logo dark />
+            <LogoButton dark guide />
           </div>
           <RoleShowcase />
           <p className="text-white/60 text-sm">{t('app.footer')}</p>
@@ -83,7 +83,7 @@ export default function LoginPage() {
           <div className="absolute right-4 top-4 z-10"><LanguageSwitcher /></div>
           <form onSubmit={handleLogin} className="w-full max-w-sm space-y-5">
             <div className="lg:hidden mb-8">
-              <Logo />
+              <LogoButton guide />
             </div>
 
             <RoleShowcase variant="compact" />

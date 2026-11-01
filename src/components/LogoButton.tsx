@@ -5,7 +5,7 @@ import Logo from './Logo'
 import NarxozIntro from './NarxozIntro'
 
 // Логотип в меню: по нажатию открывает заставку NARXOZ 👀.
-export default function LogoButton() {
+export default function LogoButton({ dark = false, guide = false }: { dark?: boolean; guide?: boolean }) {
   const ref = useRef<HTMLButtonElement>(null)
   const [from, setFrom] = useState<{ left: number; top: number; width: number; height: number } | null>(null)
 
@@ -25,9 +25,9 @@ export default function LogoButton() {
         className="rounded-lg transition-transform hover:scale-[1.03] active:scale-[0.98]"
         style={{ visibility: from ? 'hidden' : 'visible' }}
       >
-        <Logo />
+        <Logo dark={dark} />
       </button>
-      {from && <NarxozIntro from={from} onClose={() => setFrom(null)} />}
+      {from && <NarxozIntro from={from} guide={guide} onClose={() => setFrom(null)} />}
     </>
   )
 }

@@ -599,3 +599,20 @@ html:not(.intro-open) main, html:not(.intro-open) aside { transition: filter .6s
   .sc-dots { display: none; }
   .sc-answer { opacity: 1; animation: none; }
 }
+
+/* ===== Заставка на экране входа: инструкция ===== */
+@keyframes intro-step { from { opacity: 0; transform: translateY(22px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes intro-icon { 0% { transform: scale(.3) rotate(-25deg); } 60% { transform: scale(1.15) rotate(8deg); } 100% { transform: none; } }
+@keyframes intro-num { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@keyframes intro-glow { 0%, 100% { box-shadow: 0 10px 30px rgba(204,34,45,.25); } 50% { box-shadow: 0 10px 40px rgba(204,34,45,.5); } }
+@keyframes intro-arrow { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
+.intro-step { animation: intro-step .6s cubic-bezier(.2,.8,.2,1) both; transition: transform .2s ease, box-shadow .2s ease; }
+.intro-step:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(28,27,26,.08); }
+.intro-icon { animation: intro-icon .6s cubic-bezier(.3,1.4,.5,1) both; }
+.intro-num { animation: intro-num .5s ease both; animation-delay: inherit; }
+.intro-link { animation: intro-step .6s cubic-bezier(.2,.8,.2,1) both, intro-glow 2.6s ease-in-out 1.8s infinite; }
+.intro-arrow { display: inline-block; animation: intro-arrow 1.4s ease-in-out infinite; }
+.intro-scroll { scrollbar-width: thin; }
+@media (prefers-reduced-motion: reduce) {
+  .intro-step, .intro-icon, .intro-num, .intro-link, .intro-arrow { animation: none !important; }
+}

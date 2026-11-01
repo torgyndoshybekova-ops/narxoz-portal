@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import Logo from '@/components/Logo'
+import LogoButton from '@/components/LogoButton'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import { useI18n } from '@/lib/i18n/client'
 import PasswordHelper from '@/components/PasswordHelper'
@@ -54,7 +54,7 @@ export default function RegisterPage() {
         style={{ background: 'var(--color-primary)' }}
       >
         <div className="self-start">
-          <Logo dark />
+          <LogoButton dark guide />
         </div>
         <div className="text-white space-y-3 max-w-sm">
           <h1 className="font-display text-4xl font-bold leading-tight">
@@ -71,7 +71,7 @@ export default function RegisterPage() {
         <div className="absolute right-4 top-4 z-10"><LanguageSwitcher /></div>
         <form onSubmit={handleRegister} className="w-full max-w-sm space-y-4">
           <div className="lg:hidden mb-8">
-            <Logo />
+            <LogoButton guide />
           </div>
 
           <div>

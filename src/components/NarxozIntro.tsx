@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import Image from 'next/image'
 import { ArrowLeft } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
+import type { Key } from '@/lib/i18n/dict'
 import { useOnlineCount } from '@/lib/presence'
 
 // Экран-заставка «Чистый лист»: логотип улетает в центр, белый круг закрывает портал,
@@ -26,7 +27,7 @@ const SLICES: { ch: string; x0: number; x1: number; y1: number; ml: number; clip
   { ch: 'Z', x0: 742, x1: 860, y1: 180, ml: 12 },
 ]
 
-export default function NarxozIntro({ from, onClose }: { from: Rect; onClose: () => void }) {
+export default function NarxozIntro({ from, onClose, guide = false }: { from: Rect; onClose: () => void; guide?: boolean }) {
   const { t } = useI18n()
   const online = useOnlineCount()
   const [phase, setPhase] = useState<Phase>('enter')
@@ -44,7 +45,8 @@ export default function NarxozIntro({ from, onClose }: { from: Rect; onClose: ()
   const cx = from.left + from.width / 2
   const cy = from.top + from.height / 2
   const scale = Math.min(3.2, (vw * 0.55) / from.width)
-  const k = Math.min(1.15, (vw * 0.86) / 1030) // масштаб букв: 1 = пиксель исходного логотипа
+  // масштаб букв: 1 = пиксель исходного логотипа; в режиме подсказки надпись меньше, чтобы ниже поместилась инструкция
+  const k = guide ? Math.min(0.72, (vw * 0.82) / 1030) : Math.min(1.15, (vw * 0.86) / 1030)
   const dx = vw / 2 - cx
   const dy = vh / 2 - 40 - cy
 
@@ -166,7 +168,7 @@ export default function NarxozIntro({ from, onClose }: { from: Rect; onClose: ()
       </button>
 
       {/* буквы и глаза */}
-      <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center px-4">
+      <div className={guide ? 'intro-scroll absolute inset-0 z-10 flex flex-col items-center overflow-y-auto px-4 pb-16 pt-24' : 'pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center px-4'}>
         {/* буквы — вырезаны прямо из фирменного логотипа, поэтому форма точь-в-точь как у бренда */}
         <div ref={stage} className="flex select-none items-start" style={{ height: 172 * k, fontSize: 150 * k }}>
           {SLICES.map((sl, i) => {
@@ -219,6 +221,8 @@ export default function NarxozIntro({ from, onClose }: { from: Rect; onClose: ()
             </p>
           )}
         </div>
+
+        {guide && <IntroGuide show={eyes && open} />}
       </div>
     </div>,
     document.body,
@@ -258,5 +262,57 @@ function Eye({ k, look, blink, open }: { k: number; look: { x: number; y: number
         <span className="absolute rounded-full" style={{ background: '#fff', width: pupil * 0.3, height: pupil * 0.3, left: '18%', top: '16%' }} />
       </span>
     </span>
+  )
+}
+
+// Инструкция для экрана входа: как получить доступ, зарегистрироваться и войти + ссылка на сайт колледжа.
+const STEPS: { icon: string; title: string; text: string }[] = [
+  { icon: '🎟️', title: 'intro.g1_t', text: 'intro.g1_d' },
+  { icon: '📝', title: 'intro.g2_t', text: 'intro.g2_d' },
+  { icon: '🔐', title: 'intro.g3_t', text: 'intro.g3_d' },
+  { icon: '🚀', title: 'intro.g4_t', text: 'intro.g4_d' },
+]
+
+function IntroGuide({ show }: { show: boolean }) {
+  const { t } = useI18n()
+  return (
+    <div className="mt-8 w-full max-w-3xl" style={{ opacity: show ? 1 : 0, transition: 'opacity .4s ease' }}>
+      {show && (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {STEPS.map((st, i) => (
+              <div
+                key={st.title}
+                className="intro-step relative overflow-hidden rounded-2xl border bg-white p-4 text-left shadow-sm"
+                style={{ borderColor: '#EDE9E3', animationDelay: `${0.25 + i * 0.16}s` }}
+              >
+                <span className="intro-num absolute right-3 top-2 font-bold" style={{ color: '#F3D3DA', fontSize: 44, lineHeight: 1 }}>{i + 1}</span>
+                <span className="intro-icon inline-flex h-11 w-11 items-center justify-center rounded-xl text-2xl" style={{ background: '#FCEEF1', animationDelay: `${0.5 + i * 0.16}s` }}>
+                  {st.icon}
+                </span>
+                <p className="mt-3 font-semibold" style={{ color: INK }}>{t(st.title as Key)}</p>
+                <p className="mt-1 text-sm leading-relaxed" style={{ color: '#6B6863' }}>{t(st.text as Key)}</p>
+              </div>
+            ))}
+          </div>
+
+          <a
+            href="https://collegenarxoz.edu.kz/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="intro-link group mt-5 flex items-center gap-4 rounded-2xl p-4 text-left text-white shadow-lg"
+            style={{ background: 'linear-gradient(135deg, #CC222D, #8E0C22)', animationDelay: '1.05s' }}
+          >
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/15 text-2xl">🌐</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs uppercase tracking-widest text-white/70">{t('intro.site_k')}</span>
+              <span className="block truncate text-lg font-semibold">collegenarxoz.edu.kz</span>
+              <span className="block text-xs text-white/80">{t('intro.site_d')}</span>
+            </span>
+            <span className="intro-arrow text-2xl transition-transform group-hover:translate-x-1">→</span>
+          </a>
+        </>
+      )}
+    </div>
   )
 }
