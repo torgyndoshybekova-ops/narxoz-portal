@@ -12,9 +12,19 @@ import { useOnlineCount } from '@/lib/presence'
 type Rect = { left: number; top: number; width: number; height: number }
 type Phase = 'enter' | 'shown' | 'leave'
 
-const RED = '#C41230'
+const RED = '#CC222D' // цвет из файла логотипа
 const INK = '#1C1B1A'
-const LETTERS = ['N', 'A', 'R', 'X', 'O', 'Z'] as const
+// Координаты букв в public/narxoz-logo.png (870×265). ml — отступ от предыдущей буквы.
+const LOGO_Y0 = 8
+const SLICES: { ch: string; x0: number; x1: number; y1: number; ml: number; clip?: string }[] = [
+  { ch: 'N', x0: 10, x1: 135, y1: 180, ml: 0 },
+  { ch: 'A', x0: 151, x1: 299, y1: 180, ml: 16 },
+  { ch: 'R', x0: 316, x1: 438, y1: 180, ml: 17 },
+  // X с хвостом под строку; обрезаем ногу R слева и букву L из «PORTAL» снизу
+  { ch: 'X', x0: 430, x1: 624, y1: 242, ml: -8, clip: 'polygon(0 0, 100% 0, 100% 100%, 46.4% 100%, 46.4% 74.1%, 7.2% 74.1%)' },
+  { ch: 'O', x0: 584, x1: 730, y1: 180, ml: -40 },
+  { ch: 'Z', x0: 742, x1: 860, y1: 180, ml: 12 },
+]
 
 export default function NarxozIntro({ from, onClose }: { from: Rect; onClose: () => void }) {
   const { t } = useI18n()
@@ -34,6 +44,7 @@ export default function NarxozIntro({ from, onClose }: { from: Rect; onClose: ()
   const cx = from.left + from.width / 2
   const cy = from.top + from.height / 2
   const scale = Math.min(3.2, (vw * 0.55) / from.width)
+  const k = Math.min(1.15, (vw * 0.86) / 1030) // масштаб букв: 1 = пиксель исходного логотипа
   const dx = vw / 2 - cx
   const dy = vh / 2 - 40 - cy
 
@@ -156,50 +167,48 @@ export default function NarxozIntro({ from, onClose }: { from: Rect; onClose: ()
 
       {/* буквы и глаза */}
       <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center px-4">
-        <div ref={stage} className="flex select-none items-end" style={{ fontFamily: 'var(--font-display)', color: RED, fontSize: 'clamp(54px, 13vw, 168px)', fontWeight: 700, lineHeight: 1, letterSpacing: '-0.02em' }}>
-          {LETTERS.map((ch, i) => {
+        {/* буквы — вырезаны прямо из фирменного логотипа, поэтому форма точь-в-точь как у бренда */}
+        <div ref={stage} className="flex select-none items-start" style={{ height: 172 * k, fontSize: 150 * k }}>
+          {SLICES.map((sl, i) => {
             const delay = 0.55 + i * 0.09
-            const style = {
+            const style: React.CSSProperties = {
+              marginLeft: sl.ml * k,
               opacity: phase === 'enter' ? 0 : undefined,
-              animation: phase === 'enter' ? 'none' : leaving ? `intro-out .35s ease ${(LETTERS.length - i) * 0.03}s both` : `intro-drop .75s cubic-bezier(.3,1.5,.5,1) ${delay}s both`,
+              animation: phase === 'enter' ? 'none' : leaving ? `intro-out .35s ease ${(SLICES.length - i) * 0.03}s both` : `intro-drop .75s cubic-bezier(.3,1.5,.5,1) ${delay}s both`,
+              flexShrink: 0,
             }
-            if (ch === 'X')
+            if (sl.ch === 'O')
               return (
-                <span key={ch} className="relative inline-block" style={style}>
-                  {/* невидимая X держит ширину и линию букв, сверху — ровный контурный X как в логотипе */}
-                  <span style={{ color: 'transparent' }}>X</span>
-                  <svg viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden className="absolute" style={{ left: 0, top: '0.17em', height: '0.98em', width: '100%', overflow: 'visible' }}>
-                    {/* как в фирменном логотипе: «/» в высоту букв, «\» длиннее и уходит под строку */}
-                    <polygon points="-3,100 20,100 103,0 80,0" fill={RED} />
-                    <polygon points="0,-21 25,-21 133,148 108,148" fill={RED} />
-                  </svg>
-                </span>
-              )
-            if (ch === 'O')
-              return (
-                <span key={ch} className="inline-flex items-end" style={style}>
-                  <Eye look={look} blink={blink} open={eyes} />
-                  <span
-                    className="inline-flex items-end overflow-hidden"
-                    style={{ maxWidth: eyes ? '1em' : 0, transition: 'max-width .7s cubic-bezier(.3,1.2,.4,1)' }}
-                  >
-                    <span style={{ display: 'inline-flex', transform: eyes ? 'none' : 'translateX(-60%) rotate(-200deg)', transition: 'transform .75s cubic-bezier(.3,1.2,.4,1)' }}>
-                      <Eye look={look} blink={blink} open={eyes} />
+                <span key={sl.ch} className="inline-flex" style={style}>
+                  <Eye k={k} look={look} blink={blink} open={eyes} />
+                  <span className="inline-flex overflow-hidden" style={{ maxWidth: eyes ? 160 * k : 0, transition: 'max-width .7s cubic-bezier(.3,1.2,.4,1)' }}>
+                    <span style={{ display: 'inline-flex', marginLeft: 14 * k, transform: eyes ? 'none' : 'translateX(-60%) rotate(-200deg)', transition: 'transform .75s cubic-bezier(.3,1.2,.4,1)' }}>
+                      <Eye k={k} look={look} blink={blink} open={eyes} />
                     </span>
                   </span>
                 </span>
               )
             return (
-              <span key={ch} className="inline-block" style={style}>
-                {ch}
-              </span>
+              <span
+                key={sl.ch}
+                style={{
+                  ...style,
+                  width: (sl.x1 - sl.x0) * k,
+                  height: (sl.y1 - LOGO_Y0) * k,
+                  backgroundImage: 'url(/narxoz-logo.png)',
+                  backgroundSize: `${870 * k}px ${265 * k}px`,
+                  backgroundPosition: `${-sl.x0 * k}px ${-LOGO_Y0 * k}px`,
+                  backgroundRepeat: 'no-repeat',
+                  clipPath: sl.clip,
+                }}
+              />
             )
           })}
         </div>
 
         <div
-          className="mt-12 text-center"
-          style={{ color: INK, opacity: eyes && open ? 1 : 0, transform: eyes && open ? 'none' : 'translateY(10px)', transition: 'opacity .6s ease .3s, transform .6s ease .3s' }}
+          className="text-center" 
+          style={{ marginTop: 78 * k, color: INK, opacity: eyes && open ? 1 : 0, transform: eyes && open ? 'none' : 'translateY(10px)', transition: 'opacity .6s ease .3s, transform .6s ease .3s' }}
         >
           <p className="text-sm font-semibold uppercase tracking-[0.35em]" style={{ color: RED }}>Portal</p>
           <p className="mt-2 text-sm" style={{ color: '#6B6863' }}>{t('intro.caption')}</p>
@@ -216,18 +225,19 @@ export default function NarxozIntro({ from, onClose }: { from: Rect; onClose: ()
   )
 }
 
-// Глаз: красное кольцо как буква O, внутри зрачок с бликом.
-function Eye({ look, blink, open }: { look: { x: number; y: number }; blink: boolean; open: boolean }) {
-  const max = 0.17 // насколько зрачок может сместиться (в em)
+// Глаз: кольцо того же размера и толщины, что буква O в логотипе, внутри зрачок с бликом.
+function Eye({ k, look, blink, open }: { k: number; look: { x: number; y: number }; blink: boolean; open: boolean }) {
+  const max = 26 * k // насколько зрачок может сместиться
+  const pupil = 44 * k
   return (
     <span
-      className="relative inline-block"
+      className="relative inline-block shrink-0"
       style={{
-        width: '0.78em',
-        height: '0.78em',
-        margin: '0 0.04em 0.02em',
+        width: 146 * k,
+        height: 141 * k,
+        marginTop: (37 - LOGO_Y0) * k,
         borderRadius: '50%',
-        border: `0.13em solid ${RED}`,
+        border: `${29 * k}px solid ${RED}`,
         background: '#fff',
         transform: blink ? 'scaleY(0.12)' : 'none',
         transition: 'transform .12s ease',
@@ -236,16 +246,16 @@ function Eye({ look, blink, open }: { look: { x: number; y: number }; blink: boo
       <span
         className="absolute rounded-full"
         style={{
-          width: '0.3em',
-          height: '0.3em',
+          width: pupil,
+          height: pupil,
           left: '50%',
           top: '50%',
           background: INK,
-          transform: `translate(calc(-50% + ${look.x * max}em), calc(-50% + ${look.y * max}em)) scale(${open ? 1 : 0})`,
+          transform: `translate(calc(-50% + ${look.x * max}px), calc(-50% + ${look.y * max}px)) scale(${open ? 1 : 0})`,
           transition: 'transform .35s cubic-bezier(.3,1.4,.5,1)',
         }}
       >
-        <span className="absolute rounded-full bg-white" style={{ width: '0.09em', height: '0.09em', left: '18%', top: '16%' }} />
+        <span className="absolute rounded-full bg-white" style={{ width: pupil * 0.3, height: pupil * 0.3, left: '18%', top: '16%' }} />
       </span>
     </span>
   )
