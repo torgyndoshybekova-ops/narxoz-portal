@@ -517,3 +517,12 @@ html[data-theme='dark'] .ai-warn { --ai-c: #fb923c; --ai-bg: rgba(249, 115, 22, 
 @media (prefers-reduced-motion: reduce) {
   .ai-in, .ai-pop, .ai-shake, .ai-bump, .ai-float, .ai-trophy, .ai-ring, .ai-skel, .ai-confetti i { animation: none !important; }
 }
+
+/* ===== Список чатов ===== */
+.chat-row { transition: background 0.15s ease; }
+.chat-row:hover { background: color-mix(in srgb, var(--color-primary) 6%, transparent); }
+.chat-row:active { background: color-mix(in srgb, var(--color-primary) 10%, transparent); }
+@keyframes chat-flash { 0% { background: color-mix(in srgb, var(--color-primary) 18%, transparent); } 100% { background: transparent; } }
+.chat-flash { animation: chat-flash 0.9s ease-out; }
+@keyframes chat-typing-in { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: none; } }
+.chat-typing { animation: chat-typing-in 0.25s ease both; }

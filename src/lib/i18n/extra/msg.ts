@@ -122,4 +122,13 @@ export const msg = {
   'msg.follow_n': ['{state} · {count}', '{state} · {count}', '{state} · {count}'],
   'msg.unread_n': ['Непрочитанных: {n}', 'Оқылмаған: {n}', 'Unread: {n}'],
   'msg.del_confirm': ['Удалить сообщение? Это нельзя отменить.', 'Хабарлама жойылсын ба? Мұны қайтару мүмкін емес.', 'Delete this message? This cannot be undone.'],
+  'chat.new_group': ['Новая группа', 'Жаңа топ', 'New group'],
+  'chat.search': ['Поиск по чатам и сообщениям', 'Чаттар мен хабарламалар бойынша іздеу', 'Search chats and messages'],
+  'chat.f_all': ['Все', 'Барлығы', 'All'],
+  'chat.f_dm': ['Личные', 'Жеке', 'Personal'],
+  'chat.f_group': ['Группы', 'Топтар', 'Groups'],
+  'chat.f_unread': ['Непрочитанные', 'Оқылмаған', 'Unread'],
+  'chat.typing': ['печатает', 'теріп жатыр', 'typing'],
+  'chat.you': ['Вы', 'Сіз', 'You'],
+  'chat.nothing': ['Ничего не найдено', 'Ештеңе табылмады', 'Nothing found'],
 } as const satisfies Rows
