@@ -54,8 +54,14 @@ function Bar({ value, max = 100, color }: { value: N; max?: number; color: strin
   )
 }
 
-export default function DirectorDashboard({ data, error, days, name, role = 'director' }: { data: Overview | null; error: string | null; days: number; name: string; role?: string }) {
+export default function DirectorDashboard({ data: raw, error, days, name, role = 'director' }: { data: Overview | null; error: string | null; days: number; name: string; role?: string }) {
   const { t } = useI18n()
+  // воспитательной части база не отдаёт предметы и преподавателей — эти блоки скрываем
+  const noSubj = !!raw && !Array.isArray(raw.subjects)
+  const data = useMemo<Overview | null>(
+    () => raw && { ...raw, subjects: raw.subjects ?? [], teachers: raw.teachers ?? [], risk: raw.risk ?? [], groups: raw.groups ?? [], weeks: raw.weeks ?? [], benchmarks: raw.benchmarks ?? [] },
+    [raw],
+  )
   const [sort, setSort] = useState<'name' | 'avg' | 'att' | 'risk'>('name')
 
   const groups = useMemo(() => {
@@ -144,7 +150,7 @@ export default function DirectorDashboard({ data, error, days, name, role = 'dir
 
       <div className="grid gap-5 lg:grid-cols-5">
         {/* динамика */}
-        <section className="ai-in rounded-2xl border p-4 lg:col-span-3" style={surface}>
+        <section className={`ai-in rounded-2xl border p-4 ${noSubj ? 'lg:col-span-5' : 'lg:col-span-3'}`} style={surface}>
           <h2 className="mb-3 font-semibold">{t('dir.trend')}</h2>
           <div className="h-60">
             <ResponsiveContainer width="100%" height="100%">
@@ -162,6 +168,7 @@ export default function DirectorDashboard({ data, error, days, name, role = 'dir
         </section>
 
         {/* предметы */}
+        {!noSubj && (
         <section className="ai-in ai-in-1 rounded-2xl border p-4 lg:col-span-2" style={surface}>
           <h2 className="mb-3 font-semibold">{t('dir.subjects')}</h2>
           <div className="space-y-2.5">
@@ -177,6 +184,7 @@ export default function DirectorDashboard({ data, error, days, name, role = 'dir
             {data.subjects.length === 0 && <p className="text-sm text-gray-500">{t('dir.no_data')}</p>}
           </div>
         </section>
+        )}
       </div>
 
       <RankingsPanel data={data} />
@@ -239,7 +247,7 @@ export default function DirectorDashboard({ data, error, days, name, role = 'dir
         </div>
       </section>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className={`grid gap-5 ${noSubj ? '' : 'lg:grid-cols-2'}`}>
         {/* зона риска */}
         <section className="ai-in rounded-2xl border p-4" style={surface}>
           <h2 className="mb-1 flex items-center gap-2 font-semibold"><AlertTriangle size={17} style={{ color: '#dc2626' }} /> {t('dir.risk')}</h2>
@@ -263,6 +271,7 @@ export default function DirectorDashboard({ data, error, days, name, role = 'dir
         </section>
 
         {/* преподаватели */}
+        {!noSubj && (
         <section className="ai-in ai-in-1 rounded-2xl border p-4" style={surface}>
           <h2 className="mb-1 flex items-center gap-2 font-semibold"><Users size={17} style={{ color: RED }} /> {t('dir.teachers')}</h2>
           <p className="mb-3 text-xs text-gray-500">{t('dir.teachers_hint', { d: data.days })}</p>
@@ -286,6 +295,7 @@ export default function DirectorDashboard({ data, error, days, name, role = 'dir
             })}
           </div>
         </section>
+        )}
       </div>
 
       {/* жизнь колледжа */}
