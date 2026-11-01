@@ -14,25 +14,36 @@ function models() {
   return [...new Set([process.env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-3.8-flash', 'gemini-2.5-flash'].filter(Boolean) as string[])]
 }
 
-function body(system: string, messages: ChatMsg[], extra: Record<string, unknown>, noThinking: boolean) {
+// Варианты отключения «размышлений»: у Gemini 3 это thinkingLevel, у 2.5 — thinkingBudget.
+// Без них модель может думать больше минуты, а учителю нужен быстрый ответ.
+type Think = Record<string, unknown> | null
+const THINK: Think[] = [{ thinkingLevel: 'minimal' }, { thinkingBudget: 0 }, { thinkingLevel: 'low' }, null]
+const working = new Map<string, number>() // какая модель с каким вариантом уже сработала
+
+function body(system: string, messages: ChatMsg[], extra: Record<string, unknown>, think: Think) {
   return JSON.stringify({
     systemInstruction: { parts: [{ text: system }] },
     contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-    // «размышления» модели тратят лимит токенов и обрезают JSON — для учителя они не нужны
-    generationConfig: { temperature: 0.6, maxOutputTokens: 8192, ...(noThinking ? { thinkingConfig: { thinkingBudget: 0 } } : {}), ...extra },
+    generationConfig: { temperature: 0.6, maxOutputTokens: 8192, ...(think ? { thinkingConfig: think } : {}), ...extra },
   })
 }
 
-/** Запрос с перебором моделей и повтором без thinkingConfig, если модель его не принимает. */
+/** Запрос с перебором моделей и способов отключить «размышления». */
 async function request(method: string, system: string, messages: ChatMsg[], extra: Record<string, unknown> = {}): Promise<Response> {
   let last = ''
   for (const m of models()) {
-    for (const noThinking of [true, false]) {
-      const res = await fetch(`${BASE}/${m}:${method}`, { method: 'POST', headers: headers(), body: body(system, messages, extra, noThinking) })
-      if (res.ok) return res
+    const start = working.get(m) ?? 0
+    for (let i = start; i < THINK.length; i++) {
+      const t0 = Date.now()
+      const res = await fetch(`${BASE}/${m}:${method}`, { method: 'POST', headers: headers(), body: body(system, messages, extra, THINK[i]) })
+      if (process.env.NODE_ENV === 'development') console.log(`[ai] ${m} think=${JSON.stringify(THINK[i])} → ${res.status} за ${Date.now() - t0} мс (до первого байта)`)
+      if (res.ok) {
+        working.set(m, i)
+        return res
+      }
       const txt = await res.text().catch(() => '')
       last = `Gemini ${res.status} (${m}): ${txt.slice(0, 400)}`
-      if (res.status === 400 && /thinking/i.test(txt) && noThinking) continue
+      if (res.status === 400 && /think/i.test(txt)) continue
       if (res.status === 404) break
       throw new AiError(res.status, last)
     }
