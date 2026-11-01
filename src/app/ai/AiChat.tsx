@@ -1,55 +1,50 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Bot, Send, Square, RotateCcw, Sparkles } from 'lucide-react'
+import Link from 'next/link'
+import { Bot, Send, Square, RotateCcw, MessageSquare, BookOpen, AlertTriangle, Clock, TrendingDown, CalendarDays, ClipboardCheck, CheckCircle2 } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
 import { dbMsg } from '@/lib/dbError'
+import { fmtDM, fmtHM } from '@/lib/i18n/units'
 import type { Key } from '@/lib/i18n/dict'
+import Rich from './Rich'
+import AiLesson from './AiLesson'
 
 type Msg = { role: 'user' | 'assistant'; content: string }
+type HwItem = { id: string; title: string; subject: string; due_at: string }
+type Brief = {
+  role: string
+  soon: HwItem[]
+  overdue: HwItem[]
+  weak: { subject: string; avg: number }[]
+  tomorrow: { start: string; subject: string }[]
+  toGrade: number
+  subjects: string[]
+}
 const STORE = 'ai-chat-v1'
+const grad = 'linear-gradient(135deg, #7c3aed, var(--color-primary))'
+const surface = { borderColor: 'var(--color-border)', background: 'var(--color-surface)' }
 
-// Лёгкая разметка: **жирный**, `код`, списки и абзацы — без сторонних библиотек.
-function Rich({ text }: { text: string }) {
-  const inline = (s: string, k: number) =>
-    s.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, i) =>
-      part.startsWith('**') && part.endsWith('**') ? (
-        <strong key={`${k}-${i}`}>{part.slice(2, -2)}</strong>
-      ) : part.startsWith('`') && part.endsWith('`') ? (
-        <code key={`${k}-${i}`} className="rounded bg-black/5 px-1 text-[0.9em]">{part.slice(1, -1)}</code>
-      ) : (
-        part
-      ),
-    )
+function BotIcon({ size = 28 }: { size?: number }) {
   return (
-    <div className="space-y-1.5">
-      {text.split('\n').map((line, i) => {
-        const t = line.trimEnd()
-        if (!t.trim()) return <div key={i} className="h-1" />
-        const li = t.match(/^\s*([-*•]|\d+[.)])\s+(.*)$/)
-        if (li)
-          return (
-            <div key={i} className="flex gap-2 pl-1">
-              <span className="shrink-0 opacity-60">{/\d/.test(li[1]) ? li[1] : '•'}</span>
-              <span>{inline(li[2], i)}</span>
-            </div>
-          )
-        const h = t.match(/^#{1,4}\s+(.*)$/)
-        if (h) return <p key={i} className="font-semibold">{inline(h[1], i)}</p>
-        return <p key={i}>{inline(t, i)}</p>
-      })}
-    </div>
+    <span className="flex shrink-0 items-center justify-center rounded-full text-white" style={{ width: size, height: size, background: grad }}>
+      <Bot size={Math.round(size * 0.55)} />
+    </span>
   )
 }
 
 export default function AiChat({ configured, role, firstName }: { configured: boolean; role: string; firstName: string }) {
   const { t } = useI18n()
+  const [tab, setTab] = useState<'chat' | 'lesson'>('chat')
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [brief, setBrief] = useState<Brief | null>(null)
+  const [preset, setPreset] = useState<{ subject: string; n: number } | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   const loaded = useRef(false)
 
   useEffect(() => {
@@ -59,6 +54,10 @@ export default function AiChat({ configured, role, firstName }: { configured: bo
       if (raw) setMsgs(JSON.parse(raw))
     } catch {}
     loaded.current = true
+    fetch('/api/ai/brief')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => j && setBrief(j))
+      .catch(() => {})
   }, [])
   useEffect(() => {
     if (!loaded.current) return
@@ -74,6 +73,7 @@ export default function AiChat({ configured, role, firstName }: { configured: bo
   async function send(text: string) {
     const q = text.trim()
     if (!q || busy) return
+    setTab('chat')
     setError(null)
     const history: Msg[] = [...msgs, { role: 'user', content: q }]
     setMsgs([...history, { role: 'assistant', content: '' }])
@@ -113,119 +113,221 @@ export default function AiChat({ configured, role, firstName }: { configured: bo
     }
   }
 
+  function startLesson(subject: string) {
+    setPreset({ subject, n: Date.now() })
+    setTab('lesson')
+  }
+
+  function askFromLesson(prefix: string) {
+    setTab('chat')
+    setInput(prefix)
+    setTimeout(() => inputRef.current?.focus(), 50)
+  }
+
   function reset() {
     abortRef.current?.abort()
     setMsgs([])
     setError(null)
   }
 
-  return (
-    <div className="mx-auto flex h-[calc(100dvh-3.5rem)] w-full max-w-3xl flex-col px-3 sm:px-6 lg:h-dvh">
-      <header className="flex items-center gap-3 py-4">
-        <span
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white"
-          style={{ background: 'linear-gradient(135deg, #7c3aed, var(--color-primary))' }}
-        >
-          <Bot size={22} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h1 className="text-lg font-bold leading-tight" style={{ fontFamily: 'var(--font-display)' }}>
-            {t('ai.title')}
-          </h1>
-          <p className="truncate text-xs text-gray-500">{t('ai.subtitle')}</p>
-        </div>
-        {msgs.length > 0 && (
-          <button onClick={reset} className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs" style={{ borderColor: 'var(--color-border)' }}>
-            <RotateCcw size={13} /> {t('ai.new_chat')}
-          </button>
-        )}
-      </header>
-
-      <div className="flex-1 overflow-y-auto pb-4">
-        {!configured && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">{t('ai.no_key')}</div>
-        )}
-
-        {msgs.length === 0 && configured && (
-          <div className="flex flex-col items-center pt-10 text-center">
-            <Sparkles size={30} style={{ color: 'var(--color-primary)' }} />
-            <p className="mt-3 text-base font-semibold">{t('ai.hello', { name: firstName })}</p>
-            <p className="mt-1 max-w-md text-sm text-gray-500">{role === 'student' ? t('ai.intro_student') : t('ai.intro_teacher')}</p>
-            <div className="mt-6 grid w-full max-w-lg gap-2 sm:grid-cols-2">
+  // ---------- приветствие: учитель сам подсказывает ----------
+  function renderGreeting() {
+    const b = brief
+    const items: React.ReactNode[] = []
+    if (b) {
+      for (const h of b.overdue.slice(0, 2))
+        items.push(
+          <Row key={'o' + h.id} icon={<AlertTriangle size={16} />} tone="#dc2626"
+            actions={<><Chip onClick={() => send(t('ai.p_hw', { title: h.title, subject: h.subject }))}>{t('ai.b_help')}</Chip><Link href={`/homework/${h.id}`} className="rounded-full border px-3 py-1 text-xs" style={{ borderColor: 'var(--color-border)' }}>{t('ai.b_open')}</Link></>}>
+            {t('ai.b_overdue', { title: h.title, subject: h.subject })}
+          </Row>,
+        )
+      for (const h of b.soon.slice(0, 2))
+        items.push(
+          <Row key={'s' + h.id} icon={<Clock size={16} />} tone="#d97706"
+            actions={<><Chip onClick={() => send(t('ai.p_hw', { title: h.title, subject: h.subject }))}>{t('ai.b_help')}</Chip><Link href={`/homework/${h.id}`} className="rounded-full border px-3 py-1 text-xs" style={{ borderColor: 'var(--color-border)' }}>{t('ai.b_open')}</Link></>}>
+            {t('ai.b_soon', { title: h.title, subject: h.subject, date: fmtDM(h.due_at), time: fmtHM(h.due_at) })}
+          </Row>,
+        )
+      for (const w of b.weak)
+        items.push(
+          <Row key={'w' + w.subject} icon={<TrendingDown size={16} />} tone="#7c3aed"
+            actions={<><Chip onClick={() => startLesson(w.subject)}>{t('ai.b_lesson', { subject: w.subject })}</Chip><Chip onClick={() => send(t('ai.p_weak', { subject: w.subject, avg: w.avg }))}>{t('ai.b_why')}</Chip></>}>
+            {t('ai.b_weak', { subject: w.subject, avg: w.avg })}
+          </Row>,
+        )
+      if (b.tomorrow.length)
+        items.push(
+          <Row key="tmr" icon={<CalendarDays size={16} />} tone="#2563eb" actions={<Chip onClick={() => send(t('ai.p_tomorrow'))}>{t('ai.b_prepare')}</Chip>}>
+            {t('ai.b_tomorrow', { n: b.tomorrow.length, time: b.tomorrow[0].start, subject: b.tomorrow[0].subject })}
+          </Row>,
+        )
+      if (b.toGrade > 0)
+        items.push(
+          <Row key="tg" icon={<ClipboardCheck size={16} />} tone="#d97706"
+            actions={<Link href="/homework" className="rounded-full border px-3 py-1 text-xs" style={{ borderColor: 'var(--color-border)' }}>{t('ai.b_open')}</Link>}>
+            {t('ai.b_to_grade', { n: b.toGrade })}
+          </Row>,
+        )
+      if (!items.length && b.role === 'student')
+        items.push(<Row key="ok" icon={<CheckCircle2 size={16} />} tone="#16a34a">{t('ai.b_all_good')}</Row>)
+    }
+    return (
+      <div className="flex items-start gap-2 pt-2">
+        <BotIcon />
+        <div className="max-w-[92%] flex-1 rounded-2xl rounded-tl-md border px-4 py-3" style={surface}>
+          <p className="font-semibold">{firstName ? t('ai.hello', { name: firstName }) : t('ai.hello_noname')}</p>
+          <p className="mb-1 text-sm text-gray-500">{items.length ? t('ai.b_noticed') : role === 'student' ? t('ai.intro_student') : t('ai.intro_teacher')}</p>
+          {!brief && <p className="py-1 text-xs text-gray-400">{t('ai.b_loading')}</p>}
+          {items}
+          <div className="mt-3 border-t pt-3" style={{ borderColor: 'var(--color-border)' }}>
+            <p className="mb-2 text-xs text-gray-500">{t('ai.b_or')}</p>
+            <div className="flex flex-wrap gap-1.5">
+              <Chip onClick={() => setTab('lesson')}>
+                <span className="inline-flex items-center gap-1"><BookOpen size={12} /> {t('ai.l_title')}</span>
+              </Chip>
               {suggestions.map((k) => (
-                <button
-                  key={k}
-                  onClick={() => send(t(k))}
-                  className="rounded-xl border px-3 py-2.5 text-left text-sm transition-colors hover:border-[var(--color-primary)]"
-                  style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
-                >
+                <button key={k} onClick={() => send(t(k))} className="rounded-full border px-3 py-1 text-xs transition-colors hover:border-[var(--color-primary)]" style={{ borderColor: 'var(--color-border)' }}>
                   {t(k)}
                 </button>
               ))}
             </div>
           </div>
-        )}
-
-        <div className="space-y-3">
-          {msgs.map((m, i) =>
-            m.role === 'user' ? (
-              <div key={i} className="flex justify-end">
-                <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md px-3.5 py-2 text-sm text-white" style={{ background: 'var(--color-primary)' }}>
-                  {m.content}
-                </div>
-              </div>
-            ) : (
-              <div key={i} className="flex items-start gap-2">
-                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white" style={{ background: 'linear-gradient(135deg, #7c3aed, var(--color-primary))' }}>
-                  <Bot size={15} />
-                </span>
-                <div className="max-w-[85%] rounded-2xl rounded-tl-md border px-3.5 py-2.5 text-sm leading-relaxed" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
-                  {m.content ? <Rich text={m.content} /> : <span className="inline-flex gap-1 py-1"><Dot d={0} /><Dot d={150} /><Dot d={300} /></span>}
-                </div>
-              </div>
-            ),
-          )}
         </div>
-        {error && <p className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-        <div ref={endRef} />
+      </div>
+    )
+  }
+
+  const subjects = brief?.subjects ?? []
+
+  return (
+    <div className="mx-auto flex h-[calc(100dvh-3.5rem)] w-full max-w-3xl flex-col px-3 sm:px-6 lg:h-dvh">
+      <header className="flex items-center gap-3 pb-2 pt-4">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white" style={{ background: grad }}>
+          <Bot size={22} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-lg font-bold leading-tight" style={{ fontFamily: 'var(--font-display)' }}>{t('ai.title')}</h1>
+          <p className="truncate text-xs text-gray-500">{t('ai.subtitle')}</p>
+        </div>
+        {tab === 'chat' && msgs.length > 0 && (
+          <button onClick={reset} className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs" style={{ borderColor: 'var(--color-border)' }}>
+            <RotateCcw size={13} /> <span className="hidden sm:inline">{t('ai.new_chat')}</span>
+          </button>
+        )}
+      </header>
+
+      <div className="mb-1 flex gap-1 rounded-xl border p-1" style={surface}>
+        {(
+          [
+            ['chat', MessageSquare, t('ai.tab_chat')],
+            ['lesson', BookOpen, t('ai.tab_lesson')],
+          ] as const
+        ).map(([k, Icon, label]) => (
+          <button
+            key={k}
+            onClick={() => setTab(k)}
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-medium transition-colors"
+            style={tab === k ? { background: grad, color: '#fff' } : { color: 'inherit' }}
+          >
+            <Icon size={15} /> {label}
+          </button>
+        ))}
       </div>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          send(input)
-        }}
-        className="mb-3 flex items-end gap-2 rounded-2xl border p-2"
-        style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
-      >
-        <textarea
-          value={input}
-          onChange={(e) => setInput(e.target.value.slice(0, 3000))}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+      <div className="flex-1 overflow-y-auto pb-4">
+        {!configured && <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">{t('ai.no_key')}</div>}
+
+        {configured && tab === 'lesson' && <AiLesson subjects={subjects} preset={preset} onAskChat={askFromLesson} />}
+
+        {configured && tab === 'chat' && (
+          <>
+            {msgs.length === 0 && renderGreeting()}
+            <div className="space-y-3 pt-2">
+              {msgs.map((m, i) =>
+                m.role === 'user' ? (
+                  <div key={i} className="flex justify-end">
+                    <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md px-3.5 py-2 text-sm text-white" style={{ background: 'var(--color-primary)' }}>
+                      {m.content}
+                    </div>
+                  </div>
+                ) : (
+                  <div key={i} className="flex items-start gap-2">
+                    <BotIcon />
+                    <div className="max-w-[85%] rounded-2xl rounded-tl-md border px-3.5 py-2.5 text-sm leading-relaxed" style={surface}>
+                      {m.content ? <Rich text={m.content} /> : <span className="inline-flex gap-1 py-1"><Dot d={0} /><Dot d={150} /><Dot d={300} /></span>}
+                    </div>
+                  </div>
+                ),
+              )}
+            </div>
+            {error && <p className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+            <div ref={endRef} />
+          </>
+        )}
+      </div>
+
+      {tab === 'chat' && (
+        <>
+          <form
+            onSubmit={(e) => {
               e.preventDefault()
               send(input)
-            }
-          }}
-          rows={1}
-          disabled={!configured}
-          placeholder={t('ai.placeholder')}
-          className="max-h-40 min-h-[40px] flex-1 resize-none bg-transparent px-2 py-2 text-sm outline-none"
-        />
-        {busy ? (
-          <button type="button" onClick={() => abortRef.current?.abort()} className="flex h-10 w-10 items-center justify-center rounded-xl border" style={{ borderColor: 'var(--color-border)' }} aria-label={t('ai.stop')}>
-            <Square size={16} />
-          </button>
-        ) : (
-          <button type="submit" disabled={!input.trim() || !configured} className="flex h-10 w-10 items-center justify-center rounded-xl text-white disabled:opacity-40" style={{ background: 'var(--color-primary)' }} aria-label={t('ai.send')}>
-            <Send size={16} />
-          </button>
-        )}
-      </form>
-      <p className="mb-3 text-center text-[11px] text-gray-400">{t('ai.disclaimer')}</p>
+            }}
+            className="mb-3 flex items-end gap-2 rounded-2xl border p-2"
+            style={surface}
+          >
+            <textarea
+              ref={inputRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value.slice(0, 3000))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault()
+                  send(input)
+                }
+              }}
+              rows={1}
+              disabled={!configured}
+              placeholder={t('ai.placeholder')}
+              className="max-h-40 min-h-[40px] flex-1 resize-none bg-transparent px-2 py-2 text-sm outline-none"
+            />
+            {busy ? (
+              <button type="button" onClick={() => abortRef.current?.abort()} className="flex h-10 w-10 items-center justify-center rounded-xl border" style={{ borderColor: 'var(--color-border)' }} aria-label={t('ai.stop')}>
+                <Square size={16} />
+              </button>
+            ) : (
+              <button type="submit" disabled={!input.trim() || !configured} className="flex h-10 w-10 items-center justify-center rounded-xl text-white disabled:opacity-40" style={{ background: 'var(--color-primary)' }} aria-label={t('ai.send')}>
+                <Send size={16} />
+              </button>
+            )}
+          </form>
+          <p className="mb-3 text-center text-[11px] text-gray-400">{t('ai.disclaimer')}</p>
+        </>
+      )}
     </div>
   )
 }
+
+function Chip({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button onClick={onClick} className="rounded-full border px-3 py-1 text-xs font-medium transition-colors hover:border-[var(--color-primary)]" style={{ borderColor: '#c4b5fd', color: '#6d28d9', background: '#f5f3ff' }}>
+      {children}
+    </button>
+  )
+}
+function Row({ icon, tone, children, actions }: { icon: React.ReactNode; tone: string; children: React.ReactNode; actions?: React.ReactNode }) {
+  return (
+    <div className="flex items-start gap-2.5 py-1.5">
+      <span className="mt-0.5 shrink-0" style={{ color: tone }}>{icon}</span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm">{children}</p>
+        {actions && <div className="mt-1.5 flex flex-wrap gap-1.5">{actions}</div>}
+      </div>
+    </div>
+  )
+}
+
 
 function Dot({ d }: { d: number }) {
   return <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gray-400" style={{ animationDelay: `${d}ms` }} />
