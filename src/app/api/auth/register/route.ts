@@ -69,6 +69,19 @@ export async function POST(request: Request) {
     return fail(createError?.message || t('regapi.create'))
   }
 
+  // Подстраховка: Supabase записывает app_metadata уже после создания строки, поэтому
+  // проставляем роль, группу и ребёнка в профиль явно (ключ service_role, проверенный код приглашения).
+  const staff = !['student', 'parent'].includes(invite.role)
+  await supabase
+    .from('profiles')
+    .update({
+      role: invite.role,
+      group_id: invite.group_id ?? null,
+      child_id: invite.student_id ?? null,
+      ...(staff ? { email } : {}),
+    })
+    .eq('id', userData.user.id)
+
   await supabase.from('invite_codes').update({ used_by: userData.user.id }).eq('id', invite.id)
 
   return NextResponse.json({ success: true })
