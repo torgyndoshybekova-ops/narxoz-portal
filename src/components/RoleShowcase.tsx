@@ -249,7 +249,9 @@ function Count({ to }: { to: number }) {
   const [v, setV] = useState(0)
   useEffect(() => {
     let raf = 0
-    const t0 = performance.now()
+    // анимация выключена — сразу итоговое число
+    const instant = document.documentElement.dataset.anim === 'off'
+    const t0 = performance.now() - (instant ? 10_000 : 0)
     const step = (now: number) => {
       const p = Math.min(1, (now - t0) / 1100)
       setV(Math.round(to * (1 - Math.pow(1 - p, 3))))

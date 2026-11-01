@@ -54,7 +54,7 @@ export default function NarxozIntro({ from, onClose, guide = false }: { from: Re
 
   // ход анимации появления
   useEffect(() => {
-    reduced.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    reduced.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.anim === 'off'
     document.documentElement.classList.add('intro-open')
     const r1 = requestAnimationFrame(() => requestAnimationFrame(() => setFlying(true)))
     const t1 = setTimeout(() => {

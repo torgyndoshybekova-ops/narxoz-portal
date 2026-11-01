@@ -728,3 +728,30 @@ html[data-theme='dark'] .ai-warn { --ai-c: #fb923c; --ai-bg: rgba(249, 115, 22, 
   .sc-out { opacity: 0; } .sc-flipin, .sc-ticket { opacity: 1; animation: none !important; } .sc-type { max-width: 100%; animation: none !important; }
 }
 html[data-theme='dark'] .sc-card .bg-white { background-color: #fff; }
+
+/* ===== Кнопка «анимация вкл/выкл» ===== */
+/* декоративные слои гаснут плавно, а не обрываются */
+.sc-x, .cn-float, .intro-float, .cf-steam { transition: opacity .6s ease; }
+html[data-anim='leaving'] .sc-x, html[data-anim='off'] .sc-x,
+html[data-anim='leaving'] .cn-float, html[data-anim='off'] .cn-float,
+html[data-anim='waking'] .sc-x, html[data-anim='waking'] .cn-float { opacity: 0 !important; }
+html[data-anim='leaving'] .sc-card, html[data-anim='leaving'] .cn-card { transition: transform .6s ease; transform: none !important; }
+/* выключено: все анимации сразу приходят в конечное состояние (содержимое видно, ничего не двигается);
+   крутилка загрузки и подсказка о переключении продолжают работать */
+html[data-anim='off'] *:not(.animate-spin):not(.anim-toast),
+html[data-anim='off'] *::before, html[data-anim='off'] *::after {
+  animation-duration: .001ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+}
+@keyframes anim-icon { 0% { transform: scale(.4) rotate(-90deg); opacity: 0; } 60% { transform: scale(1.2) rotate(10deg); opacity: 1; } 100% { transform: none; } }
+.anim-icon { animation: anim-icon .45s cubic-bezier(.3,1.4,.5,1) both; }
+.anim-burst { position: absolute; inset: 0; pointer-events: none; }
+.anim-burst i { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 9999px; background: var(--color-primary);
+  transform: rotate(var(--a)) translateY(0); animation: anim-burst .6s ease-out forwards; }
+.anim-burst i:nth-child(even) { background: #F59E0B; }
+@keyframes anim-burst { to { transform: rotate(var(--a)) translateY(-26px); opacity: 0; } }
+@keyframes anim-toast { 0% { opacity: 0; transform: translateY(8px); } 12%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-4px); } }
+.anim-toast { position: fixed; right: 64px; bottom: 138px; z-index: 61; padding: 6px 12px; border-radius: 9999px; font-size: 13px; font-weight: 500;
+  background: var(--color-ink); color: var(--color-surface); box-shadow: 0 6px 18px rgba(0,0,0,.18); animation: anim-toast 1.8s ease both; pointer-events: none; white-space: nowrap; }
