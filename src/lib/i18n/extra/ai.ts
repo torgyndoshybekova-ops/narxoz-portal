@@ -72,4 +72,9 @@ export const ai = {
   'ai.l_another': ['Ещё урок', 'Тағы сабақ', 'Another lesson'],
   'ai.l_to_chat': ['Задать вопрос в чате', 'Чатта сұрақ қою', 'Ask in the chat'],
   'ai.l_ask_prefix': ['По теме «{topic}» у меня вопрос: ', '«{topic}» тақырыбы бойынша сұрағым бар: ', 'I have a question about “{topic}”: '],
+  'ai.e_key': ['Ключ Gemini не подходит. Проверьте GEMINI_API_KEY в .env.local и перезапустите сервер.', 'Gemini кілті жарамсыз. .env.local ішіндегі GEMINI_API_KEY тексеріп, серверді қайта іске қосыңыз.', 'The Gemini key is invalid. Check GEMINI_API_KEY in .env.local and restart the server.'],
+  'ai.e_region': ['Google не обслуживает этот регион для Gemini API. Нужен другой ключ или VPN на сервере.', 'Google бұл аймақта Gemini API қызметін көрсетпейді. Басқа кілт немесе серверде VPN қажет.', 'Google does not serve the Gemini API in this region. Another key or a VPN on the server is needed.'],
+  'ai.e_quota': ['Закончился бесплатный лимит Gemini. Подождите минуту и попробуйте снова.', 'Gemini тегін лимиті бітті. Бір минут күтіп, қайта көріңіз.', 'The free Gemini quota is used up. Wait a minute and try again.'],
+  'ai.e_model': ['Модель Gemini недоступна. Укажите другую в GEMINI_MODEL.', 'Gemini моделі қолжетімсіз. GEMINI_MODEL ішінде басқасын көрсетіңіз.', 'The Gemini model is unavailable. Set another one in GEMINI_MODEL.'],
+  'ai.e_format': ['ИИ ответил в неверном формате. Нажмите ещё раз.', 'ЖИ қате форматта жауап берді. Қайта басыңыз.', 'The AI replied in a wrong format. Try again.'],
 } as const satisfies Rows

@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { getI18n } from '@/lib/i18n/server'
-import { aiConfigured, aiStream, LANG_NAME, type ChatMsg } from '@/lib/ai'
+import { aiReason, aiConfigured, aiStream, LANG_NAME, type ChatMsg } from '@/lib/ai'
 import { buildAiContext } from '@/lib/aiContext'
 
 export const runtime = 'nodejs'
@@ -48,6 +48,6 @@ export async function POST(req: Request) {
     return new Response(stream, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } })
   } catch (e) {
     console.error('[ai/chat]', e)
-    return Response.json({ error: 'ai_failed' }, { status: 502 })
+    return Response.json({ error: 'ai_failed', reason: aiReason(e) }, { status: 502 })
   }
 }

@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import { Bot, Loader2 } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
 import { dbMsg } from '@/lib/dbError'
+import { aiFail } from '@/lib/aiErrors'
 
 type Review = { grade: number; feedback: string; strengths: string[]; issues: string[] }
 
@@ -27,7 +28,7 @@ export default function AiReviewButton({ submissionId, hasText }: { submissionId
         body: JSON.stringify({ submission_id: submissionId }),
       })
       const j = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(j.error === 'limit' ? dbMsg(j.message || '', t) : j.error === 'no_key' ? t('ai.no_key') : t('ai.failed'))
+      if (!res.ok) throw new Error(j.error === 'limit' ? dbMsg(j.message || '', t) : j.error === 'no_key' ? t('ai.no_key') : aiFail(j.reason, t))
       setR(j)
     } catch (e) {
       setErr((e as Error).message)
@@ -52,17 +53,17 @@ export default function AiReviewButton({ submissionId, hasText }: { submissionId
         onClick={run}
         disabled={busy}
         className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium disabled:opacity-60"
-        style={{ borderColor: '#c4b5fd', color: '#6d28d9', background: '#f5f3ff' }}
+        style={{ borderColor: 'color-mix(in srgb, var(--color-primary) 35%, transparent)', color: 'var(--color-primary)', background: 'var(--tint-red)' }}
       >
         {busy ? <Loader2 size={13} className="animate-spin" /> : <Bot size={13} />}
         {busy ? t('ai.review_busy') : r ? t('ai.review_again') : t('ai.review')}
       </button>
       {err && <p className="text-xs text-red-700">{err}</p>}
       {r && (
-        <div className="rounded-xl border p-3 text-xs" style={{ borderColor: '#ddd6fe', background: '#faf5ff' }}>
+        <div className="rounded-xl border p-3 text-xs" style={{ borderColor: 'color-mix(in srgb, var(--color-primary) 25%, transparent)', background: 'var(--tint-red)' }}>
           <div className="mb-1.5 flex items-center justify-between gap-2">
-            <span className="font-semibold" style={{ color: '#6d28d9' }}>{t('ai.review_suggest', { grade: r.grade })}</span>
-            <button type="button" onClick={apply} className="rounded-full px-2.5 py-1 font-medium text-white" style={{ background: '#7c3aed' }}>
+            <span className="font-semibold" style={{ color: 'var(--color-primary)' }}>{t('ai.review_suggest', { grade: r.grade })}</span>
+            <button type="button" onClick={apply} className="rounded-full px-2.5 py-1 font-medium text-white" style={{ background: 'var(--color-primary)' }}>
               {t('ai.review_apply')}
             </button>
           </div>

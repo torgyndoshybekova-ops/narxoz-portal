@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { getI18n } from '@/lib/i18n/server'
-import { aiConfigured, aiJSON, LANG_NAME } from '@/lib/ai'
+import { aiReason, aiConfigured, aiJSON, LANG_NAME } from '@/lib/ai'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -70,6 +70,6 @@ ${simpler ? 'Студент не понял этот шаг: объясни ПР
     return Response.json({ error: 'bad_request' }, { status: 400 })
   } catch (e) {
     console.error('[ai/lesson]', e)
-    return Response.json({ error: 'ai_failed' }, { status: 502 })
+    return Response.json({ error: 'ai_failed', reason: aiReason(e) }, { status: 502 })
   }
 }

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Bot, Send, Square, RotateCcw, MessageSquare, BookOpen, AlertTriangle, Clock, TrendingDown, CalendarDays, ClipboardCheck, CheckCircle2 } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
 import { dbMsg } from '@/lib/dbError'
+import { aiFail } from '@/lib/aiErrors'
 import { fmtDM, fmtHM } from '@/lib/i18n/units'
 import type { Key } from '@/lib/i18n/dict'
 import Rich from './Rich'
@@ -22,7 +23,7 @@ type Brief = {
   subjects: string[]
 }
 const STORE = 'ai-chat-v1'
-const grad = 'linear-gradient(135deg, #7c3aed, var(--color-primary))'
+const grad = 'linear-gradient(135deg, var(--color-primary), #8E0C22)'
 const surface = { borderColor: 'var(--color-border)', background: 'var(--color-surface)' }
 
 function BotIcon({ size = 28 }: { size?: number }) {
@@ -90,7 +91,7 @@ export default function AiChat({ configured, role, firstName }: { configured: bo
       })
       if (!res.ok || !res.body) {
         const j = await res.json().catch(() => ({}))
-        throw new Error(j.error === 'limit' ? dbMsg(j.message || '', t) : j.error === 'no_key' ? t('ai.no_key') : t('ai.failed'))
+        throw new Error(j.error === 'limit' ? dbMsg(j.message || '', t) : j.error === 'no_key' ? t('ai.no_key') : aiFail(j.reason, t))
       }
       const reader = res.body.getReader()
       const dec = new TextDecoder()
@@ -151,7 +152,7 @@ export default function AiChat({ configured, role, firstName }: { configured: bo
         )
       for (const w of b.weak)
         items.push(
-          <Row key={'w' + w.subject} icon={<TrendingDown size={16} />} tone="#7c3aed"
+          <Row key={'w' + w.subject} icon={<TrendingDown size={16} />} tone="var(--color-primary)"
             actions={<><Chip onClick={() => startLesson(w.subject)}>{t('ai.b_lesson', { subject: w.subject })}</Chip><Chip onClick={() => send(t('ai.p_weak', { subject: w.subject, avg: w.avg }))}>{t('ai.b_why')}</Chip></>}>
             {t('ai.b_weak', { subject: w.subject, avg: w.avg })}
           </Row>,
@@ -311,7 +312,7 @@ export default function AiChat({ configured, role, firstName }: { configured: bo
 
 function Chip({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} className="rounded-full border px-3 py-1 text-xs font-medium transition-colors hover:border-[var(--color-primary)]" style={{ borderColor: '#c4b5fd', color: '#6d28d9', background: '#f5f3ff' }}>
+    <button onClick={onClick} className="rounded-full border px-3 py-1 text-xs font-medium transition-colors hover:border-[var(--color-primary)]" style={{ borderColor: 'color-mix(in srgb, var(--color-primary) 35%, transparent)', color: 'var(--color-primary)', background: 'var(--tint-red)' }}>
       {children}
     </button>
   )

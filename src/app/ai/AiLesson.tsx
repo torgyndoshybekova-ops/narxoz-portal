@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from 'react'
 import { BookOpen, Check, X as XIcon, Loader2, ArrowRight, HelpCircle, Trophy, RotateCcw, MessageSquare, Lightbulb } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
 import { dbMsg } from '@/lib/dbError'
+import { aiFail } from '@/lib/aiErrors'
 import Rich from './Rich'
 
 type Step = { title: string; explain: string; example: string; question: string; options: string[]; correct: number; why: string }
 type Lesson = { subject: string; topic: string; plan: string[] }
 
-const grad = 'linear-gradient(135deg, #7c3aed, var(--color-primary))'
+const grad = 'linear-gradient(135deg, var(--color-primary), #8E0C22)'
 const surface = { borderColor: 'var(--color-border)', background: 'var(--color-surface)' }
 
 export default function AiLesson({
@@ -39,7 +40,7 @@ export default function AiLesson({
   async function call(body: object): Promise<Record<string, unknown>> {
     const res = await fetch('/api/ai/lesson', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
     const j = await res.json().catch(() => ({}))
-    if (!res.ok) throw new Error(j.error === 'limit' ? dbMsg(j.message || '', t) : j.error === 'no_key' ? t('ai.no_key') : t('ai.failed'))
+    if (!res.ok) throw new Error(j.error === 'limit' ? dbMsg(j.message || '', t) : j.error === 'no_key' ? t('ai.no_key') : aiFail(j.reason, t))
     return j
   }
 
@@ -256,7 +257,7 @@ export default function AiLesson({
       <div className="mb-4 flex gap-1.5">
         {lesson.plan.map((p, i) => (
           <div key={i} className="flex-1" title={p}>
-            <div className="h-1.5 rounded-full transition-colors" style={{ background: i < index || (i === index && picked !== null) ? 'var(--color-primary)' : i === index ? '#c4b5fd' : 'var(--color-border)' }} />
+            <div className="h-1.5 rounded-full transition-colors" style={{ background: i < index || (i === index && picked !== null) ? 'var(--color-primary)' : i === index ? 'color-mix(in srgb, var(--color-primary) 35%, transparent)' : 'var(--color-border)' }} />
           </div>
         ))}
       </div>
@@ -264,15 +265,15 @@ export default function AiLesson({
       {step && (
         <div className="space-y-3">
           <div className="rounded-2xl border p-4 text-sm leading-relaxed" style={surface}>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide" style={{ color: '#7c3aed' }}>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--color-primary)' }}>
               {t('ai.l_step', { n: index + 1, total })} · {step.title}
             </p>
             <Rich text={step.explain} />
           </div>
 
           {step.example && (
-            <div className="rounded-2xl border p-4 text-sm" style={{ borderColor: '#ddd6fe', background: '#faf5ff' }}>
-              <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold" style={{ color: '#6d28d9' }}>
+            <div className="rounded-2xl border p-4 text-sm" style={{ borderColor: 'color-mix(in srgb, var(--color-primary) 25%, transparent)', background: 'var(--tint-red)' }}>
+              <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--color-primary)' }}>
                 <Lightbulb size={14} /> {t('ai.l_example')}
               </p>
               <Rich text={step.example} />
