@@ -182,4 +182,5 @@ export const adm = {
   'sc.ai_a': ['JOIN соединяет строки двух таблиц по общему полю. Проверим?', 'JOIN екі кестенің жолдарын ортақ өріс бойынша біріктіреді. Тексерейік пе?', 'JOIN combines rows of two tables by a shared column. Quick check?'],
   'sc.room': ['Кабинет', 'Кабинет', 'Room'],
   'sc.key_out': ['Ключ выдан', 'Кілт берілді', 'Key handed out'],
+  'regapi.many': ['Слишком много попыток регистрации. Подождите 10 минут.', 'Тіркелу әрекеттері тым көп. 10 минут күтіңіз.', 'Too many registration attempts. Wait 10 minutes.'],
 } as const satisfies Rows

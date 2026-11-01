@@ -9,8 +9,21 @@ function fail(error: string, status = 400) {
   return NextResponse.json({ error }, { status })
 }
 
+// Защита от перебора кодов приглашения: не больше 10 попыток за 10 минут с одного адреса.
+const attempts = new Map<string, number[]>()
+function tooMany(ip: string) {
+  const now = Date.now()
+  const list = (attempts.get(ip) ?? []).filter((t) => now - t < 10 * 60 * 1000)
+  list.push(now)
+  attempts.set(ip, list)
+  if (attempts.size > 5000) attempts.clear()
+  return list.length > 10
+}
+
 export async function POST(request: Request) {
   const { t } = await getI18n()
+  const ip = (request.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'local'
+  if (tooMany(ip)) return fail(t('regapi.many'), 429)
   let body: Record<string, unknown>
   try {
     body = await request.json()
