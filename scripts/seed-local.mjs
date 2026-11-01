@@ -173,6 +173,71 @@ for (const c of codes) {
   }
 }
 
+// 7. воспитательная работа: мероприятия с баллами и отметками, план кураторских часов, отчёт, карточка
+const { data: educator } = await sb.from('profiles').select('id').eq('email', 'educator@demo.kz').single()
+const DAY = 86400000
+const EVENTS = [
+  { title: 'Посвящение в студенты', emoji: '🎉', daysAgo: 20, points: 5, share: 0.9 },
+  { title: 'Субботник во дворе колледжа', emoji: '🌳', daysAgo: 12, points: 3, share: 0.5 },
+  { title: 'Турнир по волейболу', emoji: '🏐', daysAgo: 5, points: 4, share: 0.35 },
+]
+for (const [ei, e] of EVENTS.entries()) {
+  const starts = new Date(Date.now() - e.daysAgo * DAY)
+  let { data: ev } = await sb.from('events').select('id').eq('title', e.title).maybeSingle()
+  if (!ev) {
+    const ins = await sb.from('events').insert({
+      title: e.title, emoji: e.emoji, points: e.points, created_by: educator.id, location: 'Narxoz College',
+      starts_at: starts.toISOString(), created_at: new Date(starts.getTime() - 7 * DAY).toISOString(),
+    }).select('id').single()
+    if (ins.error) die('events', ins.error)
+    ev = ins.data
+  }
+  // детерминированно: часть студентов отмечается, группа A-1 самая активная
+  const rows = students
+    .filter((st, i) => ((i * 7 + ei * 3) % 10) / 10 < e.share + (st.group === 'A-1' ? 0.25 : 0))
+    .map((st) => ({ event_id: ev.id, user_id: st.id, method: 'manual', marked_by: educator.id }))
+  if (rows.length) {
+    const { error } = await sb.from('event_checkins').upsert(rows, { onConflict: 'event_id,user_id', ignoreDuplicates: true })
+    if (error) die('event_checkins', error)
+  }
+}
+const TOPICS = [
+  { title: 'Адаптация первокурсников', daysAgo: 25 },
+  { title: 'Профилактика правонарушений', daysAgo: 10 },
+  { title: 'Кибербезопасность и личные данные', daysAgo: 3 },
+  { title: 'Здоровый образ жизни', daysAgo: -7 },
+]
+const topicId = {}
+for (const t of TOPICS) {
+  const { data: ex } = await sb.from('curator_topics').select('id').eq('title', t.title).maybeSingle()
+  if (ex) { topicId[t.title] = ex.id; continue }
+  const planned = new Date(Date.now() - t.daysAgo * DAY).toISOString().slice(0, 10)
+  const { data, error } = await sb.from('curator_topics').insert({ title: t.title, planned_on: planned, created_by: educator.id }).select('id').single()
+  if (error) die('curator_topics', error)
+  topicId[t.title] = data.id
+}
+// A-1 провела две темы, A-2 — одну, B-1 отстаёт
+const HELD = [['A-1', 0, 'Обсудили расписание, правила колледжа, кружки.'], ['A-1', 1, 'Пригласили инспектора, разобрали ситуации.'], ['A-2', 0, 'Знакомство группы, выбрали старосту.']]
+for (const [g, ti, report] of HELD) {
+  const t = TOPICS[ti]
+  const { error } = await sb.from('curator_hours').upsert({
+    topic_id: topicId[t.title], group_id: groupId[g], curator_id: teacherIds[GROUPS.indexOf(g)],
+    held_on: new Date(Date.now() - (t.daysAgo - 1) * DAY).toISOString().slice(0, 10), title: t.title, attended: 3, report,
+  }, { onConflict: 'topic_id,group_id', ignoreDuplicates: true })
+  if (error && !/duplicate|ON CONFLICT/.test(error.message)) die('curator_hours', error)
+}
+const caseStudent = students.find((st) => st.group === 'B-1')
+const { data: exCase } = await sb.from('support_cases').select('id').eq('student_id', caseStudent.id).maybeSingle()
+if (!exCase) {
+  const { data: c, error } = await sb.from('support_cases').insert({ student_id: caseStudent.id, opened_by: educator.id, reason: 'Пропуски по понедельникам, два несданных ДЗ.' }).select('id').single()
+  if (error) die('support_cases', error)
+  await sb.from('support_actions').insert([
+    { case_id: c.id, kind: 'talk', note: 'Беседа: подрабатывает по выходным, не высыпается. Договорились о плане сдачи ДЗ.', author_id: educator.id, action_date: new Date(Date.now() - 4 * DAY).toISOString().slice(0, 10) },
+    { case_id: c.id, kind: 'parents', note: 'Звонок маме: в курсе, обещала проследить за режимом.', author_id: educator.id, action_date: new Date(Date.now() - 2 * DAY).toISOString().slice(0, 10) },
+  ])
+}
+await sb.from('notifications').update({ is_read: true }).eq('is_read', false)
+
 console.log(`Готово. Студентов: ${students.length}, оценок: ${grd.length}, отметок посещаемости: ${att.length}.`)
 console.log(`Входы (пароль у всех ${PASSWORD}): admin@demo.kz, director@demo.kz, deputy@demo.kz, educator@demo.kz, registrar@demo.kz, teacher1@demo.kz, student1@demo.kz, parent@demo.kz, guard@demo.kz, library@demo.kz`)
 console.log('Коды приглашения: DEMO-STUDENT-A1, DEMO-TEACHER')

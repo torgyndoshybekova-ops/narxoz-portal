@@ -3,9 +3,11 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import AppShell from '@/components/AppShell'
 import EventActions from '@/components/EventActions'
+import CheckinPanel from '@/components/CheckinPanel'
+import StudentCheckin from '@/components/StudentCheckin'
 import EventGallery from '@/components/EventGallery'
 import PinButton from '@/components/PinButton'
-import { Pin } from 'lucide-react'
+import { Pin, Star } from 'lucide-react'
 import EventCreateForm, { type PostableCommunity } from '@/components/EventCreateForm'
 import { FollowButton, CommunityCreateForm, EditorsManager } from '@/components/CommunityComponents'
 import { fmtEventDate, type EventRow } from '@/lib/events'
@@ -29,6 +31,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
 
   const isStaff = profile.role === 'admin' || profile.role === 'teacher' || profile.role === 'educator'
   const isMod = profile.role === 'admin' || profile.role === 'educator'
+  const isStudent = profile.role === 'student'
   const inCommunities = tab === 'communities'
 
   const [{ data: commData }, { data: followData }, { data: editorData }] = await Promise.all([
@@ -52,6 +55,9 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now()
   const events = (data || []) as EventRow[]
+  // студент: на каких мероприятиях уже отмечен
+  const { data: myChecks } = isStudent ? await supabase.from('event_checkins').select('event_id').eq('user_id', user.id) : { data: [] }
+  const checked = new Set(((myChecks || []) as { event_id: string }[]).map((c) => c.event_id))
   const upcoming = events
     .filter((e) => new Date(e.starts_at).getTime() >= now - 3600_000)
     // закреплённые сверху (новее закреплённые выше), остальные по дате
@@ -70,6 +76,9 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
     const headMark = comm ? comm.emoji : headName.slice(0, 1).toUpperCase()
     const owner = communities.find((c) => c.id === e.community_id)?.created_by
     const canPin = !faded && (isMod || e.created_by === user.id || owner === user.id)
+    const pts = (e as EventRow & { points?: number }).points ?? 0
+    const canCheckin = isMod || (profile.role === 'teacher' && e.created_by === user.id)
+    const nearNow = Math.abs(new Date(e.starts_at).getTime() - now) < 12 * 3600_000
     return (
       <article key={e.id} id={`event-${e.id}`} className="scroll-mt-20 rounded-2xl overflow-hidden border" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)', opacity: faded ? 0.7 : 1 }}>
         <div className="flex items-center gap-2 px-4 py-3">
@@ -84,9 +93,11 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
         <EventGallery images={e.images} emoji={e.emoji} color={comm?.color} />
         <div className="p-4 space-y-2">
           <h2 className="font-display text-lg font-bold">{e.title}</h2>
-          <p className="text-sm text-gray-500">{fmtEventDate(e.starts_at, lang)}{e.location ? ` · ${e.location}` : ''}</p>
+          <p className="text-sm text-gray-500">{fmtEventDate(e.starts_at, lang)}{e.location ? ` · ${e.location}` : ''}{pts > 0 && <span className="ml-2 inline-flex items-center gap-0.5 font-medium" style={{ color: '#d97706' }}><Star size={13} /> {t('edu.ev_points', { n: pts })}</span>}</p>
           {e.description && <p className="text-sm whitespace-pre-wrap">{e.description}</p>}
           <EventActions eventId={e.id} userId={user.id} />
+          {canCheckin && <CheckinPanel eventId={e.id} initialPoints={pts} title={e.title} />}
+          {isStudent && <StudentCheckin eventId={e.id} checked={checked.has(e.id)} points={pts} canEnter={nearNow} />}
         </div>
       </article>
     )

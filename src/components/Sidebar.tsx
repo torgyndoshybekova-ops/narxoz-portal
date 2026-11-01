@@ -7,7 +7,7 @@ import LogoButton from './LogoButton'
 import Avatar from './Avatar'
 import NotificationBell from './NotificationBell'
 import SidebarBackground from './SidebarBackground'
-import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School, HeartHandshake, IdCard, Inbox, ShieldCheck } from 'lucide-react'
+import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School, HeartHandshake, IdCard, Inbox, ShieldCheck, Trophy, LifeBuoy, NotebookPen } from 'lucide-react'
 
 type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar'
 
@@ -54,6 +54,7 @@ const guardNavItems = [
 const directorNavItems = [
   { href: '/director', label: 'nav.director', icon: BarChart3 },
   { href: '/deputy/control', label: 'nav.control', icon: ShieldCheck },
+  { href: '/educator/activity', label: 'nav.edu_activity', icon: Trophy },
   { href: '/events', label: 'nav.events', icon: PartyPopper },
   { href: '/contacts', label: 'nav.contacts', icon: Users },
   { href: '/messages', label: 'nav.messages', icon: MessageSquare },
@@ -74,6 +75,9 @@ const deputyNavItems = [
 
 const educatorNavItems = [
   { href: '/director', label: 'nav.director', icon: BarChart3 },
+  { href: '/educator/activity', label: 'nav.edu_activity', icon: Trophy },
+  { href: '/educator/cases', label: 'nav.edu_cases', icon: LifeBuoy },
+  { href: '/educator/curator', label: 'nav.edu_curator', icon: NotebookPen },
   { href: '/events', label: 'nav.events', icon: PartyPopper },
   { href: '/praises', label: 'nav.praises', icon: Sparkles },
   { href: '/contacts', label: 'nav.contacts', icon: Users },
@@ -119,9 +123,11 @@ export default function Sidebar({
 
   if (role === 'teacher') {
     navItems.splice(1, 0, { href: '/brief', label: 'nav.brief', icon: ClipboardList })
+    navItems.splice(2, 0, { href: '/curator', label: 'nav.curator', icon: NotebookPen })
   }
   if (role === 'admin') {
     navItems.push({ href: '/director', label: 'nav.director', icon: BarChart3 })
+    navItems.push({ href: '/educator/activity', label: 'nav.edu_activity', icon: Trophy })
     navItems.push({ href: '/admin', label: 'nav.admin', icon: Settings })
     navItems.push({ href: '/guard/keys', label: 'nav.keys', icon: Key })
   }
