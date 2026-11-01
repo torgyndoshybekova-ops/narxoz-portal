@@ -158,6 +158,45 @@ for (let i = 0; i < grd.length; i += 200) {
 }
 
 // 5. автоуведомления от триггеров помечаем прочитанными, чтобы колокольчик не был забит
+// ВСК: СРС, СРОС (в командах) и контрольные для группы A-1; одна курсовая
+{
+  const now = new Date()
+  const m = now.getMonth() + 1
+  const year = m >= 9 ? now.getFullYear() : now.getFullYear() - 1
+  const sem = m >= 9 || m === 8 ? 1 : 2
+  const d = (mo, day) => `${sem === 1 ? year : year + 1}-${String(mo).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+  const [m1, m2] = sem === 1 ? [10, 12] : [3, 5]
+  const a1 = students.filter((st) => st.group === 'A-1')
+  for (const as of assigns.filter((x) => x.group === 'A-1').slice(0, 2)) {
+    const { data: ex } = await sb.from('assessments').select('id').eq('subject_id', as.subject).eq('group_id', groupId['A-1']).eq('academic_year', year).eq('semester', sem).limit(1)
+    if (ex?.length) continue
+    const WORKS = [
+      { vsk: 1, kind: 'srs', title: 'Реферат по теме раздела', due_date: d(m1, 5) },
+      { vsk: 1, kind: 'sros', title: 'Мини-проект в командах', due_date: d(m1, 15), team_work: true },
+      { vsk: 1, kind: 'vsk', title: 'Рубежная контрольная №1', due_date: d(m1, 28) },
+      { vsk: 2, kind: 'srs', title: 'Задачи для самостоятельного решения', due_date: d(m2, 10) },
+      { vsk: 2, kind: 'sros', title: 'Защита группового проекта', due_date: d(m2, 18), team_work: true },
+    ]
+    const { data: rows, error } = await sb.from('assessments').insert(WORKS.map((w) => ({ ...w, subject_id: as.subject, group_id: groupId['A-1'], teacher_id: as.teacher, academic_year: year, semester: sem })))
+      .select('id, vsk, kind, team_work')
+    if (error) die('assessments', error)
+    const sc = []
+    for (const w of rows.filter((r) => r.vsk === 1)) {
+      a1.forEach((st, i) => sc.push({ assessment_id: w.id, student_id: st.id, value: 55 + ((i * 17 + w.kind.length * 11) % 45), team: w.team_work ? (i % 2) + 1 : null }))
+    }
+    if (sc.length) { const r = await sb.from('assessment_scores').insert(sc); if (r.error) die('assessment_scores', r.error) }
+  }
+  const st = a1[0]
+  const as = assigns.find((x) => x.group === 'A-1')
+  const { data: exW } = await sb.from('course_works').select('id').eq('student_id', st.id).limit(1)
+  if (st && as && !exW?.length) {
+    const { data: w, error } = await sb.from('course_works').insert({ student_id: st.id, subject_id: as.subject, supervisor_id: as.teacher, academic_year: year, semester: sem, title: 'Разработка системы учёта студентов колледжа' }).select('id').single()
+    if (error) die('course_works', error)
+    await sb.from('course_works').update({ status: 'approved', supervisor_note: 'Добавьте в литературу 2–3 источника за последние 5 лет.' }).eq('id', w.id)
+    const { data: stg } = await sb.from('course_work_stages').select('id').eq('work_id', w.id).order('sort').limit(1)
+    if (stg?.length) await sb.from('course_work_stages').update({ done: true }).eq('id', stg[0].id)
+  }
+}
 await sb.from('notifications').update({ is_read: true }).eq('is_read', false)
 
 // 6. коды приглашения для демонстрации регистрации

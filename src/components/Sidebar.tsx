@@ -7,7 +7,7 @@ import LogoButton from './LogoButton'
 import Avatar from './Avatar'
 import NotificationBell from './NotificationBell'
 import SidebarBackground from './SidebarBackground'
-import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School, HeartHandshake, IdCard, Inbox, ShieldCheck, Trophy, LifeBuoy, NotebookPen, UtensilsCrossed, ChefHat, ShoppingBag } from 'lucide-react'
+import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School, HeartHandshake, IdCard, Inbox, ShieldCheck, Trophy, LifeBuoy, NotebookPen, UtensilsCrossed, ChefHat, ShoppingBag, ListChecks, BookText } from 'lucide-react'
 
 type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar' | 'canteen'
 
@@ -17,10 +17,12 @@ const baseNavItems = [
   { href: '/grades', label: 'nav.grades', icon: GraduationCap },
   { href: '/attendance', label: 'nav.attendance', icon: ClipboardCheck },
   { href: '/homework', label: 'nav.homework', icon: BookOpenCheck },
+  { href: '/grades/vsk', label: 'nav.vsk', icon: ListChecks },
   { href: '/grades/finals', label: 'nav.finals', icon: Award },
   { href: '/grades/history', label: 'nav.history', icon: HistoryIcon },
   { href: '/praises', label: 'nav.praises', icon: Sparkles },
   { href: '/events', label: 'nav.events', icon: PartyPopper },
+  { href: '/coursework', label: 'nav.coursework', icon: BookText },
   { href: '/thesis', label: 'nav.thesis', icon: FileText },
   { href: '/ai', label: 'nav.ai', icon: Bot },
   { href: '/library', label: 'nav.library', icon: BookMarked },
@@ -34,10 +36,12 @@ const parentNavItems = [
   { href: '/grades', label: 'nav.grades', icon: GraduationCap },
   { href: '/attendance', label: 'nav.attendance', icon: ClipboardCheck },
   { href: '/homework', label: 'nav.homework', icon: BookOpenCheck },
+  { href: '/grades/vsk', label: 'nav.vsk', icon: ListChecks },
   { href: '/grades/finals', label: 'nav.finals', icon: Award },
   { href: '/grades/history', label: 'nav.history', icon: HistoryIcon },
   { href: '/praises', label: 'nav.praises', icon: Sparkles },
   { href: '/events', label: 'nav.events', icon: PartyPopper },
+  { href: '/coursework', label: 'nav.coursework', icon: BookText },
   { href: '/thesis', label: 'nav.thesis', icon: FileText },
   { href: '/library', label: 'nav.library', icon: BookMarked },
   { href: '/ai', label: 'nav.ai', icon: Bot },
@@ -67,7 +71,9 @@ const deputyNavItems = [
   { href: '/schedule', label: 'nav.schedule', icon: CalendarDays },
   { href: '/grades', label: 'nav.grades', icon: GraduationCap },
   { href: '/attendance', label: 'nav.attendance', icon: ClipboardCheck },
+  { href: '/grades/vsk', label: 'nav.vsk', icon: ListChecks },
   { href: '/grades/finals', label: 'nav.finals', icon: Award },
+  { href: '/coursework', label: 'nav.coursework', icon: BookText },
   { href: '/events', label: 'nav.events', icon: PartyPopper },
   { href: '/contacts', label: 'nav.contacts', icon: Users },
   { href: '/messages', label: 'nav.messages', icon: MessageSquare },
