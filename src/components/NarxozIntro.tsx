@@ -141,14 +141,14 @@ export default function NarxozIntro({ from, onClose }: { from: Rect; onClose: ()
       {/* кнопка назад */}
       <button
         onClick={close}
-        className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full border bg-white px-4 py-2 text-sm font-medium shadow-sm transition-all hover:-translate-x-0.5 sm:left-6 sm:top-6"
+        className="absolute left-4 top-4 z-20 inline-flex items-center gap-2 rounded-full border bg-white px-4 py-2 text-sm font-medium shadow-sm transition-all hover:-translate-x-0.5 sm:left-6 sm:top-6"
         style={{ borderColor: '#E7E4DE', color: INK, opacity: open && phase === 'shown' ? 1 : 0, transform: open && phase === 'shown' ? 'none' : 'translateY(-8px)', transition: 'opacity .4s ease, transform .4s ease' }}
       >
         <ArrowLeft size={16} /> {t('intro.back')}
       </button>
 
       {/* буквы и глаза */}
-      <div className="absolute inset-0 flex flex-col items-center justify-center px-4" style={{ pointerEvents: phase === 'shown' ? 'auto' : 'none' }}>
+      <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center px-4">
         <div ref={stage} className="flex select-none items-end" style={{ fontFamily: 'var(--font-display)', color: RED, fontSize: 'clamp(54px, 13vw, 168px)', fontWeight: 700, lineHeight: 1, letterSpacing: '-0.02em' }}>
           {LETTERS.map((ch, i) => {
             const delay = 0.55 + i * 0.09
