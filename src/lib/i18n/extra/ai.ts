@@ -123,4 +123,8 @@ export const ai = {
   'ai.p_avg': ['Средний результат', 'Орташа нәтиже', 'Average result'],
   'ai.p_intro': ['Уроки ИИ-учителя, которые проходит {name}. Можно открыть любой и посмотреть ответы.', '{name} өтіп жатқан ЖИ-мұғалім сабақтары. Кез келгенін ашып, жауаптарды көруге болады.', 'AI tutor lessons taken by {name}. Open any to see the answers.'],
   'ai.p_empty': ['Уроков пока нет.', 'Әзірге сабақ жоқ.', 'No lessons yet.'],
+  'ai.e_offline': ['Нет интернета: ИИ-учитель работает через облачный сервис Google. Остальной портал доступен.', 'Интернет жоқ: ЖИ-мұғалім Google бұлттық қызметі арқылы жұмыс істейді. Порталдың қалғаны қолжетімді.', 'No internet: the AI tutor works through Google\'s cloud service. The rest of the portal is available.'],
+  'ai.off_title': ['ИИ-учитель ждёт интернет', 'ЖИ-мұғалім интернетті күтіп тұр', 'The AI tutor is waiting for the internet'],
+  'ai.off_text': ['Портал сейчас работает без выхода в интернет, а нейросеть живёт в облаке Google. Расписание, оценки, чаты и всё остальное работают как обычно, а пройденные уроки можно посмотреть во вкладке «Урок».', 'Портал қазір интернетсіз жұмыс істеп тұр, ал нейрожелі Google бұлтында. Кесте, бағалар, чаттар және басқасы әдеттегідей жұмыс істейді, ал өтілген сабақтарды «Сабақ» қойындысынан көруге болады.', 'The portal is running without internet access, and the neural network lives in Google\'s cloud. Schedule, grades, chats and everything else work as usual; completed lessons can be viewed in the Lesson tab.'],
+  'ai.off_auto': ['Как только интернет появится, ИИ включится сам', 'Интернет пайда болғанда ЖИ өзі қосылады', 'The AI will switch on by itself once the internet is back'],
 } as const satisfies Rows

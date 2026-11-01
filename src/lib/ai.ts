@@ -5,6 +5,25 @@ export type ChatMsg = { role: 'user' | 'assistant'; content: string }
 
 const BASE = 'https://generativelanguage.googleapis.com/v1beta/models'
 
+let reach: { ok: boolean; at: number } | null = null
+/** Доступен ли Google Gemini с сервера (результат запоминается на 30 секунд). */
+export async function aiReachable(): Promise<boolean> {
+  if (reach && Date.now() - reach.at < 30000) return reach.ok
+  let ok = false
+  try {
+    const ctrl = new AbortController()
+    const tm = setTimeout(() => ctrl.abort(), 3000)
+    // любой HTTP-ответ (даже 400/403) значит, что интернет и Google доступны
+    await fetch('https://generativelanguage.googleapis.com/', { method: 'HEAD', signal: ctrl.signal, cache: 'no-store' })
+    clearTimeout(tm)
+    ok = true
+  } catch {
+    ok = false
+  }
+  reach = { ok, at: Date.now() }
+  return ok
+}
+
 export function aiConfigured() {
   return !!process.env.GEMINI_API_KEY
 }
@@ -49,7 +68,9 @@ async function request(method: string, system: string, messages: ChatMsg[], extr
         clearTimeout(timer) // заголовки пришли — дальше поток читается без ограничения
       } catch (e) {
         clearTimeout(timer)
-        last = `Gemini timeout (${m}): ${(e as Error).message}`
+        // таймаут — модель долго думает; иначе сервер вообще не достучался до Google (нет интернета)
+        last = (e as Error)?.message === 'timeout' || ctrl.signal.aborted ? `Gemini timeout (${m})` : `Gemini offline (${m}): ${(e as Error)?.message}`
+        if (!/timeout/.test(last)) throw new AiError(503, last)
         if (process.env.NODE_ENV === 'development') console.log(`[ai] ${m} think=${JSON.stringify(THINK[i])} → нет ответа за ${Date.now() - t0} мс`)
         break
       }
@@ -83,6 +104,7 @@ export function aiReason(e: unknown): string {
   if (st === 400 && /API key|API_KEY/i.test(msg)) return 'bad_key'
   if (st === 403) return /location|region|country/i.test(msg) ? 'region' : 'bad_key'
   if (st === 429) return 'quota'
+  if (st === 503 || /offline|fetch failed|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ENETUNREACH/i.test(msg)) return 'offline'
   if (st === 504) return 'timeout'
   if (st === 404) return 'model'
   if (/JSON|Unexpected|bad json/i.test(msg)) return 'format'

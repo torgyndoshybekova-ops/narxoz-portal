@@ -9,6 +9,7 @@ import { aiFail } from '@/lib/aiErrors'
 import { fmtDM, fmtHM } from '@/lib/i18n/units'
 import type { Key } from '@/lib/i18n/dict'
 import Rich from './Rich'
+import OfflineRobot from '@/components/OfflineRobot'
 import AiLesson from './AiLesson'
 import AiAssign from './AiAssign'
 import AiProgress from './AiProgress'
@@ -63,6 +64,7 @@ export default function AiChat({
   const [error, setError] = useState<string | null>(null)
   const [brief, setBrief] = useState<Brief | null>(null)
   const [preset, setPreset] = useState<{ subject: string; n: number } | null>(null)
+  const [netOk, setNetOk] = useState(true) // есть ли у сервера выход к Gemini
   const abortRef = useRef<AbortController | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
@@ -76,10 +78,19 @@ export default function AiChat({
     } catch {}
     loaded.current = true
     if (role === 'parent') return
+    // ИИ работает только с интернетом — проверяем сразу и затем раз в 20 секунд
+    const status = () =>
+      fetch('/api/ai/status', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => j && setNetOk(!j.configured || j.online))
+        .catch(() => {})
+    void status()
+    const iv = setInterval(status, 20000)
     fetch('/api/ai/brief')
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => j && setBrief(j))
       .catch(() => {})
+    return () => clearInterval(iv)
   }, [])
   useEffect(() => {
     if (!loaded.current) return
@@ -260,6 +271,18 @@ export default function AiChat({
       <div className="flex-1 overflow-y-auto pb-4">
         {!configured && role !== 'parent' && <div className="mt-3 ai-warn ai-tone rounded-xl border px-4 py-3 text-sm">{t('ai.no_key')}</div>}
 
+        {configured && !netOk && (tab === 'chat' || tab === 'lesson') && (
+          <div className="ai-in mt-3 flex flex-col items-center rounded-2xl border px-4 py-5 text-center sm:flex-row sm:text-left" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
+            <OfflineRobot size={tab === 'chat' && msgs.length === 0 ? 150 : 96} />
+            <div className="sm:ml-4">
+              <p className="font-semibold">{t('ai.off_title')}</p>
+              <p className="mt-1 text-sm text-gray-500">{t('ai.off_text')}</p>
+              <p className="mt-2 inline-flex items-center gap-2 text-xs text-gray-400">
+                <span className="offline-dot h-2 w-2 rounded-full" style={{ background: 'var(--color-primary)' }} /> {t('ai.off_auto')}
+              </p>
+            </div>
+          </div>
+        )}
         {configured && tab === 'lesson' && (
           <AiLesson
             subjects={subjects}
@@ -275,7 +298,7 @@ export default function AiChat({
 
         {configured && tab === 'chat' && (
           <>
-            {msgs.length === 0 && renderGreeting()}
+            {msgs.length === 0 && netOk && renderGreeting()}
             <div className="space-y-3 pt-2">
               {msgs.map((m, i) =>
                 m.role === 'user' ? (
@@ -321,7 +344,7 @@ export default function AiChat({
                 }
               }}
               rows={1}
-              disabled={!configured}
+              disabled={!configured || !netOk}
               placeholder={t('ai.placeholder')}
               className="max-h-40 min-h-[40px] flex-1 resize-none bg-transparent px-2 py-2 text-sm outline-none"
             />
@@ -330,7 +353,7 @@ export default function AiChat({
                 <Square size={16} />
               </button>
             ) : (
-              <button type="submit" disabled={!input.trim() || !configured} className="flex h-10 w-10 items-center justify-center rounded-xl text-white disabled:opacity-40" style={{ background: 'var(--color-primary)' }} aria-label={t('ai.send')}>
+              <button type="submit" disabled={!input.trim() || !configured || !netOk} className="flex h-10 w-10 items-center justify-center rounded-xl text-white disabled:opacity-40" style={{ background: 'var(--color-primary)' }} aria-label={t('ai.send')}>
                 <Send size={16} />
               </button>
             )}
