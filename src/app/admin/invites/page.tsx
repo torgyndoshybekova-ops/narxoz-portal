@@ -16,6 +16,7 @@ async function createInvite(formData: FormData) {
   'use server'
   const role = formData.get('role') as string
   const groupId = formData.get('group_id') as string
+  if (role === 'student' && !groupId) redirect('/admin/invites?err=need_group')
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -88,7 +89,7 @@ export default async function InvitesPage({ searchParams }: { searchParams: Prom
     <div className="max-w-3xl">
       {sp.err && (
         <p className="ai-bad ai-tone mb-4 rounded-xl border px-4 py-3 text-sm">
-          {/role_check/.test(sp.err) ? t('adm.inv_role_db') : sp.err}
+          {sp.err === 'need_group' ? t('adm.inv_need_group') : /role_check/.test(sp.err) ? t('adm.inv_role_db') : sp.err}
         </p>
       )}
       <PageIntro

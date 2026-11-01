@@ -79,7 +79,8 @@ export async function POST(request: Request) {
   if (createError || !userData.user) {
     // Откат: освобождаем код
     await supabase.from('invite_codes').update({ used_at: null }).eq('id', invite.id)
-    return fail(createError?.message || t('regapi.create'))
+    const exists = /already|registered|exists/i.test(createError?.message || '')
+    return fail(exists ? t('regapi.exists') : t('regapi.create'), exists ? 409 : 400)
   }
 
   // Подстраховка: Supabase записывает app_metadata уже после создания строки, поэтому

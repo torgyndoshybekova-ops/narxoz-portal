@@ -18,6 +18,7 @@ export default function AccountSettingsForm({ userId, initialName }: { userId: s
   const [nameSaved, setNameSaved] = useState(false)
   const [nameError, setNameError] = useState<string | null>(null)
 
+  const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [passwordSaving, setPasswordSaving] = useState(false)
@@ -26,12 +27,16 @@ export default function AccountSettingsForm({ userId, initialName }: { userId: s
 
   async function saveName(e: React.FormEvent) {
     e.preventDefault()
-    if (!name.trim()) return
+    const n = name.trim()
+    if (n.length < 2 || n.length > 100) {
+      setNameError(t('regapi.name'))
+      return
+    }
     setNameSaving(true)
     setNameError(null)
     setNameSaved(false)
 
-    const { error } = await supabase.from('profiles').update({ full_name: name.trim() }).eq('id', userId)
+    const { error } = await supabase.from('profiles').update({ full_name: n }).eq('id', userId)
 
     setNameSaving(false)
     if (error) {
@@ -48,7 +53,11 @@ export default function AccountSettingsForm({ userId, initialName }: { userId: s
     setPasswordError(null)
     setPasswordSaved(false)
 
-    if (newPassword.length < 6) {
+    if (!currentPassword) {
+      setPasswordError(t('profile.err_pw_current'))
+      return
+    }
+    if (newPassword.length < 8) {
       setPasswordError(t('profile.err_pw_short'))
       return
     }
@@ -57,7 +66,20 @@ export default function AccountSettingsForm({ userId, initialName }: { userId: s
       return
     }
 
+    if (newPassword === currentPassword) {
+      setPasswordError(t('profile.err_pw_same'))
+      return
+    }
+
     setPasswordSaving(true)
+    // подтверждаем, что пароль меняет сам владелец: проверяем текущий пароль
+    const { data: { user } } = await supabase.auth.getUser()
+    const check = user?.email ? await supabase.auth.signInWithPassword({ email: user.email, password: currentPassword }) : { error: new Error('no email') }
+    if (check.error) {
+      setPasswordSaving(false)
+      setPasswordError(t('profile.err_pw_current_wrong'))
+      return
+    }
     const { error } = await supabase.auth.updateUser({ password: newPassword })
     setPasswordSaving(false)
 
@@ -66,6 +88,7 @@ export default function AccountSettingsForm({ userId, initialName }: { userId: s
       return
     }
 
+    setCurrentPassword('')
     setNewPassword('')
     setConfirmPassword('')
     setPasswordSaved(true)
@@ -106,6 +129,16 @@ export default function AccountSettingsForm({ userId, initialName }: { userId: s
         </div>
         <input
           type="password"
+          value={currentPassword}
+          onChange={(e) => setCurrentPassword(e.target.value)}
+          placeholder={t('profile.password_current')}
+          autoComplete="current-password"
+          className={inputClass}
+          style={inputStyle}
+        />
+        <input
+          type="password"
+          autoComplete="new-password"
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
           placeholder={t('profile.password_new')}

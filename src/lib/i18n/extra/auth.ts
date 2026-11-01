@@ -39,4 +39,11 @@ export const auth = {
   'regapi.name': ['Введите корректное полное имя', 'Толық аты-жөніңізді дұрыс енгізіңіз', 'Enter a valid full name'],
   'regapi.code': ['Код приглашения недействителен, использован или истёк', 'Шақыру коды жарамсыз, қолданылған немесе мерзімі өткен', 'The invite code is invalid, already used or expired'],
   'regapi.create': ['Не удалось создать пользователя', 'Пайдаланушыны жасау мүмкін болмады', 'Could not create the user'],
+  'profile.password_current': ['Текущий пароль', 'Ағымдағы құпиясөз', 'Current password'],
+  'profile.err_pw_current': ['Введите текущий пароль', 'Ағымдағы құпиясөзді енгізіңіз', 'Enter your current password'],
+  'profile.err_pw_current_wrong': ['Текущий пароль неверный', 'Ағымдағы құпиясөз қате', 'The current password is wrong'],
+  'profile.err_pw_same': ['Новый пароль совпадает со старым', 'Жаңа құпиясөз ескісімен бірдей', 'The new password is the same as the old one'],
+  'auth.login.registered': ['Аккаунт создан. Войдите с вашим email и паролем.', 'Аккаунт жасалды. Email мен құпиясөзіңізбен кіріңіз.', 'Account created. Sign in with your email and password.'],
+  'regapi.exists': ['Аккаунт с таким email уже есть. Войдите или восстановите пароль.', 'Бұл email-мен аккаунт бар. Кіріңіз немесе құпиясөзді қалпына келтіріңіз.', 'An account with this email already exists. Sign in or reset your password.'],
+  'adm.inv_need_group': ['Для кода студента выберите группу.', 'Студент коды үшін топты таңдаңыз.', 'Choose a group for a student code.'],
 } as const satisfies Rows

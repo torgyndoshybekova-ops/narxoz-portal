@@ -20,8 +20,19 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
+  const [registered, setRegistered] = useState(false)
   const [showIntro, setShowIntro] = useState(true)
   const [introExiting, setIntroExiting] = useState(false)
+
+  // уже вошёл — сразу в портал; после регистрации показываем подсказку
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user) router.replace('/dashboard')
+    })
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (new URLSearchParams(window.location.search).get('registered') === '1') setRegistered(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     const startExit = setTimeout(() => setIntroExiting(true), 950)
@@ -81,6 +92,10 @@ export default function LoginPage() {
               <h2 className="font-display text-2xl font-bold">{t('auth.login.title')}</h2>
               <p className="text-sm text-gray-500 mt-1">{t('auth.login.subtitle')}</p>
             </div>
+
+            {registered && !error && (
+              <p className="ai-ok ai-tone rounded-md border px-3 py-2 text-sm">{t('auth.login.registered')}</p>
+            )}
 
             {error && (
               <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-md px-3 py-2">
