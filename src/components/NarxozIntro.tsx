@@ -17,12 +17,14 @@ const RED = '#CC222D' // цвет из файла логотипа
 const INK = '#1C1B1A'
 // Координаты букв в public/narxoz-logo.png (870×265). ml — отступ от предыдущей буквы.
 const LOGO_Y0 = 8
+// место под второй глаз: ширина глаза 146 + зазор 14
+const EYE2 = 160
 const SLICES: { ch: string; x0: number; x1: number; y1: number; ml: number; clip?: string }[] = [
   { ch: 'N', x0: 10, x1: 135, y1: 180, ml: 0 },
   { ch: 'A', x0: 151, x1: 299, y1: 180, ml: 16 },
   { ch: 'R', x0: 316, x1: 438, y1: 180, ml: 17 },
   // X с хвостом под строку; обрезаем ногу R слева и букву L из «PORTAL» снизу
-  { ch: 'X', x0: 430, x1: 624, y1: 242, ml: -8, clip: 'polygon(0 0, 100% 0, 100% 100%, 46.4% 100%, 46.4% 74.1%, 7.2% 74.1%)' },
+  { ch: 'X', x0: 430, x1: 624, y1: 242, ml: -8, clip: 'polygon(0 0, 79% 0, 79% 72.5%, 100% 72.5%, 100% 100%, 46.4% 100%, 46.4% 74.1%, 7.2% 74.1%)' },
   { ch: 'O', x0: 584, x1: 730, y1: 180, ml: -40 },
   { ch: 'Z', x0: 742, x1: 860, y1: 180, ml: 12 },
 ]
@@ -88,9 +90,13 @@ export default function NarxozIntro({ from, onClose, guide = false }: { from: Re
 
   // глаза: следят за курсором, а без движения сами смотрят то влево, то вправо
   useEffect(() => {
-    const move = (e: PointerEvent) => {
+    let raf = 0
+    let last: PointerEvent | null = null
+    const apply = () => {
+      raf = 0
+      const e = last
       const el = stage.current
-      if (!el) return
+      if (!e || !el) return
       const r = el.getBoundingClientRect()
       const ex = r.left + r.width / 2
       const ey = r.top + r.height / 2
@@ -101,7 +107,11 @@ export default function NarxozIntro({ from, onClose, guide = false }: { from: Re
       lastMove.current = Date.now()
       setLook({ x: (ax / d) * k, y: (ay / d) * k })
     }
-    window.addEventListener('pointermove', move)
+    const move = (e: PointerEvent) => {
+      last = e
+      if (!raf) raf = requestAnimationFrame(apply)
+    }
+    window.addEventListener('pointermove', move, { passive: true })
     const seq = [{ x: -1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 0.15 }]
     let i = 0
     const idle = setInterval(() => {
@@ -112,13 +122,14 @@ export default function NarxozIntro({ from, onClose, guide = false }: { from: Re
     const blinkLoop = () => {
       bt = setTimeout(() => {
         setBlink(true)
-        setTimeout(() => setBlink(false), 140)
+        setTimeout(() => setBlink(false), 170)
         blinkLoop()
       }, 2600 + Math.random() * 2800)
     }
     blinkLoop()
     return () => {
       window.removeEventListener('pointermove', move)
+      cancelAnimationFrame(raf)
       clearInterval(idle)
       clearTimeout(bt)
     }
@@ -138,6 +149,7 @@ export default function NarxozIntro({ from, onClose, guide = false }: { from: Re
           backgroundImage: 'radial-gradient(rgba(28,27,26,0.09) 1px, transparent 1px)',
           backgroundSize: '22px 22px',
           clipPath: `circle(${flying ? r : 0}px at ${cx}px ${cy}px)`,
+          willChange: 'clip-path',
           transition: `clip-path ${leaving ? '0.8s cubic-bezier(.55,0,.75,.35) .1s' : '0.8s cubic-bezier(.2,.7,.2,1)'}`,
         }}
       />
@@ -150,7 +162,8 @@ export default function NarxozIntro({ from, onClose, guide = false }: { from: Re
           top: from.top,
           width: from.width,
           height: from.height,
-          transform: flying ? `translate(${dx}px, ${dy}px) scale(${scale})` : 'none',
+          transform: flying ? `translate3d(${dx}px, ${dy}px, 0) scale(${scale})` : 'none',
+          willChange: 'transform, opacity',
           opacity: logoOn ? 1 : 0,
           transition: `transform 0.85s cubic-bezier(.45,0,.2,1), opacity ${logoOn ? '0.3s ease' : '0.3s ease .05s'}`,
         }}
@@ -170,29 +183,45 @@ export default function NarxozIntro({ from, onClose, guide = false }: { from: Re
       {/* буквы и глаза */}
       <div className={guide ? 'intro-scroll absolute inset-0 z-10 flex flex-col items-center overflow-y-auto px-4 pb-16 pt-24' : 'pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center px-4'}>
         {/* буквы — вырезаны прямо из фирменного логотипа, поэтому форма точь-в-точь как у бренда */}
-        <div ref={stage} className="flex select-none items-start" style={{ height: 172 * k, fontSize: 150 * k }}>
+        <div ref={stage} className="flex select-none items-start" style={{ height: 172 * k, fontSize: 150 * k, transform: eyes ? 'none' : `translate3d(${EYE2 * k / 2}px,0,0)`, transition: 'transform .8s cubic-bezier(.3,1.15,.4,1)', willChange: 'transform' }}>
           {SLICES.map((sl, i) => {
             const delay = 0.55 + i * 0.09
             const style: React.CSSProperties = {
-              marginLeft: sl.ml * k,
               opacity: phase === 'enter' ? 0 : undefined,
               animation: phase === 'enter' ? 'none' : leaving ? `intro-out .35s ease ${(SLICES.length - i) * 0.03}s both` : `intro-drop .75s cubic-bezier(.3,1.5,.5,1) ${delay}s both`,
               flexShrink: 0,
+              willChange: 'transform, opacity',
+            }
+            // внешняя обёртка отвечает за место и сдвиг (Z), внутренняя — за падение буквы: так transform не конфликтуют
+            const wrap: React.CSSProperties = {
+              display: 'inline-flex',
+              flexShrink: 0,
+              marginLeft: sl.ml * k,
+              ...(sl.ch === 'Z' ? { transform: eyes ? 'none' : `translate3d(${-EYE2 * k}px,0,0)`, transition: 'transform .8s cubic-bezier(.3,1.15,.4,1)', willChange: 'transform' } : null),
             }
             if (sl.ch === 'O')
               return (
-                <span key={sl.ch} className="inline-flex" style={style}>
-                  <Eye k={k} look={look} blink={blink} open={eyes} />
-                  <span className="inline-flex overflow-hidden" style={{ maxWidth: eyes ? 160 * k : 0, transition: 'max-width .7s cubic-bezier(.3,1.2,.4,1)' }}>
-                    <span style={{ display: 'inline-flex', marginLeft: 14 * k, transform: eyes ? 'none' : 'translateX(-60%) rotate(-200deg)', transition: 'transform .75s cubic-bezier(.3,1.2,.4,1)' }}>
+                <span key={sl.ch} style={wrap}>
+                  <span className="inline-flex" style={style}>
+                    <span className="relative z-[2] inline-flex"><Eye k={k} look={look} blink={blink} open={eyes} /></span>
+                    <span
+                      className="relative z-[1] inline-flex"
+                      style={{
+                        marginLeft: 14 * k,
+                        opacity: eyes ? 1 : 0,
+                        transform: eyes ? 'none' : `translate3d(${-EYE2 * k}px,0,0) rotate(-200deg)`,
+                        transition: eyes ? 'transform .8s cubic-bezier(.3,1.15,.4,1), opacity .15s linear' : 'transform .5s ease, opacity .3s ease .15s',
+                        willChange: 'transform, opacity',
+                      }}
+                    >
                       <Eye k={k} look={look} blink={blink} open={eyes} />
                     </span>
                   </span>
                 </span>
               )
             return (
+              <span key={sl.ch} style={wrap}>
               <span
-                key={sl.ch}
                 style={{
                   ...style,
                   width: (sl.x1 - sl.x0) * k,
@@ -204,6 +233,7 @@ export default function NarxozIntro({ from, onClose, guide = false }: { from: Re
                   clipPath: sl.clip,
                 }}
               />
+              </span>
             )
           })}
         </div>
@@ -243,8 +273,8 @@ function Eye({ k, look, blink, open }: { k: number; look: { x: number; y: number
         borderRadius: '50%',
         border: `${29 * k}px solid ${RED}`,
         background: '#fff',
-        transform: blink ? 'scaleY(0.12)' : 'none',
-        transition: 'transform .12s ease',
+        overflow: 'hidden',
+        isolation: 'isolate',
       }}
     >
       <span
@@ -255,12 +285,25 @@ function Eye({ k, look, blink, open }: { k: number; look: { x: number; y: number
           left: '50%',
           top: '50%',
           background: INK,
-          transform: `translate(calc(-50% + ${look.x * max}px), calc(-50% + ${look.y * max}px)) scale(${open ? 1 : 0})`,
-          transition: 'transform .35s cubic-bezier(.3,1.4,.5,1)',
+          transform: `translate3d(calc(-50% + ${look.x * max}px), calc(-50% + ${look.y * max}px), 0) scale(${open ? 1 : 0})`,
+          transition: 'transform .45s cubic-bezier(.25,1.25,.5,1)',
+          willChange: 'transform',
         }}
       >
         <span className="absolute rounded-full" style={{ background: '#fff', width: pupil * 0.3, height: pupil * 0.3, left: '18%', top: '16%' }} />
       </span>
+      {/* веко: опускается сверху и закрывает глаз цветом кольца */}
+      <span
+        className="absolute"
+        style={{
+          inset: -2,
+          background: RED,
+          transformOrigin: '50% 0',
+          transform: blink ? 'scaleY(1)' : 'scaleY(0)',
+          transition: blink ? 'transform .09s ease-in' : 'transform .18s ease-out',
+          willChange: 'transform',
+        }}
+      />
     </span>
   )
 }
