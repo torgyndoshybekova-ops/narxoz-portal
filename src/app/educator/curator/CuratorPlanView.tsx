@@ -30,7 +30,7 @@ export default function CuratorPlanView({ topics, control, error, reports, canEd
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const [openReport, setOpenReport] = useState<string | null>(null)
-  const [today] = useState(() => new Date().toISOString().slice(0, 10))
+  const [today] = useState(() => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Almaty' }))
 
   async function addTopic() {
     setErr('')

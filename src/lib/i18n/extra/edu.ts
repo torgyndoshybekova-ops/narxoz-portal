@@ -27,6 +27,7 @@ export const edu = {
   'edu.ci_scan': ['Студенты сканируют QR камерой телефона — и сразу отмечены.', 'Студенттер QR-кодты телефон камерасымен сканерлейді — бірден белгіленеді.', 'Students scan the QR with their phone camera and are checked in.'],
   'edu.ci_code': ['Или вводят код:', 'Немесе кодты енгізеді:', 'Or enter the code:'],
   'edu.ci_until': ['Отметка открыта до {time}', 'Белгілеу {time} дейін ашық', 'Open until {time}'],
+  'edu.ci_rotate': ['QR и код меняются каждые 30 секунд — переслать фото другу не получится.', 'QR мен код әр 30 секунд сайын ауысады — суретті досқа жіберу көмектеспейді.', 'The QR and code change every 30 seconds, so a forwarded photo stops working.'],
   'edu.ci_big': ['На весь экран', 'Толық экран', 'Full screen'],
   'edu.ci_big_hint': ['Отметились: {n} · нажмите, чтобы закрыть', 'Белгіленгендер: {n} · жабу үшін басыңыз', 'Checked in: {n} · tap to close'],
   'edu.ci_stop': ['Закрыть отметку', 'Белгілеуді жабу', 'Close check-in'],

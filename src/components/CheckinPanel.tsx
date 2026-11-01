@@ -68,6 +68,20 @@ export default function CheckinPanel({ eventId, initialPoints, title }: { eventI
 
   const active = !!key && nowTs > 0 && Date.parse(key.until) > nowTs
 
+  // меняющийся QR: новый код каждые 30 секунд — фото кода, отправленное другу, быстро перестаёт работать
+  useEffect(() => {
+    if (!open || !active) return
+    const id = setInterval(async () => {
+      const supabase = createClient()
+      const { data } = await supabase.rpc('rotate_event_checkin', { p_event: eventId })
+      if (data) {
+        const d = data as { code: string; open_until: string }
+        setKey({ code: d.code, until: d.open_until, url: `${window.location.origin}/events/checkin?e=${eventId}&c=${d.code}` })
+      }
+    }, 30000)
+    return () => clearInterval(id)
+  }, [open, active, eventId])
+
   async function start() {
     setErr('')
     const supabase = createClient()
@@ -154,6 +168,7 @@ export default function CheckinPanel({ eventId, initialPoints, title }: { eventI
             <p>{t('edu.ci_scan')}</p>
             <p>{t('edu.ci_code')} <span className="font-mono text-lg font-bold tracking-widest">{key.code}</span></p>
             <p className="text-xs text-gray-500">{t('edu.ci_until', { time: fmtHM(key.until) })}</p>
+            <p className="text-xs text-gray-500">{t('edu.ci_rotate')}</p>
             <div className="flex flex-wrap gap-2 pt-1">
               <button onClick={() => setBig(true)} className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs" style={{ borderColor: 'var(--color-border)' }}><Maximize2 size={13} /> {t('edu.ci_big')}</button>
               <button onClick={stop} className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs" style={{ borderColor: 'var(--color-border)' }}><Lock size={13} /> {t('edu.ci_stop')}</button>

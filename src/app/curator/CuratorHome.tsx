@@ -24,7 +24,7 @@ const d12 = (d: string) => fmtDM(d + 'T12:00:00+05:00')
 function ReportForm({ groupId, topic, onDone }: { groupId: string; topic: Topic | null; onDone: () => void }) {
   const { t } = useI18n()
   const [title, setTitle] = useState(topic?.title ?? '')
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [date, setDate] = useState(() => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Almaty' }))
   const [attended, setAttended] = useState('')
   const [report, setReport] = useState('')
   const [err, setErr] = useState('')
@@ -63,7 +63,7 @@ export default function CuratorHome({ groups, topics }: { groups: GroupData[]; t
   const { t } = useI18n()
   const router = useRouter()
   const [form, setForm] = useState<string | null>(null) // `${groupId}:${topicId|free}`
-  const [today] = useState(() => new Date().toISOString().slice(0, 10))
+  const [today] = useState(() => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Almaty' }))
 
   async function delHour(id: string) {
     const supabase = createClient()
