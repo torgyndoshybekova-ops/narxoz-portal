@@ -131,4 +131,7 @@ export const msg = {
   'chat.typing': ['печатает', 'теріп жатыр', 'typing'],
   'chat.you': ['Вы', 'Сіз', 'You'],
   'chat.nothing': ['Ничего не найдено', 'Ештеңе табылмады', 'Nothing found'],
+  'intro.back': ['Вернуться', 'Қайту', 'Back'],
+  'intro.caption': ['Колледж Нархоз · учёба, общение и всё важное в одном месте', 'Нархоз колледжі · оқу, қарым-қатынас және маңыздының бәрі бір жерде', 'Narxoz College · studies, chat and everything important in one place'],
+  'intro.online': ['Сейчас в сети: {n}', 'Қазір желіде: {n}', 'Online now: {n}'],
 } as const satisfies Rows

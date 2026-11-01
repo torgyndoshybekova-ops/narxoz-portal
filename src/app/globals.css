@@ -526,3 +526,16 @@ html[data-theme='dark'] .ai-warn { --ai-c: #fb923c; --ai-bg: rgba(249, 115, 22, 
 .chat-flash { animation: chat-flash 0.9s ease-out; }
 @keyframes chat-typing-in { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: none; } }
 .chat-typing { animation: chat-typing-in 0.25s ease both; }
+
+/* ===== Заставка NARXOZ 👀 ===== */
+@keyframes intro-drop {
+  0% { opacity: 0; transform: translateY(-0.9em) rotate(-8deg); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes intro-out { to { opacity: 0; transform: translateY(0.25em) scale(0.85); } }
+html.intro-open main, html.intro-open aside { filter: blur(6px); transform: scale(0.97); transition: filter .6s ease, transform .6s ease; }
+html:not(.intro-open) main, html:not(.intro-open) aside { transition: filter .6s ease, transform .6s ease; }
+@media (prefers-reduced-motion: reduce) {
+  html.intro-open main, html.intro-open aside { filter: none; transform: none; }
+}

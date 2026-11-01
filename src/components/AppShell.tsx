@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Sidebar from './Sidebar'
 import { Menu, X } from 'lucide-react'
-import Logo from './Logo'
+import LogoButton from './LogoButton'
 import { useI18n } from '@/lib/i18n/client'
 import PresenceBoot from './PresenceBoot'
 
@@ -30,7 +30,7 @@ export default function AppShell({
         className="lg:hidden fixed top-0 left-0 right-0 z-30 flex items-center justify-between px-4 h-14 border-b no-print"
         style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
       >
-        <Logo />
+        <LogoButton />
         <button onClick={() => setOpen(true)} className="p-2" aria-label={t('nav.open_menu')}>
           <Menu size={22} />
         </button>

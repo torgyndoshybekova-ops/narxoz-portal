@@ -93,3 +93,12 @@ export function useOnline(id: string): boolean {
     () => false,
   )
 }
+
+/** Сколько человек сейчас в сети (по общему каналу присутствия). */
+export function useOnlineCount(): number {
+  return useSyncExternalStore(
+    subscribe,
+    () => online.size,
+    () => 0,
+  )
+}

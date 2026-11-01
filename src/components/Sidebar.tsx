@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation'
 import { useI18n } from '@/lib/i18n/client'
 import type { Key as I18nKey } from '@/lib/i18n/dict'
-import Logo from './Logo'
+import LogoButton from './LogoButton'
 import Avatar from './Avatar'
 import NotificationBell from './NotificationBell'
 import SidebarBackground from './SidebarBackground'
@@ -91,7 +91,7 @@ export default function Sidebar({
     >
       <SidebarBackground />
       <div className="relative z-20 mb-8 px-1 flex items-center justify-between">
-        <Logo />
+        <LogoButton />
         <NotificationBell />
       </div>
 
