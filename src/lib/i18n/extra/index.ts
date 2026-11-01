@@ -8,9 +8,10 @@ import { grades } from './grades'
 import { auth } from './auth'
 import { prof } from './prof'
 import { dberr } from './dberr'
+import { ai } from './ai'
 
 // Все дополнительные строки: ключ -> [ru, kk, en]. Новые разделы подключаются здесь.
-export const EXTRA = { ...auth, ...prof, ...dberr, ...log, ...th, ...ev, ...msg, ...adm, ...sched, ...grades } as const
+export const EXTRA = { ...ai, ...auth, ...prof, ...dberr, ...log, ...th, ...ev, ...msg, ...adm, ...sched, ...grades } as const
 export type ExtraKey = keyof typeof EXTRA
 
 const pick = (i: 0 | 1 | 2) =>

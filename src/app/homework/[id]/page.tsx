@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import AppShell from '@/components/AppShell'
+import AiReviewButton from './AiReviewButton'
 import Avatar from '@/components/Avatar'
 import HomeworkFileUpload from './HomeworkFileUpload'
 import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
@@ -256,6 +257,7 @@ export default async function HomeworkDetailPage({ params }: { params: Promise<{
                           style={inputStyle}
                         />
                       </div>
+                      <AiReviewButton submissionId={sub.id} hasText={!!sub.answer_text?.trim()} />
                       <label className="flex items-center gap-2 text-xs text-gray-500">
                         <input type="checkbox" name="also_journal" defaultChecked />
                         {t('th.59')}

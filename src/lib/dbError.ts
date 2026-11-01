@@ -16,6 +16,7 @@ const RULES: { re: RegExp; key: Parameters<TFn>[0]; vars?: (m: RegExpMatchArray)
   { re: /Слишком много комментариев/, key: 'dberr.rl_comments' },
   { re: /Слишком много мероприятий/, key: 'dberr.rl_events' },
   { re: /Слишком много заявок/, key: 'dberr.rl_requests' },
+  { re: /Слишком много запросов к ИИ/, key: 'dberr.ai_limit' },
   { re: /Есть просроченные книги/, key: 'dberr.lib_overdue' },
   { re: /Достигнут лимит книг \((\d+)\)/, key: 'dberr.lib_limit', vars: (m) => ({ n: m[1] }) },
   { re: /Нельзя менять читателя или книгу/, key: 'dberr.lib_fixed' },

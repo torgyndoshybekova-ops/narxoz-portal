@@ -7,7 +7,7 @@ import Logo from './Logo'
 import Avatar from './Avatar'
 import NotificationBell from './NotificationBell'
 import SidebarBackground from './SidebarBackground'
-import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper } from 'lucide-react'
+import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot } from 'lucide-react'
 
 type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library'
 
@@ -22,6 +22,7 @@ const baseNavItems = [
   { href: '/praises', label: 'nav.praises', icon: Sparkles },
   { href: '/events', label: 'nav.events', icon: PartyPopper },
   { href: '/thesis', label: 'nav.thesis', icon: FileText },
+  { href: '/ai', label: 'nav.ai', icon: Bot },
   { href: '/library', label: 'nav.library', icon: BookMarked },
   { href: '/contacts', label: 'nav.contacts', icon: Users },
   { href: '/messages', label: 'nav.messages', icon: MessageSquare },

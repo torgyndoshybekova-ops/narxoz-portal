@@ -23,4 +23,5 @@ export const dberr = {
   'dberr.lib_due': ['Укажите срок возврата не раньше сегодняшнего дня', 'Қайтару мерзімін бүгіннен кешіктірмей көрсетіңіз', 'Set a return date no earlier than today'],
   'dberr.lib_copies_min': ['Экземпляров должно быть не меньше одного', 'Даналар саны біреуден кем болмауы керек', 'There must be at least one copy'],
   'dberr.lib_copies_taken': ['Нельзя оставить меньше экземпляров, чем сейчас занято ({n})', 'Қазір бос емес даналардан ({n}) аз қалдыруға болмайды', 'You cannot keep fewer copies than are currently taken ({n})'],
+  'dberr.ai_limit': ['Слишком много запросов к ИИ. Попробуйте через час.', 'ЖИ-ге сұраулар тым көп. Бір сағаттан кейін көріңіз.', 'Too many AI requests. Try again in an hour.'],
 } as const satisfies Rows
