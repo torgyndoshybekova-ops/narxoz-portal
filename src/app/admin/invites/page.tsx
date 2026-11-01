@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
 import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
 import { generateInviteCode, inviteExpiryISO } from '@/lib/inviteCode'
 import CopyCodeButton from '@/components/CopyCodeButton'
@@ -17,15 +18,18 @@ async function createInvite(formData: FormData) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  await supabase.from('invite_codes').insert({
+  const { error } = await supabase.from('invite_codes').insert({
     code: generateInviteCode(),
     role,
     group_id: role === 'student' ? groupId || null : null,
     created_by: user?.id,
     expires_at: inviteExpiryISO(),
   })
+  // раньше ошибка терялась молча — теперь показываем её на странице
+  if (error) redirect(`/admin/invites?err=${encodeURIComponent(error.message)}`)
 
   revalidatePath('/admin/invites')
+  redirect(`/admin/invites?role=${encodeURIComponent(role)}`)
 }
 
 type Invite = {
@@ -59,7 +63,7 @@ function statusOf(inv: Invite, t: TFn) {
   return { key: 'active', label: t('adm.40'), bg: 'var(--tint-green)', color: '#15803D' }
 }
 
-export default async function InvitesPage({ searchParams }: { searchParams: Promise<{ role?: string }> }) {
+export default async function InvitesPage({ searchParams }: { searchParams: Promise<{ role?: string; err?: string }> }) {
   const { t, lang } = await getI18n()
   const sp = await searchParams
   const filter = sp.role && sp.role in ROLE_TONE(t) ? sp.role : ''
@@ -79,6 +83,11 @@ export default async function InvitesPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="max-w-3xl">
+      {sp.err && (
+        <p className="ai-bad ai-tone mb-4 rounded-xl border px-4 py-3 text-sm">
+          {/role_check/.test(sp.err) ? t('adm.inv_role_db') : sp.err}
+        </p>
+      )}
       <PageIntro
         icon={KeyRound}
         title={t('adm.48')}
