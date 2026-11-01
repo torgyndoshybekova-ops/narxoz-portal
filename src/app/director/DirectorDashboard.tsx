@@ -10,6 +10,7 @@ import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianG
 import { useI18n } from '@/lib/i18n/client'
 import { fmtDM } from '@/lib/i18n/units'
 import type { Key } from '@/lib/i18n/dict'
+import { GoalsPanel, BenchmarkPanel, RankingsPanel, AiReportButton } from './DirectorExtras'
 
 type N = number | null
 export type Overview = {
@@ -18,7 +19,9 @@ export type Overview = {
   kpi: { avg: N; avg_prev: N; att: N; att_prev: N; grades: number; debts: number; hw_rate: N; at_risk: number }
   groups: { id: string; name: string; students: number; avg: N; avg_prev: N; att: N; att_prev: N; debts: number; at_risk: number }[]
   risk: { id: string; name: string | null; group: string | null; avg: N; att: N; absences: number; debts: number; score: number }[]
-  subjects: { name: string; avg: number; n: number }[]
+  subjects: { name: string; avg: number; n: number; avg_prev?: number | null }[]
+  targets?: Partial<Record<'avg' | 'att' | 'hw_rate', number>>
+  benchmarks: { id: string; label: string; metric: 'avg' | 'att' | 'hw_rate'; value: number; source: string | null }[]
   weeks: { week: string; avg: N; att: N }[]
   teachers: { id: string; name: string | null; groups: number; grades: number; att_marks: number; homework: number; to_check: number; last: string | null }[]
   activity: { events: number; praises: number; ai_lessons: number; messages: number }
@@ -51,7 +54,7 @@ function Bar({ value, max = 100, color }: { value: N; max?: number; color: strin
   )
 }
 
-export default function DirectorDashboard({ data, error, days, name }: { data: Overview | null; error: string | null; days: number; name: string }) {
+export default function DirectorDashboard({ data, error, days, name, role = 'director' }: { data: Overview | null; error: string | null; days: number; name: string; role?: string }) {
   const { t } = useI18n()
   const [sort, setSort] = useState<'name' | 'avg' | 'att' | 'risk'>('name')
 
@@ -100,7 +103,8 @@ export default function DirectorDashboard({ data, error, days, name }: { data: O
             {t('dir.sub', { students: data.totals.students, teachers: data.totals.teachers, groups: data.totals.groups })}
           </p>
         </div>
-        <div className="no-print flex items-center gap-2">
+        <div className="no-print flex flex-wrap items-center gap-2">
+          <AiReportButton days={days} />
           <div className="flex rounded-xl border p-1" style={surface}>
             {PERIODS.map((p) => (
               <Link
@@ -134,6 +138,9 @@ export default function DirectorDashboard({ data, error, days, name }: { data: O
           </div>
         ))}
       </div>
+
+      <GoalsPanel data={{ ...data, benchmarks: data.benchmarks ?? [] }} canEdit={role === 'director' || role === 'admin'} />
+      <BenchmarkPanel data={{ ...data, benchmarks: data.benchmarks ?? [] }} />
 
       <div className="grid gap-5 lg:grid-cols-5">
         {/* динамика */}
@@ -171,6 +178,8 @@ export default function DirectorDashboard({ data, error, days, name }: { data: O
           </div>
         </section>
       </div>
+
+      <RankingsPanel data={data} />
 
       {/* группы */}
       <section className="ai-in rounded-2xl border" style={surface}>

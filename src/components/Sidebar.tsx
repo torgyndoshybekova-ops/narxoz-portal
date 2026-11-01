@@ -7,7 +7,7 @@ import LogoButton from './LogoButton'
 import Avatar from './Avatar'
 import NotificationBell from './NotificationBell'
 import SidebarBackground from './SidebarBackground'
-import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School, HeartHandshake, IdCard, Inbox } from 'lucide-react'
+import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School, HeartHandshake, IdCard, Inbox, ShieldCheck } from 'lucide-react'
 
 type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar'
 
@@ -53,6 +53,7 @@ const guardNavItems = [
 
 const directorNavItems = [
   { href: '/director', label: 'nav.director', icon: BarChart3 },
+  { href: '/deputy/control', label: 'nav.control', icon: ShieldCheck },
   { href: '/events', label: 'nav.events', icon: PartyPopper },
   { href: '/contacts', label: 'nav.contacts', icon: Users },
   { href: '/messages', label: 'nav.messages', icon: MessageSquare },
@@ -60,6 +61,7 @@ const directorNavItems = [
 
 const deputyNavItems = [
   { href: '/director', label: 'nav.director', icon: BarChart3 },
+  { href: '/deputy/control', label: 'nav.control', icon: ShieldCheck },
   { href: '/admin/schedule', label: 'nav.academic', icon: School },
   { href: '/schedule', label: 'nav.schedule', icon: CalendarDays },
   { href: '/grades', label: 'nav.grades', icon: GraduationCap },

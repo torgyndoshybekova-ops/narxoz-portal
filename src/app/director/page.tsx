@@ -18,7 +18,7 @@ export default async function DirectorPage({ searchParams }: { searchParams: Pro
 
   return (
     <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
-      <DirectorDashboard data={(data as Overview) ?? null} error={error?.message ?? null} days={days} name={profile.full_name || ''} />
+      <DirectorDashboard data={(data as Overview) ?? null} error={error?.message ?? null} days={days} name={profile.full_name || ''} role={profile.role} />
     </AppShell>
   )
 }

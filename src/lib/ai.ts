@@ -169,4 +169,17 @@ export async function aiJSON<T>(system: string, prompt: string): Promise<T> {
   }
 }
 
+/** Один ответ обычным текстом (markdown). */
+export async function aiText(system: string, prompt: string): Promise<string> {
+  const res = await request('generateContent', system, [{ role: 'user', content: prompt }], { temperature: 0.4 })
+  const j = await res.json()
+  const text = (j?.candidates?.[0]?.content?.parts ?? [])
+    .filter((p: { text?: string; thought?: boolean }) => !p.thought)
+    .map((p: { text?: string }) => p.text ?? '')
+    .join('')
+    .trim()
+  if (!text) throw new Error('empty answer')
+  return text
+}
+
 export const LANG_NAME: Record<string, string> = { ru: 'русском', kk: 'казахском', en: 'английском' }
