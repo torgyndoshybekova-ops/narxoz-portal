@@ -168,16 +168,10 @@ export default function NarxozIntro({ from, onClose }: { from: Rect; onClose: ()
                 <span key={ch} className="relative inline-block" style={style}>
                   {/* невидимая X держит ширину и линию букв, сверху — ровный контурный X как в логотипе */}
                   <span style={{ color: 'transparent' }}>X</span>
-                  <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden className="absolute" style={{ left: '-0.02em', top: '0.1em', height: '1.02em', width: 'calc(100% + 0.04em)', overflow: 'visible' }}>
-                    <polygon
-                      points="3,1 23,1 50,41 77,1 97,1 61,50 97,99 77,99 50,59 23,99 3,99 39,50"
-                      fill="none"
-                      stroke={RED}
-                      strokeWidth="4.5"
-                      strokeLinejoin="miter"
-                      vectorEffect="non-scaling-stroke"
-                      style={{ strokeWidth: '0.035em' } as React.CSSProperties}
-                    />
+                  <svg viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden className="absolute" style={{ left: 0, top: '0.17em', height: '0.98em', width: '100%', overflow: 'visible' }}>
+                    {/* как в фирменном логотипе: «/» в высоту букв, «\» длиннее и уходит под строку */}
+                    <polygon points="2,100 24,100 98,0 76,0" fill={RED} />
+                    <polygon points="2,0 24,0 128,140 106,140" fill={RED} />
                   </svg>
                 </span>
               )
@@ -204,7 +198,7 @@ export default function NarxozIntro({ from, onClose }: { from: Rect; onClose: ()
         </div>
 
         <div
-          className="mt-6 text-center"
+          className="mt-12 text-center"
           style={{ color: INK, opacity: eyes && open ? 1 : 0, transform: eyes && open ? 'none' : 'translateY(10px)', transition: 'opacity .6s ease .3s, transform .6s ease .3s' }}
         >
           <p className="text-sm font-semibold uppercase tracking-[0.35em]" style={{ color: RED }}>Portal</p>
