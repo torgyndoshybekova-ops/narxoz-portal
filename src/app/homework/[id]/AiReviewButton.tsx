@@ -58,7 +58,7 @@ export default function AiReviewButton({ submissionId, hasText }: { submissionId
         {busy ? <Loader2 size={13} className="animate-spin" /> : <Bot size={13} />}
         {busy ? t('ai.review_busy') : r ? t('ai.review_again') : t('ai.review')}
       </button>
-      {err && <p className="text-xs text-red-700">{err}</p>}
+      {err && <p className="ai-bad text-xs" style={{ color: 'var(--ai-c)' }}>{err}</p>}
       {r && (
         <div className="rounded-xl border p-3 text-xs" style={{ borderColor: 'color-mix(in srgb, var(--color-primary) 25%, transparent)', background: 'var(--tint-red)' }}>
           <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -67,11 +67,11 @@ export default function AiReviewButton({ submissionId, hasText }: { submissionId
               {t('ai.review_apply')}
             </button>
           </div>
-          <p className="mb-1.5 text-gray-700">{r.feedback}</p>
+          <p className="mb-1.5">{r.feedback}</p>
           {r.strengths.length > 0 && (
-            <p className="text-green-700">+ {r.strengths.join('; ')}</p>
+            <p className="ai-ok" style={{ color: 'var(--ai-c)' }}>+ {r.strengths.join('; ')}</p>
           )}
-          {r.issues.length > 0 && <p className="text-amber-700">− {r.issues.join('; ')}</p>}
+          {r.issues.length > 0 && <p className="ai-warn" style={{ color: 'var(--ai-c)' }}>− {r.issues.join('; ')}</p>}
           <p className="mt-1.5 text-[11px] text-gray-400">{t('ai.review_note')}</p>
         </div>
       )}

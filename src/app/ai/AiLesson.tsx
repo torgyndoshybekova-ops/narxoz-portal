@@ -214,7 +214,7 @@ export default function AiLesson({
     nextRef.current = null
   }
 
-  const errorBox = error && <p className="ai-in mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+  const errorBox = error && <p className="ai-in mt-3 ai-bad ai-tone rounded-md border px-3 py-2 text-sm">{error}</p>
   const assignmentOf = (l: PublicLesson) => assignments.find((a) => a.id === l.assignment_id) ?? null
 
   // ================= главный экран урока =================

@@ -127,7 +127,7 @@ export default function NarxozIntro({ from, onClose }: { from: Rect; onClose: ()
   const r = Math.hypot(Math.max(cx, vw - cx), Math.max(cy, vh - cy)) + 20
 
   return createPortal(
-    <div className="fixed inset-0 z-[100]" role="dialog" aria-label="Narxoz">
+    <div className="fixed inset-0 z-[100]" role="dialog" aria-label="Narxoz" style={{ colorScheme: 'light', color: INK }}>
       {/* белый круг расходится от логотипа */}
       <div
         className="absolute inset-0"
@@ -159,8 +159,8 @@ export default function NarxozIntro({ from, onClose }: { from: Rect; onClose: ()
       {/* кнопка назад */}
       <button
         onClick={close}
-        className="absolute left-4 top-4 z-20 inline-flex items-center gap-2 rounded-full border bg-white px-4 py-2 text-sm font-medium shadow-sm transition-all hover:-translate-x-0.5 sm:left-6 sm:top-6"
-        style={{ borderColor: '#E7E4DE', color: INK, opacity: open && phase === 'shown' ? 1 : 0, transform: open && phase === 'shown' ? 'none' : 'translateY(-8px)', transition: 'opacity .4s ease, transform .4s ease' }}
+        className="absolute left-4 top-4 z-20 inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium shadow-sm transition-all hover:-translate-x-0.5 sm:left-6 sm:top-6"
+        style={{ background: '#fff', borderColor: '#E7E4DE', color: INK, colorScheme: 'light', opacity: open && phase === 'shown' ? 1 : 0, transform: open && phase === 'shown' ? 'none' : 'translateY(-8px)', transition: 'opacity .4s ease, transform .4s ease' }}
       >
         <ArrowLeft size={16} /> {t('intro.back')}
       </button>
@@ -213,7 +213,7 @@ export default function NarxozIntro({ from, onClose }: { from: Rect; onClose: ()
           <p className="text-sm font-semibold uppercase tracking-[0.35em]" style={{ color: RED }}>Portal</p>
           <p className="mt-2 text-sm" style={{ color: '#6B6863' }}>{t('intro.caption')}</p>
           {online > 0 && (
-            <p className="mt-3 inline-flex items-center gap-2 rounded-full border bg-white px-3 py-1 text-xs" style={{ borderColor: '#E7E4DE', color: '#4B4A47' }}>
+            <p className="mt-3 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs" style={{ background: '#fff', borderColor: '#E7E4DE', color: '#4B4A47' }}>
               <span className="h-2 w-2 rounded-full" style={{ background: '#22c55e', boxShadow: '0 0 0 3px rgba(34,197,94,.2)' }} />
               {t('intro.online', { n: online })}
             </p>
@@ -255,7 +255,7 @@ function Eye({ k, look, blink, open }: { k: number; look: { x: number; y: number
           transition: 'transform .35s cubic-bezier(.3,1.4,.5,1)',
         }}
       >
-        <span className="absolute rounded-full bg-white" style={{ width: pupil * 0.3, height: pupil * 0.3, left: '18%', top: '16%' }} />
+        <span className="absolute rounded-full" style={{ background: '#fff', width: pupil * 0.3, height: pupil * 0.3, left: '18%', top: '16%' }} />
       </span>
     </span>
   )

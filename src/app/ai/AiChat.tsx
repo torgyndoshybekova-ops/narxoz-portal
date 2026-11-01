@@ -258,7 +258,7 @@ export default function AiChat({
       </div>
 
       <div className="flex-1 overflow-y-auto pb-4">
-        {!configured && role !== 'parent' && <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">{t('ai.no_key')}</div>}
+        {!configured && role !== 'parent' && <div className="mt-3 ai-warn ai-tone rounded-xl border px-4 py-3 text-sm">{t('ai.no_key')}</div>}
 
         {configured && tab === 'lesson' && (
           <AiLesson
@@ -294,7 +294,7 @@ export default function AiChat({
                 ),
               )}
             </div>
-            {error && <p className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+            {error && <p className="mt-3 ai-bad ai-tone rounded-md border px-3 py-2 text-sm">{error}</p>}
             <div ref={endRef} />
           </>
         )}
