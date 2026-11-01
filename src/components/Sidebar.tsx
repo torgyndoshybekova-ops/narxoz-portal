@@ -7,9 +7,9 @@ import LogoButton from './LogoButton'
 import Avatar from './Avatar'
 import NotificationBell from './NotificationBell'
 import SidebarBackground from './SidebarBackground'
-import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot } from 'lucide-react'
+import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3 } from 'lucide-react'
 
-type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library'
+type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director'
 
 const baseNavItems = [
   { href: '/dashboard', label: 'nav.dashboard', icon: LayoutDashboard },
@@ -51,6 +51,13 @@ const guardNavItems = [
   { href: '/messages', label: 'nav.messages', icon: MessageSquare },
 ]
 
+const directorNavItems = [
+  { href: '/director', label: 'nav.director', icon: BarChart3 },
+  { href: '/events', label: 'nav.events', icon: PartyPopper },
+  { href: '/contacts', label: 'nav.contacts', icon: Users },
+  { href: '/messages', label: 'nav.messages', icon: MessageSquare },
+]
+
 const libraryNavItems = [
   { href: '/dashboard', label: 'nav.dashboard', icon: LayoutDashboard },
   { href: '/events', label: 'nav.events', icon: PartyPopper },
@@ -74,12 +81,14 @@ export default function Sidebar({
     role === 'parent' ? [...parentNavItems] :
     role === 'guard' ? [...guardNavItems] :
     role === 'library' ? [...libraryNavItems] :
+    role === 'director' ? [...directorNavItems] :
     [...baseNavItems]
 
   if (role === 'teacher') {
     navItems.splice(1, 0, { href: '/brief', label: 'nav.brief', icon: ClipboardList })
   }
   if (role === 'admin') {
+    navItems.push({ href: '/director', label: 'nav.director', icon: BarChart3 })
     navItems.push({ href: '/admin', label: 'nav.admin', icon: Settings })
     navItems.push({ href: '/guard/keys', label: 'nav.keys', icon: Key })
   }

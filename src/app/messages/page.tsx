@@ -19,6 +19,7 @@ const roleLabel = (t: TFn): Record<string, string> => ({
   guard: t('adm.3'),
   library: t('adm.4'),
   admin: t('adm.1'),
+  director: t('role.director'),
 })
 
 type One<T> = T | T[] | null

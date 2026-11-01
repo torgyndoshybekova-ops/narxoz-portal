@@ -52,11 +52,14 @@ export async function POST(request: Request) {
     email,
     password,
     email_confirm: true,
-    user_metadata: {
-      full_name: fullName,
+    // роль, группа и ребёнок — в app_metadata: только их читает триггер handle_new_user
+    app_metadata: {
       role: invite.role,
       group_id: invite.group_id,
       child_id: invite.student_id,
+    },
+    user_metadata: {
+      full_name: fullName,
     },
   })
 

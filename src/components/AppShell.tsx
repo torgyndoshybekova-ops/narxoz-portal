@@ -7,7 +7,7 @@ import LogoButton from './LogoButton'
 import { useI18n } from '@/lib/i18n/client'
 import PresenceBoot from './PresenceBoot'
 
-type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library'
+type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director'
 
 export default function AppShell({
   children,

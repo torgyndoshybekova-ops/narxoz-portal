@@ -14,7 +14,7 @@ const first = <T,>(v: One<T>): T | null => (Array.isArray(v) ? v[0] ?? null : v)
 
 const ROLE_KEY: Record<string, Key> = {
   admin: 'role.admin', teacher: 'role.teacher', student: 'role.student',
-  parent: 'role.parent', guard: 'role.guard', library: 'role.library',
+  parent: 'role.parent', guard: 'role.guard', library: 'role.library', director: 'role.director',
 }
 const ROLE_TONE: Record<string, { bg: string; fg: string }> = {
   admin: { bg: '#1C1B1A', fg: '#fff' },
@@ -23,6 +23,7 @@ const ROLE_TONE: Record<string, { bg: string; fg: string }> = {
   parent: { bg: 'var(--tint-amber)', fg: '#B45309' },
   guard: { bg: 'var(--tint-blue)', fg: '#1D4E89' },
   library: { bg: 'var(--tint-green)', fg: '#0F6B4A' },
+  director: { bg: '#3B0A14', fg: '#FFD7DE' },
 }
 
 export default async function UserProfilePage({ params }: { params: Promise<{ id: string }> }) {

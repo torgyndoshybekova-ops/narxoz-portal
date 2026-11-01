@@ -32,6 +32,7 @@ const accentColors: Record<string, string> = {
   parent: '#B45309',
   guard: '#1D4E89',
   library: '#0F6B4A',
+  director: '#8E0C22',
 }
 
 const roleBadgeLabel = (t: TFn): Record<string, string> => ({
@@ -41,6 +42,7 @@ const roleBadgeLabel = (t: TFn): Record<string, string> => ({
   parent: t('adm.2'),
   guard: t('adm.3'),
   library: t('adm.4'),
+  director: t('role.director'),
 })
 
 type Filter = 'all' | 'mine' | 'teacher' | 'admin' | 'services'

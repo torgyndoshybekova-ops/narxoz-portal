@@ -34,7 +34,8 @@ for (const s of STUDENTS) {
     email: s.email,
     password: PASSWORD,
     email_confirm: true,
-    user_metadata: { full_name: s.name, role: 'student', group_id: gid },
+    user_metadata: { full_name: s.name },
+    app_metadata: { role: 'student', group_id: gid },
   })
   if (error) { console.log(`Пропуск ${s.email}: ${error.message}`); skipped++ }
   else { console.log(`Создан ${s.email} → ${s.group}`); created++ }
