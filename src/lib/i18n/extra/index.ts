@@ -11,9 +11,10 @@ import { dberr } from './dberr'
 import { ai } from './ai'
 import { edu } from './edu'
 import { cn } from './cn'
+import { co } from './co'
 
 // Все дополнительные строки: ключ -> [ru, kk, en]. Новые разделы подключаются здесь.
-export const EXTRA = { ...cn, ...edu, ...ai, ...auth, ...prof, ...dberr, ...log, ...th, ...ev, ...msg, ...adm, ...sched, ...grades } as const
+export const EXTRA = { ...co, ...cn, ...edu, ...ai, ...auth, ...prof, ...dberr, ...log, ...th, ...ev, ...msg, ...adm, ...sched, ...grades } as const
 export type ExtraKey = keyof typeof EXTRA
 
 const pick = (i: 0 | 1 | 2) =>

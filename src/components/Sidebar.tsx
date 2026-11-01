@@ -7,7 +7,7 @@ import LogoButton from './LogoButton'
 import Avatar from './Avatar'
 import NotificationBell from './NotificationBell'
 import SidebarBackground from './SidebarBackground'
-import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School, HeartHandshake, IdCard, Inbox, ShieldCheck, Trophy, LifeBuoy, NotebookPen, UtensilsCrossed, ChefHat } from 'lucide-react'
+import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School, HeartHandshake, IdCard, Inbox, ShieldCheck, Trophy, LifeBuoy, NotebookPen, UtensilsCrossed, ChefHat, ShoppingBag } from 'lucide-react'
 
 type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar' | 'canteen'
 
@@ -85,6 +85,7 @@ const educatorNavItems = [
 ]
 
 const canteenNavItems = [
+  { href: '/canteen/orders', label: 'nav.canteen_orders', icon: ShoppingBag },
   { href: '/canteen/manage', label: 'nav.canteen_manage', icon: ChefHat },
   { href: '/canteen', label: 'nav.canteen', icon: UtensilsCrossed },
   { href: '/contacts', label: 'nav.contacts', icon: Users },

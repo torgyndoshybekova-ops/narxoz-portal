@@ -649,3 +649,19 @@ html:not(.intro-open) main, html:not(.intro-open) aside { transition: filter .6s
 @media (prefers-reduced-motion: reduce) {
   .cn-float, .cn-bob, .cn-in, .cn-dot, .cn-flash, .cf-steam, .cf-fill, .cf-heart { animation: none !important; }
 }
+
+/* ===== Предзаказ ===== */
+@keyframes co-up { from { opacity: 0; transform: translate3d(0, 40px, 0); } to { opacity: 1; transform: none; } }
+.co-bar { animation: co-up .4s cubic-bezier(.2,.9,.3,1.2) both; }
+.co-sheet { animation: co-up .35s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes co-pop { 0% { transform: scale(.4); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.co-pop { animation: co-pop .35s cubic-bezier(.3,1.5,.5,1) both; }
+.co-add { transition: transform .15s ease; }
+.co-add:active { transform: scale(.88); }
+@keyframes co-step { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+.co-step { animation: co-step 1.2s ease-in-out infinite; }
+@keyframes co-ready { 0%, 100% { box-shadow: 0 0 0 0 rgba(22,163,74,.35); } 50% { box-shadow: 0 0 0 10px rgba(22,163,74,0); } }
+.co-ready { animation: co-ready 1.6s ease-out infinite; }
+@keyframes co-num { from { opacity: 0; transform: translateY(8px) scale(.8); } to { opacity: 1; transform: none; } }
+.co-num { animation: co-num .5s cubic-bezier(.3,1.4,.5,1) both; }
+@media (prefers-reduced-motion: reduce) { .co-bar, .co-sheet, .co-pop, .co-step, .co-ready, .co-num { animation: none !important; } }

@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Search, Clock, MapPin, Banknote, CreditCard, QrCode, Megaphone, Settings2, Flame } from 'lucide-react'
+import { Search, Clock, MapPin, Banknote, CreditCard, QrCode, Megaphone, Settings2, Flame, Plus, ShoppingBag } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/client'
 import type { Key } from '@/lib/i18n/dict'
-import { CATEGORIES, catOf, fmtPrice, openState, type CanteenItem, type CanteenSettings, type CanteenCategory, type OpenState } from '@/lib/canteen'
+import { CATEGORIES, catOf, fmtPrice, openState, PREORDER, ACTIVE, type CanteenItem, type CanteenSettings, type CanteenCategory, type OpenState, type CanteenOrder } from '@/lib/canteen'
+import { CartBar, Checkout, OrderTicket, useMyOrders, type Cart } from './Preorder'
 import CoffeeCup from './CoffeeCup'
 
 const surface = { borderColor: 'var(--color-border)', background: 'var(--color-surface)' }
@@ -14,7 +15,7 @@ const RED = 'var(--color-primary)'
 const FLOAT = ['🍛', '🥟', '🥐', '🍲', '🥗', '🍰', '🧃', '🍵']
 const ORDER: Record<string, number> = { in_stock: 0, low: 1, out: 2 }
 
-export default function CanteenView({ initialItems, settings, canManage }: { initialItems: CanteenItem[]; settings: CanteenSettings | null; canManage: boolean }) {
+export default function CanteenView({ initialItems, settings, canManage, canOrder, userId, initialOrders }: { initialItems: CanteenItem[]; settings: CanteenSettings | null; canManage: boolean; canOrder: boolean; userId: string; initialOrders: CanteenOrder[] }) {
   const { t } = useI18n()
   const [items, setItems] = useState(initialItems)
   const [cat, setCat] = useState<CanteenCategory | 'all'>('all')
@@ -22,6 +23,11 @@ export default function CanteenView({ initialItems, settings, canManage }: { ini
   const [onlyHave, setOnlyHave] = useState(false)
   const [state, setState] = useState<OpenState | null>(null)
   const [flash, setFlash] = useState<string | null>(null)
+  const [cart, setCart] = useState<Cart>({})
+  const [checkout, setCheckout] = useState(false)
+  const [fresh, setFresh] = useState<string | null>(null)
+  const [orders, setOrders] = useMyOrders(initialOrders, userId)
+  const active = orders.filter((o) => ACTIVE.includes(o.status))
 
   // открыто ли сейчас — считаем в браузере по времени Алматы и обновляем раз в 30 секунд
   useEffect(() => {
@@ -91,12 +97,12 @@ export default function CanteenView({ initialItems, settings, canManage }: { ini
     : []
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-8">
+    <div className={`mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-8 ${Object.values(cart).some(Boolean) ? 'pb-28 sm:pb-28' : ''}`}>
       {/* шапка с анимацией */}
       <section className="cn-hero relative overflow-hidden rounded-3xl border p-5 sm:p-7" style={{ borderColor: 'var(--color-border)' }}>
         <div className="pointer-events-none absolute inset-0" aria-hidden>
           {FLOAT.map((e, i) => (
-            <span key={i} className="cn-float absolute select-none" style={{ left: `${8 + ((i * 37) % 84)}%`, top: `${10 + ((i * 53) % 70)}%`, animationDelay: `${i * -1.3}s`, fontSize: 22 + ((i * 7) % 18) }}>{e}</span>
+            <span key={i} className="cn-float absolute select-none" style={{ left: `${52 + ((i * 37) % 44)}%`, top: `${8 + ((i * 53) % 78)}%`, animationDelay: `${i * -1.3}s`, fontSize: 22 + ((i * 7) % 18) }}>{e}</span>
           ))}
         </div>
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -130,6 +136,21 @@ export default function CanteenView({ initialItems, settings, canManage }: { ini
       {settings?.announcement && (
         <p className="cn-in flex items-start gap-2 rounded-2xl border px-4 py-3 text-sm" style={{ ...surface, borderColor: '#f4c27a' }}>
           <Megaphone size={17} className="mt-px shrink-0" style={{ color: '#d97706' }} /> {settings.announcement}
+        </p>
+      )}
+
+      {/* мои заказы */}
+      {active.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="flex items-center gap-1.5 font-semibold"><ShoppingBag size={17} style={{ color: RED }} /> {t('co.my')}</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {active.map((o) => <OrderTicket key={o.id} order={o} fresh={fresh === o.id} />)}
+          </div>
+        </section>
+      )}
+      {canOrder && state?.open && active.length === 0 && (
+        <p className="cn-in flex items-center gap-2 rounded-2xl border px-4 py-3 text-sm" style={surface}>
+          <span className="text-xl">⚡</span> {t('co.promo')}
         </p>
       )}
 
@@ -202,6 +223,13 @@ export default function CanteenView({ initialItems, settings, canManage }: { ini
                   {x.status === 'in_stock' && <span className="ai-ok ai-tone rounded-full border px-2 py-0.5 text-[11px] font-medium">{t('cn.have')}</span>}
                 </div>
               </div>
+              {canOrder && state?.open && !out && PREORDER.includes(x.category) && (
+                <button onClick={() => setCart((c) => ({ ...c, [x.id]: Math.min(5, (c[x.id] ?? 0) + 1) }))} aria-label={t('co.add')}
+                  className="co-add relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white shadow" style={{ background: RED }}>
+                  <Plus size={18} />
+                  {cart[x.id] ? <span key={cart[x.id]} className="co-pop absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-[11px] font-bold" style={{ color: RED, boxShadow: '0 0 0 2px ' + 'var(--color-primary)' }}>{cart[x.id]}</span> : null}
+                </button>
+              )}
             </article>
           )
         })}
@@ -211,6 +239,12 @@ export default function CanteenView({ initialItems, settings, canManage }: { ini
           <p className="cn-bob text-5xl">🍽️</p>
           <p className="mt-2 text-sm text-gray-500">{items.length === 0 ? t('cn.empty') : t('cn.nothing')}</p>
         </div>
+      )}
+
+      <CartBar cart={cart} items={items} onOpen={() => setCheckout(true)} />
+      {checkout && (
+        <Checkout cart={cart} items={items} setCart={setCart} closeTime={settings?.close_time.slice(0, 5) ?? null} onClose={() => setCheckout(false)}
+          onPlaced={(o) => { setOrders((xs) => [o, ...xs.filter((x) => x.id !== o.id)]); setFresh(o.id); setCart({}); setCheckout(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
       )}
 
       {/* оплата */}
