@@ -31,7 +31,7 @@ export default function ForgotPasswordPage() {
       if (!res || res.status === 503) setError(t('lg.busy'))
       else if (j.error === 'rate') setError(t('forgot.err_rate'))
       else if (j.error === 'unauth') setError(t('forgot.err_unauth'))
-      else setError(t('forgot.err_fail', { msg: j.message || '' }))
+      else setError(t('lg.busy'))
       return
     }
     setSent(true)

@@ -42,6 +42,8 @@ sed -i '' "s#^NEXT_PUBLIC_SUPABASE_URL=.*#NEXT_PUBLIC_SUPABASE_URL=https://$HOST
 set -a; . ./.env.lan; set +a
 # по HTTPS cookie сессии должны быть с флагом Secure (флаг «без Secure» нужен только для HTTP-режима lan.sh)
 export NEXT_PUBLIC_INSECURE_COOKIES=false
+# портал слушает только 127.0.0.1, всё приходит через Caddy, а Caddy ставит X-Real-IP сам — ему можно верить
+export TRUST_PROXY_IP=1
 # сервер портала ходит в базу по тому же HTTPS-адресу, что и браузер (одинаковые cookie сессии),
 # поэтому доверяет нашему сертификату
 if [ "$MODE" = mkcert ]; then

@@ -9,18 +9,18 @@ export const LOGIN_IP_MAX = 30 // неудачных входов с одног�
 export type AttemptKind = 'login' | 'register' | 'reset'
 export type AttemptState = { fails: number; ip_count: number; sent: number; locked_until: string | null }
 
-// Адрес клиента. Заголовкам Vercel верим только на самом Vercel: там их выставляет платформа.
-// Вне Vercel (Caddy в локальной сети) клиент мог бы прислать их сам, поэтому берём X-Real-IP,
-// который Caddy ставит из реального адреса соединения, или ПОСЛЕДНИЙ адрес из x-forwarded-for.
-// Лимит на аккаунт (10 попыток) от адреса не зависит.
+// Адрес клиента — только из заголовка, который гарантированно ставит доверенный посредник:
+//  • на Vercel — заголовки платформы;
+//  • за Caddy (lan-secure.sh, портал слушает только 127.0.0.1) — X-Real-IP, его Caddy ставит из соединения
+//    (скрипт выставляет TRUST_PROXY_IP=1).
+// В остальных случаях (lan.sh по HTTP, без посредника) любой заголовок мог прислать сам клиент —
+// адрес неизвестен, возвращаем '' и лимит «по адресу» не применяем. Лимит на аккаунт (10 попыток)
+// от адреса не зависит и работает всегда.
 export function clientIp(req: Request) {
   const h = (k: string) => req.headers.get(k)?.trim() || ''
-  if (process.env.VERCEL) {
-    const v = h('x-vercel-forwarded-for').split(',')[0].trim() || h('x-real-ip')
-    if (v) return v.slice(0, 64)
-  }
-  const xff = h('x-forwarded-for').split(',').map((x) => x.trim()).filter(Boolean)
-  return (h('x-real-ip') || xff[xff.length - 1] || 'local').slice(0, 64)
+  if (process.env.VERCEL) return (h('x-vercel-forwarded-for').split(',')[0].trim() || h('x-real-ip')).slice(0, 64)
+  if (process.env.TRUST_PROXY_IP === '1') return h('x-real-ip').slice(0, 64)
+  return ''
 }
 
 // почту не храним открытым текстом — только хеш

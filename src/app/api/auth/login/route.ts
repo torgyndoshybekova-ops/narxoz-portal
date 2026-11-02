@@ -26,7 +26,7 @@ export async function POST(request: Request) {
   if (st.locked_until && Date.parse(st.locked_until) > Date.now()) {
     return NextResponse.json({ locked: true, until: st.locked_until, fails: st.fails }, { status: 423 })
   }
-  if (st.ip_count >= LOGIN_IP_MAX) {
+  if (ip && st.ip_count >= LOGIN_IP_MAX) {
     return NextResponse.json({ error: 'ip' }, { status: 429 })
   }
 

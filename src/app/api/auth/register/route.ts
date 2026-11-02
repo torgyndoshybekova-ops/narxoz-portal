@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     return fail(t('lg.busy'), 503)
   }
   // считаются только неудачные попытки (неверный код): группа за одним Wi-Fi регистрируется спокойно
-  if (st.ip_count >= 15) return fail(t('regapi.many'), 429)
+  if (ip && st.ip_count >= 15) return fail(t('regapi.many'), 429)
   let body: Record<string, unknown>
   try {
     body = await request.json()

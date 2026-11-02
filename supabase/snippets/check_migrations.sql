@@ -33,7 +33,9 @@ with checks(n, name, ok) as (values
   (11, 'ИИ: лимиты в минуту и на весь портал (000013)',
      exists(select 1 from pg_trigger where tgname='ai_requests_rate_global')),
   (12, 'Realtime: закрытые каналы «в сети» и «печатает» (000014)',
-     exists(select 1 from pg_policies where schemaname='realtime' and policyname='typing_dm_read'))
+     exists(select 1 from pg_policies where schemaname='realtime' and policyname='typing_dm_read')),
+  (13, 'Вход: резерв письма сброса пароля (000015)',
+     exists(select 1 from pg_proc where proname='auth_reset_reserve'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;
