@@ -7,6 +7,8 @@ const RULES: { re: RegExp; key: Parameters<TFn>[0]; vars?: (m: RegExpMatchArray)
   { re: /Нельзя назначить мероприятие на прошедшее время/, key: 'ev.18' },
   { re: /Дата мероприятия слишком далеко/, key: 'dberr.ev_far' },
   { re: /Студент не из этой группы/, key: 'dberr.vs_group' },
+  { re: /Можно только отметить сообщение прочитанным/, key: 'dberr.dm_edit' },
+  { re: /Периоды ВСК пересекаются/, key: 'dberr.vsk_overlap' },
   { re: /Эти поля заполняет руководитель/, key: 'dberr.cw_fields' },
   { re: /Тема уже утверждена/, key: 'dberr.cw_locked' },
   { re: /Недопустимое изменение статуса/, key: 'dberr.cw_status' },

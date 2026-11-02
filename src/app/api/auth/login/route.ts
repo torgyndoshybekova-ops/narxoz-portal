@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { attemptState, clientIp, emailKey, logAttempt, LOGIN_IP_MAX, LOGIN_MAX, type AttemptState } from '@/lib/authGuard'
+import { clientIp, emailKey, logAttempt, loginBegin, loginFinish, LOGIN_IP_MAX, LOGIN_MAX } from '@/lib/authGuard'
 
 // Вход через сервер: считаем неверные пароли и после 10 подряд закрываем вход в аккаунт на 15 минут.
 export async function POST(request: Request) {
@@ -16,12 +16,13 @@ export async function POST(request: Request) {
 
   const ip = clientIp(request)
   const key = emailKey(email)
-  let st: AttemptState
+  let begun: Awaited<ReturnType<typeof loginBegin>>
   try {
-    st = await attemptState('login', key, ip)
+    begun = await loginBegin(key, ip)
   } catch {
     return NextResponse.json({ error: 'busy' }, { status: 503 })
   }
+  const { st, id, legacy } = begun
   if (st.locked_until && Date.parse(st.locked_until) > Date.now()) {
     return NextResponse.json({ locked: true, until: st.locked_until, fails: st.fails }, { status: 423 })
   }
@@ -33,14 +34,18 @@ export async function POST(request: Request) {
   const { error } = await supabase.auth.signInWithPassword({ email, password })
   if (error) {
     // слишком частые запросы к Supabase — это не неверный пароль, счётчик не трогаем
-    if (error.status === 429) return NextResponse.json({ error: 'ip' }, { status: 429 })
-    await logAttempt('login', key, ip, false)
+    if (error.status === 429) {
+      if (id !== null) await loginFinish(id, null)
+      return NextResponse.json({ error: 'ip' }, { status: 429 })
+    }
+    if (legacy) await logAttempt('login', key, ip, false)
     const fails = st.fails + 1
     if (fails >= LOGIN_MAX) {
       return NextResponse.json({ locked: true, until: new Date(Date.now() + 15 * 60_000).toISOString(), fails }, { status: 423 })
     }
     return NextResponse.json({ error: 'wrong', fails, left: LOGIN_MAX - fails }, { status: 401 })
   }
-  await logAttempt('login', key, ip, true)
+  if (id !== null) await loginFinish(id, true)
+  else await logAttempt('login', key, ip, true)
   return NextResponse.json({ ok: true })
 }

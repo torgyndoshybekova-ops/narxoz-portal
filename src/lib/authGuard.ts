@@ -37,3 +37,23 @@ export async function attemptState(kind: AttemptKind, key: string, ip: string): 
 export async function logAttempt(kind: AttemptKind, key: string, ip: string, ok: boolean) {
   await createAdminClient().rpc('auth_attempt_log', { p_kind: kind, p_key: key, p_ip: ip, p_ok: ok })
 }
+
+// Вход: проверка лимитов и запись попытки одним шагом в базе (параллельные запросы не обходят лимит).
+// Попытка сразу считается неудачной; после верного пароля помечается удачной.
+export async function loginBegin(key: string, ip: string): Promise<{ st: AttemptState; id: number | null; legacy: boolean }> {
+  const { data, error } = await createAdminClient().rpc('auth_attempt_begin', { p_key: key, p_ip: ip })
+  if (error && /PGRST202|Could not find the function|does not exist/i.test(`${error.code} ${error.message}`)) {
+    // миграция 000008 ещё не применена — прежний порядок: проверка, потом запись
+    return { st: await attemptState('login', key, ip), id: null, legacy: true }
+  }
+  if (error || !data) {
+    console.error('auth_attempt_begin', error?.message)
+    throw new Error('attempts_unavailable')
+  }
+  const d = data as AttemptState & { id?: number }
+  return { st: d, id: d.id ?? null, legacy: false }
+}
+
+export async function loginFinish(id: number, ok: boolean | null) {
+  await createAdminClient().rpc('auth_attempt_finish', { p_id: id, p_ok: ok })
+}

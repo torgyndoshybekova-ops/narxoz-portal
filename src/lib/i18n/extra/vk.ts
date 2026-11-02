@@ -134,6 +134,8 @@ export const vk = {
   'dberr.cw_stage': ['Студент может только отметить этап выполненным.', 'Студент тек кезеңді орындалды деп белгілей алады.', 'Students can only mark a stage as done.'],
   'dberr.cw_fixed': ['Нельзя менять студента, предмет и семестр.', 'Студентті, пәнді және семестрді өзгертуге болмайды.', 'Student, subject and term cannot be changed.'],
   'lg.busy': ['Сервис входа временно недоступен. Попробуйте через минуту.', 'Кіру қызметі уақытша қолжетімсіз. Бір минуттан кейін қайталаңыз.', 'Sign-in is temporarily unavailable. Try again in a minute.'],
+  'dberr.dm_edit': ['Чужое сообщение изменить нельзя.', 'Біреудің хабарламасын өзгертуге болмайды.', 'You cannot edit someone else’s message.'],
+  'dberr.vsk_overlap': ['Периоды ВСК пересекаются или идут не по порядку: ВСК 1 должен закончиться раньше начала ВСК 2.', 'АБ кезеңдері қиылысады немесе ретсіз: 1-АБ 2-АБ басталмай тұрып аяқталуы керек.', 'Midterm periods overlap or are out of order: midterm 1 must end before midterm 2 starts.'],
   'dberr.ev_far': ['Дата мероприятия слишком далеко в будущем (больше 2 лет).', 'Іс-шара күні тым алыс (2 жылдан артық).', 'Event date is too far ahead (over 2 years).'],
   'dberr.vs_sum': ['Сумма долей должна быть 100%.', 'Үлестер қосындысы 100% болуы керек.', 'Weights must add up to 100%.'],
 } as const satisfies Rows

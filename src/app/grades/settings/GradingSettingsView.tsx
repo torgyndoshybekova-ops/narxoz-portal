@@ -34,6 +34,10 @@ export default function GradingSettingsView({ initial, year, periods, subjects }
   async function save() {
     setErr('')
     if (sumV !== 100 || sumF !== 100) return setErr(t('vs.s_sum'))
+    // периоды по порядку и без пересечений (ВСК1 → ВСК2 → следующий семестр)
+    for (let i = 0; i < pr.length; i++) {
+      if (!pr[i].start || !pr[i].end || pr[i].end < pr[i].start || (i > 0 && pr[i].start <= pr[i - 1].end)) return setErr(t('dberr.vsk_overlap'))
+    }
     const supabase = createClient()
     const r1 = await supabase.from('grading_settings').update(w).eq('id', 1)
     if (r1.error) return setErr(dbMsg(r1.error.message, t))
