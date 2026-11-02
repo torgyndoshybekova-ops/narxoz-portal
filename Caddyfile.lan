@@ -8,7 +8,11 @@
 # Портал
 https://{$LAN_HOST}:{$LAN_HTTPS_PORT} {
 	tls {$LAN_CERT} {$LAN_KEY}
-	reverse_proxy 127.0.0.1:{$LAN_APP_PORT}
+	reverse_proxy 127.0.0.1:{$LAN_APP_PORT} {
+		# адрес клиента ставим сами из соединения; присланные клиентом «чужие» заголовки отбрасываем
+		header_up -X-Vercel-Forwarded-For
+		header_up X-Real-IP {remote_host}
+	}
 }
 
 # API базы (Supabase) — тот же сертификат, отдельный порт

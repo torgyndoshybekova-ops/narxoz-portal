@@ -45,6 +45,9 @@ export async function proxy(request: NextRequest) {
           supabaseResponse.cookies.set('streak_checked', today, {
             path: '/',
             maxAge: 60 * 60 * 26,
+            sameSite: 'lax',
+            httpOnly: true,
+            secure: COOKIE_SECURE,
           })
         }
       } catch {

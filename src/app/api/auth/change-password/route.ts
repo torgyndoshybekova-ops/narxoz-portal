@@ -44,5 +44,7 @@ export async function POST(request: Request) {
 
   const { error } = await supabase.auth.updateUser({ password: next })
   if (error) return NextResponse.json({ error: 'update', message: error.message }, { status: 400 })
+  // пароль сменили — выходим на всех остальных устройствах (текущая сессия остаётся)
+  await supabase.auth.signOut({ scope: 'others' }).catch(() => {})
   return NextResponse.json({ ok: true })
 }

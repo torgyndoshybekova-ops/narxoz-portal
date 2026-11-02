@@ -40,6 +40,8 @@ fi
 # внешние адреса — HTTPS через Caddy; база изнутри остаётся на localhost
 sed -i '' "s#^NEXT_PUBLIC_SUPABASE_URL=.*#NEXT_PUBLIC_SUPABASE_URL=https://$HOST:$SB_PORT#" .env.lan
 set -a; . ./.env.lan; set +a
+# по HTTPS cookie сессии должны быть с флагом Secure (флаг «без Secure» нужен только для HTTP-режима lan.sh)
+export NEXT_PUBLIC_INSECURE_COOKIES=false
 # сервер портала ходит в базу по тому же HTTPS-адресу, что и браузер (одинаковые cookie сессии),
 # поэтому доверяет нашему сертификату
 if [ "$MODE" = mkcert ]; then
@@ -49,7 +51,7 @@ else
   export NODE_EXTRA_CA_CERTS="$(pwd)/certs/lan.pem"
 fi
 
-STAMP="https $HOST:$SB_PORT $(git rev-parse --short HEAD 2>/dev/null || echo nogit)"
+STAMP="https-secure $HOST:$SB_PORT $(git rev-parse --short HEAD 2>/dev/null || echo nogit)"
 if [ ! -f .next-lan/.lan-ip ] || [ "$(cat .next-lan/.lan-ip)" != "$STAMP" ]; then
   echo "Сборка для https://$HOST:$HTTPS_PORT ..."
   npm run build

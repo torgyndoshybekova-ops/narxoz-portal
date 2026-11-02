@@ -1,13 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
 import Logo from '@/components/Logo'
 import { useI18n } from '@/lib/i18n/client'
 
 export default function ForgotPasswordPage() {
   const { t } = useI18n()
-  const supabase = createClient()
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
@@ -25,28 +23,15 @@ export default function ForgotPasswordPage() {
     setError(null)
     setLoading(true)
 
-    // не больше 3 писем на одну почту в час (проверяет сервер)
-    const gate = await fetch('/api/auth/reset-check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }).catch(() => null)
-    if (gate && (gate.status === 429 || gate.status === 503)) {
-      setLoading(false)
-      setError(gate.status === 503 ? t('lg.busy') : t('forgot.err_rate'))
-      return
-    }
-
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
-    })
-
+    // письмо отправляет сервер (там же лимит: не больше 3 писем на одну почту в час)
+    const res = await fetch('/api/auth/reset-check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }).catch(() => null)
+    const j = res ? await res.json().catch(() => ({})) : {}
     setLoading(false)
-    if (error) {
-      const m = `${error.message} ${error.code ?? ''}`.toLowerCase()
-      if (error.status === 429 || m.includes('rate limit') || m.includes('over_email_send_rate_limit')) {
-        setError(t('forgot.err_rate'))
-      } else if (m.includes('not authorized')) {
-        setError(t('forgot.err_unauth'))
-      } else {
-        setError(t('forgot.err_fail', { msg: error.message }))
-      }
+    if (!res || !res.ok) {
+      if (!res || res.status === 503) setError(t('lg.busy'))
+      else if (j.error === 'rate') setError(t('forgot.err_rate'))
+      else if (j.error === 'unauth') setError(t('forgot.err_unauth'))
+      else setError(t('forgot.err_fail', { msg: j.message || '' }))
       return
     }
     setSent(true)

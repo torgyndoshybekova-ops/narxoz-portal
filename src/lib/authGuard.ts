@@ -9,14 +9,18 @@ export const LOGIN_IP_MAX = 30 // неудачных входов с одног�
 export type AttemptKind = 'login' | 'register' | 'reset'
 export type AttemptState = { fails: number; ip_count: number; sent: number; locked_until: string | null }
 
-// Адрес клиента. На Vercel x-real-ip и x-vercel-forwarded-for выставляет сама платформа (клиент их не подменит).
-// Без такого прокси берём ПОСЛЕДНИЙ адрес из x-forwarded-for — его добавил ближайший к нам прокси,
-// а первые значения клиент может прислать сам. Лимит на аккаунт (10 попыток) от адреса не зависит.
+// Адрес клиента. Заголовкам Vercel верим только на самом Vercel: там их выставляет платформа.
+// Вне Vercel (Caddy в локальной сети) клиент мог бы прислать их сам, поэтому берём X-Real-IP,
+// который Caddy ставит из реального адреса соединения, или ПОСЛЕДНИЙ адрес из x-forwarded-for.
+// Лимит на аккаунт (10 попыток) от адреса не зависит.
 export function clientIp(req: Request) {
   const h = (k: string) => req.headers.get(k)?.trim() || ''
-  const trusted = h('x-vercel-forwarded-for').split(',')[0].trim() || (process.env.VERCEL ? h('x-real-ip') : '')
+  if (process.env.VERCEL) {
+    const v = h('x-vercel-forwarded-for').split(',')[0].trim() || h('x-real-ip')
+    if (v) return v.slice(0, 64)
+  }
   const xff = h('x-forwarded-for').split(',').map((x) => x.trim()).filter(Boolean)
-  return (trusted || xff[xff.length - 1] || h('x-real-ip') || 'local').slice(0, 64)
+  return (h('x-real-ip') || xff[xff.length - 1] || 'local').slice(0, 64)
 }
 
 // почту не храним открытым текстом — только хеш

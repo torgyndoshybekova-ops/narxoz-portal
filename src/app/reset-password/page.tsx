@@ -50,6 +50,7 @@ export default function ResetPasswordPage() {
 
     setLoading(true)
     const { error } = await supabase.auth.updateUser({ password })
+    if (!error) await supabase.auth.signOut({ scope: 'others' }).catch(() => {}) // чужие сессии больше не действуют
     setLoading(false)
 
     if (error) {
