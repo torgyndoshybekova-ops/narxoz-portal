@@ -12,11 +12,12 @@
 }
 
 :root {
-  --tint-red: var(--tint-red);
-  --tint-green: var(--tint-green);
-  --tint-amber: var(--tint-amber);
-  --tint-blue: var(--tint-blue);
-  --tint-neutral: var(--tint-neutral);
+  /* пастельные подложки статусов (в тёмной теме — свои значения ниже) */
+  --tint-red: #FDECEE;
+  --tint-green: #E7F6EC;
+  --tint-amber: #FEF3E2;
+  --tint-blue: #E8F0FB;
+  --tint-neutral: #F1EFEC;
 }
 
 html[data-theme='dark'] {
@@ -802,3 +803,164 @@ html[data-anim='off'] .fb-flash { outline: 3px solid #10b981; }
    (на телефоне не было видно крестика). Пока окно открыто, слой страницы поднимается выше. */
 main:has(.app-modal) { z-index: 60; }
 .app-modal { overscroll-behavior: contain; }
+
+/* ===== Библиотека ===== */
+@property --lib-n { syntax: '<integer>'; inherits: false; initial-value: 0; }
+@keyframes lib-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* шапка */
+.lib-hero {
+  position: relative; overflow: hidden; border-radius: 24px; padding: 20px; border: 1px solid var(--color-border);
+  background:
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--color-primary) 11%, transparent), transparent 55%),
+    radial-gradient(90% 120% at 0% 100%, color-mix(in srgb, #b45309 9%, transparent), transparent 60%),
+    var(--color-surface);
+}
+@media (min-width: 640px) { .lib-hero { padding: 26px 28px; } }
+.lib-kicker { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--color-primary); }
+.lib-stat {
+  border-radius: 16px; padding: 12px 14px; border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-surface) 82%, transparent); backdrop-filter: blur(4px);
+  animation: lib-up .5s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(.12s + var(--i, 0) * 80ms);
+}
+/* число «набегает» от нуля */
+.lib-count { --lib-n: var(--to); counter-reset: lib-n var(--lib-n); display: block; font: 800 26px/1.05 var(--font-display); animation: lib-count 1.2s cubic-bezier(.2,.8,.2,1) .25s both; }
+.lib-count::after { content: counter(lib-n); }
+@keyframes lib-count { from { --lib-n: 0; } to { --lib-n: var(--to); } }
+@media (min-width: 640px) { .lib-count { font-size: 30px; } }
+.lib-stat.is-amber .lib-count { color: #b45309; } .lib-stat.is-blue .lib-count { color: #1d4ed8; }
+.lib-stat.is-green .lib-count { color: #15803d; } .lib-stat.is-red .lib-count { color: var(--color-primary); }
+.lib-stat.is-ink .lib-count { color: var(--color-ink); }
+html[data-theme='dark'] .lib-stat.is-amber .lib-count { color: #fbbf24; }
+html[data-theme='dark'] .lib-stat.is-blue .lib-count { color: #93c5fd; }
+html[data-theme='dark'] .lib-stat.is-green .lib-count { color: #86efac; }
+
+/* полка */
+.lib-shelf { position: relative; padding-top: 10px; }
+.lib-shelf-book {
+  position: relative; display: block; border-radius: 2px 3px 1px 1px; transform-origin: bottom center;
+  box-shadow: inset -3px 0 0 rgba(0,0,0,.18), inset 2px 0 0 rgba(255,255,255,.16);
+  animation: lib-book-in .6s cubic-bezier(.3,1.35,.5,1) backwards;
+}
+.lib-shelf-book i { position: absolute; left: 22%; right: 22%; top: 14%; height: 3px; border-radius: 2px; background: rgba(255,215,130,.8); box-shadow: 0 6px 0 rgba(255,215,130,.45); }
+@keyframes lib-book-in { from { transform: translateY(28px) scaleY(.55); opacity: 0; } to { transform: none; opacity: 1; } }
+/* одна книга время от времени «выдвигается» из ряда */
+.lib-shelf-pull { animation: lib-book-in .6s cubic-bezier(.3,1.35,.5,1) backwards, lib-pull 7s ease-in-out 2.4s infinite; }
+@keyframes lib-pull { 0%, 72%, 100% { transform: none; } 79%, 90% { transform: translateY(-16px); } }
+/* последняя книга опирается на соседнюю, как на настоящей полке */
+.lib-shelf-lean { margin-left: 13px; transform-origin: bottom right; transform: rotate(-11deg); animation: lib-lean-in .9s cubic-bezier(.3,1.35,.5,1) backwards; }
+@keyframes lib-lean-in { from { transform: translateY(28px); opacity: 0; } 55% { transform: rotate(0); opacity: 1; } to { transform: rotate(-11deg); } }
+.lib-shelf-board { height: 8px; border-radius: 3px; margin-top: -1px; background: linear-gradient(#a16207, #78350f); box-shadow: 0 7px 12px -6px rgba(0,0,0,.45); }
+
+/* обложка */
+.lib-cover {
+  transform-origin: left center; transition: transform .4s cubic-bezier(.2,.8,.2,1), box-shadow .4s;
+  box-shadow: 0 1px 2px rgba(0,0,0,.2), 4px 6px 14px -6px rgba(0,0,0,.45);
+}
+.lib-cover-spine { position: absolute; inset: 0 auto 0 0; width: 9%; background: linear-gradient(90deg, rgba(0,0,0,.38), rgba(255,255,255,.14) 70%, rgba(0,0,0,.18)); }
+.lib-cover-shine { position: absolute; inset: 0; background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,.22) 50%, transparent 62%); transform: translateX(-130%); transition: transform .9s ease; }
+.lib-cover-rule { display: block; height: 2px; width: 46%; border-radius: 1px; background: #f5d38a; opacity: .9; }
+/* при наведении книга «приоткрывается» */
+.lib-card:hover .lib-cover { transform: perspective(520px) rotateY(-16deg) translateX(2px); box-shadow: 0 1px 2px rgba(0,0,0,.2), 12px 10px 22px -8px rgba(0,0,0,.45); }
+.lib-card:hover .lib-cover-shine { transform: translateX(130%); }
+
+/* карточка книги */
+.lib-card {
+  position: relative; display: flex; flex-direction: column; justify-content: space-between;
+  border-radius: 20px; padding: 16px; background: var(--color-surface); border: 1px solid var(--color-border);
+  box-shadow: 0 1px 2px rgba(0,0,0,.04); transition: transform .25s ease, box-shadow .25s ease, border-color .25s;
+  animation: lib-up .5s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--i, 0) * 45ms);
+}
+.lib-card:hover { transform: translateY(-3px); box-shadow: 0 16px 32px -18px rgba(0,0,0,.35); }
+.lib-card.is-found { border-color: #10b981; box-shadow: 0 0 0 4px rgba(16,185,129,.35); }
+.lib-tag { display: inline-block; font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--color-primary); }
+.lib-bar { height: 6px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--color-ink) 9%, transparent); }
+.lib-bar span { display: block; height: 100%; border-radius: inherit; transform-origin: left; animation: lib-bar .9s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(.25s + var(--i, 0) * 45ms); }
+@keyframes lib-bar { from { transform: scaleX(0); } }
+
+/* панель: категории, поиск, сканер */
+.lib-chip {
+  display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 7px 8px 7px 14px;
+  font-size: 12px; font-weight: 700; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-ink);
+  transition: background .2s, color .2s, border-color .2s, transform .15s;
+}
+.lib-chip:hover { transform: translateY(-1px); } .lib-chip:active { transform: scale(.96); }
+.lib-chip.is-on { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+.lib-chip-n { min-width: 20px; padding: 1px 6px; border-radius: 999px; font-size: 10.5px; text-align: center; background: color-mix(in srgb, currentColor 14%, transparent); }
+.lib-search {
+  display: flex; flex: 1; min-width: 0; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 14px;
+  border: 1px solid var(--color-border); background: var(--color-surface); transition: border-color .2s, box-shadow .2s;
+}
+.lib-search:focus-within { border-color: var(--color-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 18%, transparent); }
+.lib-search input { flex: 1; min-width: 0; background: transparent; outline: none; font-size: 13px; color: var(--color-ink); }
+@media (min-width: 640px) { .lib-search { flex: none; width: 240px; } }
+.lib-scan-btn {
+  position: relative; overflow: hidden; display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; padding: 10px 14px; border-radius: 14px;
+  font-size: 12.5px; font-weight: 700; color: #fff; background: linear-gradient(135deg, #047857, #10b981); box-shadow: 0 8px 18px -10px #059669;
+  transition: transform .15s, box-shadow .2s;
+}
+.lib-scan-btn:hover { transform: translateY(-1px); box-shadow: 0 12px 22px -10px #059669; }
+/* бегущая «линия сканера» */
+.lib-scan-btn::after { content: ''; position: absolute; left: 8%; right: 8%; top: 50%; height: 2px; border-radius: 2px; background: rgba(255,255,255,.75); box-shadow: 0 0 8px #fff; opacity: .55; animation: lib-scanline 2.6s ease-in-out infinite; }
+@keyframes lib-scanline { 0%, 100% { transform: translateY(-11px); } 50% { transform: translateY(11px); } }
+
+/* состояния и кнопки */
+.lib-state { display: inline-flex; align-items: center; gap: 6px; border-radius: 12px; padding: 7px 11px; font-size: 12px; font-weight: 700; }
+.lib-state.is-good { background: var(--tint-green); color: #15803d; } .lib-state.is-bad { background: var(--tint-red); color: #b91c1c; }
+.lib-state.is-info { background: var(--tint-blue); color: #1d4ed8; } .lib-state.is-wait { background: var(--tint-amber); color: #b45309; }
+html[data-theme='dark'] .lib-state.is-good { color: #86efac; } html[data-theme='dark'] .lib-state.is-bad { color: #fca5a5; }
+html[data-theme='dark'] .lib-state.is-info { color: #93c5fd; } html[data-theme='dark'] .lib-state.is-wait { color: #fcd34d; }
+.lib-hourglass { animation: lib-flip 2.6s ease-in-out infinite; }
+@keyframes lib-flip { 0%, 40% { transform: rotate(0); } 50%, 90% { transform: rotate(180deg); } 100% { transform: rotate(360deg); } }
+.lib-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 12px; padding: 8px 14px; font-size: 12.5px; font-weight: 700; transition: transform .15s, box-shadow .2s, background .2s, opacity .2s; }
+.lib-btn:active { transform: scale(.96); }
+.lib-btn.is-primary { background: var(--color-primary); color: #fff; box-shadow: 0 8px 18px -12px var(--color-primary); }
+.lib-btn.is-primary:hover { transform: translateY(-1px); box-shadow: 0 12px 22px -12px var(--color-primary); }
+.lib-btn.is-primary:disabled { opacity: .4; transform: none; box-shadow: none; cursor: not-allowed; }
+.lib-btn.is-ghost-red { border: 1px solid #fecaca; background: #fef2f2; color: #dc2626; }
+html[data-theme='dark'] .lib-btn.is-ghost-red { border-color: #7f1d1d; background: #3b0d0d; color: #fca5a5; }
+.lib-btn.is-ghost { border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-ink); }
+.lib-btn.is-dark { background: var(--color-ink); color: var(--color-surface); }
+.lib-btn.is-locked { cursor: not-allowed; background: color-mix(in srgb, var(--color-ink) 6%, transparent); color: color-mix(in srgb, var(--color-ink) 45%, transparent); }
+.lib-btn.is-locked:hover { background: var(--tint-red); color: #dc2626; }
+
+/* пустая выдача */
+.lib-empty { display: flex; flex-direction: column; align-items: center; padding: 48px 16px; text-align: center; border-radius: 20px; border: 1.5px dashed var(--color-border); color: var(--color-ink); animation: lib-up .4s ease backwards; }
+
+/* «лимит превышен» — встряхивание */
+@keyframes lib-shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+.animate-shake { animation: lib-shake .5s cubic-bezier(.36,.07,.19,.97) both; border-color: #ef4444 !important; box-shadow: 0 0 0 2px rgba(239,68,68,.2) !important; }
+
+/* очереди библиотекаря и «мои книги» */
+.lib-section-title { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font: 800 17px/1.2 var(--font-display); color: var(--color-ink); }
+.lib-section-title small { font: 700 12px/1 var(--font-sans); opacity: .5; }
+.lib-dot { position: relative; width: 9px; height: 9px; border-radius: 999px; flex-shrink: 0; }
+.lib-dot::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: lib-ping 2.2s ease-out infinite; }
+@keyframes lib-ping { from { transform: scale(1); opacity: .6; } to { transform: scale(2.8); opacity: 0; } }
+.lib-row {
+  display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 18px;
+  background: var(--color-surface); border: 1px solid var(--color-border); transition: box-shadow .2s, border-color .2s;
+  animation: lib-up .45s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--i, 0) * 50ms);
+}
+@media (min-width: 640px) { .lib-row { flex-direction: row; align-items: center; justify-content: space-between; padding: 14px 18px; } }
+.lib-row:hover { box-shadow: 0 12px 26px -18px rgba(0,0,0,.4); }
+.lib-row.is-overdue { border-color: #fecaca; background: color-mix(in srgb, #ef4444 5%, var(--color-surface)); }
+html[data-theme='dark'] .lib-row.is-overdue { border-color: #7f1d1d; }
+.lib-row.is-inline { flex-direction: row; align-items: center; justify-content: space-between; }
+.lib-row.is-start { justify-content: flex-start; }
+.lib-avatar { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; font-size: 9.5px; font-weight: 800; color: #fff; flex-shrink: 0; }
+.lib-date { border-radius: 12px; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-ink); padding: 6px 10px; font-size: 12px; font-weight: 600; }
+.lib-panel { border-radius: 20px; border: 1px solid var(--color-border); background: var(--color-surface); overflow: hidden; }
+.lib-panel summary::-webkit-details-marker { display: none; }
+.lib-panel[open] .lib-chev { transform: rotate(180deg); }
+.lib-chev { transition: transform .25s ease; }
+.lib-field { width: 100%; border-radius: 12px; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-ink); padding: 9px 12px; font-size: 13px; outline: none; transition: border-color .2s, box-shadow .2s; }
+.lib-field:focus { border-color: var(--color-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 16%, transparent); }
+.lib-label { display: block; margin-bottom: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; opacity: .55; }
+
+/* если в системе включено «уменьшение движения» */
+@media (prefers-reduced-motion: reduce) {
+  .lib-card, .lib-stat, .lib-row, .lib-empty, .lib-bar span, .lib-shelf-book, .lib-shelf-pull, .lib-shelf-lean,
+  .lib-hourglass, .lib-dot::after, .lib-scan-btn::after, .lib-count { animation: none !important; }
+  .lib-card:hover, .lib-card:hover .lib-cover { transform: none; }
+}

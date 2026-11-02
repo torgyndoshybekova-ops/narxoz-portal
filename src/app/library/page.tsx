@@ -8,7 +8,9 @@ import LibraryCatalog from '@/components/LibraryCatalog'
 import BookQrButton from '@/components/BookQrButton'
 import { CATEGORY_LABEL, CATEGORIES, LOAN_STATUS } from '@/lib/library'
 import { fmtDate } from '@/lib/thesis'
-import { BookMarked, Plus, Check, X as XIcon, AlertCircle, Calendar, User, BookOpen, Clock, Sparkles, FileText, QrCode, Hash } from 'lucide-react'
+import { Check, AlertCircle, Clock3, Sparkles, FileText, Hash, ChevronDown, Inbox, PackageCheck, BookOpenCheck, Undo2 } from 'lucide-react'
+import LibraryHero from '@/components/library/LibraryHero'
+import BookCover, { clothOf } from '@/components/library/BookCover'
 import { StandardReaderPolicy, ExtendedReaderPolicy } from '@/lib/library-domain'
 import { getI18n } from '@/lib/i18n/server'
 import { almatyToday } from '@/lib/dates'
@@ -247,22 +249,6 @@ export default async function LibraryPage() {
   const shell = { role: profile.role, userName: profile.full_name || profile.email, avatarUrl: profile.avatar_url }
   const wrap = 'mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8'
 
-  const header = (title: string, subtitle: string) => (
-    <div className="mb-8 flex items-center justify-between border-b border-gray-200 pb-5">
-      <div className="flex items-center gap-3.5">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-          <BookMarked size={24} />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900" style={{ fontFamily: 'var(--font-display)' }}>
-            {title}
-          </h1>
-          <p className="text-sm text-gray-500">{subtitle}</p>
-        </div>
-      </div>
-    </div>
-  )
-
   const [booksRes, reservedRes] = await Promise.all([
     supabase.from('books').select('id, title, author, category, total_copies, cover_url, isbn, pdf_url').order('title'),
     supabase.from('book_loans').select('book_id, status').in('status', RESERVED_STATUSES),
@@ -271,227 +257,181 @@ export default async function LibraryPage() {
   const reservedCount = new Map<string, number>()
   for (const l of reservedRes.data ?? []) reservedCount.set(l.book_id, (reservedCount.get(l.book_id) ?? 0) + 1)
   const catalog = books.map((b) => ({ ...b, available: Math.max(0, b.total_copies - (reservedCount.get(b.id) ?? 0)) }))
+  const freeTotal = catalog.reduce((s, b) => s + b.available, 0)
 
   const today = almatyToday()
+  // сколько дней до срока (отрицательное — просрочка)
+  const daysTo = (d: string) => Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86400000)
+  const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?'
 
+  // ======================= БИБЛИОТЕКАРЬ =======================
   if (profile.role === 'library' || profile.role === 'admin') {
     const { data: loans } = await supabase
       .from('book_loans')
-      .select('*, books(title), profiles!book_loans_student_id_fkey(full_name, email)')
+      .select('*, books(title, author, cover_url), profiles!book_loans_student_id_fkey(full_name, email)')
       .order('requested_at', { ascending: false })
 
     const all = loans ?? []
     const requested = all.filter((l) => l.status === 'requested')
     const approved = all.filter((l) => l.status === 'approved')
     const issued = all.filter((l) => ['issued', 'active', 'borrowed', 'taken'].includes(l.status))
+      .sort((a, b) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999'))
+    const overdueCount = issued.filter((l) => l.due_date && l.due_date < today).length
 
     const personOf = (l: (typeof all)[number]) => {
       const p = Array.isArray(l.profiles) ? l.profiles[0] : l.profiles
       return p?.full_name || p?.email || '—'
     }
-    const titleOf = (l: (typeof all)[number]) => {
+    const bookOf = (l: (typeof all)[number]) => {
       const b = Array.isArray(l.books) ? l.books[0] : l.books
-      return b?.title || '—'
+      return { title: b?.title || '—', author: b?.author ?? null, cover: b?.cover_url ?? null }
     }
+    // строка очереди: обложка, книга, читатель
+    const who = (l: (typeof all)[number], extra?: React.ReactNode) => {
+      const b = bookOf(l)
+      const name = personOf(l)
+      return (
+        <div className="flex min-w-0 items-center gap-3.5">
+          <BookCover title={b.title} author={b.author} coverUrl={b.cover} size="sm" />
+          <div className="min-w-0">
+            <div className="truncate text-sm font-bold" style={{ color: 'var(--color-ink)' }}>{b.title}</div>
+            <div className="mt-1 flex items-center gap-1.5 text-xs opacity-75">
+              <span className="lib-avatar" style={{ background: clothOf(name)[1] }}>{initials(name)}</span>
+              <span className="truncate">{name}</span>
+            </div>
+            {extra}
+          </div>
+        </div>
+      )
+    }
+    const section = (dot: string, title: string, n: number) => (
+      <h2 className="lib-section-title"><span className="lib-dot" style={{ background: dot }} /> {title} <small>{n}</small></h2>
+    )
 
     return (
       <AppShell {...shell}>
         <div className={wrap}>
-          {header(t('ev.45'), t('ev.46'))}
+          <LibraryHero kicker={t('lib.kicker')} title={t('ev.45')} subtitle={t('ev.46')} stats={[
+            { value: requested.length, label: t('adm.90'), tone: 'amber' },
+            { value: approved.length, label: t('ev.47'), tone: 'blue' },
+            { value: issued.length, label: overdueCount ? t('lib.issued_overdue', { n: overdueCount }) : t('ev.48'), tone: overdueCount ? 'red' : 'green' },
+          ]} />
 
-          <div className="mb-8 grid grid-cols-3 gap-4">
-            {[
-              { label: t('adm.90'), value: requested.length, bg: 'bg-amber-50 border-amber-200 text-amber-800' },
-              { label: t('ev.47'), value: approved.length, bg: 'bg-blue-50 border-blue-200 text-blue-800' },
-              { label: t('ev.48'), value: issued.length, bg: 'bg-primary/5 border-primary/20 text-primary' },
-            ].map((s) => (
-              <div key={s.label} className={`rounded-2xl border p-5 shadow-sm ${s.bg}`}>
-                <div className="text-3xl font-extrabold" style={{ fontFamily: 'var(--font-display)' }}>{s.value}</div>
-                <div className="text-xs font-semibold opacity-80 mt-1">{s.label}</div>
-              </div>
-            ))}
-          </div>
+          {requested.length + approved.length + issued.length === 0 && (
+            <div className="lib-empty mb-8"><Inbox size={34} className="opacity-40" /><p className="mt-3 font-semibold">{t('lib.queue_empty')}</p></div>
+          )}
 
           {requested.length > 0 && (
-            <div className="mb-8">
-              <h2 className="mb-4 text-lg font-bold text-gray-900 flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-amber-500"></span> {t('ev.49')}
-              </h2>
-              <div className="grid grid-cols-1 gap-3.5">
-                {requested.map((l) => (
-                  <form key={l.id} id={`loan-${l.id}`} action={approveLoan} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm hover:border-gray-300 transition">
+            <section className="mb-8">
+              {section('#f59e0b', t('ev.49'), requested.length)}
+              <div className="grid gap-3">
+                {requested.map((l, i) => (
+                  <form key={l.id} id={`loan-${l.id}`} action={approveLoan} className="lib-row" style={{ ['--i' as string]: i }}>
                     <input type="hidden" name="loan_id" value={l.id} />
-                    <div className="flex items-start gap-3.5">
-                      <div className="mt-0.5 rounded-xl bg-gray-100 p-2 text-gray-600"><User size={18} /></div>
-                      <div>
-                        <div className="text-sm font-bold text-gray-900">{personOf(l)}</div>
-                        <div className="text-sm text-gray-600 font-medium mt-0.5 flex items-center gap-1.5"><BookOpen size={14} className="text-gray-400" /> {titleOf(l)}</div>
-                        <div className="text-xs text-gray-400 mt-1">{t('lib.requested', { date: fmtDate(l.requested_at) })}</div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2.5 self-end sm:self-center">
-                      <button type="submit" formAction={rejectLoan} className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-50 transition">
-                        {t('ev.50')}
-                      </button>
-                      <button type="submit" className="rounded-xl bg-primary px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-primary-dark transition flex items-center gap-1.5">
-                        <Check size={15} /> {t('ev.51')}
-                      </button>
+                    {who(l, <div className="mt-1 text-[11px] opacity-50">{t('lib.requested', { date: fmtDate(l.requested_at) })}</div>)}
+                    <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
+                      <button type="submit" formAction={rejectLoan} className="lib-btn is-ghost">{t('ev.50')}</button>
+                      <button type="submit" className="lib-btn is-primary"><Check size={15} /> {t('ev.51')}</button>
                     </div>
                   </form>
                 ))}
               </div>
-            </div>
+            </section>
           )}
 
           {approved.length > 0 && (
-            <div className="mb-8">
-              <h2 className="mb-4 text-lg font-bold text-gray-900 flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-blue-500"></span> {t('ev.52')}
-              </h2>
-              <div className="grid grid-cols-1 gap-3.5">
-                {approved.map((l) => (
-                  <form key={l.id} id={`loan-${l.id}`} action={issueLoan} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <section className="mb-8">
+              {section('#3b82f6', t('ev.52'), approved.length)}
+              <div className="grid gap-3">
+                {approved.map((l, i) => (
+                  <form key={l.id} id={`loan-${l.id}`} action={issueLoan} className="lib-row" style={{ ['--i' as string]: i }}>
                     <input type="hidden" name="loan_id" value={l.id} />
-                    <div className="flex items-center gap-3.5">
-                      <div className="rounded-xl bg-blue-50 p-2.5 text-blue-600"><Calendar size={18} /></div>
-                      <div>
-                        <div className="text-sm font-bold text-gray-900">{personOf(l)}</div>
-                        <div className="text-sm text-gray-600 font-medium mt-0.5">{titleOf(l)}</div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3 self-end sm:self-center">
-                      <div className="flex flex-col">
-                        <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">{t('ev.53')}</span>
-                        <input
-                          type="date"
-                          name="due_date"
-                          min={today}
-                          defaultValue={new Date(nowMs() + 14 * 86400000).toISOString().slice(0, 10)}
-                          className="rounded-xl border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-800 shadow-sm focus:border-primary focus:outline-none"
-                          required
-                        />
-                      </div>
-                      <button type="submit" className="mt-5 rounded-xl bg-primary px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-primary-dark transition">
-                        {t('ev.54')}
-                      </button>
+                    {who(l)}
+                    <div className="flex shrink-0 items-end gap-2 self-end sm:self-center">
+                      <label className="flex flex-col">
+                        <span className="lib-label" style={{ marginBottom: 4 }}>{t('ev.53')}</span>
+                        <input type="date" name="due_date" min={today} required className="lib-date"
+                          defaultValue={new Date(nowMs() + 14 * 86400000).toISOString().slice(0, 10)} />
+                      </label>
+                      <button type="submit" className="lib-btn is-primary"><PackageCheck size={15} /> {t('ev.54')}</button>
                     </div>
                   </form>
                 ))}
               </div>
-            </div>
+            </section>
           )}
 
           {issued.length > 0 && (
-            <div className="mb-8">
-              <h2 className="mb-4 text-lg font-bold text-gray-900 flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500"></span> {t('ev.55')}
-              </h2>
-              <div className="grid grid-cols-1 gap-3.5">
-                {issued.map((l) => {
-                  const overdue = l.due_date && l.due_date < today
+            <section className="mb-8">
+              {section('#10b981', t('ev.55'), issued.length)}
+              <div className="grid gap-3">
+                {issued.map((l, i) => {
+                  const left = l.due_date ? daysTo(l.due_date) : null
+                  const overdue = left !== null && left < 0
                   return (
-                    <form key={l.id} id={`loan-${l.id}`} action={returnLoan} className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border p-5 shadow-sm ${overdue ? 'border-red-200 bg-red-50/40' : 'border-gray-200 bg-white'}`}>
+                    <form key={l.id} id={`loan-${l.id}`} action={returnLoan} className={`lib-row ${overdue ? 'is-overdue' : ''}`} style={{ ['--i' as string]: i }}>
                       <input type="hidden" name="loan_id" value={l.id} />
-                      <div>
-                        <div className="text-sm font-bold text-gray-900">{personOf(l)} <span className="text-gray-400 font-normal">· {titleOf(l)}</span></div>
-                        <div className={`text-xs font-semibold mt-1 flex items-center gap-1 ${overdue ? 'text-red-600' : 'text-gray-500'}`}>
-                          {overdue ? <Clock size={14} /> : null}
-                          {overdue ? t('lib.overdue_due', { date: fmtDate(l.due_date) }) : t('lib.return_by', { date: l.due_date ? fmtDate(l.due_date) : '—' })}
+                      {who(l, (
+                        <div className={`mt-1 flex items-center gap-1 text-[11px] font-semibold ${overdue ? 'text-red-600' : left !== null && left <= 2 ? 'text-amber-600' : 'opacity-60'}`}>
+                          <Clock3 size={12} />
+                          {overdue ? t('lib.overdue_days', { n: -left!, date: fmtDate(l.due_date) })
+                            : left === 0 ? t('lib.due_today')
+                            : l.due_date ? t('lib.days_left', { n: left!, date: fmtDate(l.due_date) }) : '—'}
                         </div>
-                      </div>
-                      <button type="submit" className="rounded-xl bg-gray-900 px-4 py-2 text-xs font-semibold text-white hover:bg-gray-800 transition">
-                        {t('ev.56')}
-                      </button>
+                      ))}
+                      <button type="submit" className="lib-btn is-dark shrink-0 self-end sm:self-center"><Undo2 size={15} /> {t('ev.56')}</button>
                     </form>
                   )
                 })}
               </div>
-            </div>
+            </section>
           )}
 
-          <details className="mb-8 rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden group">
-            <summary className="flex cursor-pointer list-none items-center justify-between px-6 py-4 text-sm font-bold text-gray-900 hover:bg-gray-50 transition">
-              <span className="flex items-center gap-2 text-primary">
-                <Sparkles size={18} /> {t('ev.57')}
-              </span>
-              <span className="text-xs text-gray-400 group-open:rotate-180 transition-transform">▼</span>
+          {/* добавление книги */}
+          <details className="lib-panel mb-8">
+            <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 text-sm font-bold" style={{ color: 'var(--color-primary)' }}>
+              <span className="flex items-center gap-2"><Sparkles size={18} /> {t('ev.57')}</span>
+              <ChevronDown size={18} className="lib-chev opacity-60" />
             </summary>
-            <form action={addBook} className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-gray-100 p-6 bg-gray-50/50">
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1.5">{t('ev.58')}</label>
-                <input name="isbn" placeholder={t('ev.59')} className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-primary focus:outline-none" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1.5">{t('ev.60')}</label>
-                <input name="pdf_url" type="url" placeholder="https://example.com/book.pdf" className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-primary focus:outline-none" />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-gray-700 mb-1.5">{t('ev.61')}</label>
-                <input name="title" placeholder={t('ev.62')} className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-primary focus:outline-none" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1.5">{t('ev.63')}</label>
-                <input name="author" placeholder={t('ev.64')} className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-primary focus:outline-none" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1.5">{t('ev.65')}</label>
-                <select name="category" className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-primary focus:outline-none">
-                  {CATEGORIES.map((c) => <option key={c} value={c}>{t(CATEGORY_LABEL[c])}</option>)}
-                </select>
-              </div>
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-gray-700 mb-1.5">{t('ev.66')}</label>
-                <input type="number" name="total_copies" min={1} defaultValue={1} className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs text-gray-900 shadow-sm focus:border-primary focus:outline-none" />
-              </div>
-              <div className="sm:col-span-2 flex justify-end mt-2">
-                <button type="submit" className="rounded-xl bg-primary px-6 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-primary-dark transition">
-                  {t('ev.67')}
-                </button>
-              </div>
+            <form action={addBook} className="grid grid-cols-1 gap-4 border-t p-5 sm:grid-cols-2" style={{ borderColor: 'var(--color-border)' }}>
+              <label><span className="lib-label">{t('ev.58')}</span><input name="isbn" inputMode="numeric" placeholder={t('ev.59')} className="lib-field" /></label>
+              <label><span className="lib-label">{t('ev.60')}</span><input name="pdf_url" type="url" placeholder="https://example.com/book.pdf" className="lib-field" /></label>
+              <label className="sm:col-span-2"><span className="lib-label">{t('ev.61')}</span><input name="title" placeholder={t('ev.62')} className="lib-field" /></label>
+              <label><span className="lib-label">{t('ev.63')}</span><input name="author" placeholder={t('ev.64')} className="lib-field" /></label>
+              <label><span className="lib-label">{t('ev.65')}</span>
+                <select name="category" className="lib-field">{CATEGORIES.map((c) => <option key={c} value={c}>{t(CATEGORY_LABEL[c])}</option>)}</select>
+              </label>
+              <label><span className="lib-label">{t('ev.66')}</span><input type="number" name="total_copies" min={1} max={500} defaultValue={1} className="lib-field" /></label>
+              <div className="flex items-end justify-end"><button type="submit" className="lib-btn is-primary w-full sm:w-auto"><Sparkles size={15} /> {t('ev.67')}</button></div>
+              <p className="text-xs opacity-55 sm:col-span-2">{t('lib.isbn_hint')}</p>
             </form>
           </details>
 
-          <h2 className="mb-4 text-lg font-bold text-gray-900">{t('ev.68', { length: catalog.length })}</h2>
-          <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+          {/* фонд */}
+          <h2 className="lib-section-title"><BookOpenCheck size={18} style={{ color: 'var(--color-primary)' }} /> {t('lib.fund')} <small>{catalog.length}</small></h2>
+          <div className="grid gap-3">
             {catalog.map((b, i) => {
+              const pct = b.total_copies > 0 ? Math.round((b.available / b.total_copies) * 100) : 0
               return (
-                <div key={b.id} id={`book-${b.id}`} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-6 py-4 hover:bg-gray-50 transition" style={i > 0 ? { borderTop: '1px solid #F3F4F6' } : undefined}>
-                  <div className="flex items-center gap-4 min-w-0">
-                    {b.cover_url ? (
-                      <img src={b.cover_url} alt="" className="h-14 w-10 object-cover rounded-md shadow-sm shrink-0 border border-gray-100" />
-                    ) : (
-                      <div className="flex h-14 w-10 shrink-0 items-center justify-center rounded-md bg-primary/5 text-primary">
-                        <BookOpen size={20} />
-                      </div>
-                    )}
+                <div key={b.id} id={`book-${b.id}`} className="lib-row" style={{ ['--i' as string]: Math.min(i, 14) }}>
+                  <div className="flex min-w-0 items-center gap-3.5">
+                    <BookCover title={b.title} author={b.author} coverUrl={b.cover_url} size="sm" />
                     <div className="min-w-0">
-                      <div className="text-sm font-bold text-gray-900 truncate">{b.title}</div>
-                      <div className="text-xs text-gray-500 mt-0.5 flex flex-wrap items-center gap-2">
+                      <div className="truncate text-sm font-bold" style={{ color: 'var(--color-ink)' }}>{b.title}</div>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs opacity-70">
                         <span>{b.author || t('ev.69')}</span>
-                        <span>·</span>
-                        <span className="font-medium text-primary">{CATEGORY_LABEL[b.category] ? t(CATEGORY_LABEL[b.category]) : b.category}</span>
-                      </div>
-                      
-                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px]">
-                        {b.isbn && (
-                          <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-2 py-0.5 font-semibold text-amber-800 border border-amber-200/60">
-                            <Hash size={11} /> ISBN: {b.isbn}
-                          </span>
-                        )}
-                        {b.pdf_url && (
-                          <a href={b.pdf_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-0.5 font-bold text-blue-700 hover:bg-blue-100 transition">
-                            <FileText size={11} /> {t('ev.70')}
-                          </a>
-                        )}
+                        <span className="lib-tag" style={{ fontSize: 10 }}>{CATEGORY_LABEL[b.category] ? t(CATEGORY_LABEL[b.category]) : b.category}</span>
+                        {b.isbn && <span className="inline-flex items-center gap-0.5"><Hash size={11} />{b.isbn}</span>}
+                        {b.pdf_url && <a href={b.pdf_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-bold text-blue-600 hover:underline"><FileText size={11} /> PDF</a>}
                       </div>
                     </div>
                   </div>
-
-                  <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
+                  <div className="flex shrink-0 items-center gap-3 self-end sm:self-center">
+                    <div className="w-28">
+                      <div className="text-right text-[11px] font-semibold opacity-70">{t('lib.avail', { a: b.available, b: b.total_copies })}</div>
+                      <div className="lib-bar mt-1"><span style={{ width: `${pct}%`, background: b.available === 0 ? '#dc2626' : '#16a34a' }} /></div>
+                    </div>
                     <BookQrButton bookId={b.id} title={b.title} author={b.author} />
-                    <span className="rounded-full px-3 py-1 text-xs font-semibold bg-gray-100 text-gray-700">
-                      {t('ev.73', { available: b.available, total_copies: b.total_copies })}
-                    </span>
                   </div>
                 </div>
               )
@@ -502,25 +442,26 @@ export default async function LibraryPage() {
     )
   }
 
+  // ======================= ЧИТАТЕЛЬ =======================
   const { data: myLoansRaw } = await supabase
     .from('book_loans')
-    .select('*, books(title)')
+    .select('*, books(title, author, cover_url)')
     .eq('student_id', user.id)
     .order('requested_at', { ascending: false })
 
   const myLoans = myLoansRaw ?? []
   const activeByBook: Record<string, { id: string; status: 'requested' | 'approved' | 'issued'; due_date: string | null }> = {}
-  
+
   let activeLoansCount = 0
   let hasOverdueBooks = false
+  let onHands = 0
 
   for (const l of myLoans) {
     if (ACTIVE_LOAN_STATUSES.includes(l.status)) {
       activeLoansCount++
-      activeByBook[l.book_id] = { id: l.id, status: (l.status as any), due_date: l.due_date }
-      if (l.due_date && l.due_date < today) {
-        hasOverdueBooks = true
-      }
+      activeByBook[l.book_id] = { id: l.id, status: l.status as 'requested' | 'approved' | 'issued', due_date: l.due_date }
+      if (['issued', 'active', 'borrowed', 'taken'].includes(l.status)) onHands++
+      if (l.due_date && l.due_date < today) hasOverdueBooks = true
     }
   }
 
@@ -531,22 +472,19 @@ export default async function LibraryPage() {
   return (
     <AppShell {...shell}>
       <div className={wrap}>
-        {header(t('ev.74'), t('ev.75'))}
+        <LibraryHero kicker={t('lib.kicker')} title={t('ev.74')} subtitle={t('ev.75')} stats={[
+          { value: catalog.length, label: t('lib.stat_books'), tone: 'ink' },
+          { value: freeTotal, label: t('lib.stat_free'), tone: 'green' },
+          { value: onHands, label: t('lib.stat_mine', { max: userMaxLimit }), tone: hasOverdueBooks ? 'red' : 'blue' },
+        ]} />
 
-        {hasOverdueBooks && (
-          <div className="mb-6 flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 shadow-sm">
+        {(hasOverdueBooks || isLimitReached) && (
+          <div className="lib-row is-overdue is-inline is-start mb-6 gap-3 text-sm" style={{ ['--i' as string]: 0 }}>
             <AlertCircle size={20} className="shrink-0 text-red-600" />
-            <div>
-              <span className="font-bold">{t('ev.76')}</span> {t('lib.debt')}
-            </div>
-          </div>
-        )}
-
-        {isLimitReached && !hasOverdueBooks && (
-          <div className="mb-6 flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 shadow-sm">
-            <AlertCircle size={20} className="shrink-0 text-red-600" />
-            <div>
-              <span className="font-bold">{t('ev.77', { activeLoansCount, userMaxLimit })}</span> {t('ev.78')}
+            <div style={{ color: 'var(--color-ink)' }}>
+              {hasOverdueBooks
+                ? <><span className="font-bold">{t('ev.76')}</span> {t('lib.debt')}</>
+                : <><span className="font-bold">{t('ev.77', { activeLoansCount, userMaxLimit })}</span> {t('ev.78')}</>}
             </div>
           </div>
         )}
@@ -554,29 +492,32 @@ export default async function LibraryPage() {
         <LibraryCatalog books={catalog} myLoans={activeByBook} requestAction={requestBook} cancelAction={cancelLoan} isLimitReached={isLimitReached} />
 
         {myLoans.length > 0 && (
-          <div className="mt-10">
-            <h2 className="mb-4 text-lg font-bold text-gray-900">{t('ev.79')}</h2>
-            <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+          <section className="mt-10">
+            <h2 className="lib-section-title"><BookOpenCheck size={18} style={{ color: 'var(--color-primary)' }} /> {t('ev.79')} <small>{myLoans.length}</small></h2>
+            <div className="grid gap-2.5">
               {myLoans.map((l, i) => {
                 const st = LOAN_STATUS[l.status] ?? LOAN_STATUS.requested
                 const book = Array.isArray(l.books) ? l.books[0] : l.books
-                const isOverdue = l.due_date && l.due_date < today && ['issued', 'active', 'borrowed', 'taken'].includes(l.status)
+                const isOverdue = !!l.due_date && l.due_date < today && ['issued', 'active', 'borrowed', 'taken'].includes(l.status)
                 return (
-                  <div key={l.id} className="flex items-center justify-between px-6 py-4" style={i > 0 ? { borderTop: '1px solid #F3F4F6' } : undefined}>
-                    <div className="min-w-0">
-                      <div className="text-sm font-bold text-gray-900 truncate">{book?.title ?? '—'}</div>
-                      <div className="text-xs text-gray-400 mt-0.5">
-                        {isOverdue ? <span className="text-red-600 font-semibold">{t('lib.overdue_short', { date: fmtDate(l.due_date) })}</span> : t('lib.req_date', { date: fmtDate(l.requested_at) })}
+                  <div key={l.id} className={`lib-row is-inline ${isOverdue ? 'is-overdue' : ''}`} style={{ ['--i' as string]: Math.min(i, 10) }}>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <BookCover title={book?.title ?? '—'} author={book?.author} coverUrl={book?.cover_url} size="sm" />
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-bold" style={{ color: 'var(--color-ink)' }}>{book?.title ?? '—'}</div>
+                        <div className="mt-0.5 text-xs opacity-55">
+                          {isOverdue ? <span className="font-semibold text-red-600">{t('lib.overdue_short', { date: fmtDate(l.due_date) })}</span> : t('lib.req_date', { date: fmtDate(l.requested_at) })}
+                        </div>
                       </div>
                     </div>
-                    <span className="shrink-0 rounded-full px-3 py-1 text-xs font-semibold shadow-sm" style={{ background: isOverdue ? '#FEE2E2' : st.bg, color: isOverdue ? '#991B1B' : st.color }}>
+                    <span className="shrink-0 rounded-full px-3 py-1 text-xs font-semibold" style={{ background: isOverdue ? '#FEE2E2' : st.bg, color: isOverdue ? '#991B1B' : st.color }}>
                       {isOverdue ? t('ev.80') : t(st.label)}
                     </span>
                   </div>
                 )
               })}
             </div>
-          </div>
+          </section>
         )}
       </div>
     </AppShell>
