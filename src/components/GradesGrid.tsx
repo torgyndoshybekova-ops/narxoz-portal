@@ -1,5 +1,6 @@
 'use client'
 
+import { notifyError } from '@/lib/notify'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Plus, X } from 'lucide-react'
@@ -66,7 +67,7 @@ export default function GradesGrid({
         const { data: gone, error } = await supabase.from('grades').delete().eq('id', existing.id).select('id')
         if (error || !gone?.length) {
           setGrades((prev) => (prev.some((g) => g.id === existing.id) ? prev : [...prev, existing]))
-          alert(t('grades.94') + (error ? dbMsg(error.message, t) : t('dberr.no_rights')))
+          notifyError(t('grades.94') + (error ? dbMsg(error.message, t) : t('dberr.no_rights')))
         }
       }
       setEditing(null)
@@ -99,7 +100,7 @@ export default function GradesGrid({
     setSaving(false)
 
     if (error) {
-      alert(t('grades.94') + dbMsg(error.message, t))
+      notifyError(t('grades.94') + dbMsg(error.message, t))
       return
     }
 

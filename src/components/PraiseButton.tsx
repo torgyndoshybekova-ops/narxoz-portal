@@ -1,5 +1,6 @@
 'use client'
 
+import { notifyError } from '@/lib/notify'
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Sparkles, X, Check } from 'lucide-react'
@@ -57,7 +58,7 @@ export default function PraiseButton({
 
     setSaving(false)
     if (error) {
-      alert(t('msg.107') + dbMsg(error.message, t))
+      notifyError(t('msg.107') + dbMsg(error.message, t))
       return
     }
 
@@ -78,7 +79,7 @@ export default function PraiseButton({
 
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="app-modal fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
           onClick={close}
         >
           <div

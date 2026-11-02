@@ -101,7 +101,7 @@ export default function GroupInfoPanel({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <div className="app-modal fixed inset-0 z-50 flex justify-end">
       <div className="absolute inset-0 bg-black/30" onClick={onClose} />
       <div
         className="relative w-full sm:w-96 h-full overflow-y-auto px-5 pt-5 space-y-6"

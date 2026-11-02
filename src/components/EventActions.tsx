@@ -1,5 +1,7 @@
 'use client'
 
+import { dbMsg } from '@/lib/dbError'
+import { notifyError } from '@/lib/notify'
 import { useEffect, useState } from 'react'
 import { Heart, Check, Send, MessageCircle } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
@@ -47,7 +49,7 @@ export default function EventActions({ eventId, userId }: { eventId: string; use
       ? supabase.from('event_likes').insert({ event_id: eventId, user_id: userId })
       : supabase.from('event_likes').delete().eq('event_id', eventId).eq('user_id', userId)
     const { error } = await q
-    if (error) { setLiked(!next); setLikes((n) => n + (next ? -1 : 1)) }
+    if (error) { setLiked(!next); setLikes((n) => n + (next ? -1 : 1)); notifyError(dbMsg(error.message, t)) }
   }
 
   async function toggleGoing() {
@@ -58,7 +60,7 @@ export default function EventActions({ eventId, userId }: { eventId: string; use
       ? supabase.from('event_going').insert({ event_id: eventId, user_id: userId })
       : supabase.from('event_going').delete().eq('event_id', eventId).eq('user_id', userId)
     const { error } = await q
-    if (error) { setIsGoing(!next); setGoing((n) => n + (next ? -1 : 1)) }
+    if (error) { setIsGoing(!next); setGoing((n) => n + (next ? -1 : 1)); notifyError(dbMsg(error.message, t)) }
   }
 
   const btn = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm border transition-colors'

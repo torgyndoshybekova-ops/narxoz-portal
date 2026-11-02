@@ -19,7 +19,7 @@ export default function GoingList({ eventId, onClose }: { eventId: string; onClo
   }, [eventId])
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 sm:p-4" onClick={onClose}>
+    <div className="app-modal fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 sm:p-4" onClick={onClose}>
       <div
         className="w-full sm:max-w-sm rounded-t-2xl sm:rounded-2xl p-5 space-y-3 max-h-[70vh] overflow-y-auto"
         style={{ background: 'var(--color-surface)', paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}

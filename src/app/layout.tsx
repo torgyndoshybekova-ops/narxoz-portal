@@ -23,7 +23,8 @@ const spaceGrotesk = Space_Grotesk({
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
-  return { title: t("meta.title"), description: t("meta.desc") };
+  // google=notranslate: в портале свои языки, браузер не предлагает «перевести страницу»
+  return { title: t("meta.title"), description: t("meta.desc"), other: { google: "notranslate" } };
 }
 
 export default async function RootLayout({
@@ -49,7 +50,7 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang={lang} data-theme={theme} suppressHydrationWarning>
+    <html lang={lang} translate="no" data-theme={theme} suppressHydrationWarning>
       <body className={`${inter.variable} ${spaceGrotesk.variable} font-sans antialiased`}>
         <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('portal-anim')==='off')document.documentElement.dataset.anim='off'}catch(e){}" }} />
         <LangProvider lang={lang}>

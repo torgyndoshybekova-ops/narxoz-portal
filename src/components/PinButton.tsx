@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { Pin } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/client'
+import { notify, notifyError } from '@/lib/notify'
+import { dbMsg } from '@/lib/dbError'
 
 export default function PinButton({ eventId, pinned }: { eventId: string; pinned: boolean }) {
   const { t } = useI18n()
@@ -13,8 +15,10 @@ export default function PinButton({ eventId, pinned }: { eventId: string; pinned
 
   async function toggle() {
     setBusy(true)
-    await createClient().from('events').update({ pinned: !pinned }).eq('id', eventId)
+    const { data, error } = await createClient().from('events').update({ pinned: !pinned }).eq('id', eventId).select('id')
     setBusy(false)
+    if (error || !data?.length) return notifyError(error ? dbMsg(error.message, t) : t('dberr.no_rights'))
+    notify(pinned ? 'fb.unpinned' : 'fb.pinned')
     router.refresh()
   }
 

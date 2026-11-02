@@ -1,5 +1,6 @@
 'use client'
 
+import { notifyError } from '@/lib/notify'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Plus, X, Check, Clock, Ban, ShieldCheck } from 'lucide-react'
@@ -62,7 +63,12 @@ export default function AttendanceGrid({
     if (next === null) {
       if (current) {
         setRows((prev) => prev.filter((r) => r.id !== current.id))
-        await supabase.from('attendance').delete().eq('id', current.id)
+        // нет прав — сервер ничего не удалит без ошибки: возвращаем отметку и сообщаем
+        const { data: gone, error } = await supabase.from('attendance').delete().eq('id', current.id).select('id')
+        if (error || !gone?.length) {
+          setRows((prev) => (prev.some((r) => r.id === current.id) ? prev : [...prev, current]))
+          notifyError(t('grades.94') + (error ? dbMsg(error.message, t) : t('dberr.no_rights')))
+        }
       }
       setBusy(null)
       return
@@ -89,7 +95,7 @@ export default function AttendanceGrid({
 
     setBusy(null)
     if (error) {
-      alert(t('grades.94') + dbMsg(error.message, t))
+      notifyError(t('grades.94') + dbMsg(error.message, t))
       return
     }
     setRows((prev) => [...prev.filter((r) => !(r.student_id === studentId && r.lesson_date === date)), data as Row])
@@ -115,7 +121,7 @@ export default function AttendanceGrid({
       .select()
     setBusy(null)
     if (error) {
-      alert(t('grades.94') + dbMsg(error.message, t))
+      notifyError(t('grades.94') + dbMsg(error.message, t))
       return
     }
     setRows((prev) => [...prev, ...((data ?? []) as Row[])])

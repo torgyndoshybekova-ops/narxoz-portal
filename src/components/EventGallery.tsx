@@ -48,7 +48,7 @@ export default function EventGallery({
         ))}
       </div>
       {open && (
-        <div className="fixed inset-0 z-[60] bg-black/85 flex items-center justify-center p-4" onClick={() => setOpen(null)}>
+        <div className="app-modal fixed inset-0 z-[60] bg-black/85 flex items-center justify-center p-4" onClick={() => setOpen(null)}>
           <button type="button" aria-label={t('msg.47')} className="absolute top-4 right-4 text-white p-2" onClick={() => setOpen(null)}>
             <X size={24} />
           </button>

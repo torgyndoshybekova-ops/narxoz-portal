@@ -235,7 +235,7 @@ export default function ContactsList({
       })}
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 sm:p-4" onClick={() => setOpen(null)}>
+        <div className="app-modal fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 sm:p-4" onClick={() => setOpen(null)}>
           <div
             className="w-full sm:max-w-sm rounded-t-2xl sm:rounded-2xl p-6 space-y-4 text-center"
             style={{ background: 'var(--color-surface)', paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}

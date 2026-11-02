@@ -47,7 +47,7 @@ export default function BookQrButton({ bookId, title, author }: { bookId: string
         <QrCode size={15} className="text-primary" /> {t('ev.72')}
       </button>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={() => setOpen(false)}>
+        <div className="app-modal fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={() => setOpen(false)}>
           <div className="w-full max-w-xs rounded-2xl p-5 text-center shadow-2xl" style={{ background: 'var(--color-surface)' }} onClick={(e) => e.stopPropagation()}>
             <div className="mb-2 flex items-start justify-between gap-2 text-left">
               <div className="min-w-0">

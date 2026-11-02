@@ -51,6 +51,17 @@ export default function ActionToast() {
     return () => cancelAnimationFrame(raf)
   }, [sp, pathname, router, t])
 
+  // сообщения из браузерного кода: notify() / notifyError() из '@/lib/notify'
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ text: string; kind: 'ok' | 'err' }>).detail
+      if (!d?.text) return
+      setToast({ kind: d.kind, text: d.text.startsWith('fb.') ? t(d.text as Key) : d.text, id: String(Date.now()) })
+    }
+    window.addEventListener('narxoz:toast', on)
+    return () => window.removeEventListener('narxoz:toast', on)
+  }, [t])
+
   useEffect(() => {
     if (!toast) return
     const h = setTimeout(() => setToast(null), toast.kind === 'err' ? 6000 : 3500)

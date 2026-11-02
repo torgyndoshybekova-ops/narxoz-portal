@@ -289,7 +289,7 @@ export function AiReportButton({ days }: { days: number }) {
       </button>
       {err && <span className="ai-bad ai-tone rounded-lg border px-2 py-1 text-xs">{err}</span>}
       {text && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-3 sm:items-center" onClick={() => setText(null)}>
+        <div className="app-modal fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-3 sm:items-center" onClick={() => setText(null)}>
           <div className="ai-in max-h-[88dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border p-5" style={surface} onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between gap-2">
               <p className="flex items-center gap-2 font-semibold"><Sparkles size={16} style={{ color: RED }} /> {t('dir.ai_title', { d: days })}</p>

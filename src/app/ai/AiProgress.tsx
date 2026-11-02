@@ -62,7 +62,7 @@ export default function AiProgress({ data }: { data: AiPageData }) {
       </section>
 
       {viewing && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-3 sm:items-center" onClick={() => setViewing(null)}>
+        <div className="app-modal fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-3 sm:items-center" onClick={() => setViewing(null)}>
           <div className="ai-in max-h-[85dvh] w-full max-w-xl overflow-y-auto rounded-2xl border p-4" style={surface} onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex items-start justify-between gap-3">
               <div>

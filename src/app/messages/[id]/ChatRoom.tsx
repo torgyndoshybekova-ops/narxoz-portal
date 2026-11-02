@@ -1,5 +1,6 @@
 'use client'
 
+import { notifyError } from '@/lib/notify'
 import Link from 'next/link'
 import EventCard from '@/components/EventCard'
 import { parseEventMessage } from '@/lib/events'
@@ -344,7 +345,7 @@ export default function ChatRoom({
         name: selectedFile.name,
       }
     } catch (err) {
-      alert(t('msg.15') + dbMsg(err instanceof Error ? err.message : String(err), t))
+      notifyError(t('msg.15') + dbMsg(err instanceof Error ? err.message : String(err), t))
       return null
     } finally {
       setUploading(false)
@@ -402,7 +403,7 @@ export default function ChatRoom({
 
     if (error || !insertedMsg) {
       setMessages((prev) => prev.filter((m) => m.id !== tempId))
-      alert(t('msg.17') + (dbMsg(error?.message, t) || t('msg.18')))
+      notifyError(t('msg.17') + (dbMsg(error?.message, t) || t('msg.18')))
       return
     }
 
@@ -420,7 +421,7 @@ export default function ChatRoom({
     if (error || !gone?.length) {
       // не удалилось (нет прав или нет связи) — сообщение возвращается на своё место
       if (removed) setMessages((prev) => (prev.some((m) => m.id === id) ? prev : [...prev, removed].sort((a, b) => a.created_at.localeCompare(b.created_at))))
-      alert(t('msg.19') + (error ? dbMsg(error.message, t) : t('dberr.no_rights')))
+      notifyError(t('msg.19') + (error ? dbMsg(error.message, t) : t('dberr.no_rights')))
     }
   }
 
@@ -680,12 +681,12 @@ export default function ChatRoom({
             const f = e.target.files?.[0]
             if (!f) return
             if (!chatFileType(f.name)) {
-              alert(t('msg.file_type'))
+              notifyError(t('msg.file_type'))
               e.target.value = ""
               return
             }
             if (f.size > 10 * 1024 * 1024) {
-              alert(t('msg.31'))
+              notifyError(t('msg.31'))
               e.target.value = ""
               return
             }

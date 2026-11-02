@@ -1,5 +1,6 @@
 'use client'
 
+import { notifyError } from '@/lib/notify'
 import Link from 'next/link'
 import EventCard from '@/components/EventCard'
 import { parseEventMessage } from '@/lib/events'
@@ -269,7 +270,7 @@ export default function DmRoom({
         name: selectedFile.name,
       }
     } catch (err) {
-      alert(t('msg.35') + dbMsg(err instanceof Error ? err.message : String(err), t))
+      notifyError(t('msg.35') + dbMsg(err instanceof Error ? err.message : String(err), t))
       return null
     } finally {
       setUploading(false)
@@ -321,7 +322,7 @@ export default function DmRoom({
 
     if (error) {
       setMessages((prev) => prev.filter((m) => m.id !== tempId))
-      alert(t('msg.17') + dbMsg(error.message, t))
+      notifyError(t('msg.17') + dbMsg(error.message, t))
     }
   }
 
@@ -333,7 +334,7 @@ export default function DmRoom({
     const { data: gone, error } = await supabase.from('direct_messages').delete().eq('id', id).select('id')
     if (error || !gone?.length) {
       if (removed) setMessages((prev) => (prev.some((m) => m.id === id) ? prev : [...prev, removed].sort((a, b) => a.created_at.localeCompare(b.created_at))))
-      alert(t('msg.19') + (error ? dbMsg(error.message, t) : t('dberr.no_rights')))
+      notifyError(t('msg.19') + (error ? dbMsg(error.message, t) : t('dberr.no_rights')))
     }
   }
 
@@ -561,12 +562,12 @@ export default function DmRoom({
             const f = e.target.files?.[0]
             if (!f) return
             if (!chatFileType(f.name)) {
-              alert(t('msg.file_type'))
+              notifyError(t('msg.file_type'))
               e.target.value = ""
               return
             }
             if (f.size > 10 * 1024 * 1024) {
-              alert(t('msg.31'))
+              notifyError(t('msg.31'))
               e.target.value = ""
               return
             }

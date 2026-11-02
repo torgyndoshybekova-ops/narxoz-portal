@@ -53,7 +53,7 @@ export default function ShareEventModal({ eventId, userId, onClose }: { eventId:
 
   const row = 'w-full flex items-center gap-2 px-3 py-2.5 text-left text-sm rounded-md hover:bg-black/5'
   return (
-    <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4" onClick={onClose}>
+    <div className="app-modal fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4" onClick={onClose}>
       <div className="w-full sm:max-w-md max-h-[80vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl p-4 space-y-3"
         style={{ background: 'var(--color-surface)', color: 'var(--color-ink)' }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">

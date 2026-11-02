@@ -220,7 +220,7 @@ export default function CheckinPanel({ eventId, initialPoints, title }: { eventI
 
       {/* большой QR для проектора */}
       {big && active && key && (
-        <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center gap-4 bg-white p-6 text-black" onClick={() => setBig(false)}>
+        <div className="app-modal fixed inset-0 z-[200] flex flex-col items-center justify-center gap-4 bg-white p-6 text-black" onClick={() => setBig(false)}>
           <p className="text-center text-2xl font-bold">{title}</p>
           <div className="w-[min(80vw,70vh)]" dangerouslySetInnerHTML={{ __html: svg }} />
           <p className="text-center text-lg">{t('edu.ci_code')} <span className="font-mono text-3xl font-bold tracking-[0.3em]">{key.code}</span></p>

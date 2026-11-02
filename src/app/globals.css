@@ -796,3 +796,9 @@ html[data-theme='dark'] .fb-err { background: #3b0d0d; color: #fecaca; border-co
 .fb-flash { animation: fb-flash 2.4s ease both; border-radius: 14px; }
 @media (prefers-reduced-motion: reduce) { .fb-toast, .fb-flash { animation: none !important; } .fb-flash { outline: 3px solid #10b981; } }
 html[data-anim='off'] .fb-flash { outline: 3px solid #10b981; }
+
+/* ===== Окна поверх всего =====
+   Страница (main) — отдельный слой ниже шапки, поэтому окно внутри неё оказывалось под шапкой
+   (на телефоне не было видно крестика). Пока окно открыто, слой страницы поднимается выше. */
+main:has(.app-modal) { z-index: 60; }
+.app-modal { overscroll-behavior: contain; }
