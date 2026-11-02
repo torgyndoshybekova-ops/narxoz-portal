@@ -28,7 +28,9 @@ fi
 # внешние адреса — HTTPS через Caddy; база изнутри остаётся на localhost
 sed -i '' "s#^NEXT_PUBLIC_SUPABASE_URL=.*#NEXT_PUBLIC_SUPABASE_URL=https://$HOST:$SB_PORT#" .env.lan
 set -a; . ./.env.lan; set +a
-export SUPABASE_INTERNAL_URL="http://127.0.0.1:54321"
+# сервер портала ходит в базу по тому же HTTPS-адресу, что и браузер (одинаковые cookie сессии),
+# поэтому доверяет нашему сертификату
+export NODE_EXTRA_CA_CERTS="$(pwd)/certs/lan.pem"
 
 STAMP="https $HOST:$SB_PORT $(git rev-parse --short HEAD 2>/dev/null || echo nogit)"
 if [ ! -f .next-lan/.lan-ip ] || [ "$(cat .next-lan/.lan-ip)" != "$STAMP" ]; then
@@ -47,7 +49,9 @@ export LAN_HOST="$HOST" LAN_HTTPS_PORT="$HTTPS_PORT" LAN_SB_PORT="$SB_PORT" \
 
 echo ""
 echo "Портал (HTTPS): https://$HOST:$HTTPS_PORT"
-echo "Первый раз на каждом устройстве браузер предупредит о сертификате — нажмите «Всё равно продолжить»."
+echo "На каждом устройстве ОДИН раз откройте ОБА адреса и примите сертификат («Всё равно продолжить»):"
+echo "  1) https://$HOST:$SB_PORT   (база — покажет текст ошибки, это нормально)"
+echo "  2) https://$HOST:$HTTPS_PORT  (портал)"
 echo "Трафик шифруется: прослушать пароль или сессию в сети нельзя."
 echo "Остановить: Ctrl+C"
 caddy run --config Caddyfile.lan --adapter caddyfile

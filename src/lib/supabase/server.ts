@@ -5,9 +5,8 @@ import { COOKIE_SECURE } from './cookieSecure'
 export async function createClient() {
   const cookieStore = await cookies()
 
-  // в HTTPS-режиме локальной сети сервер ходит в базу напрямую (localhost), без сертификата
   return createServerClient(
-    process.env.SUPABASE_INTERNAL_URL || process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookieOptions: {
