@@ -18,6 +18,7 @@ import { useI18n } from '@/lib/i18n/client'
 import { dbMsg } from '@/lib/dbError'
 import type { Lang, TFn } from '@/lib/i18n/dict'
 import { fmtHM, fmtDayMonth } from '@/lib/i18n/units'
+import type { RealtimeChannel } from '@supabase/supabase-js'
 
 type Reaction = {
   emoji: string
@@ -96,6 +97,8 @@ export default function DmRoom({
   const lastTypingSentRef = useRef<number>(0)
 
   const typingKey = [currentUserId, contactId].sort().join('-')
+  // «печатает» — через закрытый broadcast-канал без записи в базу; войти в него могут только эти двое
+  const typingChanRef = useRef<RealtimeChannel | null>(null)
 
   const fetchReactions = useCallback(async () => {
     const { data } = await supabase
@@ -167,10 +170,7 @@ export default function DmRoom({
     const now = Date.now()
     if (now - lastTypingSentRef.current > 2000) {
       lastTypingSentRef.current = now
-      supabase.from('typing_status').upsert(
-        { scope: 'dm', scope_id: typingKey, user_id: currentUserId, updated_at: new Date().toISOString() },
-        { onConflict: 'scope,scope_id,user_id' }
-      ).then(() => {})
+      void typingChanRef.current?.send({ type: 'broadcast', event: 'typing', payload: { from: currentUserId } })
     }
   }
 
@@ -220,27 +220,26 @@ export default function DmRoom({
           fetchReactions()
         }
       )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'typing_status', filter: `scope_id=eq.${typingKey}` },
-        (payload) => {
-          const row = (payload.new ?? payload.old) as { user_id?: string; updated_at?: string } | null
-          if (!row || row.user_id === currentUserId) return
-
-          if (payload.eventType === 'DELETE') {
-            setContactIsTyping(false)
-            return
-          }
-
-          setContactIsTyping(true)
-          if (typingStopTimerRef.current) clearTimeout(typingStopTimerRef.current)
-          typingStopTimerRef.current = setTimeout(() => setContactIsTyping(false), 3000)
-        }
-      )
       .subscribe()
+
+    const typingChan = supabase
+      .channel(`typing-dm:${typingKey}`, { config: { private: true, broadcast: { self: false } } })
+      .on('broadcast', { event: 'typing' }, ({ payload }) => {
+        if (payload?.from !== contactId) return
+        setContactIsTyping(true)
+        if (typingStopTimerRef.current) clearTimeout(typingStopTimerRef.current)
+        typingStopTimerRef.current = setTimeout(() => setContactIsTyping(false), 3000)
+      })
+      .on('broadcast', { event: 'stop' }, ({ payload }) => {
+        if (payload?.from === contactId) setContactIsTyping(false)
+      })
+      .subscribe()
+    typingChanRef.current = typingChan
 
     return () => {
       supabase.removeChannel(channel)
+      supabase.removeChannel(typingChan)
+      typingChanRef.current = null
       if (typingStopTimerRef.current) clearTimeout(typingStopTimerRef.current)
     }
   }, [currentUserId, contactId, typingKey, fetchReactions, supabase])
@@ -293,7 +292,8 @@ export default function DmRoom({
     setSelectedFile(null)
     setReplyingTo(null)
 
-    supabase.from('typing_status').delete().eq('scope', 'dm').eq('scope_id', typingKey).eq('user_id', currentUserId).then(() => {})
+    void typingChanRef.current?.send({ type: 'broadcast', event: 'stop', payload: { from: currentUserId } })
+    lastTypingSentRef.current = 0
 
     const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2)}`
     const optimisticMsg: DirectMessage = {

@@ -52,7 +52,8 @@ export function startPresence(uid: string, show: boolean) {
   stopPresence()
   me = uid
   const supabase = createClient()
-  channel = supabase.channel('portal-presence', { config: { presence: { key: uid } } })
+  // закрытый канал: войти могут только вошедшие в портал (правила в realtime.messages)
+  channel = supabase.channel('portal-presence', { config: { private: true, presence: { key: uid } } })
   channel
     .on('presence', { event: 'sync' }, sync)
     .subscribe((status) => {

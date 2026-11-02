@@ -45,6 +45,7 @@ export default function ChatList({ me, myName, items: initial }: { me: string; m
   const names = useRef(new Map<string, string>())
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
   const groupIds = useMemo(() => initial.filter((i) => i.kind === 'group').map((i) => i.id).join(','), [initial])
+  const dmIds = useMemo(() => initial.filter((i) => i.kind === 'dm').map((i) => i.id).join(','), [initial])
 
   // «печатает…» гаснет сам через 4 секунды без новых сигналов
   function markTyping(k: string, name: string) {
@@ -125,15 +126,22 @@ export default function ChatList({ me, myName, items: initial }: { me: string; m
           last: { content: m.content, created_at: m.created_at, mine: m.sender_id === me, sender },
         }))
       })
-      // «печатает» в личке (DmRoom пишет в typing_status)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'typing_status' }, async (p) => {
-        const r = (p.new && 'user_id' in p.new ? p.new : p.old) as { scope?: string; scope_id?: string; user_id?: string }
-        if (r?.scope !== 'dm' || !r.user_id || r.user_id === me || !r.scope_id?.includes(me)) return
-        const k = key('dm', r.user_id)
-        if (p.eventType === 'DELETE') stopTyping(k)
-        else markTyping(k, await nameOf(r.user_id))
-      })
       .subscribe()
+
+    // «печатает» в личке: закрытые broadcast-каналы typing-dm:<a>-<b> (только для этих двоих), последние 30 чатов
+    const dms = dmIds
+      ? dmIds.split(',').slice(0, 30).map((other) =>
+          supabase
+            .channel(`typing-dm:${[me, other].sort().join('-')}`, { config: { private: true, broadcast: { self: false } } })
+            .on('broadcast', { event: 'typing' }, async ({ payload }) => {
+              if (payload?.from === other) markTyping(key('dm', other), await nameOf(other))
+            })
+            .on('broadcast', { event: 'stop' }, ({ payload }) => {
+              if (payload?.from === other) stopTyping(key('dm', other))
+            })
+            .subscribe(),
+        )
+      : []
 
     // «печатает» в группах (ChatRoom шлёт broadcast в канал group-<id>)
     const groups = groupIds
@@ -151,10 +159,11 @@ export default function ChatList({ me, myName, items: initial }: { me: string; m
     return () => {
       void supabase.removeChannel(live)
       groups.forEach((g) => void supabase.removeChannel(g))
+      dms.forEach((d) => void supabase.removeChannel(d))
       tm.forEach((x) => clearTimeout(x))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [me, groupIds])
+  }, [me, groupIds, dmIds])
 
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase()
