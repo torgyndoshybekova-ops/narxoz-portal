@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { getI18n } from '@/lib/i18n/server'
-import { aiReason, aiConfigured, aiText, LANG_NAME } from '@/lib/ai'
+import { logAiError, MAX_OUT, aiReason, aiConfigured, aiText, LANG_NAME } from '@/lib/ai'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -46,10 +46,10 @@ export async function POST(req: Request) {
 Структура (заголовки ##): «Главное» (3 пункта), «Что хорошо», «Где проблемы» (с конкретными группами и предметами и цифрами), «Сравнение с целями и ориентирами», «Что сделать в ближайшие 2 недели» (5 конкретных шагов с ответственными ролями: завуч, кураторы, преподаватели, воспитательная часть).
 Пиши кратко, деловым языком, только по данным; если данных мало — так и скажи. Не выдумывай цифры. До 350 слов.`
   try {
-    const text = await aiText(system, 'Данные за период (JSON):\n' + JSON.stringify(summary).slice(0, 12000))
+    const text = await aiText(system, 'Данные за период (JSON):\n' + JSON.stringify(summary).slice(0, 12000), MAX_OUT.report)
     return Response.json({ text })
   } catch (e) {
-    console.error('[ai/report]', e)
+    logAiError('[ai/report]', e)
     return Response.json({ error: 'ai_failed', reason: aiReason(e) }, { status: 502 })
   }
 }

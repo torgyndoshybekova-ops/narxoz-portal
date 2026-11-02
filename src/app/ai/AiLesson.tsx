@@ -77,7 +77,7 @@ export default function AiLesson({
   async function call(body: object): Promise<{ lesson: PublicLesson; correct?: boolean }> {
     const res = await fetch('/api/ai/lesson', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
     const j = await res.json().catch(() => ({}))
-    if (!res.ok) throw new Error(j.error === 'limit' ? dbMsg(j.message || '', t) : j.error === 'no_key' ? t('ai.no_key') : aiFail(j.reason, t) + (j.detail ? ` [${j.detail}]` : ''))
+    if (!res.ok) throw new Error(j.error === 'limit' ? dbMsg(j.message || '', t) : j.error === 'no_key' ? t('ai.no_key') : aiFail(j.reason, t))
     return j
   }
 

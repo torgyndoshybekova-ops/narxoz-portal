@@ -6,7 +6,7 @@ import { useI18n } from '@/lib/i18n/client'
 import { dbMsg } from '@/lib/dbError'
 import { aiFail } from '@/lib/aiErrors'
 
-type Review = { grade: number; feedback: string; strengths: string[]; issues: string[] }
+type Review = { grade: number; feedback: string; strengths: string[]; issues: string[]; suspicious?: boolean }
 
 // Кнопка внутри формы оценивания: ИИ предлагает оценку и комментарий, преподаватель решает сам.
 export default function AiReviewButton({ submissionId, hasText }: { submissionId: string; hasText: boolean }) {
@@ -63,10 +63,17 @@ export default function AiReviewButton({ submissionId, hasText }: { submissionId
         <div className="rounded-xl border p-3 text-xs" style={{ borderColor: 'color-mix(in srgb, var(--color-primary) 25%, transparent)', background: 'var(--tint-red)' }}>
           <div className="mb-1.5 flex items-center justify-between gap-2">
             <span className="font-semibold" style={{ color: 'var(--color-primary)' }}>{t('ai.review_suggest', { grade: r.grade })}</span>
-            <button type="button" onClick={apply} className="rounded-full px-2.5 py-1 font-medium text-white" style={{ background: 'var(--color-primary)' }}>
-              {t('ai.review_apply')}
-            </button>
+            {!r.suspicious && (
+              <button type="button" onClick={apply} className="rounded-full px-2.5 py-1 font-medium text-white" style={{ background: 'var(--color-primary)' }}>
+                {t('ai.review_apply')}
+              </button>
+            )}
           </div>
+          {r.suspicious && (
+            <p className="mb-1.5 rounded-lg px-2 py-1.5 font-medium" style={{ background: 'var(--tint-amber)', color: '#B45309' }}>
+              ⚠ {t('ai.review_suspicious')}
+            </p>
+          )}
           <p className="mb-1.5">{r.feedback}</p>
           {r.strengths.length > 0 && (
             <p className="ai-ok" style={{ color: 'var(--ai-c)' }}>+ {r.strengths.join('; ')}</p>

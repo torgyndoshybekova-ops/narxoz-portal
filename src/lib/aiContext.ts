@@ -94,8 +94,8 @@ const HW_RU: Record<HwState, string> = { graded: 'проверено', submitted
 
 export function aiContextText(d: AiData | null): string {
   if (!d) return ''
-  // во внешний ИИ уходит только имя (первое слово), без фамилии и почты
-  const out: string[] = [`Пользователь: ${d.name.trim().split(/\s+/)[0] || '—'}, роль: ${d.role}.`]
+  // во внешний ИИ не уходят ни ФИО, ни почта: в профиле первым словом обычно стоит фамилия
+  const out: string[] = [`Роль пользователя: ${d.role}.`]
   if (d.teaching.length) out.push(`Ведёт: ${d.teaching.map((x) => `${x.subject} (${x.group})`).join('; ')}. Работ ждут проверки: ${d.toGrade}.`)
   if (d.group) out.push(`Группа: ${d.group}.`)
   if (d.lessons.length)

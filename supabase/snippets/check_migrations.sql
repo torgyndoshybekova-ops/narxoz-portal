@@ -29,7 +29,9 @@ with checks(n, name, ok) as (values
      exists(select 1 from pg_tables where tablename='event_ideas')),
   (10, 'Аудит №5: файлы ДЗ, книги, запись на прошедшие (000012)',
      exists(select 1 from pg_trigger where tgname='book_loans_aa_lock')
-     and exists(select 1 from storage.buckets where id='homework' and allowed_mime_types is not null))
+     and exists(select 1 from storage.buckets where id='homework' and allowed_mime_types is not null)),
+  (11, 'ИИ: лимиты в минуту и на весь портал (000013)',
+     exists(select 1 from pg_trigger where tgname='ai_requests_rate_global'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;
