@@ -1,21 +1,18 @@
+import { done, failed } from '@/lib/feedback'
 import { redirect } from 'next/navigation'
 import { nowMs } from '@/lib/now'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import AppShell from '@/components/AppShell'
 import LibraryCatalog from '@/components/LibraryCatalog'
+import BookQrButton from '@/components/BookQrButton'
 import { CATEGORY_LABEL, CATEGORIES, LOAN_STATUS } from '@/lib/library'
 import { fmtDate } from '@/lib/thesis'
 import { BookMarked, Plus, Check, X as XIcon, AlertCircle, Calendar, User, BookOpen, Clock, Sparkles, FileText, QrCode, Hash } from 'lucide-react'
 import { StandardReaderPolicy, ExtendedReaderPolicy } from '@/lib/library-domain'
 import { getI18n } from '@/lib/i18n/server'
 import { almatyToday } from '@/lib/dates'
-import { dbMsg } from '@/lib/dbError'
 
-// ошибку из базы (например, «нет свободных экземпляров») показываем библиотекарю, а не теряем
-function failBack(message: string): never {
-  redirect('/library?err=' + encodeURIComponent(message.slice(0, 300)))
-}
 
 const RESERVED_STATUSES = ['approved', 'issued', 'active', 'borrowed', 'taken']
 const ACTIVE_LOAN_STATUSES = ['requested', 'approved', 'issued', 'active', 'borrowed', 'taken']
@@ -43,7 +40,7 @@ async function requestBook(formData: FormData) {
     .in('status', ['issued', 'active', 'borrowed', 'taken'])
 
   const hasOverdue = loansCheck?.some(l => l.due_date && l.due_date < today)
-  if (hasOverdue) return
+  if (hasOverdue) failed('/library', 'fb.lib_overdue')
 
   const { data: existingLoan } = await supabase
     .from('book_loans')
@@ -53,7 +50,7 @@ async function requestBook(formData: FormData) {
     .in('status', ACTIVE_LOAN_STATUSES)
     .maybeSingle()
 
-  if (existingLoan) return
+  if (existingLoan) failed('/library', 'fb.lib_already')
 
   const { count } = await supabase
     .from('book_loans')
@@ -61,7 +58,7 @@ async function requestBook(formData: FormData) {
     .eq('student_id', user.id)
     .in('status', ACTIVE_LOAN_STATUSES)
 
-  if ((count || 0) >= maxAllowed) return
+  if ((count || 0) >= maxAllowed) failed('/library', 'fb.lib_limit')
 
   const { data: book } = await supabase.from('books').select('total_copies').eq('id', bookId).single()
   if (!book) return
@@ -72,15 +69,17 @@ async function requestBook(formData: FormData) {
     .eq('book_id', bookId)
     .in('status', RESERVED_STATUSES)
 
-  if ((book.total_copies - (reservedCount || 0)) <= 0) return
+  if ((book.total_copies - (reservedCount || 0)) <= 0) failed('/library', 'fb.lib_no_copies')
 
-  await supabase.from('book_loans').insert({ 
-    book_id: bookId, 
-    student_id: user.id, 
-    status: 'requested' 
+  const { error: reqErr } = await supabase.from('book_loans').insert({
+    book_id: bookId,
+    student_id: user.id,
+    status: 'requested'
   })
+  if (reqErr) failed('/library', reqErr.message)
   
   revalidatePath('/library')
+  done('/library', 'fb.book_requested', `book-${bookId}`)
 }
 
 async function cancelLoan(formData: FormData) {
@@ -92,6 +91,7 @@ async function cancelLoan(formData: FormData) {
   if (!user) return
   await supabase.from('book_loans').update({ status: 'cancelled' }).eq('id', loanId).eq('student_id', user.id)
   revalidatePath('/library')
+  done('/library', 'fb.request_cancelled')
 }
 
 async function addBook(formData: FormData) {
@@ -100,63 +100,66 @@ async function addBook(formData: FormData) {
   let author = String(formData.get('author') || '').trim().slice(0, 200)
   const rawCategory = String(formData.get('category') || 'fiction')
   const category = (CATEGORIES as readonly string[]).includes(rawCategory) ? rawCategory : 'fiction'
-  const totalCopies = Math.max(1, Math.round(Number(formData.get('total_copies')) || 1))
-  const isbn = String(formData.get('isbn') || '').trim().replace(/[- ]/g, '')
+  const totalCopies = Math.min(500, Math.max(1, Math.round(Number(formData.get('total_copies')) || 1)))
+  const isbn = String(formData.get('isbn') || '').trim().replace(/[- ]/g, '').slice(0, 20)
   const pdfUrl = String(formData.get('pdf_url') || '').trim()
   let coverUrl = ''
 
-  if (isbn) {
+  // данные по ISBN подтягиваются из Open Library, если есть интернет; без него — не ждём дольше 4 секунд
+  if (isbn && (!title || !author)) {
     try {
-      const res = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`, { next: { revalidate: 86400 } })
+      const res = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${encodeURIComponent(isbn)}&format=json&jscmd=data`, { next: { revalidate: 86400 }, signal: AbortSignal.timeout(4000) })
       if (res.ok) {
         const json = await res.json()
-        const bookData = json[`ISBN:${isbn}`]
+        const bookData = json[`ISBN:${isbn}`] as { title?: string; authors?: { name: string }[]; cover?: { medium?: string } } | undefined
         if (bookData) {
-          if (!title && bookData.title) title = bookData.title
-          if (!author && bookData.authors && bookData.authors.length > 0) {
-            author = bookData.authors.map((a: any) => a.name).join(', ')
-          }
-          if (bookData.cover && bookData.cover.medium) {
-            coverUrl = bookData.cover.medium
-          }
+          if (!title && bookData.title) title = bookData.title.slice(0, 200)
+          if (!author && bookData.authors?.length) author = bookData.authors.map((a) => a.name).join(', ').slice(0, 200)
+          if (bookData.cover?.medium) coverUrl = bookData.cover.medium
         }
       }
-    } catch (e) {
-      console.warn('[ISBN Fetch Warning]', e)
+    } catch {
+      // нет интернета или сайт не ответил — продолжаем с тем, что ввёл библиотекарь
     }
   }
 
-  if (!title) return
+  if (!title) failed('/library', isbn ? 'fb.lib_isbn_not_found' : 'fb.lib_need_title')
 
   const supabase = await createClient()
   const { data: booksList } = await supabase.from('books').select('id, title, total_copies')
-  const existingBook = booksList?.find(b => b.title.trim().toLowerCase() === title.toLowerCase())
+  const existingBook = booksList?.find((b) => b.title.trim().toLowerCase() === title.toLowerCase())
 
   if (existingBook) {
-    await supabase
+    const { error } = await supabase
       .from('books')
-      .update({ 
+      .update({
         total_copies: existingBook.total_copies + totalCopies,
         ...(pdfUrl ? { pdf_url: pdfUrl } : {}),
-        ...(isbn ? { isbn: isbn } : {}),
-        ...(coverUrl ? { cover_url: coverUrl } : {})
+        ...(isbn ? { isbn } : {}),
+        ...(coverUrl ? { cover_url: coverUrl } : {}),
       })
       .eq('id', existingBook.id)
-  } else {
-    await supabase
-      .from('books')
-      .insert({ 
-        title, 
-        author: author || null, 
-        category, 
-        total_copies: totalCopies,
-        isbn: isbn || null,
-        cover_url: coverUrl || null,
-        pdf_url: pdfUrl || null
-      })
+    if (error) failed('/library', error.message)
+    revalidatePath('/library')
+    done('/library', 'fb.lib_copies_added', `book-${existingBook.id}`)
   }
 
+  const { data: created, error } = await supabase
+    .from('books')
+    .insert({
+      title,
+      author: author || null,
+      category,
+      total_copies: totalCopies,
+      isbn: isbn || null,
+      cover_url: coverUrl || null,
+      pdf_url: pdfUrl || null,
+    })
+    .select('id')
+    .single()
+  if (error || !created) failed('/library', error?.message || 'fb.error')
   revalidatePath('/library')
+  done('/library', 'fb.lib_book_added', `book-${created.id}`)
 }
 
 async function approveLoan(formData: FormData) {
@@ -170,8 +173,9 @@ async function approveLoan(formData: FormData) {
     .update({ status: 'approved', approved_at: new Date().toISOString(), librarian_id: user?.id })
     .eq('id', loanId)
     .eq('status', 'requested')
-  if (error) failBack(error.message)
+  if (error) failed('/library', error.message)
   revalidatePath('/library')
+  done('/library', 'fb.loan_approved', `loan-${loanId}`)
 }
 
 async function rejectLoan(formData: FormData) {
@@ -186,8 +190,9 @@ async function rejectLoan(formData: FormData) {
     .update({ status: 'rejected', reject_reason: reason || null, librarian_id: user?.id })
     .eq('id', loanId)
     .in('status', ['requested', 'approved'])
-  if (error) failBack(error.message)
+  if (error) failed('/library', error.message)
   revalidatePath('/library')
+  done('/library', 'fb.loan_rejected')
 }
 
 async function issueLoan(formData: FormData) {
@@ -205,8 +210,9 @@ async function issueLoan(formData: FormData) {
     .update({ status: 'issued', issued_at: new Date().toISOString(), due_date: dueDate })
     .eq('id', loanId)
     .eq('status', 'approved')
-  if (error) failBack(error.message)
+  if (error) failed('/library', error.message)
   revalidatePath('/library')
+  done('/library', 'fb.book_issued', `loan-${loanId}`)
 }
 
 async function returnLoan(formData: FormData) {
@@ -215,13 +221,13 @@ async function returnLoan(formData: FormData) {
   if (!loanId) return
   const supabase = await createClient()
   const { error } = await supabase.from('book_loans').update({ status: 'returned', returned_at: new Date().toISOString() }).eq('id', loanId).eq('status', 'issued')
-  if (error) failBack(error.message)
+  if (error) failed('/library', error.message)
   revalidatePath('/library')
+  done('/library', 'fb.book_returned')
 }
 
-export default async function LibraryPage({ searchParams }: { searchParams: Promise<{ err?: string }> }) {
+export default async function LibraryPage() {
   const { t } = await getI18n()
-  const { err } = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -284,7 +290,6 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
       <AppShell {...shell}>
         <div className={wrap}>
           {header(t('ev.45'), t('ev.46'))}
-          {err && <p className="mb-5 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"><AlertCircle size={16} /> {dbMsg(err, t)}</p>}
 
           <div className="mb-8 grid grid-cols-3 gap-4">
             {[
@@ -306,7 +311,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
               </h2>
               <div className="grid grid-cols-1 gap-3.5">
                 {requested.map((l) => (
-                  <form key={l.id} action={approveLoan} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm hover:border-gray-300 transition">
+                  <form key={l.id} id={`loan-${l.id}`} action={approveLoan} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm hover:border-gray-300 transition">
                     <input type="hidden" name="loan_id" value={l.id} />
                     <div className="flex items-start gap-3.5">
                       <div className="mt-0.5 rounded-xl bg-gray-100 p-2 text-gray-600"><User size={18} /></div>
@@ -337,7 +342,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
               </h2>
               <div className="grid grid-cols-1 gap-3.5">
                 {approved.map((l) => (
-                  <form key={l.id} action={issueLoan} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+                  <form key={l.id} id={`loan-${l.id}`} action={issueLoan} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
                     <input type="hidden" name="loan_id" value={l.id} />
                     <div className="flex items-center gap-3.5">
                       <div className="rounded-xl bg-blue-50 p-2.5 text-blue-600"><Calendar size={18} /></div>
@@ -377,7 +382,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
                 {issued.map((l) => {
                   const overdue = l.due_date && l.due_date < today
                   return (
-                    <form key={l.id} action={returnLoan} className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border p-5 shadow-sm ${overdue ? 'border-red-200 bg-red-50/40' : 'border-gray-200 bg-white'}`}>
+                    <form key={l.id} id={`loan-${l.id}`} action={returnLoan} className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border p-5 shadow-sm ${overdue ? 'border-red-200 bg-red-50/40' : 'border-gray-200 bg-white'}`}>
                       <input type="hidden" name="loan_id" value={l.id} />
                       <div>
                         <div className="text-sm font-bold text-gray-900">{personOf(l)} <span className="text-gray-400 font-normal">· {titleOf(l)}</span></div>
@@ -441,9 +446,8 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
           <h2 className="mb-4 text-lg font-bold text-gray-900">{t('ev.68', { length: catalog.length })}</h2>
           <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
             {catalog.map((b, i) => {
-              const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(`NARXOZ_BOOK_${b.id}`)}`
               return (
-                <div key={b.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-6 py-4 hover:bg-gray-50 transition" style={i > 0 ? { borderTop: '1px solid #F3F4F6' } : undefined}>
+                <div key={b.id} id={`book-${b.id}`} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-6 py-4 hover:bg-gray-50 transition" style={i > 0 ? { borderTop: '1px solid #F3F4F6' } : undefined}>
                   <div className="flex items-center gap-4 min-w-0">
                     {b.cover_url ? (
                       <img src={b.cover_url} alt="" className="h-14 w-10 object-cover rounded-md shadow-sm shrink-0 border border-gray-100" />
@@ -476,15 +480,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
                   </div>
 
                   <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
-                    <a
-                      href={qrUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      title={t('ev.71')}
-                      className="flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition shadow-sm"
-                    >
-                      <QrCode size={15} className="text-primary" /> {t('ev.72')}
-                    </a>
+                    <BookQrButton bookId={b.id} title={b.title} author={b.author} />
                     <span className="rounded-full px-3 py-1 text-xs font-semibold bg-gray-100 text-gray-700">
                       {t('ev.73', { available: b.available, total_copies: b.total_copies })}
                     </span>

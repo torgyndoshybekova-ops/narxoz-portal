@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import Sidebar from './Sidebar'
 import { Menu, X } from 'lucide-react'
 import LogoButton from './LogoButton'
 import { useI18n } from '@/lib/i18n/client'
 import PresenceBoot from './PresenceBoot'
+import ActionToast from './ActionToast'
 
 type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar' | 'canteen'
 
@@ -55,6 +56,7 @@ export default function AppShell({
 
       <main className="flex-1 overflow-y-auto pt-14 lg:pt-0 relative z-10">
         <div className="page-enter">{children}</div>
+        <Suspense fallback={null}><ActionToast /></Suspense>
       </main>
     </div>
   )

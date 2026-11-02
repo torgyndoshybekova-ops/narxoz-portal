@@ -1,3 +1,4 @@
+import { done } from '@/lib/feedback'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
@@ -35,6 +36,7 @@ async function inviteParent() {
   }
 
   revalidatePath('/profile')
+  done('/profile', 'fb.invite_created')
 }
 
 export default async function ProfilePage() {

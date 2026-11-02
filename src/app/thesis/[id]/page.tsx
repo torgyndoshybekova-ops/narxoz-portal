@@ -1,3 +1,4 @@
+import { done } from '@/lib/feedback'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
@@ -32,6 +33,7 @@ async function updateThesis(formData: FormData) {
     .eq('id', id)
   revalidatePath(`/thesis/${id}`)
   revalidatePath('/thesis')
+  done(`/thesis/${id}`, 'fb.saved')
 }
 
 async function approveThesis(formData: FormData) {
@@ -42,6 +44,7 @@ async function approveThesis(formData: FormData) {
   await supabase.from('theses').update({ status: 'approved', reject_reason: null }).eq('id', id)
   revalidatePath(`/thesis/${id}`)
   revalidatePath('/thesis')
+  done(`/thesis/${id}`, 'fb.approved')
 }
 
 async function rejectThesis(formData: FormData) {
@@ -56,6 +59,7 @@ async function rejectThesis(formData: FormData) {
     .eq('id', id)
   revalidatePath(`/thesis/${id}`)
   revalidatePath('/thesis')
+  done(`/thesis/${id}`, 'fb.rejected_sent')
 }
 
 async function saveDefense(formData: FormData) {
@@ -80,6 +84,7 @@ async function saveDefense(formData: FormData) {
     .in('status', ['approved', 'defended'])
   revalidatePath(`/thesis/${id}`)
   revalidatePath('/thesis')
+  done(`/thesis/${id}`, 'fb.saved')
 }
 
 async function addMilestone(formData: FormData) {
@@ -92,17 +97,19 @@ async function addMilestone(formData: FormData) {
   const supabase = await createClient()
   await supabase.from('thesis_milestones').insert({ thesis_id: id, title, due_date: due || null })
   revalidatePath(`/thesis/${id}`)
+  done(`/thesis/${id}`, 'fb.added')
 }
 
 async function toggleMilestone(formData: FormData) {
   'use server'
   const id = String(formData.get('id') || '')
   const thesisId = String(formData.get('thesis_id') || '')
-  const done = String(formData.get('done')) === 'true'
+  const isDone = String(formData.get('done')) === 'true'
   if (!id) return
   const supabase = await createClient()
-  await supabase.from('thesis_milestones').update({ done }).eq('id', id)
+  await supabase.from('thesis_milestones').update({ done: isDone }).eq('id', id)
   revalidatePath(`/thesis/${thesisId}`)
+  done(`/thesis/${thesisId}`, 'fb.saved')
 }
 
 async function deleteMilestone(formData: FormData) {
@@ -113,6 +120,7 @@ async function deleteMilestone(formData: FormData) {
   const supabase = await createClient()
   await supabase.from('thesis_milestones').delete().eq('id', id)
   revalidatePath(`/thesis/${thesisId}`)
+  done(`/thesis/${thesisId}`, 'fb.deleted')
 }
 
 async function deleteFile(formData: FormData) {
@@ -125,6 +133,7 @@ async function deleteFile(formData: FormData) {
   const path = rows?.[0]?.storage_path
   if (path) await supabase.storage.from('theses').remove([path])
   revalidatePath(`/thesis/${thesisId}`)
+  done(`/thesis/${thesisId}`, 'fb.file_removed')
 }
 
 function H2({ children }: { children: React.ReactNode }) {

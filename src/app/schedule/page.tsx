@@ -1,3 +1,4 @@
+import { done } from '@/lib/feedback'
 import ScheduleViewSwitch from '@/components/ScheduleViewSwitch'
 import { lessonNumber, BELLS, LUNCH } from '@/lib/bells'
 import { almatyNow, toMinutes } from '@/lib/almatyTime'
@@ -47,6 +48,7 @@ async function addLesson(formData: FormData) {
   })
   revalidatePath('/schedule')
   if (error) redirect(`/schedule?err=${encodeURIComponent(error.message)}`)
+  done('/schedule', 'fb.saved')
 }
 
 // Быстрый шаблон недели: отмечаем галочками дни и номера пар, всё создаётся за один раз
@@ -89,6 +91,7 @@ async function addTemplate(formData: FormData) {
       redirect(`/schedule?err=${encodeURIComponent(tt('sched.added_skipped', { added, skipped: skipped.length, first: dbMsg(skipped[0], tt) }))}`)
     }
   }
+  done('/schedule', 'fb.saved')
 }
 
 async function deleteLesson(formData: FormData) {
@@ -97,6 +100,7 @@ async function deleteLesson(formData: FormData) {
   const supabase = await createClient()
   await supabase.from('lessons').delete().eq('id', id)
   revalidatePath('/schedule')
+  done('/schedule', 'fb.deleted')
 }
 
 export default async function SchedulePage({ searchParams }: { searchParams: Promise<{ err?: string }> }) {

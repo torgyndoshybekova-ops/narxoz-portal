@@ -1,3 +1,4 @@
+import { done } from '@/lib/feedback'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
@@ -15,6 +16,7 @@ async function addKey(formData: FormData) {
   const supabase = await createClient()
   await supabase.from('keys').insert({ room })
   revalidatePath('/guard/keys')
+  done('/guard/keys', 'fb.added')
 }
 
 async function issueKey(formData: FormData) {
@@ -36,6 +38,7 @@ async function issueKey(formData: FormData) {
     guard_id: user.id,
   })
   revalidatePath('/guard/keys')
+  done('/guard/keys', 'fb.key_issued')
 }
 
 async function returnKey(formData: FormData) {
@@ -52,6 +55,7 @@ async function returnKey(formData: FormData) {
     .eq('id', logId)
     .is('returned_at', null)
   revalidatePath('/guard/keys')
+  done('/guard/keys', 'fb.key_returned')
 }
 
 export default async function GuardKeysPage() {

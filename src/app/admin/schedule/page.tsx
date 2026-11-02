@@ -1,3 +1,4 @@
+import { done } from '@/lib/feedback'
 import { adminOnly } from '@/lib/adminOnly'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
@@ -32,6 +33,7 @@ async function addLesson(formData: FormData) {
   })
   revalidatePath('/admin/schedule')
   if (error) redirect(`/admin/schedule?err=${encodeURIComponent(error.message)}`)
+  done('/admin/schedule', 'fb.saved')
 }
 
 async function deleteLesson(formData: FormData) {
@@ -41,6 +43,7 @@ async function deleteLesson(formData: FormData) {
   const supabase = await createClient()
   await supabase.from('lessons').delete().eq('id', id)
   revalidatePath('/admin/schedule')
+  done('/admin/schedule', 'fb.deleted')
 }
 
 type TS = {

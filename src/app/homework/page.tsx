@@ -1,3 +1,4 @@
+import { done } from '@/lib/feedback'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
@@ -61,6 +62,7 @@ async function createHomework(formData: FormData) {
   })
 
   revalidatePath('/homework')
+  done('/homework', 'fb.hw_created')
 }
 
 export default async function HomeworkPage({ searchParams }: { searchParams: Promise<{ a?: string }> }) {

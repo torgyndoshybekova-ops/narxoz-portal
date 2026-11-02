@@ -1,3 +1,4 @@
+import { done } from '@/lib/feedback'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
@@ -30,6 +31,7 @@ async function submitAnswer(formData: FormData) {
     )
 
   revalidatePath(`/homework/${homeworkId}`)
+  done(`/homework/${homeworkId}`, 'fb.answer_sent')
 }
 
 async function removeFile(formData: FormData) {
@@ -46,6 +48,7 @@ async function removeFile(formData: FormData) {
     .eq('id', submissionId)
   if (!error && cur?.storage_path) await supabase.storage.from('homework').remove([cur.storage_path])
   revalidatePath(`/homework/${homeworkId}`)
+  done(`/homework/${homeworkId}`, 'fb.file_removed')
 }
 
 async function gradeSubmission(formData: FormData) {
@@ -91,6 +94,7 @@ async function gradeSubmission(formData: FormData) {
 
   revalidatePath(`/homework/${homeworkId}`)
   revalidatePath('/homework')
+  done(`/homework/${homeworkId}`, 'fb.graded')
 }
 
 export default async function HomeworkDetailPage({ params }: { params: Promise<{ id: string }> }) {

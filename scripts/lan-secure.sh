@@ -23,7 +23,14 @@ if ! supabase status >/dev/null 2>&1; then
   supabase start
 fi
 
-./scripts/gen-lan-cert.sh "$HOST" "$IP"
+# сертификат переиспользуем, пока он подходит к адресу и не истекает (иначе телефон
+# будет заново спрашивать «Всё равно перейти» при каждом запуске)
+if [ -f certs/lan.pem ] && openssl x509 -in certs/lan.pem -noout -checkend 604800 >/dev/null 2>&1 \
+   && openssl x509 -in certs/lan.pem -noout -text 2>/dev/null | grep -qE "(DNS:|IP Address:)$HOST(,|$)"; then
+  echo "Сертификат для $HOST уже есть — принимать заново не нужно."
+else
+  ./scripts/gen-lan-cert.sh "$HOST" "$IP"
+fi
 
 # внешние адреса — HTTPS через Caddy; база изнутри остаётся на localhost
 sed -i '' "s#^NEXT_PUBLIC_SUPABASE_URL=.*#NEXT_PUBLIC_SUPABASE_URL=https://$HOST:$SB_PORT#" .env.lan
@@ -49,6 +56,7 @@ export LAN_HOST="$HOST" LAN_HTTPS_PORT="$HTTPS_PORT" LAN_SB_PORT="$SB_PORT" \
 
 echo ""
 echo "Портал (HTTPS): https://$HOST:$HTTPS_PORT"
+[ "$HOST" = "$IP" ] && echo "Совет: постоянный адрес без IP — LAN_HOST=$(scutil --get LocalHostName 2>/dev/null || echo narxoz).local ./scripts/lan-secure.sh"
 echo "На каждом устройстве ОДИН раз откройте ОБА адреса и примите сертификат («Всё равно продолжить»):"
 echo "  1) https://$HOST:$SB_PORT   (база — покажет текст ошибки, это нормально)"
 echo "  2) https://$HOST:$HTTPS_PORT  (портал)"

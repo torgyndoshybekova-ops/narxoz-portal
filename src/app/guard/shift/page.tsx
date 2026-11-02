@@ -1,3 +1,4 @@
+import { done } from '@/lib/feedback'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
@@ -16,6 +17,7 @@ async function startShift() {
   if (!user) return
   await supabase.from('shifts').insert({ guard_id: user.id })
   revalidatePath('/guard/shift')
+  done('/guard/shift', 'fb.shift_started')
 }
 
 async function saveNotes(formData: FormData) {
@@ -26,6 +28,7 @@ async function saveNotes(formData: FormData) {
   const supabase = await createClient()
   await supabase.from('shifts').update({ notes }).eq('id', id)
   revalidatePath('/guard/shift')
+  done('/guard/shift', 'fb.saved')
 }
 
 async function endShift(formData: FormData) {
@@ -40,6 +43,7 @@ async function endShift(formData: FormData) {
     .eq('id', id)
     .is('ended_at', null)
   revalidatePath('/guard/shift')
+  done('/guard/shift', 'fb.shift_ended')
 }
 
 export default async function GuardShiftPage() {

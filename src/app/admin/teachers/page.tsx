@@ -1,3 +1,4 @@
+import { done } from '@/lib/feedback'
 import { adminOnly } from '@/lib/adminOnly'
 import { createClient } from '@/lib/supabase/server'
 import { requireAdmin } from '@/lib/auth'
@@ -19,6 +20,7 @@ async function addAssignment(formData: FormData) {
   const supabase = await createClient()
   await supabase.from('teacher_subjects').insert({ teacher_id: teacherId, subject_id: subjectId, group_id: groupId })
   revalidatePath('/admin/teachers')
+  done('/admin/teachers', 'fb.added')
 }
 
 async function deleteAssignment(formData: FormData) {
@@ -28,6 +30,7 @@ async function deleteAssignment(formData: FormData) {
   const supabase = await createClient()
   await supabase.from('teacher_subjects').delete().eq('id', id)
   revalidatePath('/admin/teachers')
+  done('/admin/teachers', 'fb.deleted')
 }
 
 type Person = { id: string; full_name: string | null; email: string | null; avatar_url: string | null }

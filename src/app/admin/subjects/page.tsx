@@ -1,3 +1,4 @@
+import { done } from '@/lib/feedback'
 import { adminOnly } from '@/lib/adminOnly'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
@@ -16,6 +17,7 @@ async function addSubject(formData: FormData) {
   const supabase = await createClient()
   await supabase.from('subjects').insert({ name })
   revalidatePath('/admin/subjects')
+  done('/admin/subjects', 'fb.added')
 }
 
 export default async function SubjectsPage() {

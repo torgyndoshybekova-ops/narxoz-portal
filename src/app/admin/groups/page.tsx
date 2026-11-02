@@ -1,3 +1,4 @@
+import { done } from '@/lib/feedback'
 import { adminOnly } from '@/lib/adminOnly'
 import { createClient } from '@/lib/supabase/server'
 import { requireAdmin } from '@/lib/auth'
@@ -19,6 +20,7 @@ async function addGroup(formData: FormData) {
   const supabase = await createClient()
   await supabase.from('groups').insert({ name })
   revalidatePath('/admin/groups')
+  done('/admin/groups', 'fb.added')
 }
 
 async function changeStudentGroup(formData: FormData) {
@@ -33,6 +35,7 @@ async function changeStudentGroup(formData: FormData) {
     .update({ group_id: groupId || null })
     .eq('id', studentId)
   revalidatePath('/admin/groups')
+  done('/admin/groups', 'fb.saved')
 }
 
 async function setMonitor(formData: FormData) {
@@ -51,6 +54,7 @@ async function setMonitor(formData: FormData) {
     await supabase.from('profiles').update({ is_group_monitor: false }).eq('id', studentId)
   }
   revalidatePath('/admin/groups')
+  done('/admin/groups', 'fb.saved')
 }
 
 async function setHomeroomTeacher(formData: FormData) {
@@ -65,6 +69,7 @@ async function setHomeroomTeacher(formData: FormData) {
     .update({ homeroom_teacher_id: teacherId || null })
     .eq('id', groupId)
   revalidatePath('/admin/groups')
+  done('/admin/groups', 'fb.saved')
 }
 
 type StudentRow = {
