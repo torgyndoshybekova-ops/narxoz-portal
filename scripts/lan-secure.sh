@@ -1,0 +1,53 @@
+#!/bin/bash
+# Портал в локальной сети по HTTPS. Трафик шифруется, прослушка Wi-Fi ничего не даёт.
+# Нужен Caddy: brew install caddy
+set -e
+cd "$(dirname "$0")/.."
+
+if ! command -v caddy >/dev/null 2>&1; then
+  echo "Нет Caddy. Установите: brew install caddy"
+  echo "Или запустите обычный режим: ./scripts/lan.sh (но там трафик без шифрования)."
+  exit 1
+fi
+IP="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || true)"
+[ -z "$IP" ] && { echo "Нет адреса в сети. Подключитесь к Wi-Fi и повторите."; exit 1; }
+[ -f .env.lan ] || { echo "Нет .env.lan (см. README)."; exit 1; }
+
+HOST="${LAN_HOST:-$IP}"
+APP_PORT=3000           # портал слушает только сам компьютер
+SB_PORT="${LAN_SB_PORT:-8443}"   # HTTPS-порт для API базы
+HTTPS_PORT="${LAN_HTTPS_PORT:-4443}"   # HTTPS-порт портала (443 требует sudo, поэтому 4443)
+
+if ! supabase status >/dev/null 2>&1; then
+  echo "Запускаю локальную базу Supabase..."
+  supabase start
+fi
+
+./scripts/gen-lan-cert.sh "$HOST" "$IP"
+
+# внешние адреса — HTTPS через Caddy; база изнутри остаётся на localhost
+sed -i '' "s#^NEXT_PUBLIC_SUPABASE_URL=.*#NEXT_PUBLIC_SUPABASE_URL=https://$HOST:$SB_PORT#" .env.lan
+set -a; . ./.env.lan; set +a
+export SUPABASE_INTERNAL_URL="http://127.0.0.1:54321"
+
+STAMP="https $HOST:$SB_PORT $(git rev-parse --short HEAD 2>/dev/null || echo nogit)"
+if [ ! -f .next-lan/.lan-ip ] || [ "$(cat .next-lan/.lan-ip)" != "$STAMP" ]; then
+  echo "Сборка для https://$HOST:$HTTPS_PORT ..."
+  npm run build
+  echo "$STAMP" > .next-lan/.lan-ip
+fi
+
+# портал — только на localhost, наружу смотрит Caddy
+npx next start -H 127.0.0.1 -p "$APP_PORT" &
+APP_PID=$!
+trap 'kill $APP_PID 2>/dev/null' EXIT
+
+export LAN_HOST="$HOST" LAN_HTTPS_PORT="$HTTPS_PORT" LAN_SB_PORT="$SB_PORT" \
+       LAN_APP_PORT="$APP_PORT" LAN_CERT="$(pwd)/certs/lan.pem" LAN_KEY="$(pwd)/certs/lan-key.pem"
+
+echo ""
+echo "Портал (HTTPS): https://$HOST:$HTTPS_PORT"
+echo "Первый раз на каждом устройстве браузер предупредит о сертификате — нажмите «Всё равно продолжить»."
+echo "Трафик шифруется: прослушать пароль или сессию в сети нельзя."
+echo "Остановить: Ctrl+C"
+caddy run --config Caddyfile.lan --adapter caddyfile

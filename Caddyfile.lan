@@ -1,0 +1,18 @@
+# HTTPS для локальной сети: Caddy шифрует трафик и передаёт его порталу и базе.
+# Портал и база слушают только сам компьютер (127.0.0.1), наружу смотрит лишь Caddy по HTTPS.
+{
+	auto_https off
+	admin off
+}
+
+# Портал
+https://{$LAN_HOST}:{$LAN_HTTPS_PORT} {
+	tls {$LAN_CERT} {$LAN_KEY}
+	reverse_proxy 127.0.0.1:{$LAN_APP_PORT}
+}
+
+# API базы (Supabase) — тот же сертификат, отдельный порт
+https://{$LAN_HOST}:{$LAN_SB_PORT} {
+	tls {$LAN_CERT} {$LAN_KEY}
+	reverse_proxy 127.0.0.1:54321
+}
