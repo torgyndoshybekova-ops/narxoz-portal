@@ -1,4 +1,5 @@
-import { done } from '@/lib/feedback'
+import { done, failed } from '@/lib/feedback'
+import DateField from '@/components/DateField'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
@@ -33,8 +34,7 @@ async function createHomework(formData: FormData) {
   const description = String(formData.get('description') || '').trim().slice(0, 2000)
   const dueDate = String(formData.get('due_date') || '')
   const dueTime = String(formData.get('due_time') || '23:59')
-  if (!assignmentId || !title || !dueDate) return
-  if (dueDate < almatyToday()) return
+  if (!assignmentId || !title || !/^\d{4}-\d{2}-\d{2}$/.test(dueDate) || !/^\d{2}:\d{2}$/.test(dueTime)) return
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -51,8 +51,10 @@ async function createHomework(formData: FormData) {
   if (me?.role !== 'admin' && ts.teacher_id !== user.id) return
 
   const dueAt = new Date(`${dueDate}T${dueTime}:00+05:00`).toISOString()
+  // срок — дата и время по Алматы; прошедший (в том числе сегодня, но раньше текущего часа) не принимаем
+  if (Date.parse(dueAt) <= Date.now()) failed('/homework', 'fb.due_past')
 
-  await supabase.from('homework').insert({
+  const { error } = await supabase.from('homework').insert({
     teacher_id: ts.teacher_id,
     subject_id: ts.subject_id,
     group_id: ts.group_id,
@@ -60,6 +62,7 @@ async function createHomework(formData: FormData) {
     description: description || null,
     due_at: dueAt,
   })
+  if (error) failed('/homework', error.message)
 
   revalidatePath('/homework')
   done('/homework', 'fb.hw_created')
@@ -282,8 +285,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: Pro
               style={inputStyle}
             />
             <div className="grid grid-cols-2 gap-3">
-              <input
-                type="date"
+              <DateField
                 name="due_date"
                 required
                 min={almatyToday()}

@@ -11,6 +11,8 @@ import { dbMsg } from '@/lib/dbError'
 import { fmtDM } from '@/lib/i18n/units'
 import { CW_STATUS, fmtSize, type CourseWork, type CwFile, type CwRole, type CwStage } from '@/lib/coursework'
 import { StatusChip } from '../CourseworkList'
+import DateField from '@/components/DateField'
+import { almatyToday } from '@/lib/dates'
 
 const surface = { borderColor: 'var(--color-border)', background: 'var(--color-surface)' }
 const RED = 'var(--color-primary)'
@@ -161,7 +163,7 @@ export default function CourseworkDetail({ me, role, work, stages, files }: { me
           </label>
           {['approved', 'submitted', 'defended'].includes(work.status) && (
             <div className="flex flex-wrap items-end gap-3">
-              <label className="text-sm font-medium">{t('cw.defense_date')}<input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${field} mt-1`} style={surface} /></label>
+              <label className="text-sm font-medium">{t('cw.defense_date')}<DateField min={almatyToday()} value={date} onChange={(e) => setDate(e.target.value)} className={`${field} mt-1`} style={surface} /></label>
               <label className="text-sm font-medium">{t('cw.grade')}<input type="number" min={0} max={100} value={grade} onChange={(e) => setGrade(e.target.value)} className={`${field} mt-1 w-24`} style={surface} /></label>
             </div>
           )}
@@ -206,7 +208,7 @@ export default function CourseworkDetail({ me, role, work, stages, files }: { me
             <form onSubmit={async (e) => { e.preventDefault(); if (newStage.title.trim().length < 2) return; if (await run(() => createClient().from('course_work_stages').insert({ work_id: work.id, title: newStage.title.trim().slice(0, 120), due_date: newStage.due || null, sort: stages.length + 1 }))) setNewStage({ title: '', due: '' }) }}
               className="mt-2 flex gap-1.5">
               <input value={newStage.title} onChange={(e) => setNewStage({ ...newStage, title: e.target.value })} placeholder={t('cw.stage_ph')} className={field} style={surface} />
-              <input type="date" value={newStage.due} onChange={(e) => setNewStage({ ...newStage, due: e.target.value })} className="rounded-lg border px-2 text-sm" style={surface} />
+              <DateField min={almatyToday()} value={newStage.due} onChange={(e) => setNewStage({ ...newStage, due: e.target.value })} className="rounded-lg border px-2 text-sm" style={surface} />
               <button className="rounded-lg px-2.5 text-white" style={{ background: RED }} aria-label={t('cw.add_stage')}><Plus size={16} /></button>
             </form>
           )}

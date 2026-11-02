@@ -12,6 +12,8 @@ import { downloadCsv } from '@/lib/csv'
 import { fmtDM } from '@/lib/i18n/units'
 import { fmt, tone, KIND_COLOR, type Assessment, type AsmKind, type ReportRow, type Score, type GradingSettings } from '@/lib/vsk'
 import { inputClass, inputStyle } from '@/components/adminStyles'
+import DateField from '@/components/DateField'
+import { almatyToday } from '@/lib/dates'
 
 type Opt = { key: string; subject_id: string; group_id: string; subject: string; group: string; has_exam: boolean }
 const surface = { borderColor: 'var(--color-border)', background: 'var(--color-surface)' }
@@ -163,7 +165,7 @@ export default function TeacherVsk({ options, current, year, sem, assessments, s
                 {(['srs', 'sros', 'vsk'] as const).map((k) => <option key={k} value={k}>{t(`vs.k_${k}_full` as Key)}</option>)}
               </select>
               <input value={nw.title} onChange={(e) => setNw({ ...nw, title: e.target.value })} maxLength={200} placeholder={t('vs.title_ph')} className={inputClass} style={inputStyle} />
-              <input type="date" value={nw.due} onChange={(e) => setNw({ ...nw, due: e.target.value })} className={inputClass} style={inputStyle} aria-label={t('vs.due')} />
+              <DateField min={almatyToday()} value={nw.due} onChange={(e) => setNw({ ...nw, due: e.target.value })} className={inputClass} style={inputStyle} aria-label={t('vs.due')} />
               <button onClick={addWork} className="rounded-md px-4 py-2 text-sm font-medium text-white" style={{ background: RED }}>{t('vs.create')}</button>
               {nw.kind === 'sros' && (
                 <label className="flex items-center gap-2 text-sm sm:col-span-4"><input type="checkbox" checked={nw.team} onChange={(e) => setNw({ ...nw, team: e.target.checked })} className="h-4 w-4" /> <Users size={15} /> {t('vs.team_work')}</label>

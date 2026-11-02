@@ -9,6 +9,8 @@ import { fmtDM } from '@/lib/i18n/units'
 import { dbMsg } from '@/lib/dbError'
 import { downloadCsv } from '@/lib/csv'
 import { inputClass, inputStyle } from '@/components/adminStyles'
+import DateField from '@/components/DateField'
+import { almatyToday } from '@/lib/dates'
 
 export type Topic = { id: string; title: string; description: string | null; planned_on: string }
 export type Control = {
@@ -87,7 +89,7 @@ export default function CuratorPlanView({ topics, control, error, reports, canEd
               <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder={t('edu.cp_topic_ph')} className={inputClass} style={inputStyle} />
               <textarea value={desc} onChange={(e) => setDesc(e.target.value)} maxLength={1000} rows={2} placeholder={t('edu.cp_desc_ph')} className={inputClass} style={inputStyle} />
               <div className="flex items-center gap-2">
-                <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded-md border px-2.5 py-2 text-sm" style={inputStyle} aria-label={t('edu.cp_date')} />
+                <DateField min={almatyToday()} value={date} onChange={(e) => setDate(e.target.value)} className="rounded-md border px-2.5 py-2 text-sm" style={inputStyle} aria-label={t('edu.cp_date')} />
                 <button disabled={busy} onClick={addTopic} className="ml-auto inline-flex items-center gap-1 rounded-md px-3 py-2 text-sm font-medium text-white disabled:opacity-60" style={{ background: RED }}><Plus size={15} /> {t('edu.cp_add')}</button>
               </div>
               {err && <p className="ai-bad ai-tone rounded-lg border px-3 py-2 text-xs">{err}</p>}

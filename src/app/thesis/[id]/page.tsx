@@ -1,4 +1,5 @@
-import { done, applied } from '@/lib/feedback'
+import { done, failed, applied } from '@/lib/feedback'
+import DateField from '@/components/DateField'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
@@ -96,7 +97,7 @@ async function addMilestone(formData: FormData) {
   const title = String(formData.get('title') || '').trim().slice(0, 200)
   const due = String(formData.get('due_date') || '')
   if (!id || !title) return
-  if (due && due < almatyToday()) return
+  if (due && due < almatyToday()) failed(`/thesis/${id}`, 'date.no_past')
   const supabase = await createClient()
   applied(`/thesis/${id}`, await supabase.from('thesis_milestones').insert({ thesis_id: id, title, due_date: due || null }).select('id'))
   revalidatePath(`/thesis/${id}`)
@@ -478,7 +479,7 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
               className={inputClass + ' min-h-[44px] flex-1'}
               style={inputStyle}
             />
-            <input type="date" name="due_date" min={today} className={inputClass + ' min-h-[44px] sm:!w-44'} style={inputStyle} />
+            <DateField name="due_date" min={today} className={inputClass + ' min-h-[44px] sm:!w-44'} style={inputStyle} />
             <button type="submit" className={buttonClass + ' inline-flex min-h-[44px] items-center justify-center gap-1'} style={buttonStyle}>
               <Plus size={16} /> {t('msg.56')}
             </button>
