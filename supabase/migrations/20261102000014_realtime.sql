@@ -20,7 +20,11 @@ begin
     return;
   end if;
 
-  execute 'alter table realtime.messages enable row level security';
+  -- в Supabase правила доступа на realtime.messages уже включены, а владелец таблицы — сам Realtime;
+  -- включаем только если вдруг выключены (иначе «must be owner of table messages»)
+  if not (select relrowsecurity from pg_class where oid = 'realtime.messages'::regclass) then
+    execute 'alter table realtime.messages enable row level security';
+  end if;
 
   -- «в сети»: общий канал, только для вошедших
   execute 'drop policy if exists portal_presence_read on realtime.messages';
