@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import AppShell from '@/components/AppShell'
-import ContactsList from '@/components/ContactsList'
+import ContactsList, { type ContactGroup } from '@/components/ContactsList'
 import AdminRequestForm, { type MyRequest } from '@/components/AdminRequestForm'
 import { getI18n } from '@/lib/i18n/server'
 
@@ -50,13 +50,18 @@ export default async function ContactsPage() {
     myRequests = (reqs || []) as MyRequest[]
   }
 
+  // Группы и кураторы — для разделения студентов и родителей по группам
+  const { data: groupsRaw } = await supabase.from('groups').select('id, name, homeroom_teacher_id').order('name')
+  const groups = (groupsRaw || []) as ContactGroup[]
+
   // Предметы и группы преподавателей (для карточки человека)
   const { data: ts } = await supabase
     .from('teacher_subjects')
-    .select('teacher_id, subjects(name), groups(name)')
+    .select('teacher_id, group_id, subjects(name), groups(name)')
   const teaching: Record<string, string[]> = {}
   for (const row of (ts || []) as unknown as {
     teacher_id: string
+    group_id: string
     subjects: { name: string } | { name: string }[] | null
     groups: { name: string } | { name: string }[] | null
   }[]) {
@@ -64,6 +69,17 @@ export default async function ContactsPage() {
     const g = Array.isArray(row.groups) ? row.groups[0] : row.groups
     if (!s) continue
     ;(teaching[row.teacher_id] ||= []).push(g ? `${s.name} — ${g.name}` : s.name)
+  }
+
+  const myGroupIds = new Set<string>()
+  if (profile.role === 'student' && profile.group_id) myGroupIds.add(profile.group_id)
+  if (profile.role === 'parent' && profile.child_id) {
+    const child = people.find((p) => p.id === profile.child_id) as { group_id?: string | null } | undefined
+    if (child?.group_id) myGroupIds.add(child.group_id)
+  }
+  if (profile.role === 'teacher') {
+    for (const g of groups) if (g.homeroom_teacher_id === user.id) myGroupIds.add(g.id)
+    for (const row of (ts || []) as { teacher_id: string; group_id: string }[]) if (row.teacher_id === user.id) myGroupIds.add(row.group_id)
   }
 
   return (
@@ -79,7 +95,8 @@ export default async function ContactsPage() {
         <ContactsList
           people={people as never}
           messageableIds={messageableIds}
-          myGroupId={profile.group_id ?? null}
+          groups={groups}
+          myGroupIds={[...myGroupIds]}
           viewerId={user.id}
           teaching={teaching}
         />
