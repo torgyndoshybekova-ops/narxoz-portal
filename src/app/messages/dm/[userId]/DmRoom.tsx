@@ -19,6 +19,7 @@ import { dbMsg } from '@/lib/dbError'
 import type { Lang, TFn } from '@/lib/i18n/dict'
 import { fmtHM, fmtDayMonth } from '@/lib/i18n/units'
 import type { RealtimeChannel } from '@supabase/supabase-js'
+import { privateChannel } from '@/lib/privateChannel'
 
 type Reaction = {
   emoji: string
@@ -222,23 +223,29 @@ export default function DmRoom({
       )
       .subscribe()
 
-    const typingChan = supabase
-      .channel(`typing-dm:${typingKey}`, { config: { private: true, broadcast: { self: false } } })
-      .on('broadcast', { event: 'typing' }, ({ payload }) => {
-        if (payload?.from !== contactId) return
-        setContactIsTyping(true)
-        if (typingStopTimerRef.current) clearTimeout(typingStopTimerRef.current)
-        typingStopTimerRef.current = setTimeout(() => setContactIsTyping(false), 3000)
-      })
-      .on('broadcast', { event: 'stop' }, ({ payload }) => {
-        if (payload?.from === contactId) setContactIsTyping(false)
-      })
-      .subscribe()
-    typingChanRef.current = typingChan
+    const typingChan = privateChannel(
+      supabase,
+      `typing-dm:${typingKey}`,
+      { broadcast: { self: false } },
+      (c) =>
+        c
+          .on('broadcast', { event: 'typing' }, ({ payload }) => {
+            if (payload?.from !== contactId) return
+            setContactIsTyping(true)
+            if (typingStopTimerRef.current) clearTimeout(typingStopTimerRef.current)
+            typingStopTimerRef.current = setTimeout(() => setContactIsTyping(false), 3000)
+          })
+          .on('broadcast', { event: 'stop' }, ({ payload }) => {
+            if (payload?.from === contactId) setContactIsTyping(false)
+          }),
+      (c) => {
+        typingChanRef.current = c
+      },
+    )
 
     return () => {
       supabase.removeChannel(channel)
-      supabase.removeChannel(typingChan)
+      typingChan.remove()
       typingChanRef.current = null
       if (typingStopTimerRef.current) clearTimeout(typingStopTimerRef.current)
     }

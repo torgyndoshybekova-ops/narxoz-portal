@@ -3,9 +3,11 @@
 import { useSyncExternalStore } from 'react'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
+import { privateChannel } from '@/lib/privateChannel'
 
 // Один общий канал присутствия на всё приложение (переживает переходы между страницами).
 let channel: RealtimeChannel | null = null
+let handle: ReturnType<typeof privateChannel> | null = null
 let me: string | null = null
 let visible = true
 let hiddenTimer: ReturnType<typeof setTimeout> | null = null
@@ -45,7 +47,7 @@ function onVisibility() {
 
 export function startPresence(uid: string, show: boolean) {
   visible = show
-  if (channel && me === uid) {
+  if (handle && me === uid) {
     applyTrack(true)
     return
   }
@@ -53,12 +55,16 @@ export function startPresence(uid: string, show: boolean) {
   me = uid
   const supabase = createClient()
   // закрытый канал: войти могут только вошедшие в портал (правила в realtime.messages)
-  channel = supabase.channel('portal-presence', { config: { private: true, presence: { key: uid } } })
-  channel
-    .on('presence', { event: 'sync' }, sync)
-    .subscribe((status) => {
-      if (status === 'SUBSCRIBED') applyTrack(true)
-    })
+  handle = privateChannel(
+    supabase,
+    'portal-presence',
+    { presence: { key: uid } },
+    (c) => c.on('presence', { event: 'sync' }, sync),
+    (c) => {
+      channel = c
+      applyTrack(true)
+    },
+  )
   document.addEventListener('visibilitychange', onVisibility)
 }
 
@@ -71,10 +77,9 @@ export function stopPresence() {
   if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibility)
   if (hiddenTimer) clearTimeout(hiddenTimer)
   hiddenTimer = null
-  if (channel) {
-    void createClient().removeChannel(channel)
-    channel = null
-  }
+  handle?.remove()
+  handle = null
+  channel = null
   me = null
   online = new Set()
   emit()

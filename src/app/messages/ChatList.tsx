@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/client'
 import { fmtDM, fmtHM } from '@/lib/i18n/units'
 import Avatar from '@/components/Avatar'
+import { privateChannel } from '@/lib/privateChannel'
 
 export type ChatItem = {
   kind: 'dm' | 'group'
@@ -131,15 +132,15 @@ export default function ChatList({ me, myName, items: initial }: { me: string; m
     // «печатает» в личке: закрытые broadcast-каналы typing-dm:<a>-<b> (только для этих двоих), последние 30 чатов
     const dms = dmIds
       ? dmIds.split(',').slice(0, 30).map((other) =>
-          supabase
-            .channel(`typing-dm:${[me, other].sort().join('-')}`, { config: { private: true, broadcast: { self: false } } })
-            .on('broadcast', { event: 'typing' }, async ({ payload }) => {
-              if (payload?.from === other) markTyping(key('dm', other), await nameOf(other))
-            })
-            .on('broadcast', { event: 'stop' }, ({ payload }) => {
-              if (payload?.from === other) stopTyping(key('dm', other))
-            })
-            .subscribe(),
+          privateChannel(supabase, `typing-dm:${[me, other].sort().join('-')}`, { broadcast: { self: false } }, (c) =>
+            c
+              .on('broadcast', { event: 'typing' }, async ({ payload }) => {
+                if (payload?.from === other) markTyping(key('dm', other), await nameOf(other))
+              })
+              .on('broadcast', { event: 'stop' }, ({ payload }) => {
+                if (payload?.from === other) stopTyping(key('dm', other))
+              }),
+          ),
         )
       : []
 
@@ -159,7 +160,7 @@ export default function ChatList({ me, myName, items: initial }: { me: string; m
     return () => {
       void supabase.removeChannel(live)
       groups.forEach((g) => void supabase.removeChannel(g))
-      dms.forEach((d) => void supabase.removeChannel(d))
+      dms.forEach((d) => d.remove())
       tm.forEach((x) => clearTimeout(x))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
