@@ -1,4 +1,4 @@
-import { done } from '@/lib/feedback'
+import { done, failed } from '@/lib/feedback'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
@@ -37,11 +37,14 @@ async function endShift(formData: FormData) {
   const notes = String(formData.get('notes') || '')
   if (!id) return
   const supabase = await createClient()
-  await supabase
+  const { data: ended, error } = await supabase
     .from('shifts')
     .update({ notes, ended_at: new Date().toISOString() })
     .eq('id', id)
     .is('ended_at', null)
+    .select('id')
+  if (error) failed('/guard/shift', error.message)
+  if (!ended?.length) failed('/guard/shift', 'fb.shift_stale')
   revalidatePath('/guard/shift')
   done('/guard/shift', 'fb.shift_ended')
 }

@@ -35,6 +35,8 @@ export default function HomeworkFileUpload({
     const supabase = createClient()
     const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10) || 'bin'
     const path = `${homeworkId}/${studentId}/${crypto.randomUUID()}.${ext}`
+    // прежний файл (если сдают заново) удалим после успешной замены — иначе он копится в хранилище
+    const { data: prev } = await supabase.from('homework_submissions').select('storage_path').eq('id', submissionId).maybeSingle()
 
     const { error: upErr } = await supabase.storage
       .from('homework')
@@ -55,6 +57,8 @@ export default function HomeworkFileUpload({
       setBusy(false)
       return
     }
+
+    if (prev?.storage_path && prev.storage_path !== path) await supabase.storage.from('homework').remove([prev.storage_path])
 
     if (inputRef.current) inputRef.current.value = ''
     setBusy(false)

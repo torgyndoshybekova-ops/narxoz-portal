@@ -142,7 +142,8 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
       .from('teacher_subjects')
       .select('id, subjects(name), groups(name)')
       .eq('teacher_id', user.id)
-    myAssignments = ((data || []) as any[]).map((a) => ({
+    type One = { name: string } | { name: string }[] | null
+    myAssignments = ((data || []) as unknown as { id: string; subjects: One; groups: One }[]).map((a) => ({
       id: a.id,
       subjects: Array.isArray(a.subjects) ? a.subjects[0] || null : a.subjects,
       groups: Array.isArray(a.groups) ? a.groups[0] || null : a.groups,

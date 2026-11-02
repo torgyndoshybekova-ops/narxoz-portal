@@ -1,4 +1,4 @@
-import { done } from '@/lib/feedback'
+import { done, failed } from '@/lib/feedback'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
@@ -31,9 +31,7 @@ async function inviteParent() {
     expires_at: inviteExpiryISO(),
   })
 
-  if (error) {
-    console.error('Ошибка создания кода для родителя:', error.message, error.details, error.hint)
-  }
+  if (error) failed('/profile', error.message)
 
   revalidatePath('/profile')
   done('/profile', 'fb.invite_created')
@@ -54,11 +52,13 @@ export default async function ProfilePage() {
   let statsSection = null
 
   if (profile.role === 'student') {
-    const { data: linkedParent } = await supabase
+    // родителей может быть двое (мама и папа) — берём всех, а не «ровно одного»
+    const { data: linkedParents } = await supabase
       .from('profiles')
       .select('full_name, email')
       .eq('child_id', user.id)
-      .maybeSingle()
+      .eq('role', 'parent')
+      .order('full_name')
 
     const { data: pendingInvite } = await supabase
       .from('invite_codes')
@@ -82,11 +82,12 @@ export default async function ProfilePage() {
           </div>
         </div>
 
-        {linkedParent ? (
+        {(linkedParents?.length ?? 0) > 0 && (
           <p className="text-sm text-gray-600 pl-11">
-            {t('profile.parent_linked')} <span className="font-medium">{linkedParent.full_name || linkedParent.email}</span>
+            {t('profile.parent_linked')} <span className="font-medium">{linkedParents!.map((p) => p.full_name || p.email).join(', ')}</span>
           </p>
-        ) : pendingInvite ? (
+        )}
+        {(linkedParents?.length ?? 0) >= 2 ? null : pendingInvite ? (
           <div className="flex items-center gap-3 pl-11">
             <span className="font-mono text-sm flex items-center gap-1.5">
               <KeyRound size={14} className="text-gray-400" />
@@ -100,7 +101,7 @@ export default async function ProfilePage() {
               className="text-white px-4 py-2 rounded-md text-sm font-medium"
               style={{ background: 'var(--color-primary)' }}
             >
-              {t('profile.parent_generate')}
+              {(linkedParents?.length ?? 0) > 0 ? t('profile.parent_generate_2') : t('profile.parent_generate')}
             </button>
           </form>
         )}

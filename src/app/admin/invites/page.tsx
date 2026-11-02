@@ -1,3 +1,4 @@
+import { requireAdmin } from '@/lib/auth'
 import { adminOnly } from '@/lib/adminOnly'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
@@ -15,6 +16,8 @@ import type { TFn } from '@/lib/i18n/dict'
 
 async function createInvite(formData: FormData) {
   'use server'
+  // сам код создают только администратор и регистратор (дополнительно к правилам базы)
+  await requireAdmin(['registrar'])
   const role = formData.get('role') as string
   const groupId = formData.get('group_id') as string
   if (role === 'student' && !groupId) redirect('/admin/invites?err=need_group')

@@ -1,5 +1,6 @@
 'use client'
 
+import { useIsClient } from '@/lib/useIsClient'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { usePathname } from 'next/navigation'
@@ -90,7 +91,7 @@ export default function NotificationBell({ userId }: { userId?: string }) {
   const [isOpen, setIsOpen] = useState(false)
   const [activeUserId, setActiveUserId] = useState<string | null>(userId || null)
   const [activeToasts, setActiveToasts] = useState<Notification[]>([])
-  const [mounted, setMounted] = useState(false)
+  const mounted = useIsClient()
   const [ringing, setRinging] = useState(false)
   const [pos, setPos] = useState<Pos>({ mobile: true, left: 16, top: 80 })
   const btnRef = useRef<HTMLButtonElement>(null)
@@ -101,13 +102,12 @@ export default function NotificationBell({ userId }: { userId?: string }) {
   useEffect(() => {
     pathRef.current = pathname
     if (!activeUserId || !pathname.startsWith('/messages/')) return
-    setNotifications((prev) => prev.map((n) => (n.link === pathname ? { ...n, is_read: true } : n)))
+    // отмечаем в следующем кадре — без синхронного setState в эффекте
+    const id = requestAnimationFrame(() => setNotifications((prev) => prev.map((n) => (n.link === pathname ? { ...n, is_read: true } : n))))
     void supabase.from('notifications').update({ is_read: true }).eq('user_id', activeUserId).eq('link', pathname).eq('is_read', false)
+    return () => cancelAnimationFrame(id)
   }, [pathname, activeUserId, supabase])
 
-  useEffect(() => {
-    setMounted(true)
-  }, [])
 
   const playNotificationSound = () => {
     try {

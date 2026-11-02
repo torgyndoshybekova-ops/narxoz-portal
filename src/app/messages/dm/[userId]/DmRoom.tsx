@@ -125,7 +125,8 @@ export default function DmRoom({
   }, [supabase])
 
   useEffect(() => {
-    fetchReactions()
+    const id = requestAnimationFrame(() => { void fetchReactions() })
+    return () => cancelAnimationFrame(id)
   }, [fetchReactions])
 
   async function toggleReaction(messageId: string, emoji: string) {
@@ -223,7 +224,7 @@ export default function DmRoom({
         'postgres_changes',
         { event: '*', schema: 'public', table: 'typing_status', filter: `scope_id=eq.${typingKey}` },
         (payload) => {
-          const row = (payload.new ?? payload.old) as any
+          const row = (payload.new ?? payload.old) as { user_id?: string; updated_at?: string } | null
           if (!row || row.user_id === currentUserId) return
 
           if (payload.eventType === 'DELETE') {

@@ -128,8 +128,15 @@ export default function ChatRoom({
       })
   }, [currentUserId, supabase])
 
+  // id сообщений держим в ref: иначе функция зависела бы от всего списка, и подписка
+  // на новые сообщения (она использует fetchReactions) пересоздавалась бы при каждом сообщении
+  const msgIdsRef = useRef<string[]>([])
+  useEffect(() => {
+    msgIdsRef.current = messages.map((m) => m.id).filter((id) => !id.startsWith('temp-'))
+  }, [messages])
+
   const fetchReactions = useCallback(async () => {
-    const msgIds = messages.map((m) => m.id).filter((id) => !id.startsWith('temp-'))
+    const msgIds = msgIdsRef.current
     if (msgIds.length === 0) return
 
     const { data } = await supabase
@@ -157,13 +164,13 @@ export default function ChatRoom({
         return { ...m, reactions }
       })
     )
-  }, [messages, supabase])
+  }, [supabase])
 
   useEffect(() => {
-    if (messages.length > 0) {
-      fetchReactions()
-    }
-  }, [messages.length])
+    if (messages.length === 0) return
+    const id = requestAnimationFrame(() => { void fetchReactions() })
+    return () => cancelAnimationFrame(id)
+  }, [messages.length, fetchReactions])
 
   const markAsRead = useCallback(async () => {
     await supabase.from('channel_reads').upsert(

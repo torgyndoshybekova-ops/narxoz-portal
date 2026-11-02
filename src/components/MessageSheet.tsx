@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useIsClient } from '@/lib/useIsClient'
+import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Reply, Copy, Trash2, Plus } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
@@ -25,7 +26,8 @@ export function useLongPress<T>(onFire: (item: T, rect: DOMRect) => void, delay 
   const start = useRef({ x: 0, y: 0 })
   const fired = useRef(false)
   const cb = useRef(onFire)
-  cb.current = onFire
+  // свежий обработчик — после отрисовки, а не во время неё
+  useEffect(() => { cb.current = onFire })
 
   const cancel = () => {
     if (timer.current) {
@@ -99,10 +101,9 @@ export default function MessageSheet({
   onReact, onReply, onCopy, onDelete, onMore, onClose,
 }: Props) {
   const { t } = useI18n()
-  const [mounted, setMounted] = useState(false)
+  const mounted = useIsClient()
   const openedAt = useRef(0)
 
-  useEffect(() => setMounted(true), [])
   useEffect(() => {
     if (open) openedAt.current = Date.now()
   }, [open])

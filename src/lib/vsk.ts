@@ -18,11 +18,12 @@ export type GradingSettings = { w_current: number; w_srs: number; w_sros: number
 export const ASM_COLS = 'id, subject_id, group_id, teacher_id, academic_year, semester, vsk, kind, title, description, due_date, team_work'
 export const KIND_COLOR: Record<AsmKind, string> = { srs: '#2563eb', sros: '#7c3aed', vsk: '#C41230' }
 
-// учебный год начинается 1 сентября; 1-й семестр — сентябрь–декабрь
+// учебный год начинается 1 сентября; 1-й семестр — сентябрь–декабрь, 2-й — январь–июнь;
+// летом (июль–август) показываем итоги второго семестра прошедшего года
 export function currentTerm(d = new Date()): { year: number; sem: 1 | 2 } {
   const m = Number(d.toLocaleDateString('en-US', { timeZone: 'Asia/Almaty', month: 'numeric' }))
   const y = Number(d.toLocaleDateString('en-US', { timeZone: 'Asia/Almaty', year: 'numeric' }))
-  return m >= 9 ? { year: y, sem: 1 } : { year: y - 1, sem: m >= 1 && m <= 7 ? 2 : 1 }
+  return m >= 9 ? { year: y, sem: 1 } : { year: y - 1, sem: 2 }
 }
 
 export const fmt = (v: number | null | undefined) => (v === null || v === undefined ? '—' : String(Math.round(Number(v) * 10) / 10))

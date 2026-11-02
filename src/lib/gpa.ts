@@ -35,6 +35,7 @@ export function honorsStatus(values: number[]): HonorsStatus {
   const belowGood = values.filter((v) => v < GOOD_MIN).length
   const share = total ? excellent / total : 0
   const onTrack = total > 0 && belowGood === 0 && share >= HONORS_SHARE
-  const needMore = share >= HONORS_SHARE ? 0 : Math.ceil(3 * total - 4 * excellent)
+  // при оценках ниже «хорошо» красный диплом недоступен — «сколько осталось» не считаем
+  const needMore = belowGood > 0 || share >= HONORS_SHARE ? 0 : Math.ceil(3 * total - 4 * excellent)
   return { total, excellent, belowGood, share, onTrack, needMore }
 }

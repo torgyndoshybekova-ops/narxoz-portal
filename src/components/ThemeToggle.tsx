@@ -1,16 +1,23 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { Moon, Sun } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
 
+const readTheme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light') as 'light' | 'dark'
+// тема меняется атрибутом data-theme на html — следим за ним
+function subscribeTheme(cb: () => void) {
+  const mo = new MutationObserver(cb)
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+  window.addEventListener('portal-theme-change', cb)
+  return () => { mo.disconnect(); window.removeEventListener('portal-theme-change', cb) }
+}
+
 export default function ThemeToggle() {
   const { t } = useI18n()
-  const [theme, setTheme] = useState<'light' | 'dark'>('light')
+  const theme = useSyncExternalStore(subscribeTheme, readTheme, () => 'light' as const)
 
   useEffect(() => {
-    setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
-
     const before = () => {
       const html = document.documentElement
       html.dataset.printRestore = html.dataset.theme || 'light'
@@ -20,12 +27,9 @@ export default function ThemeToggle() {
       const html = document.documentElement
       html.dataset.theme = html.dataset.printRestore || 'light'
     }
-    const sync = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
-    window.addEventListener('portal-theme-change', sync)
     window.addEventListener('beforeprint', before)
     window.addEventListener('afterprint', after)
     return () => {
-      window.removeEventListener('portal-theme-change', sync)
       window.removeEventListener('beforeprint', before)
       window.removeEventListener('afterprint', after)
     }
@@ -35,7 +39,6 @@ export default function ThemeToggle() {
     const next = theme === 'dark' ? 'light' : 'dark'
     document.documentElement.dataset.theme = next
     document.cookie = `theme=${next}; path=/; max-age=31536000; samesite=lax`
-    setTheme(next)
   }
 
   return (

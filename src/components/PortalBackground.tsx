@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useIsClient } from '@/lib/useIsClient'
+import { useEffect, useRef, useState, type CSSProperties, useSyncExternalStore } from 'react'
 import { darken, hexToRgb, lighten, rgbToHex, rgba, type BackgroundType } from '@/lib/background'
 
 export type { BackgroundType } from '@/lib/background'
@@ -208,9 +209,18 @@ function detectLightTheme(): boolean {
   return false
 }
 
+// подписка на смену темы (атрибуты html/body) — для useSyncExternalStore
+function subscribeTheme(cb: () => void) {
+  const mo = new MutationObserver(cb)
+  const opts = { attributes: true, attributeFilter: ['class', 'data-theme', 'data-mode', 'style'] }
+  mo.observe(document.documentElement, opts)
+  mo.observe(document.body, opts)
+  return () => mo.disconnect()
+}
+
 export default function PortalBackground({ type = 'narxoz-x', accent }: PortalBackgroundProps) {
-  const [mounted, setMounted] = useState(false)
-  const [isLight, setIsLight] = useState(false)
+  const mounted = useIsClient()
+  const isLight = useSyncExternalStore(subscribeTheme, detectLightTheme, () => false)
   const [targets, setTargets] = useState<Target[] | null>(null)
   const [wave, setWave] = useState<Wave>({ x: 0, y: 0, size: 0 })
   const [animOn, setAnimOn] = useState(true)
@@ -231,17 +241,6 @@ export default function PortalBackground({ type = 'narxoz-x', accent }: PortalBa
     return () => window.removeEventListener('portal-anim-change', read)
   }, [])
 
-  useEffect(() => {
-    setIsLight(detectLightTheme())
-    setMounted(true)
-
-    const update = () => setIsLight(detectLightTheme())
-    const mo = new MutationObserver(update)
-    const opts = { attributes: true, attributeFilter: ['class', 'data-theme', 'data-mode', 'style'] }
-    mo.observe(document.documentElement, opts)
-    mo.observe(document.body, opts)
-    return () => mo.disconnect()
-  }, [])
 
   // Считаем, куда лететь каждой X, до какого размера уменьшиться и откуда расходится волна
   useEffect(() => {

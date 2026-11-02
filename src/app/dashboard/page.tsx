@@ -110,6 +110,8 @@ function PraisesBlock({
   )
 }
 
+type PraiseRow = { id: string; kind: string; comment: string | null; created_at: string; profiles: { full_name: string | null; email: string | null } | { full_name: string | null; email: string | null }[] | null }
+
 export default async function DashboardPage() {
   const { t, lang } = await getI18n()
   const supabase = await createClient()
@@ -218,7 +220,7 @@ export default async function DashboardPage() {
             .eq('student_id', profile.child_id)
             .order('created_at', { ascending: false })
             .limit(3)
-        : Promise.resolve({ data: [] as any[] }),
+        : Promise.resolve({ data: [] as PraiseRow[] }),
     ])
 
     const avg = grades?.length
@@ -227,7 +229,7 @@ export default async function DashboardPage() {
 
     const childName = child?.full_name || child?.email || t('dash.your_child')
 
-    const praises = ((praiseRes.data ?? []) as any[]).map((p) => {
+    const praises = ((praiseRes.data ?? []) as unknown as PraiseRow[]).map((p) => {
       const sender = Array.isArray(p.profiles) ? p.profiles[0] : p.profiles
       return { id: p.id, kind: p.kind, comment: p.comment, created_at: p.created_at, senderName: sender?.full_name || sender?.email || '—' }
     })

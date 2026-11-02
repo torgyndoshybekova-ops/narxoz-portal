@@ -48,6 +48,7 @@ export class LibraryService {
     private items: Map<string, BookItem> = new Map();
     private issuances: Map<string, Issuance> = new Map();
     private waitQueues: Map<string, QueueItem[]> = new Map();
+    private autoSeq = 0; // несколько автовыдач в одну миллисекунду не перезапишут друг друга
 
     addReader(reader: Reader): void {
         this.readers.set(reader.id, reader);
@@ -139,7 +140,7 @@ export class LibraryService {
                     servedReaderId = qItem.reader.id;
                     served = true;
                     item.isIssued = true;
-                    const autoIssuance = new Issuance(`auto-${Date.now()}`, servedReaderId, item.inventoryNumber, item.titleId, true);
+                    const autoIssuance = new Issuance(`auto-${Date.now()}-${++this.autoSeq}`, servedReaderId, item.inventoryNumber, item.titleId, true);
                     this.issuances.set(autoIssuance.id, autoIssuance);
                 } else {
                     newQueue.push(qItem);

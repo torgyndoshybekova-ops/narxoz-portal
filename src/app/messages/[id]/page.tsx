@@ -40,7 +40,10 @@ export default async function ChannelPage({
       .from('channel_members')
       .select('profiles(id, full_name, email, role, avatar_url)')
       .eq('channel_id', id)
-    members = (data || []).map((row: any) => row.profiles).filter(Boolean)
+    type M = (typeof members)[number]
+    members = ((data || []) as unknown as { profiles: M | M[] | null }[])
+      .map((row) => (Array.isArray(row.profiles) ? row.profiles[0] : row.profiles))
+      .filter((m): m is M => !!m)
   }
 
   return (

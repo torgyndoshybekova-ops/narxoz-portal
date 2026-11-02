@@ -331,7 +331,7 @@ export default async function GradesPage({
   for (const g of allGrades || []) {
     const gid = g.group_id as string
     const groupObj = Array.isArray(g.groups) ? g.groups[0] : g.groups;
-    if (!byGroup[gid]) byGroup[gid] = { name: (groupObj as any)?.name || '—', total: 0, count: 0 }
+    if (!byGroup[gid]) byGroup[gid] = { name: (groupObj as { name?: string } | null)?.name || '—', total: 0, count: 0 }
     byGroup[gid].total += Number(g.value)
     byGroup[gid].count += 1
   }

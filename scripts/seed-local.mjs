@@ -163,7 +163,7 @@ for (let i = 0; i < grd.length; i += 200) {
   const now = new Date()
   const m = now.getMonth() + 1
   const year = m >= 9 ? now.getFullYear() : now.getFullYear() - 1
-  const sem = m >= 9 || m === 8 ? 1 : 2
+  const sem = m >= 9 ? 1 : 2
   const d = (mo, day) => `${sem === 1 ? year : year + 1}-${String(mo).padStart(2, '0')}-${String(day).padStart(2, '0')}`
   const [m1, m2] = sem === 1 ? [10, 12] : [3, 5]
   const a1 = students.filter((st) => st.group === 'A-1')

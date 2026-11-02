@@ -178,12 +178,14 @@ async function approveLoan(formData: FormData) {
   if (!loanId) return
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  const { error } = await supabase
+  const { data: changed, error } = await supabase
     .from('book_loans')
     .update({ status: 'approved', approved_at: new Date().toISOString(), librarian_id: user?.id })
     .eq('id', loanId)
     .eq('status', 'requested')
+    .select('id')
   if (error) failed('/library', error.message)
+  if (!changed?.length) failed('/library', 'fb.lib_stale')
   revalidatePath('/library')
   done('/library', 'fb.loan_approved', `loan-${loanId}`)
 }
@@ -195,12 +197,14 @@ async function rejectLoan(formData: FormData) {
   if (!loanId) return
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  const { error } = await supabase
+  const { data: changed, error } = await supabase
     .from('book_loans')
     .update({ status: 'rejected', reject_reason: reason || null, librarian_id: user?.id })
     .eq('id', loanId)
     .in('status', ['requested', 'approved'])
+    .select('id')
   if (error) failed('/library', error.message)
+  if (!changed?.length) failed('/library', 'fb.lib_stale')
   revalidatePath('/library')
   done('/library', 'fb.loan_rejected')
 }
@@ -215,12 +219,14 @@ async function issueLoan(formData: FormData) {
   if (dueDate < today) return
 
   const supabase = await createClient()
-  const { error } = await supabase
+  const { data: changed, error } = await supabase
     .from('book_loans')
     .update({ status: 'issued', issued_at: new Date().toISOString(), due_date: dueDate })
     .eq('id', loanId)
     .eq('status', 'approved')
+    .select('id')
   if (error) failed('/library', error.message)
+  if (!changed?.length) failed('/library', 'fb.lib_stale')
   revalidatePath('/library')
   done('/library', 'fb.book_issued', `loan-${loanId}`)
 }
@@ -230,8 +236,14 @@ async function returnLoan(formData: FormData) {
   const loanId = String(formData.get('loan_id') || '')
   if (!loanId) return
   const supabase = await createClient()
-  const { error } = await supabase.from('book_loans').update({ status: 'returned', returned_at: new Date().toISOString() }).eq('id', loanId).eq('status', 'issued')
+  const { data: changed, error } = await supabase
+    .from('book_loans')
+    .update({ status: 'returned', returned_at: new Date().toISOString() })
+    .eq('id', loanId)
+    .eq('status', 'issued')
+    .select('id')
   if (error) failed('/library', error.message)
+  if (!changed?.length) failed('/library', 'fb.lib_stale')
   revalidatePath('/library')
   done('/library', 'fb.book_returned')
 }

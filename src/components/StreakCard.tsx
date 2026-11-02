@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Flame, Check, Trophy, Lock } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
 
@@ -29,15 +29,16 @@ const CSS = `
 }
 `
 
+const noopSub = () => () => {}
+
 export default function StreakCard({ streak, longest }: { streak: number; longest: number }) {
   const { t, tp } = useI18n()
   const DAYS = t('days').split(',')
   const plural = (n: number) => tp('unit.day', n)
-  const [today, setToday] = useState<number | null>(null)
+  const today = useSyncExternalStore(noopSub, () => (new Date().getDay() + 6) % 7, () => null)
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
-    setToday((new Date().getDay() + 6) % 7)
     const id = requestAnimationFrame(() => setReady(true))
     return () => cancelAnimationFrame(id)
   }, [])

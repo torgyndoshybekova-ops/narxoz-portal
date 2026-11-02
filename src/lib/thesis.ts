@@ -8,9 +8,10 @@ export const STATUS: Record<string, { label: Key; bg: string; color: string }> =
   defended: { label: 'th.st_defended', bg: 'var(--tint-blue)', color: '#1D4E89' },
 }
 
+// учебный год по времени Алматы (сервер Vercel работает в UTC: 1 сентября до 05:00 там ещё август)
 export function currentAcademicYear() {
-  const d = new Date()
-  return d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1
+  const [y, m] = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Almaty' }).split('-').map(Number)
+  return m >= 9 ? y : y - 1
 }
 
 export function fmtDate(d: string) {
