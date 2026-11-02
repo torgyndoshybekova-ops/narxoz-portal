@@ -9,8 +9,14 @@ export const LOGIN_IP_MAX = 30 // неудачных входов с одног�
 export type AttemptKind = 'login' | 'register' | 'reset'
 export type AttemptState = { fails: number; ip_count: number; sent: number; locked_until: string | null }
 
+// Адрес клиента. На Vercel x-real-ip и x-vercel-forwarded-for выставляет сама платформа (клиент их не подменит).
+// Без такого прокси берём ПОСЛЕДНИЙ адрес из x-forwarded-for — его добавил ближайший к нам прокси,
+// а первые значения клиент может прислать сам. Лимит на аккаунт (10 попыток) от адреса не зависит.
 export function clientIp(req: Request) {
-  return (req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip') || '').split(',')[0].trim().slice(0, 64) || 'local'
+  const h = (k: string) => req.headers.get(k)?.trim() || ''
+  const trusted = h('x-vercel-forwarded-for').split(',')[0].trim() || (process.env.VERCEL ? h('x-real-ip') : '')
+  const xff = h('x-forwarded-for').split(',').map((x) => x.trim()).filter(Boolean)
+  return (trusted || xff[xff.length - 1] || h('x-real-ip') || 'local').slice(0, 64)
 }
 
 // почту не храним открытым текстом — только хеш
@@ -18,8 +24,13 @@ export const emailKey = (email: string) => createHash('sha256').update(email.tri
 
 export async function attemptState(kind: AttemptKind, key: string, ip: string): Promise<AttemptState> {
   const { data, error } = await createAdminClient().rpc('auth_attempt_state', { p_kind: kind, p_key: key, p_ip: ip })
-  // если таблица ещё не создана (миграция не применена) — не блокируем вход
-  if (error || !data) return { fails: 0, ip_count: 0, sent: 0, locked_until: null }
+  if (error || !data) {
+    // миграция ещё не применена (функции нет) — не блокируем вход, иначе портал без неё не работал бы
+    if (error && /PGRST202|Could not find the function|does not exist/i.test(`${error.code} ${error.message}`)) return { fails: 0, ip_count: 0, sent: 0, locked_until: null }
+    // любой другой сбой — считаем проверку непройденной: лучше «попробуйте позже», чем вход без лимитов
+    console.error('auth_attempt_state', error?.message)
+    throw new Error('attempts_unavailable')
+  }
   return data as AttemptState
 }
 

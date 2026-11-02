@@ -4,6 +4,7 @@ import EventCard from '@/components/EventCard'
 import { parseEventMessage } from '@/lib/events'
 
 import { useEffect, useRef, useState, useCallback } from 'react'
+import SignedFile from '@/components/SignedFile'
 import { createClient } from '@/lib/supabase/client'
 import { Send, Trash2, CheckCheck, ChevronRight, Users, Paperclip, Reply, X, FileText, Download, ArrowLeft } from 'lucide-react'
 import Avatar from '@/components/Avatar'
@@ -537,19 +538,21 @@ export default function ChatRoom({
                       )}
 
                       {m.file_url && (
+                        <SignedFile url={m.file_url}>{(src) => (
                         <div className="mb-2">
                           {m.file_type === 'image' ? (
-                            <a href={m.file_url} target="_blank" rel="noreferrer">
-                              <img src={m.file_url} alt={t('msg.24')} className="max-w-[200px] max-h-[200px] rounded-lg object-cover" />
+                            <a href={src} target="_blank" rel="noreferrer">
+                              <img src={src} alt={t('msg.24')} className="max-w-[200px] max-h-[200px] rounded-lg object-cover" />
                             </a>
                           ) : (
-                            <a href={m.file_url} target="_blank" rel="noreferrer" className={`flex items-center gap-2 p-2 rounded text-xs font-medium ${mine ? 'bg-black/20 text-white' : 'bg-black/5 dark:bg-white/10 text-[var(--color-text)]'}`}>
+                            <a href={src} target="_blank" rel="noreferrer" className={`flex items-center gap-2 p-2 rounded text-xs font-medium ${mine ? 'bg-black/20 text-white' : 'bg-black/5 dark:bg-white/10 text-[var(--color-text)]'}`}>
                               <FileText size={16} />
                               <span className="truncate max-w-[130px]">{m.file_name || t('msg.25')}</span>
                               <Download size={14} className="ml-auto shrink-0" />
                             </a>
                           )}
                         </div>
+                        )}</SignedFile>
                       )}
 
                       {(() => {

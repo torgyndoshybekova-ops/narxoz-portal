@@ -227,5 +227,7 @@ grant execute on all functions in schema public to authenticated, service_role;
 -- счётчик входа доступен только серверу (см. 20261102000003)
 revoke execute on function public.auth_attempt_state(text, text, text) from authenticated;
 revoke execute on function public.auth_attempt_log(text, text, text, boolean) from authenticated;
+revoke execute on function public.notify_user(uuid, text, text, text) from authenticated;
+revoke execute on function public.notify_student_and_parents(uuid, text, text, text) from authenticated;
 
 notify pgrst, 'reload schema';

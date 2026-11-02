@@ -90,6 +90,8 @@ export async function GET(req: Request) {
       .eq('subject_id', ts.subject_id)
       .eq('group_id', ts.group_id)
       .not('lesson_date', 'is', null)
+      .gte('lesson_date', `${year}-09-01`)
+      .lt('lesson_date', `${year + 1}-09-01`)
       .order('lesson_date')
       .range(from, from + 999)
     if (!data || data.length === 0) break

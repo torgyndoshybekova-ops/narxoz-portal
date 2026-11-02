@@ -27,9 +27,9 @@ export default function ForgotPasswordPage() {
 
     // не больше 3 писем на одну почту в час (проверяет сервер)
     const gate = await fetch('/api/auth/reset-check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }).catch(() => null)
-    if (gate && gate.status === 429) {
+    if (gate && (gate.status === 429 || gate.status === 503)) {
       setLoading(false)
-      setError(t('forgot.err_rate'))
+      setError(gate.status === 503 ? t('lg.busy') : t('forgot.err_rate'))
       return
     }
 

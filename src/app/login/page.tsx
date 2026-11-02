@@ -72,6 +72,7 @@ export default function LoginPage() {
     if (!res.ok) {
       setLoading(false)
       if (res.status === 429) setError(t('lg.ip'))
+      else if (res.status === 503) setError(t('lg.busy'))
       else setError(t('auth.login.error'))
       if (typeof data.fails === 'number') setFails(data.fails)
       setShake((n) => n + 1)

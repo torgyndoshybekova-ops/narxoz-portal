@@ -4,6 +4,7 @@ import EventCard from '@/components/EventCard'
 import { parseEventMessage } from '@/lib/events'
 
 import { useEffect, useRef, useState, useCallback } from 'react'
+import SignedFile from '@/components/SignedFile'
 import { createClient } from '@/lib/supabase/client'
 import { Send, Trash2, ArrowLeft, Check, CheckCheck, Paperclip, Reply, X, FileText, Download } from 'lucide-react'
 import Avatar from '@/components/Avatar'
@@ -419,19 +420,21 @@ export default function DmRoom({
                       )}
 
                       {m.file_url && (
+                        <SignedFile url={m.file_url}>{(src) => (
                         <div className="mb-2">
                           {m.file_type === 'image' ? (
-                            <a href={m.file_url} target="_blank" rel="noreferrer">
-                              <img src={m.file_url} alt={t('msg.24')} className="max-w-[220px] max-h-[220px] rounded-lg object-cover border border-white/10" />
+                            <a href={src} target="_blank" rel="noreferrer">
+                              <img src={src} alt={t('msg.24')} className="max-w-[220px] max-h-[220px] rounded-lg object-cover border border-white/10" />
                             </a>
                           ) : (
-                            <a href={m.file_url} target="_blank" rel="noreferrer" className="flex items-center gap-2 p-2 rounded-lg bg-black/30 border border-white/10 text-xs text-white hover:bg-black/50">
+                            <a href={src} target="_blank" rel="noreferrer" className="flex items-center gap-2 p-2 rounded-lg bg-black/30 border border-white/10 text-xs text-white hover:bg-black/50">
                               <FileText size={16} />
                               <span className="truncate max-w-[130px]">{m.file_name || t('msg.36')}</span>
                               <Download size={14} className="ml-auto opacity-70" />
                             </a>
                           )}
                         </div>
+                        )}</SignedFile>
                       )}
 
                       {(() => {

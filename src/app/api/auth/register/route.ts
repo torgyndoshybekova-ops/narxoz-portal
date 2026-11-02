@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getI18n } from '@/lib/i18n/server'
-import { attemptState, clientIp, logAttempt } from '@/lib/authGuard'
+import { attemptState, clientIp, logAttempt, type AttemptState } from '@/lib/authGuard'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MIN_PASSWORD_LENGTH = 8
@@ -16,7 +16,12 @@ function fail(error: string, status = 400) {
 export async function POST(request: Request) {
   const { t } = await getI18n()
   const ip = clientIp(request)
-  const st = await attemptState('register', 'ip', ip)
+  let st: AttemptState
+  try {
+    st = await attemptState('register', 'ip', ip)
+  } catch {
+    return fail(t('lg.busy'), 503)
+  }
   if (st.ip_count >= 10) return fail(t('regapi.many'), 429)
   await logAttempt('register', 'ip', ip, false)
   let body: Record<string, unknown>
