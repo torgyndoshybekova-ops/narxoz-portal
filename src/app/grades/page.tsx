@@ -2,8 +2,8 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import AppShell from '@/components/AppShell'
 import GradeBadge from '@/components/GradeBadge'
-import ProgressChart from '@/components/ProgressChart'
 import GradesGrid from '@/components/GradesGrid'
+import StudentGrades, { type GradeRow } from './StudentGrades'
 import { averageGpa, honorsStatus, HONORS_SHARE } from '@/lib/gpa'
 import { Trophy, AlertTriangle, GraduationCap, BarChart3 } from 'lucide-react'
 import { getI18n } from '@/lib/i18n/server'
@@ -40,10 +40,10 @@ function MiniStat({
 export default async function GradesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ a?: string }>
+  searchParams: Promise<{ a?: string; s?: string }>
 }) {
   const { t, lang } = await getI18n()
-  const { a: selectedAssignmentId } = await searchParams
+  const { a: selectedAssignmentId, s: selectedSubjectId } = await searchParams
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
@@ -60,12 +60,7 @@ export default async function GradesPage({
       .eq('student_id', user.id)
       .order('lesson_date', { ascending: true })
 
-    const chartData = (grades || []).map((g) => ({
-      date: new Date(g.lesson_date).toLocaleDateString(LOCALES[lang], { day: '2-digit', month: '2-digit' }),
-      value: Number(g.value),
-    }))
 
-    const sortedDesc = [...(grades || [])].reverse()
     const gradeCount = grades?.length || 0
     const values = (grades || []).map((g) => Number(g.value))
     const gpa = averageGpa(values)
@@ -82,18 +77,12 @@ export default async function GradesPage({
       ? finals.map((f) => Number(f.value))
       : Object.values(subjAvg).map((v) => Math.round(v.reduce((a, b) => a + b, 0) / v.length))
     const honors = honorsStatus(honorsBase)
-    const bySubject: Record<string, number[]> = {}
     const byMonth: Record<string, number[]> = {}
     for (const g of grades || []) {
-      const sub = g.subjects?.name || '—'
-      ;(bySubject[sub] ||= []).push(Number(g.value))
       const d = new Date(g.lesson_date)
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
       ;(byMonth[key] ||= []).push(Number(g.value))
     }
-    const subjectRows = Object.entries(bySubject)
-      .map(([name, v]) => ({ name, count: v.length, avg: Math.round(v.reduce((a, b) => a + b, 0) / v.length), gpa: averageGpa(v)! }))
-      .sort((a, b) => b.gpa - a.gpa)
     const monthRows = Object.entries(byMonth)
       .sort(([a], [b]) => a.localeCompare(b))
       .slice(-8)
@@ -105,9 +94,20 @@ export default async function GradesPage({
       ? Math.round((grades || []).reduce((sum, g) => sum + Number(g.value), 0) / gradeCount)
       : null
 
+    if (selectedSubjectId) {
+      return (
+        <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
+          <div className="p-5 sm:p-8 max-w-3xl space-y-6">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold">{t('grades.1')}</h1>
+            <StudentGrades supabase={supabase} userId={user.id} groupId={profile.group_id ?? null} grades={(grades || []) as GradeRow[]} subjectId={selectedSubjectId} />
+          </div>
+        </AppShell>
+      )
+    }
+
     return (
       <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
-        <div className="p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
+        <div className="p-5 sm:p-8 max-w-4xl space-y-6 sm:space-y-8">
           <h1 className="font-display text-2xl sm:text-3xl font-bold">{t('grades.1')}</h1>
 
           {avgScore !== null && (
@@ -178,63 +178,7 @@ export default async function GradesPage({
             </div>
           )}
 
-          {subjectRows.length > 0 && (
-            <div className="rounded-md border overflow-hidden overflow-x-auto" style={{ borderColor: 'var(--color-border)' }}>
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left border-b" style={{ borderColor: 'var(--color-border)', background: 'var(--color-bg)' }}>
-                    <th className="px-4 py-3 font-medium text-gray-600">{t('grades.12')}</th>
-                    <th className="px-4 py-3 font-medium text-gray-600">{t('grades.13')}</th>
-                    <th className="px-4 py-3 font-medium text-gray-600">{t('grades.14')}</th>
-                    <th className="px-4 py-3 font-medium text-gray-600">GPA</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {subjectRows.map((r) => (
-                    <tr key={r.name} className="border-b last:border-0" style={{ borderColor: 'var(--color-border)' }}>
-                      <td className="px-4 py-3">{r.name}</td>
-                      <td className="px-4 py-3 text-gray-500">{r.count}</td>
-                      <td className="px-4 py-3"><GradeBadge value={r.avg} size="sm" /></td>
-                      <td className="px-4 py-3 font-medium">{r.gpa.toFixed(2)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          <div>
-            <h2 className="font-medium mb-3 text-sm text-gray-500">{t('grades.15')}</h2>
-            <ProgressChart data={chartData} />
-          </div>
-
-          <div className="rounded-md border overflow-hidden overflow-x-auto" style={{ borderColor: 'var(--color-border)' }}>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left border-b" style={{ borderColor: 'var(--color-border)', background: 'var(--color-bg)' }}>
-                  <th className="px-4 py-3 font-medium text-gray-600">{t('grades.16')}</th>
-                  <th className="px-4 py-3 font-medium text-gray-600">{t('grades.12')}</th>
-                  <th className="px-4 py-3 font-medium text-gray-600">{t('grades.17')}</th>
-                  <th className="px-4 py-3 font-medium text-gray-600">{t('grades.18')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sortedDesc.map((g) => (
-                  <tr key={g.id} className="border-b last:border-0" style={{ borderColor: 'var(--color-border)' }}>
-                    <td className="px-4 py-3 text-gray-500 whitespace-nowrap">
-                      {new Date(g.lesson_date).toLocaleDateString(LOCALES[lang], { day: '2-digit', month: '2-digit', year: 'numeric' })}
-                    </td>
-                    <td className="px-4 py-3">{g.subjects?.name}</td>
-                    <td className="px-4 py-3"><GradeBadge value={Number(g.value)} /></td>
-                    <td className="px-4 py-3 text-gray-600">{g.profiles?.full_name}</td>
-                  </tr>
-                ))}
-                {sortedDesc.length === 0 && (
-                  <tr><td className="px-4 py-6 text-gray-400 text-center" colSpan={4}>{t('grades.19')}</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+          <StudentGrades supabase={supabase} userId={user.id} groupId={profile.group_id ?? null} grades={(grades || []) as GradeRow[]} />
         </div>
       </AppShell>
     )
