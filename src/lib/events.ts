@@ -26,6 +26,9 @@ export type EventRow = {
   images?: string[]
   pinned?: boolean
   pinned_at?: string | null
+  kind?: string
+  capacity?: number | null
+  points?: number
   communities?: { id?: string; name: string; emoji: string; color: string } | { name: string; emoji: string; color: string }[] | null
   profiles?: { full_name: string | null } | { full_name: string | null }[] | null
 }

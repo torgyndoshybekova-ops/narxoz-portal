@@ -6,6 +6,7 @@ import { ImagePlus, Plus, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/client'
 import { dbMsg } from '@/lib/dbError'
+import { EVENT_KINDS, KIND, type EventKind } from '@/lib/eventKinds'
 
 const EMOJIS = ['🎉', '🎓', '⚽', '🎭', '🎤', '📚', '🏆', '🤝']
 
@@ -37,6 +38,8 @@ export default function EventCreateForm({
   const [location, setLocation] = useState('')
   const [startsAt, setStartsAt] = useState('')
   const [emoji, setEmoji] = useState('🎉')
+  const [kind, setKind] = useState<EventKind>('other')
+  const [capacity, setCapacity] = useState('')
   const [communityId, setCommunityId] = useState<string>(fixedCommunityId ?? (canPersonal ? '' : communities[0]?.id ?? ''))
   const [busy, setBusy] = useState(false)
   const [minDate, setMinDate] = useState('')
@@ -83,6 +86,8 @@ export default function EventCreateForm({
       location: location.trim() || null,
       starts_at: new Date(startsAt).toISOString(),
       emoji,
+      kind,
+      capacity: capacity ? Math.max(1, Math.min(5000, Math.round(Number(capacity)))) : null,
       created_by: userId,
       community_id: communityId || null,
       images: urls,
@@ -92,7 +97,7 @@ export default function EventCreateForm({
       if (uploaded.length) await supabase.storage.from('event-images').remove(uploaded)
       setErr(dbMsg(error.message, t)); return
     }
-    setTitle(''); setDescription(''); setLocation(''); setStartsAt(''); setFiles([]); setOpen(false)
+    setTitle(''); setDescription(''); setLocation(''); setStartsAt(''); setFiles([]); setKind('other'); setCapacity(''); setOpen(false)
     setDone(true)
     setTimeout(() => setDone(false), 4000)
     router.refresh()
@@ -115,6 +120,15 @@ export default function EventCreateForm({
   }
   return (
     <form onSubmit={submit} className="rounded-xl border p-4 space-y-3" style={{ ...bs, background: 'var(--color-surface)' }}>
+      <div>
+        <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('ev2.kind')}</p>
+        <div className="flex flex-wrap gap-1.5">
+          {EVENT_KINDS.map((k) => (
+            <button key={k} type="button" className="ev-kind-chip" data-on={kind === k} style={{ ['--k' as string]: KIND[k].color }}
+              onClick={() => { setKind(k); setEmoji(KIND[k].emoji) }}>{KIND[k].emoji} {t(KIND[k].label)}</button>
+          ))}
+        </div>
+      </div>
       <div className="flex gap-1 flex-wrap">
         {EMOJIS.map((em) => (
           <button key={em} type="button" onClick={() => setEmoji(em)} className="w-9 h-9 rounded-md text-xl"
@@ -133,6 +147,11 @@ export default function EventCreateForm({
       <input className={input} style={past ? { borderColor: '#dc2626', boxShadow: '0 0 0 2px rgba(220,38,38,.2)' } : bs} type="datetime-local" required min={minDate} value={startsAt}
         aria-invalid={past} onChange={(e) => { setStartsAt(e.target.value); setErr(null) }} />
       {past && <p className="-mt-1 text-xs font-medium text-red-600">{t('ev.18')}</p>}
+      <label className="flex items-center gap-2 text-sm">
+        <span className="shrink-0 text-gray-600">{t('ev2.capacity')}</span>
+        <input type="number" min={1} max={5000} inputMode="numeric" value={capacity} onChange={(e) => setCapacity(e.target.value)} placeholder={t('ev2.capacity_ph')}
+          className={input} style={bs} />
+      </label>
       <div className="space-y-2">
         {files.length > 0 && (
           <div className="flex gap-2 flex-wrap">

@@ -13,7 +13,7 @@ export default function GoingList({ eventId, onClose }: { eventId: string; onClo
   const [rows, setRows] = useState<Row[] | null>(null)
 
   useEffect(() => {
-    createClient().from('event_going').select('user_id, profiles(full_name)').eq('event_id', eventId)
+    createClient().from('event_going').select('user_id, profiles(full_name)').eq('event_id', eventId).eq('waitlist', false)
       .order('created_at', { ascending: true })
       .then(({ data }) => setRows((data as unknown as Row[]) || []))
   }, [eventId])

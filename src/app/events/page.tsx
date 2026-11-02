@@ -7,7 +7,13 @@ import CheckinPanel from '@/components/CheckinPanel'
 import StudentCheckin from '@/components/StudentCheckin'
 import EventGallery from '@/components/EventGallery'
 import PinButton from '@/components/PinButton'
-import { Pin, Star } from 'lucide-react'
+import { Pin, Star, Users, BarChart3 } from 'lucide-react'
+import Avatar from '@/components/Avatar'
+import EventPoster from '@/components/events/EventPoster'
+import EventRating from '@/components/events/EventRating'
+import IdeasBoard, { type Idea } from '@/components/events/IdeasBoard'
+import Leaderboard, { type GroupRow } from '@/components/events/Leaderboard'
+import { EVENT_KINDS, KIND, kindOf, type AchievementStats } from '@/lib/eventKinds'
 import EventCreateForm, { type PostableCommunity } from '@/components/EventCreateForm'
 import { FollowButton, CommunityCreateForm, EditorsManager } from '@/components/CommunityComponents'
 import { fmtEventDate, type EventRow } from '@/lib/events'
@@ -20,9 +26,9 @@ function one<T>(v: T | T[] | null | undefined): T | null {
   return Array.isArray(v) ? (v[0] ?? null) : (v ?? null)
 }
 
-export default async function EventsPage({ searchParams }: { searchParams: Promise<{ tab?: string; c?: string }> }) {
+export default async function EventsPage({ searchParams }: { searchParams: Promise<{ tab?: string; c?: string; k?: string }> }) {
   const { t, lang } = await getI18n()
-  const { tab, c: communityParam } = await searchParams
+  const { tab, c: communityParam, k: kindParam } = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -33,6 +39,10 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
   const isMod = profile.role === 'admin' || profile.role === 'educator'
   const isStudent = profile.role === 'student'
   const inCommunities = tab === 'communities'
+  const inIdeas = tab === 'ideas'
+  const inRating = tab === 'rating'
+  const inFeed = !inCommunities && !inIdeas && !inRating
+  const kindFilter = kindParam && (EVENT_KINDS as readonly string[]).includes(kindParam) ? kindParam : null
 
   const [{ data: commData }, { data: followData }, { data: editorData }] = await Promise.all([
     supabase.from('communities').select('*').order('name'),
@@ -51,6 +61,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
 
   let q = supabase.from('events').select('*, profiles!events_created_by_fkey(full_name), communities!events_community_id_fkey(id, name, emoji, color)').order('starts_at', { ascending: true })
   if (activeCommunity) q = q.eq('community_id', activeCommunity.id)
+  if (kindFilter && inFeed) q = q.eq('kind', kindFilter)
   const { data, error: eventsError } = await q
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now()
@@ -68,6 +79,30 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
     })
   const past = events.filter((e) => !upcoming.includes(e)).reverse()
 
+  // сводка по мероприятиям (места, очередь, пришли, оценка) — одним запросом
+  const ids = events.map((e) => e.id).slice(0, 200)
+  type Stat = { event_id: string; going: number; waitlist: number; checkins: number; rating: number | null; ratings: number }
+  const [{ data: statRows }, { data: myGoingRows }, { data: myRatingRows }, { data: mates }] = await Promise.all([
+    ids.length ? supabase.rpc('event_stats', { p_ids: ids }) : Promise.resolve({ data: [] }),
+    ids.length ? supabase.from('event_going').select('event_id').eq('user_id', user.id).eq('waitlist', false).in('event_id', ids) : Promise.resolve({ data: [] }),
+    ids.length ? supabase.from('event_ratings').select('event_id, stars, comment').eq('user_id', user.id).in('event_id', ids) : Promise.resolve({ data: [] }),
+    // «из вашей группы идут» — для студента
+    ids.length && isStudent && profile.group_id
+      ? supabase.from('event_going').select('event_id, user_id, profiles!inner(full_name, avatar_url, group_id)').in('event_id', ids).eq('waitlist', false).eq('profiles.group_id', profile.group_id).neq('user_id', user.id)
+      : Promise.resolve({ data: [] }),
+  ])
+  const stats = new Map(((statRows || []) as Stat[]).map((s) => [s.event_id, s]))
+  const myGoing = new Set(((myGoingRows || []) as { event_id: string }[]).map((r) => r.event_id))
+  const myRatings = new Map(((myRatingRows || []) as { event_id: string; stars: number; comment: string | null }[]).map((r) => [r.event_id, r]))
+  type Mate = { event_id: string; user_id: string; profiles: { full_name: string | null; avatar_url: string | null } | { full_name: string | null; avatar_url: string | null }[] | null }
+  const matesBy = new Map<string, { id: string; name: string; avatar: string | null }[]>()
+  for (const m of (mates || []) as unknown as Mate[]) {
+    const p = one(m.profiles)
+    const list = matesBy.get(m.event_id) ?? []
+    list.push({ id: m.user_id, name: p?.full_name || '—', avatar: p?.avatar_url ?? null })
+    matesBy.set(m.event_id, list)
+  }
+
   const card = (e: EventRow, faded = false) => {
     const comm = one(e.communities)
     const author = one(e.profiles)?.full_name || t('ev.1')
@@ -79,6 +114,13 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
     const pts = (e as EventRow & { points?: number }).points ?? 0
     const canCheckin = isMod || (profile.role === 'teacher' && e.created_by === user.id)
     const nearNow = Math.abs(new Date(e.starts_at).getTime() - now) < 12 * 3600_000
+    const ek = KIND[kindOf(e.kind)]
+    const st = stats.get(e.id)
+    const mates = matesBy.get(e.id) ?? []
+    const canStats = isMod || e.created_by === user.id || profile.role === 'director' || profile.role === 'deputy'
+    const canRate = faded && (myGoing.has(e.id) || checked.has(e.id))
+    const dateLabel = fmtEventDate(e.starts_at, lang)
+    const posterEvent = { id: e.id, title: e.title, starts_at: e.starts_at, location: e.location, description: e.description, kind: e.kind ?? 'other', capacity: e.capacity ?? null, points: pts, emoji: e.emoji }
     return (
       <article key={e.id} id={`event-${e.id}`} className="scroll-mt-20 rounded-2xl overflow-hidden border" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)', opacity: faded ? 0.7 : 1 }}>
         <div className="flex items-center gap-2 px-4 py-3">
@@ -90,12 +132,38 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
           {e.pinned && !canPin && <Pin size={14} className="ml-auto shrink-0" style={{ color: 'var(--color-primary)' }} aria-label={t('ev.3')} />}
           {canPin && <PinButton eventId={e.id} pinned={!!e.pinned} />}
         </div>
-        <EventGallery images={e.images} emoji={e.emoji} color={comm?.color} />
+        <EventGallery images={e.images} emoji={e.emoji} color={comm?.color ?? ek.color} />
         <div className="p-4 space-y-2">
+          <Link href={`/events?k=${kindOf(e.kind)}`} className="ev-kind-tag" style={{ ['--k' as string]: ek.color }}>{ek.emoji} {t(ek.label)}</Link>
           <h2 className="font-display text-lg font-bold">{e.title}</h2>
           <p className="text-sm text-gray-500">{fmtEventDate(e.starts_at, lang)}{e.location ? ` · ${e.location}` : ''}{pts > 0 && <span className="ml-2 inline-flex items-center gap-0.5 font-medium" style={{ color: '#d97706' }}><Star size={13} /> {t('edu.ev_points', { n: pts })}</span>}</p>
           {e.description && <p className="text-sm whitespace-pre-wrap">{e.description}</p>}
-          <EventActions eventId={e.id} userId={user.id} />
+          {faded && st && st.ratings > 0 && (
+            <p className="flex items-center gap-1 text-sm font-semibold text-amber-600"><Star size={15} fill="currentColor" /> {Number(st.rating).toFixed(1)} <span className="font-normal text-gray-500">· {t('ev2.ratings_n', { n: st.ratings })}</span></p>
+          )}
+          <EventActions eventId={e.id} userId={user.id} capacity={e.capacity ?? null} ended={faded} />
+          {mates.length > 0 && !faded && (
+            <div className="ev-mates">
+              <div className="flex -space-x-2">
+                {mates.slice(0, 5).map((m) => <span key={m.id} className="rounded-full ring-2 ring-[var(--color-surface)]"><Avatar name={m.name} role="student" size={26} avatarUrl={m.avatar} userId={m.id} /></span>)}
+              </div>
+              <span className="text-xs font-medium"><Users size={13} className="mr-1 inline" />{t('ev2.mates', { n: mates.length })}</span>
+            </div>
+          )}
+          {canRate && <EventRating eventId={e.id} userId={user.id} initial={myRatings.get(e.id) ?? null} />}
+          {canStats && st && (
+            <div className="ev-stats">
+              <BarChart3 size={15} className="shrink-0" style={{ color: 'var(--color-primary)' }} />
+              <span>{t('ev2.st_going', { n: st.going })}</span>
+              {st.waitlist > 0 && <span>{t('ev2.queue_n', { n: st.waitlist })}</span>}
+              {faded && <span>{t('ev2.st_came', { n: st.checkins })}{st.going > 0 ? ` (${Math.round((st.checkins / st.going) * 100)}%)` : ''}</span>}
+              {faded && st.ratings > 0 && <span>★ {Number(st.rating).toFixed(1)}</span>}
+            </div>
+          )}
+          <div className="flex flex-wrap gap-1.5">
+            {!faded && <EventPoster event={posterEvent} dateLabel={dateLabel} />}
+            {faded && canStats && st && <EventPoster event={posterEvent} dateLabel={dateLabel} results={{ came: st.checkins, going: st.going, rating: st.rating === null ? null : Number(st.rating), ratings: st.ratings }} />}
+          </div>
           {canCheckin && <CheckinPanel eventId={e.id} initialPoints={pts} title={e.title} />}
           {isStudent && <StudentCheckin eventId={e.id} checked={checked.has(e.id)} points={pts} canEnter={nearNow} />}
         </div>
@@ -107,6 +175,31 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
     <Link href={href} className="px-4 py-1.5 rounded-full text-sm font-medium"
       style={active ? { background: 'var(--color-primary)', color: '#fff' } : { border: '1px solid var(--color-border)', background: 'var(--color-surface)' }}>{label}</Link>
   )
+
+  // идеи: список, голоса, авторы
+  let ideas: Idea[] = []
+  if (inIdeas) {
+    const [{ data: ideaRows }, { data: voteRows }] = await Promise.all([
+      supabase.from('event_ideas').select('id, author_id, title, description, kind, status, reply, created_at, profiles!event_ideas_author_id_fkey(full_name)').order('created_at', { ascending: false }).limit(200),
+      supabase.from('event_idea_votes').select('idea_id, user_id'),
+    ])
+    const votes = (voteRows || []) as { idea_id: string; user_id: string }[]
+    ideas = ((ideaRows || []) as unknown as (Omit<Idea, 'author' | 'votes' | 'voted'> & { profiles: { full_name: string | null } | { full_name: string | null }[] | null })[]).map((i) => ({
+      ...i, author: one(i.profiles)?.full_name ?? null,
+      votes: votes.filter((v) => v.idea_id === i.id).length, voted: votes.some((v) => v.idea_id === i.id && v.user_id === user.id),
+    }))
+  }
+  // рейтинг групп и мои достижения
+  let board: GroupRow[] = []
+  let myAch: AchievementStats | null = null
+  if (inRating) {
+    const [{ data: lb }, { data: ach }] = await Promise.all([
+      supabase.rpc('group_leaderboard', { p_days: 30 }),
+      isStudent ? supabase.rpc('user_achievements', { p_user: user.id }) : Promise.resolve({ data: null }),
+    ])
+    board = (lb || []) as GroupRow[]
+    myAch = (ach as AchievementStats | null) ?? null
+  }
 
   let editors: Person[] = []
   if (activeCommunity) {
@@ -131,13 +224,25 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
           <p className="text-sm text-red-600 bg-red-50 rounded-md px-3 py-2">{t('ev.6', { message: eventsError.message })}</p>
         )}
 
-        <div className="flex gap-2">
-          {tabLink('/events', t('ev.7'), !inCommunities)}
+        <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+          {tabLink('/events', t('ev.7'), inFeed)}
+          {tabLink('/events?tab=ideas', t('ev2.tab_ideas'), inIdeas)}
+          {tabLink('/events?tab=rating', t('ev2.tab_rating'), inRating)}
           {tabLink('/events?tab=communities', t('ev.8'), inCommunities)}
         </div>
 
-        {!inCommunities && (
+        {inIdeas && <IdeasBoard ideas={ideas} userId={user.id} canModerate={isMod} />}
+        {inRating && <Leaderboard rows={board} myGroupId={profile.group_id ?? null} days={30} stats={myAch} t={t} />}
+
+        {inFeed && (
           <>
+            {/* фильтр по типам */}
+            <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
+              <Link href="/events" className="ev-kind-chip shrink-0" data-on={!kindFilter} style={{ ['--k' as string]: 'var(--color-primary)' }}>{t('ev2.all_kinds')}</Link>
+              {EVENT_KINDS.map((k) => (
+                <Link key={k} href={`/events?k=${k}`} className="ev-kind-chip shrink-0" data-on={kindFilter === k} style={{ ['--k' as string]: KIND[k].color }}>{KIND[k].emoji} {t(KIND[k].label)}</Link>
+              ))}
+            </div>
             {(isStaff || postable.length > 0) && (
               <EventCreateForm userId={user.id} communities={postable} canPersonal={isStaff} />
             )}

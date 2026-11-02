@@ -217,20 +217,22 @@ for (const c of codes) {
 const { data: educator } = await sb.from('profiles').select('id').eq('email', 'educator@demo.kz').single()
 const DAY = 86400000
 const EVENTS = [
-  { title: 'Посвящение в студенты', emoji: '🎉', daysAgo: 20, points: 5, share: 0.9 },
-  { title: 'Субботник во дворе колледжа', emoji: '🌳', daysAgo: 12, points: 3, share: 0.5 },
-  { title: 'Турнир по волейболу', emoji: '🏐', daysAgo: 5, points: 4, share: 0.35 },
+  { title: 'Посвящение в студенты', emoji: '🎉', daysAgo: 20, points: 5, share: 0.9, kind: 'culture' },
+  { title: 'Субботник во дворе колледжа', emoji: '🌳', daysAgo: 12, points: 3, share: 0.5, kind: 'volunteer' },
+  { title: 'Турнир по волейболу', emoji: '🏐', daysAgo: 5, points: 4, share: 0.35, kind: 'sport' },
 ]
 for (const [ei, e] of EVENTS.entries()) {
   const starts = new Date(Date.now() - e.daysAgo * DAY)
   let { data: ev } = await sb.from('events').select('id').eq('title', e.title).maybeSingle()
   if (!ev) {
     const ins = await sb.from('events').insert({
-      title: e.title, emoji: e.emoji, points: e.points, created_by: educator.id, location: 'Narxoz College',
+      title: e.title, emoji: e.emoji, points: e.points, kind: e.kind, created_by: educator.id, location: 'Narxoz College',
       starts_at: starts.toISOString(), created_at: new Date(starts.getTime() - 7 * DAY).toISOString(),
     }).select('id').single()
     if (ins.error) die('events', ins.error)
     ev = ins.data
+  } else {
+    await sb.from('events').update({ kind: e.kind }).eq('id', ev.id) // старые демо-мероприятия получают тип
   }
   // детерминированно: часть студентов отмечается, группа A-1 самая активная
   const rows = students
@@ -239,6 +241,30 @@ for (const [ei, e] of EVENTS.entries()) {
   if (rows.length) {
     const { error } = await sb.from('event_checkins').upsert(rows, { onConflict: 'event_id,user_id', ignoreDuplicates: true })
     if (error) die('event_checkins', error)
+  }
+}
+// предстоящее мероприятие с лимитом мест и идеи студентов (вкладки «Идеи» и «Рейтинг»)
+{
+  const title = 'Кино-вечер на английском'
+  const { data: exF } = await sb.from('events').select('id').eq('title', title).maybeSingle()
+  if (!exF) {
+    const { error } = await sb.from('events').insert({ title, emoji: '🎬', kind: 'cinema', capacity: 30, points: 2, created_by: educator.id, location: 'Актовый зал',
+      description: 'Смотрим фильм с английскими субтитрами, потом обсуждаем.', starts_at: new Date(Date.now() + 3 * DAY).toISOString() })
+    if (error) die('events (кино)', error)
+  }
+  const IDEAS = [
+    { title: 'Турнир по шахматам между группами', kind: 'sport', description: 'По 3 игрока от группы, финал в актовом зале', status: 'approved', reply: 'Проведём в декабре!' },
+    { title: 'Вечер настольных игр', kind: 'culture', description: null, status: 'new', reply: null },
+    { title: 'Субботник в парке у колледжа', kind: 'volunteer', description: 'Уберём территорию и посадим деревья', status: 'new', reply: null },
+  ]
+  for (const [i, idea] of IDEAS.entries()) {
+    const author = students[i % students.length]
+    const { data: exI } = await sb.from('event_ideas').select('id').eq('title', idea.title).maybeSingle()
+    if (exI) continue
+    const { data: row, error } = await sb.from('event_ideas').insert({ ...idea, author_id: author.id }).select('id').single()
+    if (error) die('event_ideas', error)
+    const voters = students.filter((_, j) => (j + i) % (i + 2) === 0).slice(0, 8 - i * 2)
+    if (voters.length) await sb.from('event_idea_votes').insert(voters.map((v) => ({ idea_id: row.id, user_id: v.id })))
   }
 }
 const TOPICS = [
