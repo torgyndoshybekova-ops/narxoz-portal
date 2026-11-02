@@ -195,6 +195,7 @@ export const vk = {
   'ct.no_group': ['Без группы', 'Топсыз', 'No group'],
   'ct.no_students': ['В группе пока нет студентов.', 'Топта әзірге студент жоқ.', 'No students in this group yet.'],
   'fb.lib_stale': ['Заявка уже изменилась (её обработали в другой вкладке или отменили). Страница обновлена.', 'Өтінім өзгеріп кеткен (басқа бетте өңделген не тоқтатылған). Бет жаңартылды.', 'The request has already changed (handled elsewhere or cancelled). Page refreshed.'],
+  'tools.drag': ['Перетащите, чтобы переставить', 'Жылжыту үшін сүйреңіз', 'Drag to move'],
   'date.no_past': ['Дата не может быть в прошлом — поставили сегодняшнюю.', 'Күн өткен уақытта болмайды — бүгінгі күн қойылды.', 'The date can\'t be in the past — set to today.'],
   'fb.due_past': ['Срок уже прошёл: выберите время позже текущего.', 'Мерзім өтіп кеткен: қазіргіден кейінгі уақытты таңдаңыз.', 'This deadline has already passed: pick a later time.'],
   'th.file_type': ['Такой файл загрузить нельзя. Можно: фото, PDF, Word, Excel, PowerPoint, TXT, ZIP.', 'Мұндай файлды жүктеуге болмайды. Болады: фото, PDF, Word, Excel, PowerPoint, TXT, ZIP.', 'This file type is not allowed. Allowed: photos, PDF, Word, Excel, PowerPoint, TXT, ZIP.'],

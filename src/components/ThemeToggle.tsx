@@ -49,10 +49,6 @@ export default function ThemeToggle() {
       title={theme === 'dark' ? t('log.23') : t('log.24')}
       className="no-print"
       style={{
-        position: 'fixed',
-        right: 16,
-        bottom: 84,
-        zIndex: 60,
         width: 40,
         height: 40,
         borderRadius: 9999,

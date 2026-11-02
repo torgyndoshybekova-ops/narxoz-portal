@@ -54,10 +54,7 @@ export default function AnimationToggle() {
         title={on ? t('log.19') : t('log.20')}
         className="anim-toggle no-print"
         style={{
-          position: 'fixed',
-          right: 16,
-          bottom: 132,
-          zIndex: 60,
+          position: 'relative',
           width: 40,
           height: 40,
           borderRadius: 9999,

@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
-import ThemeToggle from "@/components/ThemeToggle";
-import AnimationToggle from "@/components/AnimationToggle";
+import FloatingTools from "@/components/FloatingTools";
 import OfflineGuard from "@/components/OfflineGuard";
 import { LangProvider } from "@/lib/i18n/client";
 import { getLang, getI18n } from "@/lib/i18n/server";
@@ -56,8 +55,7 @@ export default async function RootLayout({
         <LangProvider lang={lang}>
           {bg && <GlobalBackground initial={bg} />}
           <div id="lang-root">{children}</div>
-          <ThemeToggle />
-          <AnimationToggle />
+          <FloatingTools />
           <OfflineGuard />
         </LangProvider>
       </body>

@@ -61,12 +61,15 @@ export default function NarxozIntro({ from, onClose, guide = false }: { from: Re
       setPhase('shown')
       setLogoOn(false)
     }, reduced.current ? 50 : 750)
+    // круг полностью закрыл экран — портал под ним можно не рисовать
+    const t0 = setTimeout(() => document.documentElement.classList.add('intro-covered'), reduced.current ? 50 : 850)
     const t2 = setTimeout(() => setEyes(true), reduced.current ? 100 : 1900)
     return () => {
       cancelAnimationFrame(r1)
+      clearTimeout(t0)
       clearTimeout(t1)
       clearTimeout(t2)
-      document.documentElement.classList.remove('intro-open')
+      document.documentElement.classList.remove('intro-open', 'intro-covered')
     }
   }, [])
 
@@ -75,6 +78,7 @@ export default function NarxozIntro({ from, onClose, guide = false }: { from: Re
     // по очереди, чтобы ничего не накладывалось: глаза и буквы уходят → появляется логотип → он улетает в меню
     setPhase('leave')
     setEyes(false)
+    document.documentElement.classList.remove('intro-covered') // портал снова виден до того, как круг начнёт сжиматься
     const q = reduced.current
     setTimeout(() => setLogoOn(true), q ? 0 : 520)
     setTimeout(() => setFlying(false), q ? 0 : 860)
@@ -140,7 +144,7 @@ export default function NarxozIntro({ from, onClose, guide = false }: { from: Re
   const r = Math.hypot(Math.max(cx, vw - cx), Math.max(cy, vh - cy)) + 20
 
   return createPortal(
-    <div className="fixed inset-0 z-[100]" role="dialog" aria-label="Narxoz" style={{ colorScheme: 'light', color: INK }}>
+    <div className="intro-layer fixed inset-0 z-[100]" role="dialog" aria-label="Narxoz" style={{ colorScheme: 'light', color: INK }}>
       {/* белый круг расходится от логотипа */}
       <div
         className="absolute inset-0"

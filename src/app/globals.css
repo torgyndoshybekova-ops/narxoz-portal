@@ -754,7 +754,7 @@ html[data-anim='off'] *::before, html[data-anim='off'] *::after {
 .anim-burst i:nth-child(even) { background: #F59E0B; }
 @keyframes anim-burst { to { transform: rotate(var(--a)) translateY(-26px); opacity: 0; } }
 @keyframes anim-toast { 0% { opacity: 0; transform: translateY(8px); } 12%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-4px); } }
-.anim-toast { position: fixed; right: 64px; bottom: 138px; z-index: 61; padding: 6px 12px; border-radius: 9999px; font-size: 13px; font-weight: 500;
+.anim-toast { position: fixed; left: 0; right: 0; margin: 0 auto; width: max-content; bottom: 96px; z-index: 61; padding: 6px 12px; border-radius: 9999px; font-size: 13px; font-weight: 500;
   background: var(--color-ink); color: var(--color-surface); box-shadow: 0 6px 18px rgba(0,0,0,.18); animation: anim-toast 1.8s ease both; pointer-events: none; white-space: nowrap; }
 
 /* ===== ВСК и курсовые ===== */
@@ -1049,3 +1049,14 @@ html[data-theme='dark'] .ev-kind-chip:not([data-on='true']), html[data-theme='da
 @media (prefers-reduced-motion: reduce) {
   .ev-in, .ev-seats-bar span, .ev-mates, .ev-star.is-on svg, .ev-vote.is-on svg, .ev-badge, .ev-badge.is-on .ev-badge-icon, .ev-step, .ev-lb-bar span, .ev-poster-preview { animation: none !important; }
 }
+
+/* ===== Плашка «анимация / тема»: перетаскивается ===== */
+.floating-tools { transition: left .25s cubic-bezier(.3,1.3,.5,1), top .25s ease; cursor: grab; user-select: none; -webkit-user-select: none; }
+.floating-tools.is-dragging { transition: none; cursor: grabbing; }
+.floating-tools.is-dragging > * { transform: scale(1.08); box-shadow: 0 8px 22px rgba(0,0,0,.25) !important; }
+.floating-tools > * { transition: transform .15s ease, box-shadow .15s ease; }
+
+/* ===== Заставка NARXOZ: пока она открыта, портал под ней не анимируется,
+   а когда белый круг закрыл экран — вообще не рисуется (на телефоне это и давало подтормаживание) ===== */
+html.intro-open body > *:not(.intro-layer) *, html.intro-open body > *:not(.intro-layer) { animation-play-state: paused !important; }
+html.intro-covered body > *:not(.intro-layer) { visibility: hidden; }
