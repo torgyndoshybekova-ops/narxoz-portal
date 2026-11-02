@@ -10,8 +10,8 @@ function runTests() {
             assertion();
             console.log(`[PASS] ${name}`);
             passed++;
-        } catch (e: any) {
-            console.error(`[FAIL] ${name} -> Ошибка: ${e.message}`);
+        } catch (e) {
+            console.error(`[FAIL] ${name} -> Ошибка: ${e instanceof Error ? e.message : String(e)}`);
             failed++;
         }
     }

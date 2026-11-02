@@ -72,19 +72,15 @@ export default function AccountSettingsForm({ userId, initialName }: { userId: s
     }
 
     setPasswordSaving(true)
-    // подтверждаем, что пароль меняет сам владелец: проверяем текущий пароль
-    const { data: { user } } = await supabase.auth.getUser()
-    const check = user?.email ? await supabase.auth.signInWithPassword({ email: user.email, password: currentPassword }) : { error: new Error('no email') }
-    if (check.error) {
-      setPasswordSaving(false)
-      setPasswordError(t('profile.err_pw_current_wrong'))
-      return
-    }
-    const { error } = await supabase.auth.updateUser({ password: newPassword })
+    // текущий пароль проверяет сервер — с тем же лимитом попыток, что и при входе
+    const res = await fetch('/api/auth/change-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ current: currentPassword, next: newPassword }) }).catch(() => null)
+    const data = (await res?.json().catch(() => ({}))) as { error?: string; message?: string } | undefined
     setPasswordSaving(false)
-
-    if (error) {
-      setPasswordError(t('profile.err_pw_change') + dbMsg(error.message, t))
+    if (!res || !res.ok) {
+      if (res?.status === 401) setPasswordError(t('profile.err_pw_current_wrong'))
+      else if (res?.status === 423) setPasswordError(t('lg.locked_pw'))
+      else if (res?.status === 503 || res?.status === 429) setPasswordError(t('lg.busy'))
+      else setPasswordError(t('profile.err_pw_change') + (data?.message ? dbMsg(data.message, t) : ''))
       return
     }
 

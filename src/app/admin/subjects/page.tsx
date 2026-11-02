@@ -10,7 +10,7 @@ import { getI18n } from '@/lib/i18n/server'
 
 async function addSubject(formData: FormData) {
   'use server'
-  await requireAdmin()
+  await requireAdmin(['deputy'])
   const name = formData.get('name') as string
   if (!name) return
   const supabase = await createClient()

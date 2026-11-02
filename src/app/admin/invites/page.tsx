@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { nowMs } from '@/lib/now'
 import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
 import { generateInviteCode, inviteExpiryISO } from '@/lib/inviteCode'
 import CopyCodeButton from '@/components/CopyCodeButton'
@@ -182,7 +183,7 @@ export default async function InvitesPage({ searchParams }: { searchParams: Prom
             const tone = tones[inv.role] ?? tones.admin
             const st = statusOf(inv, t)
             const groupName = one(inv.groups)?.name
-            const isNew = st.key === 'active' && Date.now() - new Date(inv.created_at).getTime() < 120000
+            const isNew = st.key === 'active' && nowMs() - new Date(inv.created_at).getTime() < 120000
             return (
               <div
                 key={inv.id}

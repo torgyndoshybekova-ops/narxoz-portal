@@ -22,8 +22,8 @@ export async function POST(request: Request) {
   } catch {
     return fail(t('lg.busy'), 503)
   }
-  if (st.ip_count >= 10) return fail(t('regapi.many'), 429)
-  await logAttempt('register', 'ip', ip, false)
+  // считаются только неудачные попытки (неверный код): группа за одним Wi-Fi регистрируется спокойно
+  if (st.ip_count >= 15) return fail(t('regapi.many'), 429)
   let body: Record<string, unknown>
   try {
     body = await request.json()
@@ -52,12 +52,13 @@ export async function POST(request: Request) {
     .update({ used_at: nowISO })
     .eq('code', inviteCode)
     .is('used_by', null)
-    .is('used_at', null)
-    .or(`expires_at.is.null,expires_at.gt.${nowISO}`)
+    // свободен (или «завис» больше 10 минут назад без созданного пользователя) и не истёк
+    .or(`and(or(used_at.is.null,used_at.lt.${new Date(Date.now() - 10 * 60_000).toISOString()}),or(expires_at.is.null,expires_at.gt.${nowISO}))`)
     .select('*')
     .maybeSingle()
 
   if (claimError || !invite) {
+    await logAttempt('register', 'ip', ip, false)
     return fail(t('regapi.code'))
   }
 

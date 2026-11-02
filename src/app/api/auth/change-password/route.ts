@@ -1,0 +1,48 @@
+import { NextResponse } from 'next/server'
+import { createClient as createAnon } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase/server'
+import { clientIp, emailKey, loginBegin, loginFinish, logAttempt, LOGIN_MAX } from '@/lib/authGuard'
+
+const MIN = 8
+
+// Смена пароля: текущий пароль проверяется на сервере с тем же счётчиком, что и вход.
+// Подбирать текущий пароль из открытой сессии нельзя — после 10 ошибок аккаунт закрыт на 15 минут.
+export async function POST(request: Request) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user?.email) return NextResponse.json({ error: 'auth' }, { status: 401 })
+  let body: { current?: unknown; next?: unknown }
+  try { body = await request.json() } catch { return NextResponse.json({ error: 'bad' }, { status: 400 }) }
+  const current = typeof body.current === 'string' ? body.current.slice(0, 200) : ''
+  const next = typeof body.next === 'string' ? body.next.slice(0, 200) : ''
+  if (!current || next.length < MIN) return NextResponse.json({ error: 'bad' }, { status: 400 })
+
+  const ip = clientIp(request)
+  const key = emailKey(user.email)
+  let begun: Awaited<ReturnType<typeof loginBegin>>
+  try { begun = await loginBegin(key, ip) } catch { return NextResponse.json({ error: 'busy' }, { status: 503 }) }
+  const { st, id, legacy } = begun
+  if (st.locked_until && Date.parse(st.locked_until) > Date.now()) {
+    return NextResponse.json({ error: 'locked', until: st.locked_until }, { status: 423 })
+  }
+
+  // отдельный клиент без cookies: проверка пароля не трогает текущую сессию
+  const probe = createAnon(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } })
+  const { error: wrong } = await probe.auth.signInWithPassword({ email: user.email, password: current })
+  if (wrong) {
+    if (wrong.status === 429) {
+      if (id !== null) await loginFinish(id, null)
+      return NextResponse.json({ error: 'busy' }, { status: 429 })
+    }
+    if (legacy) await logAttempt('login', key, ip, false)
+    const fails = st.fails + 1
+    return NextResponse.json({ error: fails >= LOGIN_MAX ? 'locked' : 'wrong', left: Math.max(0, LOGIN_MAX - fails) }, { status: fails >= LOGIN_MAX ? 423 : 401 })
+  }
+  await probe.auth.signOut().catch(() => {})
+  if (id !== null) await loginFinish(id, true)
+  else await logAttempt('login', key, ip, true)
+
+  const { error } = await supabase.auth.updateUser({ password: next })
+  if (error) return NextResponse.json({ error: 'update', message: error.message }, { status: 400 })
+  return NextResponse.json({ ok: true })
+}

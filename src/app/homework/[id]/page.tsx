@@ -38,13 +38,13 @@ async function removeFile(formData: FormData) {
   const homeworkId = String(formData.get('homework_id') || '')
   if (!submissionId) return
   const supabase = await createClient()
-  const { data: rows } = await supabase
+  // сначала узнаём путь файла: после обновления в строке уже null
+  const { data: cur } = await supabase.from('homework_submissions').select('storage_path').eq('id', submissionId).maybeSingle()
+  const { error } = await supabase
     .from('homework_submissions')
     .update({ storage_path: null, file_name: null })
     .eq('id', submissionId)
-    .select('storage_path')
-  const oldPath = rows?.[0]?.storage_path
-  if (oldPath) await supabase.storage.from('homework').remove([oldPath])
+  if (!error && cur?.storage_path) await supabase.storage.from('homework').remove([cur.storage_path])
   revalidatePath(`/homework/${homeworkId}`)
 }
 
@@ -80,7 +80,8 @@ async function gradeSubmission(formData: FormData) {
           subject_id: hw.subject_id,
           group_id: hw.group_id,
           teacher_id: user.id,
-          lesson_date: hw.due_at.slice(0, 10),
+          // дата срока по Алматы (due_at хранится в UTC)
+          lesson_date: new Date(hw.due_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Almaty' }),
           value: grade,
         },
         { onConflict: 'student_id,subject_id,group_id,lesson_date' }

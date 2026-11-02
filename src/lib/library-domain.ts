@@ -51,7 +51,6 @@ export class LibraryService {
 
     addReader(reader: Reader): void {
         this.readers.set(reader.id, reader);
-        this.waitQueues.set(reader.id, []);
     }
 
     addBookItem(item: BookItem): void {

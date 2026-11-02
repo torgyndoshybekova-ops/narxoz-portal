@@ -62,7 +62,12 @@ export default function GradesGrid({
       const existing = gradeFor(studentId, date)
       if (existing) {
         setGrades((prev) => prev.filter((g) => g.id !== existing.id))
-        await supabase.from('grades').delete().eq('id', existing.id)
+        // запрет RLS возвращает 0 строк без ошибки — тогда возвращаем оценку на место
+        const { data: gone, error } = await supabase.from('grades').delete().eq('id', existing.id).select('id')
+        if (error || !gone?.length) {
+          setGrades((prev) => (prev.some((g) => g.id === existing.id) ? prev : [...prev, existing]))
+          alert(t('grades.94') + (error ? dbMsg(error.message, t) : t('dberr.no_rights')))
+        }
       }
       setEditing(null)
       return

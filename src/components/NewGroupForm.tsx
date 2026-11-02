@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -67,9 +68,9 @@ export default function NewGroupForm({ currentUserId, contacts }: { currentUserI
   return (
     <div className="p-5 sm:p-8 max-w-xl space-y-6">
       <div className="flex items-center gap-3">
-        <a href="/messages" className="p-1 text-gray-400" aria-label={t('msg.20')}>
+        <Link href="/messages" className="p-1 text-gray-400" aria-label={t('msg.20')}>
           <ArrowLeft size={20} />
-        </a>
+        </Link>
         <h1 className="font-display text-2xl font-bold flex items-center gap-2">
           <Users size={22} style={{ color: 'var(--color-primary)' }} />
           {t('msg.81')}

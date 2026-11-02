@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { nowMs } from '@/lib/now'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import AppShell from '@/components/AppShell'
@@ -9,6 +10,12 @@ import { BookMarked, Plus, Check, X as XIcon, AlertCircle, Calendar, User, BookO
 import { StandardReaderPolicy, ExtendedReaderPolicy } from '@/lib/library-domain'
 import { getI18n } from '@/lib/i18n/server'
 import { almatyToday } from '@/lib/dates'
+import { dbMsg } from '@/lib/dbError'
+
+// ошибку из базы (например, «нет свободных экземпляров») показываем библиотекарю, а не теряем
+function failBack(message: string): never {
+  redirect('/library?err=' + encodeURIComponent(message.slice(0, 300)))
+}
 
 const RESERVED_STATUSES = ['approved', 'issued', 'active', 'borrowed', 'taken']
 const ACTIVE_LOAN_STATUSES = ['requested', 'approved', 'issued', 'active', 'borrowed', 'taken']
@@ -158,11 +165,12 @@ async function approveLoan(formData: FormData) {
   if (!loanId) return
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  await supabase
+  const { error } = await supabase
     .from('book_loans')
     .update({ status: 'approved', approved_at: new Date().toISOString(), librarian_id: user?.id })
     .eq('id', loanId)
     .eq('status', 'requested')
+  if (error) failBack(error.message)
   revalidatePath('/library')
 }
 
@@ -173,11 +181,12 @@ async function rejectLoan(formData: FormData) {
   if (!loanId) return
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  await supabase
+  const { error } = await supabase
     .from('book_loans')
     .update({ status: 'rejected', reject_reason: reason || null, librarian_id: user?.id })
     .eq('id', loanId)
     .in('status', ['requested', 'approved'])
+  if (error) failBack(error.message)
   revalidatePath('/library')
 }
 
@@ -191,12 +200,12 @@ async function issueLoan(formData: FormData) {
   if (dueDate < today) return
 
   const supabase = await createClient()
-  await supabase
+  const { error } = await supabase
     .from('book_loans')
     .update({ status: 'issued', issued_at: new Date().toISOString(), due_date: dueDate })
     .eq('id', loanId)
     .eq('status', 'approved')
-    
+  if (error) failBack(error.message)
   revalidatePath('/library')
 }
 
@@ -205,12 +214,14 @@ async function returnLoan(formData: FormData) {
   const loanId = String(formData.get('loan_id') || '')
   if (!loanId) return
   const supabase = await createClient()
-  await supabase.from('book_loans').update({ status: 'returned', returned_at: new Date().toISOString() }).eq('id', loanId).eq('status', 'issued')
+  const { error } = await supabase.from('book_loans').update({ status: 'returned', returned_at: new Date().toISOString() }).eq('id', loanId).eq('status', 'issued')
+  if (error) failBack(error.message)
   revalidatePath('/library')
 }
 
-export default async function LibraryPage() {
+export default async function LibraryPage({ searchParams }: { searchParams: Promise<{ err?: string }> }) {
   const { t } = await getI18n()
+  const { err } = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -273,6 +284,7 @@ export default async function LibraryPage() {
       <AppShell {...shell}>
         <div className={wrap}>
           {header(t('ev.45'), t('ev.46'))}
+          {err && <p className="mb-5 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"><AlertCircle size={16} /> {dbMsg(err, t)}</p>}
 
           <div className="mb-8 grid grid-cols-3 gap-4">
             {[
@@ -341,7 +353,7 @@ export default async function LibraryPage() {
                           type="date"
                           name="due_date"
                           min={today}
-                          defaultValue={new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10)}
+                          defaultValue={new Date(nowMs() + 14 * 86400000).toISOString().slice(0, 10)}
                           className="rounded-xl border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-800 shadow-sm focus:border-primary focus:outline-none"
                           required
                         />

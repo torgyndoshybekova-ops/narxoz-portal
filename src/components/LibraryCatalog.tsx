@@ -1,10 +1,11 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { Search, Plus, X, BookOpen, FileText, Camera, CheckCircle2, AlertTriangle, Lock } from 'lucide-react'
+import { Search, Plus, X, BookOpen, FileText, Camera, Lock } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
+import BookScanner from './BookScanner'
 
 interface Book {
   id: string
@@ -37,12 +38,10 @@ export default function LibraryCatalog({ books, myLoans, requestAction, cancelAc
   const [filter, setFilter] = useState<string>('all')
   const [search, setSearch] = useState<string>('')
   const [isScannerOpen, setIsScannerOpen] = useState<boolean>(false)
-  const [scannedBook, setScannedBook] = useState<Book | null>(null)
   const [scanError, setScanError] = useState<string | null>(null)
-  const [manualCode, setManualCode] = useState<string>('')
+  const [found, setFound] = useState<string | null>(null)
   const [shakingBookId, setShakingBookId] = useState<string | null>(null)
 
-  const scannerRef = useRef<any>(null)
   const router = useRouter()
   const supabase = createClient()
 
@@ -64,6 +63,21 @@ export default function LibraryCatalog({ books, myLoans, requestAction, cancelAc
     setTimeout(() => {
       setShakingBookId(null)
     }, 600)
+  }
+
+  // код из QR (NARXOZ_BOOK_<id>), ISBN со штрихкода или ручной ввод → книга подсвечивается в каталоге
+  function onCode(raw: string) {
+    const code = raw.replace(/^NARXOZ_BOOK_/, '')
+    const digits = code.replace(/[^0-9Xx]/g, '')
+    const book = books.find((b) => b.id === code || (b.isbn && digits.length >= 8 && b.isbn.replace(/[^0-9Xx]/g, '') === digits))
+      ?? (code.length >= 3 ? books.find((b) => b.title.toLowerCase().includes(code.toLowerCase())) : undefined)
+    if (!book) { setScanError(t('lib.scan_none')); return }
+    setIsScannerOpen(false)
+    setFilter('all')
+    setSearch('')
+    setFound(book.id)
+    setTimeout(() => document.getElementById(`book-${book.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80)
+    setTimeout(() => setFound(null), 3500)
   }
 
   const filteredBooks = books.filter((b) => {
@@ -130,6 +144,8 @@ export default function LibraryCatalog({ books, myLoans, requestAction, cancelAc
         </div>
       </div>
 
+      {isScannerOpen && <BookScanner onCode={onCode} onClose={() => setIsScannerOpen(false)} error={scanError} />}
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {filteredBooks.map((book) => {
           const activeLoan = myLoans[book.id]
@@ -139,8 +155,9 @@ export default function LibraryCatalog({ books, myLoans, requestAction, cancelAc
           return (
             <div
               key={book.id}
+              id={`book-${book.id}`}
               className={`flex flex-col justify-between rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition-all duration-200 ${
-                isShaking ? 'animate-shake' : 'hover:shadow-md'
+                isShaking ? 'animate-shake' : found === book.id ? 'ring-4 ring-emerald-400 shadow-lg' : 'hover:shadow-md'
               }`}
             >
               <div>

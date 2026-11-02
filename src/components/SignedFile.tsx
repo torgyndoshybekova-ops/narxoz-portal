@@ -13,24 +13,26 @@ export function chatPath(url: string) {
   return m ? decodeURIComponent(m[1]) : null
 }
 
-export default function SignedFile({ url, children }: { url: string; children: (src: string) => React.ReactNode }) {
+// download — имя файла: ссылка отдаёт файл на скачивание, а не открывает его в браузере
+export default function SignedFile({ url, download, children }: { url: string; download?: string; children: (src: string) => React.ReactNode }) {
   const path = chatPath(url)
+  const key = path ? `${path}|${download ?? ''}` : ''
   const [src, setSrc] = useState<string | null>(() => {
     if (!path) return url
-    const hit = cache.get(path)
+    const hit = cache.get(key)
     return hit && hit.exp > Date.now() ? hit.url : null
   })
 
   useEffect(() => {
     if (!path || src) return
     let alive = true
-    createClient().storage.from('chat-attachments').createSignedUrl(path, TTL).then(({ data }) => {
+    createClient().storage.from('chat-attachments').createSignedUrl(path, TTL, download ? { download } : undefined).then(({ data }) => {
       if (!alive || !data) return
-      cache.set(path, { url: data.signedUrl, exp: Date.now() + (TTL - 60) * 1000 })
+      cache.set(key, { url: data.signedUrl, exp: Date.now() + (TTL - 60) * 1000 })
       setSrc(data.signedUrl)
     })
     return () => { alive = false }
-  }, [path, src])
+  }, [path, key, download, src])
 
   if (!src) return <div className="mb-2 h-10 w-40 animate-pulse rounded-lg bg-black/10" />
   return <>{children(src)}</>

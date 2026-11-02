@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import AppShell from '@/components/AppShell'
@@ -300,7 +301,7 @@ export default async function BriefPage() {
         </div>
 
         <div className="mb-8">
-          <a
+          <Link
             href="/messages"
             className="flex items-center gap-3 rounded-xl border p-4 transition-colors hover:border-[var(--color-primary)]"
             style={cardStyle}
@@ -325,7 +326,7 @@ export default async function BriefPage() {
                 {totalUnread}
               </span>
             )}
-          </a>
+          </Link>
         </div>
 
         {thesisList.length > 0 && (

@@ -10,7 +10,7 @@ import { getI18n } from '@/lib/i18n/server'
 
 async function addAssignment(formData: FormData) {
   'use server'
-  await requireAdmin()
+  await requireAdmin(['deputy'])
   const teacherId = formData.get('teacher_id') as string
   const subjectId = formData.get('subject_id') as string
   const groupId = formData.get('group_id') as string
@@ -23,7 +23,7 @@ async function addAssignment(formData: FormData) {
 
 async function deleteAssignment(formData: FormData) {
   'use server'
-  await requireAdmin()
+  await requireAdmin(['deputy'])
   const id = formData.get('id') as string
   const supabase = await createClient()
   await supabase.from('teacher_subjects').delete().eq('id', id)

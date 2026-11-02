@@ -1,10 +1,12 @@
 'use client'
 
+import Link from 'next/link'
 import EventCard from '@/components/EventCard'
 import { parseEventMessage } from '@/lib/events'
 
 import { useEffect, useRef, useState, useCallback } from 'react'
 import SignedFile from '@/components/SignedFile'
+import { chatFileType, CHAT_ACCEPT } from '@/lib/chatFiles'
 import { createClient } from '@/lib/supabase/client'
 import { Send, Trash2, CheckCheck, ChevronRight, Users, Paperclip, Reply, X, FileText, Download, ArrowLeft } from 'lucide-react'
 import Avatar from '@/components/Avatar'
@@ -325,22 +327,24 @@ export default function ChatRoom({
     setUploading(true)
 
     try {
-      const ext = selectedFile.name.split('.').pop()
+      const kind = chatFileType(selectedFile.name)
+      if (!kind) throw new Error(t('msg.file_type'))
+      const ext = kind.ext
       const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
       const filePath = `group-${channelId}/${fileName}`
 
-      const { error } = await supabase.storage.from('chat-attachments').upload(filePath, selectedFile)
+      const { error } = await supabase.storage.from('chat-attachments').upload(filePath, selectedFile, { contentType: kind.mime })
       if (error) throw error
 
       const { data: publicUrlData } = supabase.storage.from('chat-attachments').getPublicUrl(filePath)
 
       return {
         url: publicUrlData.publicUrl,
-        type: selectedFile.type.startsWith('image/') ? 'image' : 'file',
+        type: kind.image ? 'image' : 'file',
         name: selectedFile.name,
       }
-    } catch (err: any) {
-      alert(t('msg.15') + dbMsg(err.message, t))
+    } catch (err) {
+      alert(t('msg.15') + dbMsg(err instanceof Error ? err.message : String(err), t))
       return null
     } finally {
       setUploading(false)
@@ -409,10 +413,15 @@ export default function ChatRoom({
 
   async function deleteMessage(id: string) {
     if (!window.confirm(t('msg.del_confirm'))) return
+    const removed = messages.find((m) => m.id === id)
     setMessages((prev) => prev.filter((m) => m.id !== id))
     if (id.startsWith('temp-')) return
-    const { error } = await supabase.from('messages').delete().eq('id', id)
-    if (error) alert(t('msg.19') + dbMsg(error.message, t))
+    const { data: gone, error } = await supabase.from('messages').delete().eq('id', id).select('id')
+    if (error || !gone?.length) {
+      // не удалилось (нет прав или нет связи) — сообщение возвращается на своё место
+      if (removed) setMessages((prev) => (prev.some((m) => m.id === id) ? prev : [...prev, removed].sort((a, b) => a.created_at.localeCompare(b.created_at))))
+      alert(t('msg.19') + (error ? dbMsg(error.message, t) : t('dberr.no_rights')))
+    }
   }
 
   return (
@@ -450,9 +459,9 @@ export default function ChatRoom({
       {/* Header */}
       <div className="p-3 sm:p-5 pb-3 shrink-0 flex items-center justify-between gap-2 relative z-10 bg-[var(--color-bg)]/85 backdrop-blur-md border-b border-[var(--color-border)]">
         <div className="flex items-center gap-2 min-w-0">
-          <a href="/messages" className="lg:hidden p-2 -ml-2 text-gray-400 hover:text-[var(--color-text)]" aria-label={t('msg.20')}>
+          <Link href="/messages" className="lg:hidden p-2 -ml-2 text-gray-400 hover:text-[var(--color-text)]" aria-label={t('msg.20')}>
             <ArrowLeft size={20} />
-          </a>
+          </Link>
           <button
             onClick={() => isCustom && setShowInfo(true)}
             disabled={!isCustom}
@@ -538,7 +547,7 @@ export default function ChatRoom({
                       )}
 
                       {m.file_url && (
-                        <SignedFile url={m.file_url}>{(src) => (
+                        <SignedFile url={m.file_url} download={m.file_type === 'image' ? undefined : m.file_name || 'file'}>{(src) => (
                         <div className="mb-2">
                           {m.file_type === 'image' ? (
                             <a href={src} target="_blank" rel="noreferrer">
@@ -666,9 +675,15 @@ export default function ChatRoom({
           type="file"
           ref={fileInputRef}
           className="hidden"
+          accept={CHAT_ACCEPT}
           onChange={(e) => {
             const f = e.target.files?.[0]
             if (!f) return
+            if (!chatFileType(f.name)) {
+              alert(t('msg.file_type'))
+              e.target.value = ""
+              return
+            }
             if (f.size > 10 * 1024 * 1024) {
               alert(t('msg.31'))
               e.target.value = ""

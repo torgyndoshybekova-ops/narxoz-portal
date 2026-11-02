@@ -36,7 +36,8 @@ export async function proxy(request: NextRequest) {
 
     if (user) {
       try {
-        const today = new Date().toISOString().slice(0, 10)
+        // день по Алматы — как в bump_streak()
+        const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Almaty' })
         const streakCookie = request.cookies.get('streak_checked')?.value
 
         if (streakCookie !== today) {

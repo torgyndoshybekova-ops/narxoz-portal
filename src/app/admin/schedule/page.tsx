@@ -14,7 +14,7 @@ import { dbMsg } from '@/lib/dbError'
 
 async function addLesson(formData: FormData) {
   'use server'
-  await requireAdmin()
+  await requireAdmin(['deputy'])
   const teacherSubjectId = formData.get('teacher_subject_id') as string
   const dayOfWeek = Number(formData.get('day_of_week'))
   const bell = bellByNumber(Number(formData.get('lesson_n')))
@@ -36,7 +36,7 @@ async function addLesson(formData: FormData) {
 
 async function deleteLesson(formData: FormData) {
   'use server'
-  await requireAdmin()
+  await requireAdmin(['deputy'])
   const id = formData.get('id') as string
   const supabase = await createClient()
   await supabase.from('lessons').delete().eq('id', id)
