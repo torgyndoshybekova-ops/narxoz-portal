@@ -33,6 +33,9 @@ interface Props {
   isLimitReached?: boolean
 }
 
+// дата ГГГГ-ММ-ДД → «12.11»
+const fmtDay = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}`
+
 export default function LibraryCatalog({ books, myLoans, requestAction, cancelAction, isLimitReached = false }: Props) {
   const { t } = useI18n()
   const [filter, setFilter] = useState<string>('all')
@@ -40,6 +43,7 @@ export default function LibraryCatalog({ books, myLoans, requestAction, cancelAc
   const [isScannerOpen, setIsScannerOpen] = useState<boolean>(false)
   const [scanError, setScanError] = useState<string | null>(null)
   const [found, setFound] = useState<string | null>(null)
+  const [today] = useState(() => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Almaty' }))
   const [shakingBookId, setShakingBookId] = useState<string | null>(null)
 
   const router = useRouter()
@@ -186,14 +190,29 @@ export default function LibraryCatalog({ books, myLoans, requestAction, cancelAc
                 </div>
               </div>
 
-              <div className="mt-5 pt-3 border-t border-gray-100 flex justify-end">
-                {activeLoan ? (
-                  <form action={cancelAction}>
-                    <input type="hidden" name="loan_id" value={activeLoan.id} />
-                    <button type="submit" className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-100 transition flex items-center gap-1.5">
-                      <X size={14} /> {t('ev.89')}
-                    </button>
-                  </form>
+              <div className="mt-5 pt-3 border-t border-gray-100 flex flex-wrap items-center justify-end gap-2">
+                {activeLoan?.status === 'issued' ? (
+                  // книга у читателя: отменять нечего, возвращают её библиотекарю
+                  (() => {
+                    const overdue = !!activeLoan.due_date && activeLoan.due_date < today
+                    return (
+                      <span className={`rounded-xl px-3 py-2 text-xs font-semibold ${overdue ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`}>
+                        {overdue ? t('lib.st_overdue', { d: fmtDay(activeLoan.due_date!) }) : activeLoan.due_date ? t('lib.st_issued_due', { d: fmtDay(activeLoan.due_date) }) : t('lib.st_issued')}
+                      </span>
+                    )
+                  })()
+                ) : activeLoan ? (
+                  <>
+                    <span className={`mr-auto rounded-xl px-3 py-2 text-xs font-semibold ${activeLoan.status === 'approved' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-800'}`}>
+                      {activeLoan.status === 'approved' ? t('lib.st_approved') : t('lib.st_requested')}
+                    </span>
+                    <form action={cancelAction}>
+                      <input type="hidden" name="loan_id" value={activeLoan.id} />
+                      <button type="submit" className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-100 transition flex items-center gap-1.5">
+                        <X size={14} /> {t('ev.89')}
+                      </button>
+                    </form>
+                  </>
                 ) : isLimitReached ? (
                   <button
                     type="button"

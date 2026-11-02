@@ -89,7 +89,15 @@ async function cancelLoan(formData: FormData) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return
-  await supabase.from('book_loans').update({ status: 'cancelled' }).eq('id', loanId).eq('student_id', user.id)
+  const { data: cancelled, error } = await supabase
+    .from('book_loans')
+    .update({ status: 'cancelled' })
+    .eq('id', loanId)
+    .eq('student_id', user.id)
+    .in('status', ['requested', 'approved'])
+    .select('id')
+  if (error) failed('/library', error.message)
+  if (!cancelled?.length) failed('/library', 'fb.lib_cannot_cancel')
   revalidatePath('/library')
   done('/library', 'fb.request_cancelled')
 }
