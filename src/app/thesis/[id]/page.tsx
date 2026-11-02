@@ -1,4 +1,4 @@
-import { done } from '@/lib/feedback'
+import { done, applied } from '@/lib/feedback'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
@@ -21,7 +21,7 @@ async function updateThesis(formData: FormData) {
   const supervisorId = String(formData.get('supervisor_id') || '')
   if (!id || !title || !supervisorId) return
   const supabase = await createClient()
-  await supabase
+  applied(`/thesis/${id}`, await supabase
     .from('theses')
     .update({
       title,
@@ -31,6 +31,7 @@ async function updateThesis(formData: FormData) {
       reject_reason: null,
     })
     .eq('id', id)
+    .select('id'))
   revalidatePath(`/thesis/${id}`)
   revalidatePath('/thesis')
   done(`/thesis/${id}`, 'fb.saved')
@@ -41,7 +42,7 @@ async function approveThesis(formData: FormData) {
   const id = String(formData.get('thesis_id') || '')
   if (!id) return
   const supabase = await createClient()
-  await supabase.from('theses').update({ status: 'approved', reject_reason: null }).eq('id', id)
+  applied(`/thesis/${id}`, await supabase.from('theses').update({ status: 'approved', reject_reason: null }).eq('id', id).select('id'))
   revalidatePath(`/thesis/${id}`)
   revalidatePath('/thesis')
   done(`/thesis/${id}`, 'fb.approved')
@@ -53,10 +54,11 @@ async function rejectThesis(formData: FormData) {
   const reason = String(formData.get('reason') || '').trim().slice(0, 1000)
   if (!id) return
   const supabase = await createClient()
-  await supabase
+  applied(`/thesis/${id}`, await supabase
     .from('theses')
     .update({ status: 'rejected', reject_reason: reason || null })
     .eq('id', id)
+    .select('id'))
   revalidatePath(`/thesis/${id}`)
   revalidatePath('/thesis')
   done(`/thesis/${id}`, 'fb.rejected_sent')
@@ -72,7 +74,7 @@ async function saveDefense(formData: FormData) {
   const grade = gradeRaw === '' ? null : Math.round(Number(gradeRaw))
   const validGrade = grade !== null && Number.isFinite(grade) && grade >= 0 && grade <= 100
   const supabase = await createClient()
-  await supabase
+  applied(`/thesis/${id}`, await supabase
     .from('theses')
     .update({
       defense_date: date || null,
@@ -82,6 +84,7 @@ async function saveDefense(formData: FormData) {
     })
     .eq('id', id)
     .in('status', ['approved', 'defended'])
+    .select('id'))
   revalidatePath(`/thesis/${id}`)
   revalidatePath('/thesis')
   done(`/thesis/${id}`, 'fb.saved')
@@ -95,7 +98,7 @@ async function addMilestone(formData: FormData) {
   if (!id || !title) return
   if (due && due < almatyToday()) return
   const supabase = await createClient()
-  await supabase.from('thesis_milestones').insert({ thesis_id: id, title, due_date: due || null })
+  applied(`/thesis/${id}`, await supabase.from('thesis_milestones').insert({ thesis_id: id, title, due_date: due || null }).select('id'))
   revalidatePath(`/thesis/${id}`)
   done(`/thesis/${id}`, 'fb.added')
 }
@@ -107,7 +110,7 @@ async function toggleMilestone(formData: FormData) {
   const isDone = String(formData.get('done')) === 'true'
   if (!id) return
   const supabase = await createClient()
-  await supabase.from('thesis_milestones').update({ done: isDone }).eq('id', id)
+  applied(`/thesis/${thesisId}`, await supabase.from('thesis_milestones').update({ done: isDone }).eq('id', id).select('id'))
   revalidatePath(`/thesis/${thesisId}`)
   done(`/thesis/${thesisId}`, 'fb.saved')
 }
@@ -118,7 +121,7 @@ async function deleteMilestone(formData: FormData) {
   const thesisId = String(formData.get('thesis_id') || '')
   if (!id) return
   const supabase = await createClient()
-  await supabase.from('thesis_milestones').delete().eq('id', id)
+  applied(`/thesis/${thesisId}`, await supabase.from('thesis_milestones').delete().eq('id', id).select('id'))
   revalidatePath(`/thesis/${thesisId}`)
   done(`/thesis/${thesisId}`, 'fb.deleted')
 }
@@ -129,7 +132,9 @@ async function deleteFile(formData: FormData) {
   const thesisId = String(formData.get('thesis_id') || '')
   if (!fileId) return
   const supabase = await createClient()
-  const { data: rows } = await supabase.from('thesis_files').delete().eq('id', fileId).select('storage_path')
+  const res = await supabase.from('thesis_files').delete().eq('id', fileId).select('storage_path')
+  applied(`/thesis/${thesisId}`, res)
+  const rows = res.data
   const path = rows?.[0]?.storage_path
   if (path) await supabase.storage.from('theses').remove([path])
   revalidatePath(`/thesis/${thesisId}`)

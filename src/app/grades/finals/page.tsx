@@ -1,3 +1,4 @@
+import { currentAcademicYear } from '@/lib/thesis'
 import { done } from '@/lib/feedback'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
@@ -21,10 +22,6 @@ const PERIODS: { key: string; type: string; number: number; label: Key; short: K
   { key: 'exam-1', type: 'exam', number: 1, label: 'grades.51', short: 'grades.52' },
 ]
 
-function currentAcademicYear() {
-  const d = new Date()
-  return d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1
-}
 
 function gradeStyle(v: number) {
   if (v >= 80) return { background: 'var(--tint-green)', color: '#15803D' }

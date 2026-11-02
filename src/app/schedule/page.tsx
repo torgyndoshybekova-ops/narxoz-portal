@@ -1,4 +1,4 @@
-import { done } from '@/lib/feedback'
+import { done, applied } from '@/lib/feedback'
 import ScheduleViewSwitch from '@/components/ScheduleViewSwitch'
 import { lessonNumber, BELLS, LUNCH } from '@/lib/bells'
 import { almatyNow, toMinutes } from '@/lib/almatyTime'
@@ -98,7 +98,7 @@ async function deleteLesson(formData: FormData) {
   'use server'
   const id = formData.get('id') as string
   const supabase = await createClient()
-  await supabase.from('lessons').delete().eq('id', id)
+  applied('/schedule', await supabase.from('lessons').delete().eq('id', id).select('id'))
   revalidatePath('/schedule')
   done('/schedule', 'fb.deleted')
 }

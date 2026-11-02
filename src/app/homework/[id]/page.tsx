@@ -1,4 +1,4 @@
-import { done } from '@/lib/feedback'
+import { done, failed } from '@/lib/feedback'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
@@ -67,15 +67,18 @@ async function gradeSubmission(formData: FormData) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return
 
-  const { data: sub } = await supabase
+  const { data: sub, error: subErr } = await supabase
     .from('homework_submissions')
     .update({ grade, feedback: feedback || null, status: 'graded', graded_at: new Date().toISOString() })
     .eq('id', submissionId)
-    .select('student_id')
-    .single()
+    .select('student_id, homework_id')
+    .maybeSingle()
+  if (subErr) failed(`/homework/${homeworkId}`, subErr.message)
+  if (!sub) failed(`/homework/${homeworkId}`, 'fb.not_applied')
 
-  if (alsoJournal && sub) {
-    const { data: hw } = await supabase.from('homework').select('subject_id, group_id, due_at').eq('id', homeworkId).single()
+  if (alsoJournal) {
+    // предмет и группу берём из задания самой сдачи, а не из формы
+    const { data: hw } = await supabase.from('homework').select('subject_id, group_id, due_at').eq('id', sub.homework_id).single()
     if (hw) {
       await supabase.from('grades').upsert(
         {

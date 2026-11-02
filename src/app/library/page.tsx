@@ -1,3 +1,4 @@
+import { requireActionRole } from '@/lib/actionRole'
 import { done, failed } from '@/lib/feedback'
 import { redirect } from 'next/navigation'
 import { nowMs } from '@/lib/now'
@@ -136,6 +137,7 @@ async function addBook(formData: FormData) {
   if (!title) failed('/library', isbn ? 'fb.lib_isbn_not_found' : 'fb.lib_need_title')
 
   const supabase = await createClient()
+  await requireActionRole(supabase, '/library', ['library', 'admin'])
   const { data: booksList } = await supabase.from('books').select('id, title, total_copies')
   const existingBook = booksList?.find((b) => b.title.trim().toLowerCase() === title.toLowerCase())
 
@@ -177,10 +179,10 @@ async function approveLoan(formData: FormData) {
   const loanId = String(formData.get('loan_id') || '')
   if (!loanId) return
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await requireActionRole(supabase, '/library', ['library', 'admin'])
   const { data: changed, error } = await supabase
     .from('book_loans')
-    .update({ status: 'approved', approved_at: new Date().toISOString(), librarian_id: user?.id })
+    .update({ status: 'approved', approved_at: new Date().toISOString(), librarian_id: user.id })
     .eq('id', loanId)
     .eq('status', 'requested')
     .select('id')
@@ -196,10 +198,10 @@ async function rejectLoan(formData: FormData) {
   const reason = String(formData.get('reason') || '').trim().slice(0, 500)
   if (!loanId) return
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await requireActionRole(supabase, '/library', ['library', 'admin'])
   const { data: changed, error } = await supabase
     .from('book_loans')
-    .update({ status: 'rejected', reject_reason: reason || null, librarian_id: user?.id })
+    .update({ status: 'rejected', reject_reason: reason || null, librarian_id: user.id })
     .eq('id', loanId)
     .in('status', ['requested', 'approved'])
     .select('id')
@@ -219,6 +221,7 @@ async function issueLoan(formData: FormData) {
   if (dueDate < today) return
 
   const supabase = await createClient()
+  await requireActionRole(supabase, '/library', ['library', 'admin'])
   const { data: changed, error } = await supabase
     .from('book_loans')
     .update({ status: 'issued', issued_at: new Date().toISOString(), due_date: dueDate })
@@ -236,6 +239,7 @@ async function returnLoan(formData: FormData) {
   const loanId = String(formData.get('loan_id') || '')
   if (!loanId) return
   const supabase = await createClient()
+  await requireActionRole(supabase, '/library', ['library', 'admin'])
   const { data: changed, error } = await supabase
     .from('book_loans')
     .update({ status: 'returned', returned_at: new Date().toISOString() })

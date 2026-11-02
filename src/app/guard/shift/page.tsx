@@ -1,4 +1,5 @@
-import { done, failed } from '@/lib/feedback'
+import { done, failed, applied } from '@/lib/feedback'
+import { requireActionRole } from '@/lib/actionRole'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
@@ -26,7 +27,8 @@ async function saveNotes(formData: FormData) {
   const notes = String(formData.get('notes') || '')
   if (!id) return
   const supabase = await createClient()
-  await supabase.from('shifts').update({ notes }).eq('id', id)
+  await requireActionRole(supabase, '/guard/shift', ['guard', 'admin'])
+  applied('/guard/shift', await supabase.from('shifts').update({ notes }).eq('id', id).select('id'))
   revalidatePath('/guard/shift')
   done('/guard/shift', 'fb.saved')
 }
@@ -37,6 +39,7 @@ async function endShift(formData: FormData) {
   const notes = String(formData.get('notes') || '')
   if (!id) return
   const supabase = await createClient()
+  await requireActionRole(supabase, '/guard/shift', ['guard', 'admin'])
   const { data: ended, error } = await supabase
     .from('shifts')
     .update({ notes, ended_at: new Date().toISOString() })

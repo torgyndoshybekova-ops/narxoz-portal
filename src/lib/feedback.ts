@@ -20,3 +20,10 @@ export function done(path: string, ok = 'fb.saved', hl?: string): never {
 export function failed(path: string, err: string): never {
   redirect(withParams(path, { err: err.slice(0, 300) }))
 }
+
+// RLS молча отсекает чужие строки: ошибки нет, но и запись не изменилась.
+// Поэтому запросы делаем с .select('id') и проверяем, что строка правда затронута.
+export function applied(path: string, res: { error: { message: string } | null; data: unknown[] | null }, stale = 'fb.not_applied') {
+  if (res.error) failed(path, res.error.message)
+  if (!res.data?.length) failed(path, stale)
+}

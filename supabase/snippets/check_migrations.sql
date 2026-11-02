@@ -22,7 +22,14 @@ with checks(n, name, ok) as (values
       and exists(select 1 from pg_proc where proname='direct_messages_update_guard')
       and exists(select 1 from pg_proc where proname='vsk_periods_check'))),
   (7, 'Оценки: правка новым преподавателем (000009)',
-     exists(select 1 from pg_policies where tablename='grades' and policyname='grades_select_teaching'))
+     exists(select 1 from pg_policies where tablename='grades' and policyname='grades_select_teaching')),
+  (8, 'Библиотека: отмена одобренной заявки (000010)',
+     exists(select 1 from pg_policies where policyname='book_loans_update_student' and qual like '%approved%')),
+  (9, 'Мероприятия: очередь, оценки, идеи (000011)',
+     exists(select 1 from pg_tables where tablename='event_ideas')),
+  (10, 'Аудит №5: файлы ДЗ, книги, запись на прошедшие (000012)',
+     exists(select 1 from pg_trigger where tgname='book_loans_aa_lock')
+     and exists(select 1 from storage.buckets where id='homework' and allowed_mime_types is not null))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;

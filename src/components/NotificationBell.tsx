@@ -4,6 +4,12 @@ import { useIsClient } from '@/lib/useIsClient'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { usePathname } from 'next/navigation'
+
+// Переходим только по внутренним ссылкам портала: «javascript:», «//чужой-сайт» и т. п. игнорируем
+function openLink(link: string | null | undefined) {
+  const l = (link || '').trim()
+  if (l.startsWith('/') && !l.startsWith('//') && !l.includes('\\')) window.location.assign(l)
+}
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/client'
 import type { TFn } from '@/lib/i18n/dict'
@@ -314,7 +320,7 @@ export default function NotificationBell({ userId }: { userId?: string }) {
                     const open = () => {
                       markAsRead(n.id)
                       setIsOpen(false)
-                      if (n.link) window.location.href = n.link
+                      openLink(n.link)
                     }
                     return (
                       <button
@@ -396,7 +402,7 @@ export default function NotificationBell({ userId }: { userId?: string }) {
                   onClick={() => {
                     markAsRead(toast.id)
                     removeToast(toast.id)
-                    if (toast.link) window.location.href = toast.link
+                    openLink(toast.link)
                   }}
                   className="animate-notif-toast pointer-events-auto relative flex cursor-pointer items-center gap-3 overflow-hidden px-3.5 py-3"
                   style={{

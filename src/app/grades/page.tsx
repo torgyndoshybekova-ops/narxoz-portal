@@ -69,7 +69,19 @@ export default async function GradesPage({
     const gradeCount = grades?.length || 0
     const values = (grades || []).map((g) => Number(g.value))
     const gpa = averageGpa(values)
-    const honors = honorsStatus(values)
+    // Красный диплом считается по итоговым оценкам (семестр/год). Пока их нет —
+    // прогноз по среднему за каждый предмет, а не по отдельным отметкам на парах.
+    const { data: finals } = await supabase
+      .from('final_grades')
+      .select('value')
+      .eq('student_id', user.id)
+      .in('period_type', ['semester', 'year'])
+    const subjAvg: Record<string, number[]> = {}
+    for (const g of grades || []) (subjAvg[g.subject_id] ||= []).push(Number(g.value))
+    const honorsBase = finals?.length
+      ? finals.map((f) => Number(f.value))
+      : Object.values(subjAvg).map((v) => Math.round(v.reduce((a, b) => a + b, 0) / v.length))
+    const honors = honorsStatus(honorsBase)
     const bySubject: Record<string, number[]> = {}
     const byMonth: Record<string, number[]> = {}
     for (const g of grades || []) {

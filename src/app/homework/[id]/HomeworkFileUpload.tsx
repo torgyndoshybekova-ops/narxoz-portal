@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Upload } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
 import { dbMsg } from '@/lib/dbError'
+import { docFileType, DOC_ACCEPT } from '@/lib/chatFiles'
 
 export default function HomeworkFileUpload({
   homeworkId,
@@ -31,16 +32,22 @@ export default function HomeworkFileUpload({
       if (inputRef.current) inputRef.current.value = ''
       return
     }
+    const kind = docFileType(file.name)
+    if (!kind) {
+      setError(t('th.file_type'))
+      if (inputRef.current) inputRef.current.value = ''
+      return
+    }
     setBusy(true)
     const supabase = createClient()
-    const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10) || 'bin'
+    const ext = kind.ext
     const path = `${homeworkId}/${studentId}/${crypto.randomUUID()}.${ext}`
     // прежний файл (если сдают заново) удалим после успешной замены — иначе он копится в хранилище
     const { data: prev } = await supabase.from('homework_submissions').select('storage_path').eq('id', submissionId).maybeSingle()
 
     const { error: upErr } = await supabase.storage
       .from('homework')
-      .upload(path, file, { contentType: file.type || undefined })
+      .upload(path, file, { contentType: kind.mime })
     if (upErr) {
       setError(t('th.36') + dbMsg(upErr.message, t))
       setBusy(false)
@@ -73,7 +80,7 @@ export default function HomeworkFileUpload({
       >
         <Upload size={16} style={{ color: 'var(--color-primary)' }} />
         {busy ? t('th.38') : t('th.69')}
-        <input ref={inputRef} type="file" className="hidden" onChange={onChange} disabled={busy} />
+        <input ref={inputRef} type="file" accept={DOC_ACCEPT} className="hidden" onChange={onChange} disabled={busy} />
       </label>
       {error && (
         <p className="mt-2 text-sm" style={{ color: '#C41230' }}>

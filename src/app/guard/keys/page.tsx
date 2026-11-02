@@ -1,4 +1,5 @@
-import { done } from '@/lib/feedback'
+import { done, applied } from '@/lib/feedback'
+import { requireActionRole } from '@/lib/actionRole'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
@@ -14,7 +15,8 @@ async function addKey(formData: FormData) {
   const room = String(formData.get('room') || '').trim()
   if (!room) return
   const supabase = await createClient()
-  await supabase.from('keys').insert({ room })
+  await requireActionRole(supabase, '/guard/keys', ['guard', 'admin'])
+  applied('/guard/keys', await supabase.from('keys').insert({ room }).select('id'))
   revalidatePath('/guard/keys')
   done('/guard/keys', 'fb.added')
 }
@@ -25,18 +27,17 @@ async function issueKey(formData: FormData) {
   const name = String(formData.get('taken_by_name') || '').trim()
   if (!keyId || !name) return
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return
+  const user = await requireActionRole(supabase, '/guard/keys', ['guard', 'admin'])
 
   const { data: teachers } = await supabase.from('profiles').select('id, full_name').eq('role', 'teacher')
   const match = teachers?.find((t) => (t.full_name || '').trim().toLowerCase() === name.toLowerCase())
 
-  await supabase.from('key_logs').insert({
+  applied('/guard/keys', await supabase.from('key_logs').insert({
     key_id: keyId,
     taken_by: match?.id ?? null,
     taken_by_name: name,
     guard_id: user.id,
-  })
+  }).select('id'))
   revalidatePath('/guard/keys')
   done('/guard/keys', 'fb.key_issued')
 }
@@ -46,14 +47,14 @@ async function returnKey(formData: FormData) {
   const logId = String(formData.get('log_id') || '')
   if (!logId) return
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return
+  const user = await requireActionRole(supabase, '/guard/keys', ['guard', 'admin'])
 
-  await supabase
+  applied('/guard/keys', await supabase
     .from('key_logs')
     .update({ returned_at: new Date().toISOString(), returned_guard_id: user.id })
     .eq('id', logId)
     .is('returned_at', null)
+    .select('id'), 'fb.key_stale')
   revalidatePath('/guard/keys')
   done('/guard/keys', 'fb.key_returned')
 }
