@@ -418,6 +418,9 @@ async function scheduleLoop() {
   for (;;) {
     try {
       await scheduleTick()
+      // «Скоро начнётся» за час — всем записавшимся (уведомление уйдёт и в портал, и сюда)
+      const { error: remErr } = await db.rpc('event_reminders_all')
+      if (remErr && !/Could not find|does not exist|PGRST202/.test(remErr.message)) console.error('[reminders]', remErr.message)
       const d = almaty().date
       if (d !== lastClean) {
         lastClean = d
