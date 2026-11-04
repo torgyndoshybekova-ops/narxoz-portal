@@ -14,6 +14,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/client'
 import type { TFn } from '@/lib/i18n/dict'
 import {
+import { messagePreview } from '@/lib/events'
   Bell, BellOff, Check, X, MessageSquare,
   GraduationCap, ClipboardCheck, BookOpenCheck, FileText, BookMarked, Sparkles,
 } from 'lucide-react'
@@ -356,7 +357,7 @@ export default function NotificationBell({ userId }: { userId?: string }) {
                               className="line-clamp-2 text-[13.5px] leading-snug"
                               style={{ color: unread ? 'var(--color-ink)' : '#8b95a1', opacity: unread ? 0.8 : 1 }}
                             >
-                              {n.message}
+                              {messagePreview(n.message)}
                             </p>
                             {unread && (
                               <span
@@ -427,7 +428,7 @@ export default function NotificationBell({ userId }: { userId?: string }) {
                       <span className="shrink-0 text-[11px]" style={{ color: 'rgba(255,255,255,0.5)' }}>{t('bell.now')}</span>
                     </div>
                     <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug" style={{ color: 'rgba(255,255,255,0.78)' }}>
-                      {toast.message}
+                      {messagePreview(toast.message)}
                     </p>
                   </div>
 

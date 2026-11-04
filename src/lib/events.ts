@@ -7,6 +7,11 @@ export function eventToken(id: string) {
   return `📅 Мероприятие [[event:${id}]]`
 }
 
+/** Текст для превью и уведомлений: служебный токен убираем — остаётся «📅 Мероприятие». */
+export function messagePreview(content: string | null | undefined) {
+  return (content || '').replace(/\s*\[\[event:[0-9a-f-]{36}\]\]/gi, '').trim()
+}
+
 export function parseEventMessage(content: string | null | undefined) {
   if (!content) return null
   const m = content.match(RE)

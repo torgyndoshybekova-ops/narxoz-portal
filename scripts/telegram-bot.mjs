@@ -41,6 +41,8 @@ async function tg(method, body, timeoutMs = (POLL_TIMEOUT + 10) * 1000) {
     clearTimeout(tm)
   }
 }
+// токен мероприятия из чата ([[event:uuid]]) в уведомлении не показываем — остаётся «📅 Мероприятие»
+const clean = (s) => String(s ?? '').replace(/\s*\[\[event:[0-9a-f-]{36}\]\]/gi, '').trim()
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 // кнопка-ссылка на портал: Telegram принимает только настоящие http(s)-адреса
 const portalButton = (link) =>
@@ -353,7 +355,7 @@ async function outboxLoop() {
       if (error) console.error('[outbox]', error.message)
       for (const n of data || []) {
         // короткий режим: ни баллов, ни имён — только раздел; подробности в портале
-        const text = n.detailed ? `🔔 <b>${esc(n.title)}</b>${n.message ? '\n' + esc(n.message) : ''}` : `${SHORT[n.category] || SHORT.other}\nПодробности — в портале.`
+        const text = n.detailed ? `🔔 <b>${esc(n.title)}</b>${n.message ? '\n' + esc(clean(n.message)) : ''}` : `${SHORT[n.category] || SHORT.other}\nПодробности — в портале.`
         const r = await send(n.chat_id, text, { reply_markup: portalButton(n.link) })
         if (r.ok) await db.from('telegram_outbox').update({ sent_at: new Date().toISOString(), error: null }).eq('id', n.id)
         else {

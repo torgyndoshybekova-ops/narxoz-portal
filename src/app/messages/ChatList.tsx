@@ -8,6 +8,7 @@ import { useI18n } from '@/lib/i18n/client'
 import { fmtDM, fmtHM } from '@/lib/i18n/units'
 import Avatar from '@/components/Avatar'
 import { privateChannel } from '@/lib/privateChannel'
+import { messagePreview } from '@/lib/events'
 
 export type ChatItem = {
   kind: 'dm' | 'group'
@@ -286,7 +287,7 @@ export default function ChatList({ me, myName, items: initial }: { me: string; m
                             {it.last.mine ? t('chat.you') : it.last.sender?.split(/\s+/)[0]}:
                           </span>
                         )}
-                        <span className="truncate">{it.last.content}</span>
+                        <span className="truncate">{messagePreview(it.last.content)}</span>
                       </>
                     ) : (
                       <span className="truncate">{it.sub}</span>
