@@ -81,6 +81,13 @@ export function RobotSvg() {
         <rect x="51" y="74" width="16" height="10" rx="4" fill="#4B4843" />
 
         <g className="robo-head">
+          {/* пар из ушей — когда злится */}
+          <g className="robo-steam" fill="#fff" stroke="#D6D1CA" strokeWidth="1.5">
+            <circle cx="12" cy="30" r="5" />
+            <circle cx="108" cy="30" r="5" />
+            <circle cx="8" cy="20" r="3.5" />
+            <circle cx="112" cy="20" r="3.5" />
+          </g>
           {/* антенна */}
           <path d="M60 22 V9" stroke="#4B4843" strokeWidth="3.5" strokeLinecap="round" />
           <circle className="robo-bulb" cx="60" cy="8" r="6" fill="url(#roboGlow)" />
@@ -111,6 +118,11 @@ export function RobotSvg() {
             {/* румянец */}
             <ellipse className="robo-blush" cx="33" cy="57" rx="5" ry="2.6" fill="#FF8FA3" />
             <ellipse className="robo-blush" cx="81" cy="57" rx="5" ry="2.6" fill="#FF8FA3" />
+            {/* злые брови (видны только когда робот сердится) */}
+            <g className="robo-brows" stroke="#FF6B81" strokeWidth="3.4" strokeLinecap="round">
+              <path d="M37 37 l14 5" />
+              <path d="M77 37 l-14 5" />
+            </g>
           </g>
         </g>
       </g>

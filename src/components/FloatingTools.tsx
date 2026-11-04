@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import ThemeToggle from './ThemeToggle'
 import AnimationToggle from './AnimationToggle'
+import RobotGuard from './RobotGuard'
 import { useI18n } from '@/lib/i18n/client'
 
 const KEY = 'portal-tools-pos'
@@ -88,6 +89,7 @@ export default function FloatingTools() {
   const left = drag ? drag.x : pos.side === 'left' ? MARGIN + 8 : vw - SIZE.w - MARGIN - 8
 
   return (
+    <>
     <div
       ref={box}
       className={`floating-tools no-print${drag ? ' is-dragging' : ''}`}
@@ -104,5 +106,7 @@ export default function FloatingTools() {
       <AnimationToggle />
       <ThemeToggle />
     </div>
+      <RobotGuard />
+    </>
   )
 }
