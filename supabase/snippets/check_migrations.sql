@@ -41,7 +41,9 @@ with checks(n, name, ok) as (values
   (15, 'Telegram-бот: очередь уведомлений (20261104000001)',
      exists(select 1 from pg_trigger where tgname='notifications_to_telegram')),
   (16, 'Уведомления о новых мероприятиях (20261104000002)',
-     exists(select 1 from pg_trigger where tgname='events_notify_new'))
+     exists(select 1 from pg_trigger where tgname='events_notify_new')),
+  (17, 'Двухфакторная защита (20261104000003)',
+     exists(select 1 from pg_policies where policyname='mfa_gate'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;

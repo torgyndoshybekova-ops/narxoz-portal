@@ -1,4 +1,33 @@
 import { adminOnly } from '@/lib/adminOnly'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { done, failed } from '@/lib/feedback'
+import { ShieldOff } from 'lucide-react'
+
+// Сотрудник потерял телефон с приложением-аутентификатором: администратор сбрасывает второй фактор,
+// при следующем входе человек настраивает приложение заново (для важных ролей это обязательно).
+async function resetMfa(formData: FormData) {
+  'use server'
+  await adminOnly()
+  const email = String(formData.get('email') || '').trim().toLowerCase().slice(0, 254)
+  if (!email) return
+  const admin = createAdminClient()
+  const { data: p } = await admin.from('profiles').select('id').eq('email', email).maybeSingle()
+  if (!p) failed('/admin#mfa-reset', 'fb.mfa_no_user')
+  const { data: f, error } = await admin.auth.admin.mfa.listFactors({ userId: p.id })
+  if (error) failed('/admin#mfa-reset', error.message)
+  if (!f?.factors?.length) failed('/admin#mfa-reset', 'fb.mfa_none')
+  for (const x of f.factors) {
+    const { error: e } = await admin.auth.admin.mfa.deleteFactor({ userId: p.id, id: x.id })
+    if (e) failed('/admin#mfa-reset', e.message)
+  }
+  await admin.from('notifications').insert({
+    user_id: p.id,
+    title: 'Двухфакторная защита сброшена',
+    message: 'Администратор сбросил второй фактор. При следующем входе настройте приложение-аутентификатор заново.',
+    link: '/profile#security',
+  })
+  done('/admin#mfa-reset', 'fb.mfa_reset', 'mfa-reset')
+}
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
@@ -376,6 +405,15 @@ export default async function AdminHome() {
             )
           })}
         </div>
+      </section>
+
+      <section id="mfa-reset" className="rounded-xl border p-4" style={cardStyle}>
+        <h2 className="flex items-center gap-2 font-semibold"><ShieldOff size={17} /> {t('mfa.reset_title')}</h2>
+        <p className="mt-1 text-sm text-gray-500">{t('mfa.reset_hint')}</p>
+        <form action={resetMfa} className="mt-3 flex flex-wrap gap-2">
+          <input name="email" type="email" required placeholder="name@narxoz.kz" className="min-w-0 flex-1 rounded-md border px-3 py-2 text-sm" style={{ borderColor: 'var(--color-border)', background: 'var(--color-bg)' }} />
+          <button type="submit" className="rounded-md px-4 py-2 text-sm font-medium text-white" style={{ background: 'var(--color-primary)' }}>{t('mfa.reset_btn')}</button>
+        </form>
       </section>
     </div>
   )

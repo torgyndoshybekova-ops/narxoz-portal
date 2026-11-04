@@ -34,6 +34,34 @@ export async function proxy(request: NextRequest) {
       data: { user },
     } = await supabase.auth.getUser()
 
+    // ---- двухфакторная защита ----
+    const path = request.nextUrl.pathname
+    const free = /^\/(mfa|login|register|forgot-password|reset-password|offline|api\/auth|api\/health)(\/|$)/.test(path)
+    if (user && !free) {
+      const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+      if (aal && aal.currentLevel !== 'aal2') {
+        // нужен ли код: второй фактор уже настроен — да; иначе спрашиваем базу, обязателен ли он для роли
+        // (ответ «не обязателен» запоминаем на 30 минут, чтобы не спрашивать на каждой странице)
+        let need = aal.nextLevel === 'aal2'
+        const cacheKey = `${user.id}:0`
+        if (!need && request.cookies.get('mfa_req')?.value !== cacheKey) {
+          const { data: req } = await supabase.rpc('mfa_my_required')
+          need = req === true
+          if (!need) supabaseResponse.cookies.set('mfa_req', cacheKey, { path: '/', maxAge: 1800, sameSite: 'lax', httpOnly: true, secure: COOKIE_SECURE })
+        }
+        if (need) {
+          if (path.startsWith('/api/')) return NextResponse.json({ error: 'mfa_required' }, { status: 401 })
+          const url = request.nextUrl.clone()
+          url.pathname = '/mfa'
+          url.search = `?next=${encodeURIComponent(path + request.nextUrl.search)}`
+          const res = NextResponse.redirect(url)
+          // обновлённые cookie сессии переносим в ответ-перенаправление
+          supabaseResponse.cookies.getAll().forEach((c) => res.cookies.set(c))
+          return res
+        }
+      }
+    }
+
     if (user) {
       try {
         // день по Алматы — как в bump_streak()

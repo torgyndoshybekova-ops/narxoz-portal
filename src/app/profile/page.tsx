@@ -8,6 +8,7 @@ import AboutForm from '@/components/AboutForm'
 import AccountSettingsForm from '@/components/AccountSettingsForm'
 import StreakCard from '@/components/StreakCard'
 import TelegramCard, { type TgLink } from '@/components/TelegramCard'
+import SecurityCard from '@/components/SecurityCard'
 import CopyCodeButton from '@/components/CopyCodeButton'
 import BackgroundSelector from '@/components/BackgroundSelector'
 import { normalizeSettings, normalizeType } from '@/lib/background'
@@ -52,6 +53,7 @@ export default async function ProfilePage() {
     .select('username, enabled, detailed, morning, reminders, quiet_from, quiet_to, muted')
     .eq('user_id', user.id)
     .maybeSingle()
+  const { data: mfaRequired } = await supabase.rpc('mfa_my_required')
   // имя бота — не секрет (токен хранится только у процесса бота)
   const tgBot = process.env.NEXT_PUBLIC_TELEGRAM_BOT?.replace(/^@/, '') || null
 
@@ -182,6 +184,8 @@ export default async function ProfilePage() {
           </div>
           <LanguageSwitcher />
         </div>
+
+        <SecurityCard required={mfaRequired === true} />
 
         <TelegramCard userId={user.id} bot={tgBot} initial={(tgLink as TgLink | null) ?? null} />
 

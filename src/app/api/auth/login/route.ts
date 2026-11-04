@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { clientIp, emailKey, logAttempt, loginBegin, loginFinish, LOGIN_IP_MAX, LOGIN_MAX } from '@/lib/authGuard'
 
@@ -47,5 +48,27 @@ export async function POST(request: Request) {
   }
   if (id !== null) await loginFinish(id, true)
   else await logAttempt('login', key, ip, true)
+  await loginAlert(supabase, request).catch(() => {})
   return NextResponse.json({ ok: true })
+}
+
+// Вход в аккаунт важной роли — уведомление в портал и Telegram: если это были не вы, сразу видно.
+function device(ua: string) {
+  const os = /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'устройство'
+  const br = /Edg\//.test(ua) ? 'Edge' : /YaBrowser/.test(ua) ? 'Яндекс' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : ''
+  return br ? `${br}, ${os}` : os
+}
+async function loginAlert(supabase: Awaited<ReturnType<typeof createClient>>, request: Request) {
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return
+  const admin = createAdminClient()
+  const { data: p } = await admin.from('profiles').select('role').eq('id', user.id).maybeSingle()
+  if (!p || !['admin', 'director', 'deputy', 'educator', 'registrar'].includes(p.role)) return
+  const when = new Date().toLocaleString('ru-RU', { timeZone: 'Asia/Almaty', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+  await admin.from('notifications').insert({
+    user_id: user.id,
+    title: 'Вход в аккаунт',
+    message: `${when} · ${device(request.headers.get('user-agent') || '')}. Если это были не вы — смените пароль.`,
+    link: '/profile#security',
+  })
 }
