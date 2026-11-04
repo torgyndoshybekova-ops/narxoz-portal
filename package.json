@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx src/lib/library.test.ts"
+    "test": "tsx src/lib/library.test.ts",
+    "bot": "node --env-file=.env.local scripts/telegram-bot.mjs",
+    "bot:lan": "node --env-file=.env.lan scripts/telegram-bot.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

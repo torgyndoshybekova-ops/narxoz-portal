@@ -1,0 +1,31 @@
+import type { Rows } from './types'
+
+// Telegram-бот: карточка в профиле
+export const tg = {
+  'tg.title': ['Telegram', 'Telegram', 'Telegram'],
+  'tg.desc': ['Уведомления портала в Telegram: оценки, посещаемость, задания, сообщения, мероприятия, библиотека, столовая.', 'Портал хабарламалары Telegram-да: бағалар, қатысу, тапсырмалар, хабарламалар, іс-шаралар, кітапхана, асхана.', 'Portal notifications in Telegram: grades, attendance, homework, messages, events, library, canteen.'],
+  'tg.connect': ['Подключить Telegram', 'Telegram-ды қосу', 'Connect Telegram'],
+  'tg.waiting': ['Откройте бота и нажмите «Старт» — ждём подключения…', 'Ботты ашып, «Старт» басыңыз — қосылуды күтудеміз…', 'Open the bot and press Start — waiting for the connection…'],
+  'tg.open_again': ['Открыть бота ещё раз', 'Ботты қайта ашу', 'Open the bot again'],
+  'tg.linked': ['Подключён{who}', 'Қосылған{who}', 'Connected{who}'],
+  'tg.linked_ok': ['Telegram подключён', 'Telegram қосылды', 'Telegram connected'],
+  'tg.no_bot': ['Бот ещё не настроен администратором портала.', 'Бот әзірге портал әкімшісімен бапталмаған.', 'The bot has not been set up by the portal administrator yet.'],
+  'tg.enabled': ['Присылать уведомления', 'Хабарламаларды жіберу', 'Send notifications'],
+  'tg.detailed': ['Подробные уведомления', 'Толық хабарламалар', 'Detailed notifications'],
+  'tg.detailed_hint': ['С баллами, предметами и текстом сообщений. Выключено — только «Новое по учёбе», подробности в портале.', 'Балдар, пәндер және хабарлама мәтінімен. Өшірулі — тек «Оқу бойынша жаңалық», толығы порталда.', 'With scores, subjects and message text. Off — just “New study update”, details in the portal.'],
+  'tg.morning': ['Утром — расписание на день', 'Таңертең — күн кестесі', 'Morning schedule'],
+  'tg.reminders': ['Напоминать о сроках заданий', 'Тапсырма мерзімін еске салу', 'Homework deadline reminders'],
+  'tg.quiet': ['Тихие часы', 'Тыныш сағаттар', 'Quiet hours'],
+  'tg.quiet_hint': ['В это время сообщения не приходят — они придут, когда тихие часы закончатся.', 'Бұл уақытта хабарлама келмейді — тыныш сағаттар біткенде келеді.', 'No messages during this time — they arrive when quiet hours end.'],
+  'tg.cats': ['Что присылать', 'Не жіберу керек', 'What to send'],
+  'tg.cat_study': ['Учёба', 'Оқу', 'Study'],
+  'tg.cat_homework': ['Задания', 'Тапсырмалар', 'Homework'],
+  'tg.cat_messages': ['Сообщения', 'Хабарламалар', 'Messages'],
+  'tg.cat_events': ['Мероприятия', 'Іс-шаралар', 'Events'],
+  'tg.cat_services': ['Библиотека и столовая', 'Кітапхана мен асхана', 'Library and canteen'],
+  'tg.cat_other': ['Прочее', 'Басқа', 'Other'],
+  'tg.unlink': ['Отключить Telegram', 'Telegram-ды ажырату', 'Disconnect Telegram'],
+  'tg.unlinked': ['Telegram отключён', 'Telegram ажыратылды', 'Telegram disconnected'],
+  'tg.saved': ['Сохранено', 'Сақталды', 'Saved'],
+  'tg.commands': ['В боте: /today — расписание, /grades — оценки, /hw — задания, /events — мероприятия.', 'Ботта: /today — кесте, /grades — бағалар, /hw — тапсырмалар, /events — іс-шаралар.', 'In the bot: /today — schedule, /grades — grades, /hw — homework, /events — events.'],
+} as const satisfies Rows

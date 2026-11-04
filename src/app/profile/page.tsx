@@ -7,6 +7,7 @@ import ProfileForm from './ProfileForm'
 import AboutForm from '@/components/AboutForm'
 import AccountSettingsForm from '@/components/AccountSettingsForm'
 import StreakCard from '@/components/StreakCard'
+import TelegramCard, { type TgLink } from '@/components/TelegramCard'
 import CopyCodeButton from '@/components/CopyCodeButton'
 import BackgroundSelector from '@/components/BackgroundSelector'
 import { normalizeSettings, normalizeType } from '@/lib/background'
@@ -45,6 +46,14 @@ export default async function ProfilePage() {
 
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
   if (!profile) redirect('/login')
+
+  const { data: tgLink } = await supabase
+    .from('telegram_links')
+    .select('username, enabled, detailed, morning, reminders, quiet_from, quiet_to, muted')
+    .eq('user_id', user.id)
+    .maybeSingle()
+  // имя бота — не секрет (токен хранится только у процесса бота)
+  const tgBot = process.env.NEXT_PUBLIC_TELEGRAM_BOT?.replace(/^@/, '') || null
 
   const { data: about } = await supabase.from('profile_about').select('bio, visibility, show_activity, show_online').eq('id', user.id).maybeSingle()
 
@@ -173,6 +182,8 @@ export default async function ProfilePage() {
           </div>
           <LanguageSwitcher />
         </div>
+
+        <TelegramCard userId={user.id} bot={tgBot} initial={(tgLink as TgLink | null) ?? null} />
 
         <StreakCard streak={profile.streak_count || 0} longest={profile.longest_streak || 0} />
 

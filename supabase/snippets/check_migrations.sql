@@ -37,7 +37,9 @@ with checks(n, name, ok) as (values
   (13, 'Вход: резерв письма сброса пароля (000015)',
      exists(select 1 from pg_proc where proname='auth_reset_reserve')),
   (14, 'Сроки не в прошлом: ДЗ, ВСК, курсовые, план (000016)',
-     exists(select 1 from pg_trigger where tgname='homework_due_not_past'))
+     exists(select 1 from pg_trigger where tgname='homework_due_not_past')),
+  (15, 'Telegram-бот: очередь уведомлений (20261104000001)',
+     exists(select 1 from pg_trigger where tgname='notifications_to_telegram'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;

@@ -63,7 +63,13 @@ fi
 # портал — только на localhost, наружу смотрит Caddy
 npx next start -H 127.0.0.1 -p "$APP_PORT" &
 APP_PID=$!
-trap 'kill $APP_PID 2>/dev/null' EXIT
+# Telegram-бот запускается вместе с порталом, если в .env.lan есть TELEGRAM_BOT_TOKEN
+BOT_PID=
+if [ -n "${TELEGRAM_BOT_TOKEN:-}" ]; then
+  PORTAL_URL="${PORTAL_URL:-https://$HOST:$HTTPS_PORT}" node scripts/telegram-bot.mjs &
+  BOT_PID=$!
+fi
+trap 'kill $APP_PID $BOT_PID 2>/dev/null' EXIT
 
 export LAN_HOST="$HOST" LAN_HTTPS_PORT="$HTTPS_PORT" LAN_SB_PORT="$SB_PORT" \
        LAN_APP_PORT="$APP_PORT" LAN_CERT="$(pwd)/certs/lan.pem" LAN_KEY="$(pwd)/certs/lan-key.pem"
