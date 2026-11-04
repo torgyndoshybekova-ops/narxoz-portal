@@ -29,7 +29,7 @@ function animOff() {
   }
 }
 
-function RobotSvg() {
+export function RobotSvg() {
   return (
     <svg viewBox="0 0 120 160" width={W} height={H} aria-hidden className="robo-svg">
       <defs>

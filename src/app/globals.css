@@ -1205,3 +1205,14 @@ html.intro-covered body > *:not(.intro-layer) { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .robo { display: none; } }
 html[data-anim='off'] .robo { display: none; }
 @media print { .robo { display: none; } }
+
+/* ===== Заставка NARXOZ: робот просит не подсматривать ===== */
+.intro-robo { position: absolute; left: 0; bottom: 18px; z-index: 15; width: 84px; height: 112px; pointer-events: none; }
+/* робот повёрнут влево (зеркально): взгляд к логотипу задаём только визором, без 3D-поворота */
+.intro-robo .robo-3d { transform: none; }
+.intro-robo-say { position: absolute; left: 50%; bottom: calc(100% + 2px); transform: translateX(-50%); white-space: nowrap;
+  padding: 7px 13px; border-radius: 16px; font-size: 14px; font-weight: 600; background: #fff; color: #1C1B1A;
+  border: 1px solid #EDE9E3; box-shadow: 0 8px 22px rgba(0,0,0,.14); animation: intro-say .5s cubic-bezier(.3,1.5,.5,1) both; }
+.intro-robo-say::after { content: ''; position: absolute; left: 50%; top: 100%; transform: translateX(-50%); border: 7px solid transparent; border-top-color: #fff; }
+@keyframes intro-say { from { opacity: 0; transform: translate(-50%, 8px) scale(.8); } }
+@media (prefers-reduced-motion: reduce) { .intro-robo { display: none; } }

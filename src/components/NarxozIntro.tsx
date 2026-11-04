@@ -7,6 +7,7 @@ import { ArrowLeft } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
 import type { Key } from '@/lib/i18n/dict'
 import { useOnlineCount } from '@/lib/presence'
+import { RobotSvg } from '@/components/PortalRobot'
 
 // Экран-заставка «Чистый лист»: логотип улетает в центр, белый круг закрывает портал,
 // буквы NARXOZ падают по очереди, буква O становится глазом и выкатывает второй — 👀.
@@ -41,6 +42,10 @@ export default function NarxozIntro({ from, onClose, guide = false }: { from: Re
   const stage = useRef<HTMLDivElement>(null)
   const lastMove = useRef(0)
   const reduced = useRef(false)
+  // робот выходит снизу, просит «не подсматривать», глаза следят за ним; через 10 секунд уходит
+  const [bot, setBot] = useState<{ x: number; phase: 'in' | 'here' | 'out'; ms: number } | null>(null)
+  const botEl = useRef<HTMLDivElement>(null)
+  const botOn = useRef(false)
 
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1200
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800
@@ -73,11 +78,50 @@ export default function NarxozIntro({ from, onClose, guide = false }: { from: Re
     }
   }, [])
 
+  useEffect(() => {
+    if (!eyes || guide || reduced.current || phase === 'leave') return
+    const w = window.innerWidth
+    const timers: ReturnType<typeof setTimeout>[] = []
+    timers.push(setTimeout(() => {
+      botOn.current = true
+      setBot({ x: w + 30, phase: 'in', ms: 0 }) // за правым краем
+      timers.push(setTimeout(() => setBot({ x: Math.round(w * 0.6), phase: 'in', ms: 2600 }), 60))
+      timers.push(setTimeout(() => setBot((b) => (b ? { ...b, phase: 'here' } : b)), 2700))
+      timers.push(setTimeout(() => setBot({ x: -140, phase: 'out', ms: 3600 }), 10000))
+      timers.push(setTimeout(() => {
+        botOn.current = false
+        setBot(null)
+      }, 13700))
+    }, 1300))
+    return () => {
+      timers.forEach(clearTimeout)
+      botOn.current = false
+    }
+  }, [eyes, guide, phase])
+
+  // пока робот на экране, глаза смотрят на него
+  useEffect(() => {
+    if (!bot) return
+    const id = setInterval(() => {
+      const r = botEl.current?.getBoundingClientRect()
+      const s = stage.current?.getBoundingClientRect()
+      if (!r || !s) return
+      const ax = r.left + r.width / 2 - (s.left + s.width / 2)
+      const ay = r.top + r.height * 0.3 - (s.top + s.height / 2)
+      const d = Math.hypot(ax, ay) || 1
+      lastMove.current = Date.now() // «бездельные» взгляды по сторонам на паузе
+      setLook({ x: ax / d, y: ay / d })
+    }, 120)
+    return () => clearInterval(id)
+  }, [bot])
+
   const close = useCallback(() => {
     if (phase === 'leave') return
     // по очереди, чтобы ничего не накладывалось: глаза и буквы уходят → появляется логотип → он улетает в меню
     setPhase('leave')
     setEyes(false)
+    botOn.current = false
+    setBot(null)
     document.documentElement.classList.remove('intro-covered') // портал снова виден до того, как круг начнёт сжиматься
     const q = reduced.current
     setTimeout(() => setLogoOn(true), q ? 0 : 520)
@@ -112,6 +156,7 @@ export default function NarxozIntro({ from, onClose, guide = false }: { from: Re
       setLook({ x: (ax / d) * k, y: (ay / d) * k })
     }
     const move = (e: PointerEvent) => {
+      if (botOn.current) return
       last = e
       if (!raf) raf = requestAnimationFrame(apply)
     }
@@ -258,6 +303,21 @@ export default function NarxozIntro({ from, onClose, guide = false }: { from: Re
 
         {guide && <IntroGuide show={eyes && open} />}
       </div>
+
+      {bot && (
+        <div
+          ref={botEl}
+          className="robo intro-robo"
+          data-state={bot.phase === 'here' ? 'wave' : 'walk'}
+          data-dir="l"
+          style={{ ['--look' as string]: bot.phase === 'here' ? '0.7' : '0', transform: `translate3d(${bot.x}px,0,0)`, transition: bot.ms ? `transform ${bot.ms}ms linear` : 'none' }}
+        >
+          <span className="robo-3d">
+            <RobotSvg />
+          </span>
+          {bot.phase === 'here' && <span className="intro-robo-say">{t('robo.nopeek')}</span>}
+        </div>
+      )}
     </div>,
     document.body,
   )
