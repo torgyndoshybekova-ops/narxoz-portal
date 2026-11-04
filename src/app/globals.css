@@ -1139,3 +1139,69 @@ html.intro-covered body > *:not(.intro-layer) { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .lk *, .lk, .lk-overlay, .lk-caption, .lk-stage, .lk-overlay .auth-pattern-bg { animation: none !important; transition: none !important; }
 }
+
+/* ===== Робот-талисман (главная и профиль) ===== */
+/* на главной робот стоит ПОЗАДИ карточек: всё содержимое страницы — слоем выше */
+.robot-stage > :not(.robo) { position: relative; z-index: 1; }
+.robo { z-index: 0; margin: 0 !important; pointer-events: none; will-change: transform; --look: 0; }
+.robo-stroll { z-index: 30; }
+.robo-hit { pointer-events: auto; display: block; width: 100%; height: 100%; padding: 0; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* объём: робот слегка поворачивается в 3D туда, куда смотрит */
+.robo-3d { display: block; transform: perspective(420px) rotateY(calc(var(--look) * 18deg)); transform-style: preserve-3d; transition: transform .1s linear; }
+.robo[data-dir='l'] .robo-svg { transform: scaleX(-1); }
+.robo-svg { overflow: visible; filter: drop-shadow(0 6px 10px rgba(0,0,0,.18)); }
+.robo-shadow { fill: #1C1B1A; opacity: .16; transform-box: fill-box; transform-origin: center; }
+
+/* параллакс: визор и глаза уезжают в сторону взгляда, «толщина» — в обратную */
+.robo-visor { transform: translateX(calc(var(--look) * 5px)); }
+.robo-eyes { transform: translateX(calc(var(--look) * 3px)); }
+.robo-head-depth { transform: translateX(calc(var(--look) * -6px)); }
+
+/* дыхание и огоньки */
+.robo-torso { transform-box: view-box; transform-origin: 60px 126px; animation: robo-idle 2.8s ease-in-out infinite; }
+@keyframes robo-idle { 50% { transform: translateY(-2px) scaleY(1.015); } }
+.robo-bulb { animation: robo-bulb 1.6s ease-in-out infinite; }
+@keyframes robo-bulb { 50% { opacity: .45; } }
+.robo-core { animation: robo-bulb 2.2s ease-in-out infinite; }
+.robo-eyes-open { transform-box: fill-box; transform-origin: center; animation: robo-blink 4.6s infinite; }
+@keyframes robo-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+.robo-eyes-shy { opacity: 0; transition: opacity .2s ease; }
+.robo-blush { opacity: 0; transition: opacity .35s ease; }
+
+/* ходьба: шаги, руки, покачивание */
+.robo-leg, .robo-arm { transform-box: fill-box; transform-origin: 50% 8%; }
+.robo[data-state='walk'] .robo-leg-l, .robo[data-state='walk'] .robo-arm-r { animation: robo-step .5s ease-in-out infinite; }
+.robo[data-state='walk'] .robo-leg-r, .robo[data-state='walk'] .robo-arm-l { animation: robo-step .5s ease-in-out infinite reverse; }
+@keyframes robo-step { 0%, 100% { transform: rotate(16deg); } 50% { transform: rotate(-16deg); } }
+.robo[data-state='walk'] .robo-torso { animation: robo-bob .25s ease-in-out infinite alternate; }
+@keyframes robo-bob { to { transform: translateY(-3px); } }
+.robo[data-state='walk'] .robo-shadow { animation: robo-shadow .25s ease-in-out infinite alternate; }
+@keyframes robo-shadow { to { transform: scaleX(.85); opacity: .1; } }
+
+/* выглядывает: голова наклонена в сторону карточки */
+.robo-head { transform-box: view-box; transform-origin: 60px 76px; transition: transform .45s cubic-bezier(.3,1.4,.5,1); }
+.robo[data-state='peek'] .robo-head { transform: rotate(-8deg); }
+
+/* стесняется: глаза ^ ^, румянец, сжимается и прикрывается рукой */
+.robo[data-state='shy'] .robo-eyes-open { opacity: 0; }
+.robo[data-state='shy'] .robo-eyes-shy, .robo[data-state='shy'] .robo-blush { opacity: 1; }
+.robo[data-state='shy'] .robo-torso { animation: robo-shy .6s cubic-bezier(.3,1.5,.5,1) both; }
+@keyframes robo-shy { 40% { transform: translateY(4px) scale(.94, .9); } 100% { transform: translateY(2px) scale(.97, .95); } }
+.robo[data-state='shy'] .robo-arm-r { transform: rotate(-150deg); transition: transform .3s ease; }
+
+/* машет рукой */
+.robo[data-state='wave'] .robo-arm-r { animation: robo-wave .5s ease-in-out 4 alternate; }
+@keyframes robo-wave { from { transform: rotate(-150deg); } to { transform: rotate(-110deg); } }
+.robo[data-state='wave'] .robo-blush { opacity: .7; }
+
+/* реплика */
+.robo-bubble { position: fixed; z-index: 70; transform: translate(-50%, -100%); white-space: nowrap; pointer-events: none;
+  padding: 6px 11px; border-radius: 14px; font-size: 12.5px; font-weight: 500; background: var(--color-surface); color: var(--color-ink);
+  border: 1px solid var(--color-border); box-shadow: 0 6px 18px rgba(0,0,0,.14); animation: robo-say 2.6s ease both; }
+.robo-bubble::after { content: ''; position: absolute; left: 50%; top: 100%; transform: translateX(-50%); border: 6px solid transparent; border-top-color: var(--color-surface); }
+@keyframes robo-say { 0% { opacity: 0; transform: translate(-50%, calc(-100% + 6px)) scale(.9); } 12%, 85% { opacity: 1; transform: translate(-50%, -100%) scale(1); } 100% { opacity: 0; transform: translate(-50%, calc(-100% - 4px)); } }
+
+@media (max-width: 640px) { .robo-svg { width: 68px; height: 91px; } }
+@media (prefers-reduced-motion: reduce) { .robo { display: none; } }
+html[data-anim='off'] .robo { display: none; }
+@media print { .robo { display: none; } }

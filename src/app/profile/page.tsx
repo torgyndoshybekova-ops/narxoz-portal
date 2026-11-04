@@ -9,6 +9,7 @@ import AccountSettingsForm from '@/components/AccountSettingsForm'
 import StreakCard from '@/components/StreakCard'
 import TelegramCard, { type TgLink } from '@/components/TelegramCard'
 import SecurityCard from '@/components/SecurityCard'
+import PortalRobot from '@/components/PortalRobot'
 import CopyCodeButton from '@/components/CopyCodeButton'
 import BackgroundSelector from '@/components/BackgroundSelector'
 import { normalizeSettings, normalizeType } from '@/lib/background'
@@ -149,6 +150,7 @@ export default async function ProfilePage() {
   return (
     <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
       <div className="p-5 sm:p-8 max-w-lg space-y-6">
+        <PortalRobot mode="stroll" />
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold">{t('profile.title')}</h1>
           <p className="text-gray-500 mt-1 text-sm">{t('profile.subtitle')}</p>

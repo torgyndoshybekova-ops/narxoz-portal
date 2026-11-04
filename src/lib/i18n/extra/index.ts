@@ -17,9 +17,10 @@ import { ev2 } from './ev2'
 import { vk } from './vk'
 import { tg } from './tg'
 import { mfa } from './mfa'
+import { robo } from './robo'
 
 // Все дополнительные строки: ключ -> [ru, kk, en]. Новые разделы подключаются здесь.
-export const EXTRA = { ...mfa, ...tg, ...ev2, ...vk, ...lg, ...co, ...cn, ...edu, ...ai, ...auth, ...prof, ...dberr, ...log, ...th, ...ev, ...msg, ...adm, ...sched, ...grades } as const
+export const EXTRA = { ...robo, ...mfa, ...tg, ...ev2, ...vk, ...lg, ...co, ...cn, ...edu, ...ai, ...auth, ...prof, ...dberr, ...log, ...th, ...ev, ...msg, ...adm, ...sched, ...grades } as const
 export type ExtraKey = keyof typeof EXTRA
 
 const pick = (i: 0 | 1 | 2) =>

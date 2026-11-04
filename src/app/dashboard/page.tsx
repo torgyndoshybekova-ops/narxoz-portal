@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import AppShell from '@/components/AppShell'
 import DashboardHero from '@/components/DashboardHero'
+import PortalRobot from '@/components/PortalRobot'
 import GradeBadge from '@/components/GradeBadge'
 import InsightList from '@/components/InsightList'
 import PraiseCard from '@/components/PraiseCard'
@@ -158,7 +159,7 @@ export default async function DashboardPage() {
 
     return (
       <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
-        <div className="relative z-10 p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
+        <div className="robot-stage relative z-10 p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
           <DashboardHero name={firstName} subtitle={t('dash.student_sub')} />
 
           <InsightList insights={insights} title={t('dash.attention')} />
@@ -193,6 +194,7 @@ export default async function DashboardPage() {
               )}
             </div>
           </div>
+          <PortalRobot mode="hide" />
         </div>
       </AppShell>
     )
@@ -236,7 +238,7 @@ export default async function DashboardPage() {
 
     return (
       <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
-        <div className="relative z-10 p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
+        <div className="robot-stage relative z-10 p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
           <DashboardHero name={firstName} subtitle={t('dash.parent_sub', { child: childName }) + (child?.groups?.name ? t('dash.group_suffix', { g: child.groups.name }) : '')} />
 
           <InsightList insights={insights} title={t('dash.attention_child', { name: childName })} />
@@ -280,6 +282,7 @@ export default async function DashboardPage() {
             <CalendarDays size={16} />
             {t('dash.see_schedule')}
           </a>
+          <PortalRobot mode="hide" />
         </div>
       </AppShell>
     )
@@ -302,7 +305,7 @@ export default async function DashboardPage() {
 
     return (
       <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
-        <div className="relative z-10 p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
+        <div className="robot-stage relative z-10 p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
           <DashboardHero name={firstName} subtitle={t('dash.teacher_sub')} />
 
           <InsightList insights={insights} title={t('dash.attention')} />
@@ -336,6 +339,7 @@ export default async function DashboardPage() {
             <GraduationCap size={16} />
             {t('dash.open_journal')}
           </a>
+          <PortalRobot mode="hide" />
         </div>
       </AppShell>
     )
@@ -356,7 +360,7 @@ export default async function DashboardPage() {
 
   return (
     <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
-      <div className="relative z-10 p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
+      <div className="robot-stage relative z-10 p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
         <DashboardHero name={firstName} subtitle={t('dash.admin_sub')} />
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -407,7 +411,8 @@ export default async function DashboardPage() {
             )}
           </div>
         </div>
-      </div>
+        <PortalRobot mode="hide" />
+        </div>
     </AppShell>
   )
 }
