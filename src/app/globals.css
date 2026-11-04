@@ -1062,12 +1062,18 @@ html.intro-open body > *:not(.intro-layer) *, html.intro-open body > *:not(.intr
 html.intro-covered body > *:not(.intro-layer) { visibility: hidden; }
 
 /* ===== Вход: анимация замков (LockLoader) ===== */
-.lk-overlay { animation: lk-fade .25s ease both; }
+.lk-overlay { animation: lk-fade .55s cubic-bezier(.22,1,.36,1) both; }
 @keyframes lk-fade { from { opacity: 0; } }
+/* фон проявляется мягко, узор чуть «приезжает» */
+.lk-overlay .auth-pattern-bg { animation: lk-bg 1.2s cubic-bezier(.22,1,.36,1) both; }
+@keyframes lk-bg { from { opacity: 0; transform: scale(1.06); } }
+/* сцена с замками: плавно всплывает из лёгкого размытия */
+.lk-stage { animation: lk-rise .8s cubic-bezier(.22,1,.36,1) .08s both; }
+@keyframes lk-rise { from { opacity: 0; transform: translateY(18px) scale(.9); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
 .lk { position: relative; display: inline-flex; filter: drop-shadow(0 10px 24px rgba(0,0,0,.25)); }
 .lk svg { overflow: visible; }
-.lk-enter { animation: lk-in .55s cubic-bezier(.3,1.5,.5,1) var(--lk-d, 0ms) both; }
-@keyframes lk-in { from { opacity: 0; transform: translateX(-24px) scale(.6); } }
+.lk-enter { animation: lk-in .9s cubic-bezier(.22,1,.36,1) var(--lk-d, 0ms) both; }
+@keyframes lk-in { from { opacity: 0; transform: translateX(-28px) scale(.82); filter: blur(4px) drop-shadow(0 10px 24px rgba(0,0,0,.25)); } to { opacity: 1; transform: none; filter: blur(0) drop-shadow(0 10px 24px rgba(0,0,0,.25)); } }
 .lk-mini .lk-open .lk-shackle { transform: translateY(-12px) rotate(-28deg); }
 
 /* дужка откидывается вокруг правой ножки */
@@ -1094,7 +1100,7 @@ html.intro-covered body > *:not(.intro-layer) { visibility: hidden; }
 
 /* кольцо загрузки */
 .lk-ring { opacity: 0; transform-box: view-box; transform-origin: 60px 100px; transition: opacity .25s ease; }
-.lk-busy .lk-ring { opacity: 1; animation: lk-spin 1s linear infinite; }
+.lk-busy .lk-ring { transition: opacity .6s ease .25s; opacity: 1; animation: lk-spin 1s linear infinite; }
 @keyframes lk-spin { to { transform: rotate(360deg); } }
 
 /* искры */
@@ -1104,14 +1110,20 @@ html.intro-covered body > *:not(.intro-layer) { visibility: hidden; }
 .lk-open .lk-sparks i { animation: lk-spark .7s ease-out .35s both; }
 @keyframes lk-spark { 0% { opacity: 1; transform: rotate(var(--a)) translateY(-30px) scaleY(.4); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-78px) scaleY(1); } }
 
+/* место под второй замок раскрывается плавно — первый замок мягко уезжает влево, а не прыгает */
+.lk-second { display: flex; align-items: center; overflow: visible; width: 0; opacity: 0; transition: width .9s cubic-bezier(.22,1,.36,1), opacity .5s ease; }
+.lk-second[data-on='1'] { width: 168px; opacity: 1; }
+@media (min-width: 640px) { .lk-second[data-on='1'] { width: 216px; } }
+.lk-second[data-on='0'] .lk { visibility: hidden; }
+
 /* цепочка между замками */
-.lk-link { position: relative; width: 56px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.25); overflow: hidden; margin-top: 30px; }
-.lk-link span { position: absolute; inset: 0; background: #fff; transform: scaleX(0); transform-origin: left; transition: transform .6s ease .35s; }
+.lk-link { animation: lk-fade .6s ease .2s both; position: relative; width: 56px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.25); overflow: hidden; margin-top: 30px; }
+.lk-link span { position: absolute; inset: 0; background: #fff; transform: scaleX(0); transform-origin: left; transition: transform .8s cubic-bezier(.65,0,.35,1) .35s; }
 .lk-link[data-on='1'] span { transform: scaleX(1); }
 @media (min-width: 640px) { .lk-link { width: 88px; } }
 
-.lk-caption { animation: lk-cap .4s ease both; text-shadow: 0 2px 10px rgba(0,0,0,.2); }
-@keyframes lk-cap { from { opacity: 0; transform: translateY(6px); } }
+.lk-caption { animation: lk-cap .7s cubic-bezier(.22,1,.36,1) .25s both; text-shadow: 0 2px 10px rgba(0,0,0,.2); }
+@keyframes lk-cap { from { opacity: 0; transform: translateY(10px); filter: blur(3px); } to { opacity: 1; transform: none; filter: blur(0); } }
 
 /* маленькие замки в шапке страницы кода */
 .lk-mini { display: inline-flex; align-items: center; gap: 4px; }
@@ -1125,5 +1137,5 @@ html.intro-covered body > *:not(.intro-layer) { visibility: hidden; }
 .lk-settled, .lk-settled *, .lk-settled span { animation: none !important; transition: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  .lk *, .lk, .lk-overlay, .lk-caption { animation: none !important; transition: none !important; }
+  .lk *, .lk, .lk-overlay, .lk-caption, .lk-stage, .lk-overlay .auth-pattern-bg { animation: none !important; transition: none !important; }
 }

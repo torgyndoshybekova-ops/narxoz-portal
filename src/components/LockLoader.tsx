@@ -67,17 +67,16 @@ export default function LockLoader({ locks, caption, settledFirst = false }: { l
       aria-live="polite"
     >
       <div className="auth-pattern-bg pointer-events-none absolute inset-0" />
-      <div className="relative flex items-center">
+      <div className="lk-stage relative flex items-center">
         <Lock state={locks[0]} settled={settledFirst} />
-        {two && (
-          <>
-            {/* цепочка между замками: заполняется, когда первый открыт */}
-            <div className={`lk-link mx-2 sm:mx-4${settledFirst ? ' lk-settled' : ''}`} data-on={locks[0] === 'open' ? '1' : '0'}>
-              <span />
-            </div>
-            <Lock state={locks[1]} enter delay={250} />
-          </>
-        )}
+        {/* второй замок всегда в разметке: при переходе «один → два» место раскрывается плавно */}
+        <div className="lk-second" data-on={two ? '1' : '0'} aria-hidden={!two}>
+          {/* цепочка между замками: заполняется, когда первый открыт */}
+          <div className={`lk-link mx-2 sm:mx-4${settledFirst ? ' lk-settled' : ''}`} data-on={locks[0] === 'open' ? '1' : '0'}>
+            <span />
+          </div>
+          {two && <Lock state={locks[1]} enter delay={250} />}
+        </div>
       </div>
       {caption && (
         <p key={caption} className="lk-caption relative px-6 text-center text-base font-medium text-white sm:text-lg">
