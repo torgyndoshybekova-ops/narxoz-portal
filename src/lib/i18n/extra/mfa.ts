@@ -2,6 +2,11 @@ import type { Rows } from './types'
 
 // Двухфакторная защита
 export const mfa = {
+  'lk.checking': ['Проверяем…', 'Тексерудеміз…', 'Checking…'],
+  'lk.welcome': ['Добро пожаловать!', 'Қош келдіңіз!', 'Welcome!'],
+  'lk.need2': ['Пароль верный. Нужен второй ключ — код из приложения', 'Құпиясөз дұрыс. Екінші кілт керек — қосымшадағы код', 'Password correct. A second key is needed — the code from your app'],
+  'lk.code_check': ['Проверяем код…', 'Кодты тексерудеміз…', 'Checking the code…'],
+  'lk.access': ['Доступ открыт', 'Қолжетімділік ашылды', 'Access granted'],
   'mfa.title_verify': ['Подтвердите вход', 'Кіруді растаңыз', 'Confirm sign-in'],
   'mfa.title_setup': ['Включите двухфакторную защиту', 'Екі факторлы қорғауды қосыңыз', 'Turn on two-factor protection'],
   'mfa.verify_hint': ['Введите 6-значный код из приложения-аутентификатора.', 'Аутентификатор қосымшасындағы 6 таңбалы кодты енгізіңіз.', 'Enter the 6-digit code from your authenticator app.'],

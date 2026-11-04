@@ -1,11 +1,12 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ShieldCheck, Loader2, Copy, LogOut } from 'lucide-react'
+import { Loader2, Copy, LogOut } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/client'
 import { notify } from '@/lib/notify'
 import Logo from '@/components/Logo'
+import LockLoader, { MiniLocks, type LockState } from '@/components/LockLoader'
 
 type State =
   | { kind: 'loading' }
@@ -24,6 +25,7 @@ export default function MfaView({ required, next, optional }: { required: boolea
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const started = useRef(false)
+  const [locks, setLocks] = useState<{ s: LockState[]; c: string } | null>(null)
 
   useEffect(() => {
     if (started.current) return // в режиме разработки эффект вызывается дважды — второй раз не создаём фактор
@@ -52,26 +54,32 @@ export default function MfaView({ required, next, optional }: { required: boolea
     if (c.length !== 6) return setErr(t('mfa.wrong'))
     setBusy(true)
     setErr(null)
+    setLocks({ s: ['open', 'busy'], c: t('lk.code_check') })
     const { error } = await createClient().auth.mfa.challengeAndVerify({ factorId: st.factorId, code: c })
     if (error) {
+      setLocks(null)
       setBusy(false)
       setCode('')
       return setErr(/invalid|code/i.test(error.message) ? t('mfa.wrong') : t('mfa.failed', { msg: error.message }))
     }
-    // полная перезагрузка: сервер увидит новую сессию (aal2) в cookie
-    window.location.assign(safeNext(next))
+    // второй замок открывается, затем полная перезагрузка: сервер увидит новую сессию (aal2) в cookie
+    setLocks({ s: ['open', 'open'], c: t('lk.access') })
+    const quick = document.documentElement.dataset.anim === 'off' || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    setTimeout(() => window.location.assign(safeNext(next)), quick ? 150 : 1100)
   }
 
   const title = st.kind === 'setup' ? t('mfa.title_setup') : t('mfa.title_verify')
 
   return (
+    <>
+    {locks && <LockLoader locks={locks.s} caption={locks.c} settledFirst />}
     <div className="relative z-10 flex min-h-screen items-center justify-center p-5">
       <div className="w-full max-w-sm space-y-5">
         <Logo />
         <div className="space-y-4 rounded-xl border p-5 sm:p-6" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white" style={{ background: 'var(--color-primary)' }}>
-              <ShieldCheck size={20} />
+            <div className="flex h-10 shrink-0 items-center">
+              <MiniLocks second="closed" />
             </div>
             <div>
               <h1 className="font-display text-xl font-bold leading-tight">{title}</h1>
@@ -156,5 +164,6 @@ export default function MfaView({ required, next, optional }: { required: boolea
         </div>
       </div>
     </div>
+    </>
   )
 }

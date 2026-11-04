@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import LogoButton from '@/components/LogoButton'
 import RoleShowcase from '@/components/RoleShowcase'
 import AuthLoader from '@/components/AuthLoader'
+import LockLoader, { type LockState } from '@/components/LockLoader'
 import { Eye, EyeOff } from 'lucide-react'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import { useI18n } from '@/lib/i18n/client'
@@ -20,6 +21,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [locks, setLocks] = useState<{ s: LockState[]; c: string } | null>(null)
   const [fails, setFails] = useState(0)
   const [lockedUntil, setLockedUntil] = useState<string | null>(null)
   const [shake, setShake] = useState(0)
@@ -51,6 +53,7 @@ export default function LoginPage() {
     e.preventDefault()
     setError(null)
     setLoading(true)
+    setLocks({ s: ['busy'], c: t('lk.checking') })
 
     // вход идёт через сервер: он считает неверные пароли и закрывает вход после 10 подряд
     let res: Response
@@ -58,12 +61,14 @@ export default function LoginPage() {
       res = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) })
     } catch {
       setLoading(false)
+      setLocks(null)
       setError(t('lg.network'))
       return
     }
     const data = (await res.json().catch(() => ({}))) as { fails?: number; until?: string; error?: string }
     if (res.status === 423 && data.until) {
       setLoading(false)
+      setLocks(null)
       setFails(data.fails ?? 10)
       setLockedUntil(data.until)
       setPassword('')
@@ -71,6 +76,7 @@ export default function LoginPage() {
     }
     if (!res.ok) {
       setLoading(false)
+      setLocks(null)
       if (res.status === 429) setError(t('lg.ip'))
       else if (res.status === 503) setError(t('lg.busy'))
       else setError(t('auth.login.error'))
@@ -79,14 +85,33 @@ export default function LoginPage() {
       return
     }
 
-    router.push('/dashboard')
-    router.refresh()
+    // пароль верный: нужен ли второй ключ (код из приложения)?
+    const quick = document.documentElement.dataset.anim === 'off' || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let two = false
+    try {
+      const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+      two = aal?.nextLevel === 'aal2' && aal.currentLevel !== 'aal2'
+      if (!two) {
+        const { data: req } = await supabase.rpc('mfa_my_required')
+        two = req === true
+      }
+    } catch {}
+    if (two) {
+      setLocks({ s: ['open', 'closed'], c: t('lk.need2') })
+      setTimeout(() => window.location.assign('/mfa?next=%2Fdashboard'), quick ? 200 : 1700)
+      return
+    }
+    setLocks({ s: ['open'], c: t('lk.welcome') })
+    setTimeout(() => {
+      router.push('/dashboard')
+      router.refresh()
+    }, quick ? 150 : 950)
   }
 
   return (
     <>
       {showIntro && <AuthLoader exiting={introExiting} />}
-      {loading && <AuthLoader />}
+      {locks && <LockLoader locks={locks.s} caption={locks.c} />}
 
       <div className="min-h-screen flex">
         {/* Левая панель */}
