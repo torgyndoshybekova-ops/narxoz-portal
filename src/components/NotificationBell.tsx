@@ -14,10 +14,10 @@ import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/client'
 import type { TFn } from '@/lib/i18n/dict'
 import {
-import { messagePreview } from '@/lib/events'
   Bell, BellOff, Check, X, MessageSquare,
   GraduationCap, ClipboardCheck, BookOpenCheck, FileText, BookMarked, Sparkles,
 } from 'lucide-react'
+import { messagePreview } from '@/lib/events'
 
 type Notification = {
   id: string
