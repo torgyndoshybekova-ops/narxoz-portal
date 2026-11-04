@@ -92,11 +92,8 @@ async function linkByChat(chatId) {
   }
   return { link: data, me: p, subject }
 }
-// в профиле обычно «Фамилия Имя Отчество» — обращаемся по имени
-const firstName = (full) => {
-  const w = (full || '').trim().split(/\s+/)
-  return w[1] || w[0] || ''
-}
+// порядок «Имя Фамилия» / «Фамилия Имя» в профилях разный — обращаемся по полному имени
+const firstName = (full) => (full || '').trim()
 
 const HELP = (name) =>
   `${name ? `Здравствуйте, ${esc(name)}! ` : ''}Я бот портала <b>Narxoz</b>.\n\n` +
@@ -451,5 +448,11 @@ await tg('setMyCommands', {
     { command: 'stop', description: 'Отключить бота' },
   ],
 })
+// описание бота: «Что умеет этот бот?» на первом экране и строка в профиле бота
+await tg('setMyDescription', {
+  description:
+    'Официальный бот портала Narxoz College.\n\nУведомления портала в Telegram: оценки, посещаемость, домашние задания, сообщения, мероприятия, библиотека и столовая. Расписание на день и напоминания о сроках.\n\nЧтобы подключиться: портал → Профиль → Telegram → «Подключить».',
+})
+await tg('setMyShortDescription', { short_description: 'Уведомления портала Narxoz College: оценки, задания, сообщения, мероприятия.' })
 console.log(`Бот @${me.result.username} запущен. Остановить: Ctrl+C`)
 void Promise.all([pollLoop(), outboxLoop(), scheduleLoop()])
