@@ -102,8 +102,59 @@ const HELP = (name) =>
 const NOT_LINKED =
   'Этот чат ещё не подключён к порталу.\n\nОткройте портал → <b>Профиль</b> → <b>Telegram</b> → «Подключить». Бот откроется сам, и уведомления начнут приходить сюда.'
 
+// ---------- сводки для администрации ----------
+const LEADERS = ['admin', 'director', 'deputy', 'educator', 'registrar']
+const ROLE_RU = { admin: 'администратор', director: 'директор', deputy: 'заместитель по учебной работе', educator: 'заместитель по воспитательной работе', registrar: 'регистратор', teacher: 'преподаватель', student: 'студент', parent: 'родитель' }
+const isLeader = (ctx) => LEADERS.includes(ctx.me.role)
+const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0)
+
+async function staffToday(ctx, dayShift = 0) {
+  const a = almaty()
+  const wd = ((a.wd - 1 + dayShift) % 7) + 1
+  const from = new Date(Date.now() + dayShift * 86400000)
+  const day = from.toLocaleDateString('en-CA', { timeZone: 'Asia/Almaty' })
+  const [{ count: lessons }, { data: ev }] = await Promise.all([
+    db.from('lessons').select('id', { count: 'exact', head: true }).eq('day_of_week', wd),
+    db.from('events').select('title, starts_at, location, emoji').gte('starts_at', `${day}T00:00:00+05:00`).lt('starts_at', `${day}T23:59:59+05:00`).order('starts_at'),
+  ])
+  return (
+    `<b>${dayShift ? 'Завтра' : 'Сегодня'}, ${DAYS[wd]}</b> · колледж\n` +
+    `Пар по расписанию: <b>${lessons || 0}</b>\n` +
+    (ev?.length ? '\nМероприятия:\n' + ev.map((e) => `• ${fmtDue(e.starts_at).slice(-5)} ${e.emoji || '🎉'} ${esc(e.title)}${e.location ? ` · ${esc(e.location)}` : ''}`).join('\n') : '\nМероприятий нет.')
+  )
+}
+
+async function staffGrades() {
+  const since = new Date(Date.now() - 7 * 86400000).toLocaleDateString('en-CA', { timeZone: 'Asia/Almaty' })
+  const [{ data: g }, { data: att }] = await Promise.all([
+    db.from('grades').select('value').gte('lesson_date', since).limit(20000),
+    db.from('attendance').select('status').gte('lesson_date', since).limit(20000),
+  ])
+  const vals = (g || []).map((x) => Number(x.value))
+  const avg = vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null
+  const low = vals.filter((v) => v < 50).length
+  const present = (att || []).filter((x) => x.status !== 'absent').length
+  return (
+    '<b>Колледж за 7 дней</b>\n' +
+    `Оценок поставлено: <b>${vals.length}</b>${avg !== null ? ` · средний балл <b>${avg}</b>` : ''}\n` +
+    `Неудовлетворительных (ниже 50): <b>${low}</b>\n` +
+    `Посещаемость: <b>${att?.length ? pct(present, att.length) + '%' : '—'}</b>${att?.length ? ` (${att.length - present} пропусков)` : ''}`
+  )
+}
+
+async function staffHw() {
+  const now = new Date()
+  const week = new Date(now.getTime() + 7 * 86400000).toISOString()
+  const [{ count: due }, { count: toCheck }] = await Promise.all([
+    db.from('homework').select('id', { count: 'exact', head: true }).gt('due_at', now.toISOString()).lt('due_at', week),
+    db.from('homework_submissions').select('id', { count: 'exact', head: true }).neq('status', 'graded'),
+  ])
+  return `<b>Домашние задания</b> · колледж\nСо сроком на этой неделе: <b>${due || 0}</b>\nСданных работ ждут проверки: <b>${toCheck || 0}</b>`
+}
+
 // ---------- команды ----------
 async function cmdToday(ctx, dayShift = 0) {
+  if (isLeader(ctx)) return staffToday(ctx, dayShift)
   const a = almaty()
   const wd = ((a.wd - 1 + dayShift) % 7) + 1
   const s = ctx.subject
@@ -141,6 +192,7 @@ async function cmdToGrade(ctx) {
 }
 
 async function cmdGrades(ctx) {
+  if (isLeader(ctx)) return staffGrades()
   if (ctx.me.role === 'teacher') return cmdToGrade(ctx)
   if (ctx.subject.role !== 'student') return 'Оценки есть у студентов и их родителей.'
   const { data } = await db.from('grades').select('value, lesson_date, subjects(name)').eq('student_id', ctx.subject.id).order('lesson_date', { ascending: false }).limit(200)
@@ -158,6 +210,7 @@ async function cmdGrades(ctx) {
 }
 
 async function cmdHw(ctx) {
+  if (isLeader(ctx)) return staffHw()
   if (ctx.me.role === 'teacher') return cmdToGrade(ctx)
   const s = ctx.subject
   if (s.role !== 'student' || !s.group_id) return 'Задания есть у студентов и их родителей.'
@@ -238,7 +291,8 @@ async function onMessage(m) {
     const { data, error } = await db.rpc('telegram_link_finish', { p_code: arg, p_chat: chatId, p_username: m.from?.username || null })
     if (error) return send(chatId, 'Не получилось подключить, попробуйте позже.')
     if (!data) return send(chatId, 'Ссылка устарела (действует 10 минут). Откройте «Подключить Telegram» в профиле ещё раз.')
-    return send(chatId, `✅ Готово! Telegram подключён к порталу.\n\n${HELP(firstName(data.name))}`)
+    const who = `${data.name ? esc(data.name) : 'аккаунт'}${ROLE_RU[data.role] ? ` (${ROLE_RU[data.role]})` : ''}`
+    return send(chatId, `✅ Готово! Telegram подключён к порталу: ${who}.\n\n${HELP(firstName(data.name))}`)
   }
 
   const ctx = await linkByChat(chatId)
@@ -384,7 +438,7 @@ async function scheduleTick() {
     const ctx = await linkByChat(l.chat_id)
     if (!ctx) continue
     // утром с 07:30 до 09:00 — расписание на день (если пары есть)
-    if (l.morning && a.wd <= 6 && a.hm >= '07:30' && a.hm < '09:00' && ['student', 'parent', 'teacher'].includes(ctx.me.role)) {
+    if (l.morning && a.wd <= 6 && a.hm >= '07:30' && a.hm < '09:00' && ['student', 'parent', 'teacher', ...LEADERS].includes(ctx.me.role)) {
       const text = await cmdToday(ctx)
       if (!/Пар нет|Расписание есть|Не удалось/.test(text) && (await once(l.user_id, 'morning', a.date))) await send(l.chat_id, '☀️ Доброе утро!\n\n' + text)
     }
