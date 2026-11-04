@@ -42,11 +42,13 @@ export default function RobotGuard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const signal = (onScreen: boolean) => window.dispatchEvent(new CustomEvent('robo-guard', { detail: onScreen }))
   function stop() {
     timers.current.forEach(clearTimeout)
     timers.current = []
     setG(null)
     setSay(null)
+    signal(false)
   }
   const later = (ms: number, f: () => void) => timers.current.push(setTimeout(f, ms))
 
@@ -60,6 +62,7 @@ export default function RobotGuard() {
     const x = Math.round(b.left + b.width / 2 - W / 2 + (right ? -6 : 6))
     const y = Math.round(b.top + b.height / 2 - H * 0.66)
     const from = right ? window.innerWidth + 30 : -W - 30
+    signal(true) // робот на главной уступает место
     setG({ x: from, y, from, side: right ? 'l' : 'r', phase: 'run', ms: 0 })
     later(40, () => setG((v) => (v ? { ...v, x, ms: 900 } : v)))
     later(950, () => {
@@ -75,7 +78,10 @@ export default function RobotGuard() {
       setSay(null)
       setG((v) => (v ? { ...v, phase: 'leave', x: v.from, ms: 1300, side: v.side === 'l' ? 'r' : 'l' } : v))
     })
-    later(10400, () => setG(null))
+    later(10400, () => {
+      setG(null)
+      signal(false)
+    })
   }
 
   // тыкнули в робота, пока он охраняет кнопку

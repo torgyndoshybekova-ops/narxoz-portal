@@ -11,7 +11,7 @@ import { useI18n } from '@/lib/i18n/client'
 // Не показывается, если анимации выключены кнопкой или в настройках системы.
 
 type Mode = 'hide' | 'stroll'
-type RState = 'enter' | 'walk' | 'peek' | 'shy' | 'wave' | 'pause'
+type RState = 'wait' | 'enter' | 'walk' | 'peek' | 'shy' | 'wave' | 'pause'
 type Brain = { x: number; y: number; tx: number; ty: number; dir: 1 | -1; look: number; state: RState; after: RState; until: number; spot: Spot | null; spots: Spot[]; last: number; nextMove: number }
 type Spot = { x: number; y: number; hideX: number; dir: 1 | -1 }
 
@@ -134,10 +134,11 @@ export default function PortalRobot({ mode }: { mode: Mode }) {
   const { t } = useI18n()
   const root = useRef<HTMLDivElement>(null)
   const [on, setOn] = useState(false)
+  const [away, setAway] = useState(false)
   // реплика рисуется поверх всего (в body), иначе её закрыли бы карточки, за которыми прячется робот
   const [bubble, setBubble] = useState<{ text: string; x: number; y: number } | null>(null)
   const st = useRef<Brain>({
-    x: -W - 20, y: 0, tx: 0, ty: 0, dir: 1, look: 0, state: 'enter', after: 'peek',
+    x: -W - 20, y: 0, tx: 0, ty: 0, dir: 1, look: 0, state: 'wait', after: 'peek',
     until: 0, spot: null, spots: [], last: 0, nextMove: 0,
   })
 
@@ -147,6 +148,13 @@ export default function PortalRobot({ mode }: { mode: Mode }) {
     read()
     window.addEventListener('portal-anim-change', read)
     return () => window.removeEventListener('portal-anim-change', read)
+  }, [])
+
+  // пока обиженный робот стоит у кнопки анимации, этот прячется, чтобы не было двух роботов
+  useEffect(() => {
+    const f = (e: Event) => setAway(!!(e as CustomEvent<boolean>).detail)
+    window.addEventListener('robo-guard', f)
+    return () => window.removeEventListener('robo-guard', f)
   }, [])
 
   const say = useCallback(
@@ -213,7 +221,8 @@ export default function PortalRobot({ mode }: { mode: Mode }) {
       s.dir = x >= s.x ? 1 : -1
     }
 
-    // старт
+    // старт: до выхода робот стоит за краем и никуда не идёт
+    s.state = 'wait'
     if (mode === 'hide') {
       setTimeout(() => {
         const all = findSpots()
@@ -233,6 +242,13 @@ export default function PortalRobot({ mode }: { mode: Mode }) {
       goto(40 + Math.random() * (vw() - W - 80), groundY(), 'pause')
     }
 
+    let sr = el.parentElement?.getBoundingClientRect() ?? new DOMRect()
+    const updSr = () => {
+      if (mode === 'hide') sr = el.parentElement?.getBoundingClientRect() ?? sr
+    }
+    const srTimer = setInterval(updSr, 700)
+    window.addEventListener('scroll', updSr, { passive: true, capture: true })
+
     const onMove = (e: PointerEvent) => {
       px = e.clientX
       py = e.clientY
@@ -244,9 +260,11 @@ export default function PortalRobot({ mode }: { mode: Mode }) {
       if (document.hidden) return
       const dt = Math.min(0.05, (now - (s.last || now)) / 1000)
       s.last = now
-      const r = el.getBoundingClientRect()
-      const cx = r.left + W / 2
-      const cy = r.top + H * 0.35
+      if (s.state === 'wait') return
+      const ox = mode === 'hide' ? sr.left : 0
+      const oy = mode === 'hide' ? sr.top : 0
+      const cx = ox + s.x + W / 2
+      const cy = oy + s.y + H * 0.35
 
       // глаза и голова следят за курсором
       const target = px > -999 ? Math.max(-1, Math.min(1, (px - cx) / 260)) : Math.sin(now / 1700) * 0.6
@@ -299,15 +317,27 @@ export default function PortalRobot({ mode }: { mode: Mode }) {
     }
     raf = requestAnimationFrame(frame)
 
+    let lastW = window.innerWidth
     const onResize = () => {
+      updSr()
       if (mode === 'hide') {
-        const sp = pickSpot()
-        if (sp) {
-          s.spot = sp
-          s.x = sp.x
-          s.y = sp.y
-          s.state = 'peek'
+        if (s.state === 'wait') return
+        const spots = findSpots()
+        if (!spots.length) return
+        s.spots = spots
+        const cur = s.spot
+        const near = cur ? spots.reduce((a, b) => (Math.hypot(b.x - cur.x, b.y - cur.y) < Math.hypot(a.x - cur.x, a.y - cur.y) ? b : a)) : spots[0]
+        const moved = !cur || Math.abs(near.x - cur.x) > 2 || Math.abs(near.y - cur.y) > 2
+        s.spot = near
+        if (moved && window.innerWidth !== lastW) goto(near.x, near.y, 'peek')
+        else if (moved && (s.state === 'peek' || s.state === 'pause')) {
+          s.x = near.x
+          s.y = near.y
+        } else if (s.state === 'walk') {
+          s.tx = near.x
+          s.ty = near.y
         }
+        lastW = window.innerWidth
       } else {
         s.y = groundY()
         s.ty = groundY()
@@ -320,6 +350,8 @@ export default function PortalRobot({ mode }: { mode: Mode }) {
       cancelAnimationFrame(raf)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('resize', onResize)
+      window.removeEventListener('scroll', updSr, { capture: true })
+      clearInterval(srTimer)
     }
   }, [on, mode, findSpots])
 
@@ -343,7 +375,7 @@ export default function PortalRobot({ mode }: { mode: Mode }) {
   return (
     <div
       ref={root}
-      className={`robo robo-${mode}`}
+      className={`robo robo-${mode}${away ? ' robo-away' : ''}`}
       style={{ position: mode === 'hide' ? 'absolute' : 'fixed', left: 0, top: 0, width: W, height: H, transform: `translate3d(${-W - 40}px, 0, 0)` }}
     >
       <button type="button" className="robo-hit" onClick={poke} aria-label={t('robo.label')}>

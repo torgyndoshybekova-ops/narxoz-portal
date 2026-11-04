@@ -1242,3 +1242,10 @@ html[data-anim='off'] .robo { display: none; }
 .robo-guard-say[data-side='l'] { right: 0; }
 .robo-guard-say[data-side='r'] { left: 0; }
 @keyframes robo-guard-say { from { opacity: 0; transform: translateY(8px) scale(.85); } }
+
+/* робот на главной уступает место обиженному у кнопки */
+.robo-away { opacity: 0 !important; transition: opacity .3s ease; }
+.robo-away .robo-hit { pointer-events: none; }
+.robo:not(.robo-away) { transition: opacity .5s ease; }
+/* тень-подложка вместо фильтра drop-shadow на каждом кадре — так плавнее на телефоне */
+.robo-hide .robo-svg, .robo-stroll .robo-svg { filter: none; }
