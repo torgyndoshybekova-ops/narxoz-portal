@@ -347,7 +347,7 @@ export default function DmRoom({
   }
 
   return (
-    <div className="h-screen flex flex-col w-full relative overflow-hidden bg-transparent">
+    <div className="h-[calc(100dvh-3.5rem)] lg:h-dvh flex flex-col w-full relative overflow-hidden bg-transparent">
       <MessageSheet
         open={!!sheet}
         rect={sheet?.rect ?? null}

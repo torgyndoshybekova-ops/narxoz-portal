@@ -39,8 +39,10 @@ export default function AppShell({
 
       {open && <div className="lg:hidden fixed inset-0 bg-black/30 z-40" onClick={() => setOpen(false)} />}
 
+      {/* меню на компьютере — ровно в высоту окна и «прилипает»: длинное меню (у администратора) прокручивается внутри,
+          а не растягивает страницу (иначе в чате страница съезжала вниз) */}
       <div
-        className={`no-print fixed lg:static inset-y-0 left-0 z-50 h-dvh lg:h-auto flex flex-col transition-transform duration-300 ${
+        className={`no-print fixed lg:sticky lg:top-0 inset-y-0 left-0 z-50 h-dvh lg:self-start flex flex-col transition-transform duration-300 ${
           open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >

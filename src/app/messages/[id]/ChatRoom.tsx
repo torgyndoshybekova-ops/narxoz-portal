@@ -433,7 +433,7 @@ export default function ChatRoom({
   }
 
   return (
-    <div className="h-[100dvh] w-full flex flex-col max-w-2xl mx-auto relative overflow-hidden bg-[var(--color-bg)] text-[var(--color-text)]">
+    <div className="h-[calc(100dvh-3.5rem)] lg:h-dvh w-full flex flex-col max-w-2xl mx-auto relative overflow-hidden bg-[var(--color-bg)] text-[var(--color-text)]">
       <MessageSheet
         open={!!sheet}
         rect={sheet?.rect ?? null}
