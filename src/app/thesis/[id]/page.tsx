@@ -13,6 +13,7 @@ import { fmtDateTime } from '@/lib/guardTime'
 import { ArrowLeft, Check, Trash2, Download, Plus, FileText } from 'lucide-react'
 import { getI18n } from '@/lib/i18n/server'
 import { almatyToday } from '@/lib/dates'
+import AfterCollegeLink from '@/components/AfterCollegeLink'
 
 async function updateThesis(formData: FormData) {
   'use server'
@@ -208,6 +209,7 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
             <ArrowLeft size={14} /> {t('th.14')}
           </Link>
         )}
+        {isOwner && <AfterCollegeLink t={t} />}
 
         <div className="rounded-2xl border p-5" style={cardStyle}>
           <div className="mb-3 flex items-start justify-between gap-3">

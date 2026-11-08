@@ -41,13 +41,13 @@ export async function proxy(request: NextRequest) {
       const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
       if (aal && aal.currentLevel !== 'aal2') {
         // нужен ли код: второй фактор уже настроен — да; иначе спрашиваем базу, обязателен ли он для роли
-        // (ответ «не обязателен» запоминаем на 30 минут, чтобы не спрашивать на каждой странице)
+        // (ответ «не обязателен» запоминаем на 5 минут, чтобы не спрашивать на каждой странице)
         let need = aal.nextLevel === 'aal2'
         const cacheKey = `${user.id}:0`
         if (!need && request.cookies.get('mfa_req')?.value !== cacheKey) {
           const { data: req } = await supabase.rpc('mfa_my_required')
           need = req === true
-          if (!need) supabaseResponse.cookies.set('mfa_req', cacheKey, { path: '/', maxAge: 1800, sameSite: 'lax', httpOnly: true, secure: COOKIE_SECURE })
+          if (!need) supabaseResponse.cookies.set('mfa_req', cacheKey, { path: '/', maxAge: 300, sameSite: 'lax', httpOnly: true, secure: COOKIE_SECURE })
         }
         if (need) {
           if (path.startsWith('/api/')) return NextResponse.json({ error: 'mfa_required' }, { status: 401 })
@@ -69,7 +69,12 @@ export async function proxy(request: NextRequest) {
         const streakCookie = request.cookies.get('streak_checked')?.value
 
         if (streakCookie !== today) {
-          await supabase.rpc('bump_streak')
+          const { data: bump } = await supabase.rpc('bump_streak')
+          const b = (Array.isArray(bump) ? bump[0] : bump) as { streak_count?: number; is_new_day?: boolean } | null
+          // новый день серии — сигнал для экрана-празднования (StreakCelebration читает и сразу удаляет)
+          if (b?.is_new_day && b.streak_count) {
+            supabaseResponse.cookies.set('streak_new', String(b.streak_count), { path: '/', maxAge: 60 * 60 * 20, sameSite: 'lax', secure: COOKIE_SECURE })
+          }
           supabaseResponse.cookies.set('streak_checked', today, {
             path: '/',
             maxAge: 60 * 60 * 26,

@@ -12,6 +12,7 @@ const roleColors: Record<string, { bg: string; text: string }> = {
   deputy: { bg: '#E8EEFB', text: '#1E3A8A' },
   educator: { bg: '#FDF2E9', text: '#9A3412' },
   registrar: { bg: '#EEF6F3', text: '#0F5132' },
+  smm: { bg: '#F3EEFF', text: '#6D28D9' },
   canteen: { bg: '#FEF3E2', text: '#9A5B13' },
 }
 

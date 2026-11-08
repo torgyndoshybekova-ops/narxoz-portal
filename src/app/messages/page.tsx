@@ -23,6 +23,7 @@ const roleLabel = (t: TFn): Record<string, string> => ({
   deputy: t('role.deputy'),
   educator: t('role.educator'),
   registrar: t('role.registrar'),
+  smm: t('role.smm'),
   canteen: t('role.canteen'),
 })
 

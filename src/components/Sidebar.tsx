@@ -7,9 +7,9 @@ import LogoButton from './LogoButton'
 import Avatar from './Avatar'
 import NotificationBell from './NotificationBell'
 import SidebarBackground from './SidebarBackground'
-import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School, HeartHandshake, IdCard, Inbox, ShieldCheck, Trophy, LifeBuoy, NotebookPen, UtensilsCrossed, ChefHat, ShoppingBag, ListChecks, BookText } from 'lucide-react'
+import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School, HeartHandshake, IdCard, Inbox, ShieldCheck, Trophy, LifeBuoy, NotebookPen, UtensilsCrossed, ChefHat, ShoppingBag, ListChecks, BookText, Megaphone } from 'lucide-react'
 
-type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar' | 'canteen'
+type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar' | 'canteen' | 'smm'
 
 const baseNavItems = [
   { href: '/dashboard', label: 'nav.dashboard', icon: LayoutDashboard },
@@ -97,6 +97,13 @@ const canteenNavItems = [
   { href: '/contacts', label: 'nav.contacts', icon: Users },
 ]
 
+const smmNavItems = [
+  { href: '/events?tab=news', label: 'nav.smm', icon: Megaphone },
+  { href: '/events', label: 'nav.events', icon: PartyPopper },
+  { href: '/contacts', label: 'nav.contacts', icon: Users },
+  { href: '/messages', label: 'nav.messages', icon: MessageSquare },
+]
+
 const registrarNavItems = [
   { href: '/admin/invites', label: 'nav.registrar', icon: IdCard },
   { href: '/admin/groups', label: 'nav.groups', icon: Users },
@@ -133,6 +140,7 @@ export default function Sidebar({
     role === 'educator' ? [...educatorNavItems] :
     role === 'registrar' ? [...registrarNavItems] :
     role === 'canteen' ? [...canteenNavItems] :
+    role === 'smm' ? [...smmNavItems] :
     [...baseNavItems]
 
   if (role === 'teacher') {

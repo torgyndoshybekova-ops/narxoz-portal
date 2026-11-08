@@ -43,7 +43,13 @@ with checks(n, name, ok) as (values
   (16, 'Уведомления о новых мероприятиях (20261104000002)',
      exists(select 1 from pg_trigger where tgname='events_notify_new')),
   (17, 'Двухфакторная защита (20261104000003)',
-     exists(select 1 from pg_policies where policyname='mfa_gate'))
+     exists(select 1 from pg_policies where policyname='mfa_gate')),
+  (18, '2FA: управление из админки (20261108000001)',
+     exists(select 1 from information_schema.columns where table_name='profiles' and column_name='mfa_forced')
+      and exists(select 1 from pg_proc where proname='admin_set_mfa_forced')),
+  (19, 'Роль SMM и анонсы (20261108000002)',
+     to_regclass('public.announcements') is not null
+      and exists(select 1 from pg_proc where proname='announcement_review'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;

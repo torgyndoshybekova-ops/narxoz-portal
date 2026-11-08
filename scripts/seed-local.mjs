@@ -38,6 +38,7 @@ const OTHERS = [
   { email: 'educator@demo.kz', name: 'Заместитель по воспитательной работе', role: 'educator' },
   { email: 'registrar@demo.kz', name: 'Регистратор', role: 'registrar' },
   { email: 'canteen@demo.kz', name: 'Столовая колледжа', role: 'canteen' },
+  { email: 'smm@demo.kz', name: 'SMM колледжа', role: 'smm' },
 ]
 const ROOMS = ['101', '102', '205', '210', '305', 'Спортзал']
 const BELLS = [['08:00', '08:45'], ['08:50', '09:35'], ['09:40', '10:25'], ['11:20', '12:05'], ['12:10', '12:55']]
@@ -305,5 +306,5 @@ if (!exCase) {
 await sb.from('notifications').update({ is_read: true }).eq('is_read', false)
 
 console.log(`Готово. Студентов: ${students.length}, оценок: ${grd.length}, отметок посещаемости: ${att.length}.`)
-console.log(`Входы (пароль у всех ${PASSWORD}): admin@demo.kz, director@demo.kz, deputy@demo.kz, educator@demo.kz, registrar@demo.kz, canteen@demo.kz, teacher1@demo.kz, student1@demo.kz, parent@demo.kz, guard@demo.kz, library@demo.kz`)
+console.log(`Входы (пароль у всех ${PASSWORD}): admin@demo.kz, director@demo.kz, deputy@demo.kz, educator@demo.kz, registrar@demo.kz, canteen@demo.kz, smm@demo.kz, teacher1@demo.kz, student1@demo.kz, parent@demo.kz, guard@demo.kz, library@demo.kz`)
 console.log('Коды приглашения: DEMO-STUDENT-A1, DEMO-TEACHER')

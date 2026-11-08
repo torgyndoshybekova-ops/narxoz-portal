@@ -13,6 +13,7 @@ import EventPoster from '@/components/events/EventPoster'
 import EventRating from '@/components/events/EventRating'
 import IdeasBoard, { type Idea } from '@/components/events/IdeasBoard'
 import Leaderboard, { type GroupRow } from '@/components/events/Leaderboard'
+import AnnouncementsBoard, { type Announcement } from '@/components/events/AnnouncementsBoard'
 import { EVENT_KINDS, KIND, kindOf, type AchievementStats } from '@/lib/eventKinds'
 import EventCreateForm, { type PostableCommunity } from '@/components/EventCreateForm'
 import { FollowButton, CommunityCreateForm, EditorsManager } from '@/components/CommunityComponents'
@@ -41,7 +42,8 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
   const inCommunities = tab === 'communities'
   const inIdeas = tab === 'ideas'
   const inRating = tab === 'rating'
-  const inFeed = !inCommunities && !inIdeas && !inRating
+  const inNews = tab === 'news'
+  const inFeed = !inCommunities && !inIdeas && !inRating && !inNews
   const kindFilter = kindParam && (EVENT_KINDS as readonly string[]).includes(kindParam) ? kindParam : null
 
   const [{ data: commData }, { data: followData }, { data: editorData }] = await Promise.all([
@@ -201,6 +203,29 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
     myAch = (ach as AchievementStats | null) ?? null
   }
 
+  // анонсы: отправленные (по аудитории — RLS), мои предложения, очередь SMM
+  let annPublished: Announcement[] = []
+  let annMine: Announcement[] = []
+  let annQueue: Announcement[] = []
+  let canPropose = false
+  const isSmm = profile.role === 'smm' || profile.role === 'admin'
+  let annPending = 0
+  if (isSmm) {
+    const { count } = await supabase.from('announcements').select('id', { count: 'exact', head: true }).eq('status', 'pending')
+    annPending = count || 0
+  }
+  if (inNews) {
+    const [{ data: annRows }, { data: cp }] = await Promise.all([
+      supabase.from('announcements').select('id, author_id, title, body, emoji, audience, status, review_note, created_at, published_at, profiles!announcements_author_id_fkey(full_name)').order('created_at', { ascending: false }).limit(200),
+      supabase.rpc('can_propose_announcement'),
+    ])
+    canPropose = cp === true
+    const all = ((annRows || []) as unknown as (Omit<Announcement, 'author'> & { profiles: { full_name: string | null } | { full_name: string | null }[] | null })[]).map((a) => ({ ...a, author: one(a.profiles)?.full_name ?? null }))
+    annPublished = all.filter((a) => a.status === 'published').sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? ''))
+    annQueue = isSmm ? all.filter((a) => a.status === 'pending').reverse() : []
+    annMine = all.filter((a) => a.author_id === user.id && a.status !== 'published' && !(isSmm && a.status === 'pending'))
+  }
+
   let editors: Person[] = []
   if (activeCommunity) {
     const ids = editorLinks.filter((e) => e.community_id === activeCommunity.id).map((e) => e.user_id)
@@ -226,11 +251,13 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
 
         <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
           {tabLink('/events', t('ev.7'), inFeed)}
+          {tabLink('/events?tab=news', annPending > 0 ? `${t('ann.tab')} · ${annPending}` : t('ann.tab'), inNews)}
           {tabLink('/events?tab=ideas', t('ev2.tab_ideas'), inIdeas)}
           {tabLink('/events?tab=rating', t('ev2.tab_rating'), inRating)}
           {tabLink('/events?tab=communities', t('ev.8'), inCommunities)}
         </div>
 
+        {inNews && <AnnouncementsBoard published={annPublished} mine={annMine} queue={annQueue} userId={user.id} canPropose={canPropose} isSmm={isSmm} />}
         {inIdeas && <IdeasBoard ideas={ideas} userId={user.id} canModerate={isMod} />}
         {inRating && <Leaderboard rows={board} myGroupId={profile.group_id ?? null} days={30} stats={myAch} t={t} />}
 

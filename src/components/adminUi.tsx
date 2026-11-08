@@ -38,6 +38,7 @@ export const ROLE_TONE = (t: TFn): Record<string, { label: string; bg: string; f
   educator: { label: t('role.educator'), bg: 'var(--tint-amber)', fg: '#9A3412' },
   registrar: { label: t('role.registrar'), bg: 'var(--tint-green)', fg: '#0F5132' },
   canteen: { label: t('role.canteen'), bg: 'var(--tint-amber)', fg: '#9A5B13' },
+  smm: { label: t('role.smm'), bg: 'var(--tint-blue)', fg: '#6D28D9' },
 })
 
 export function PageIntro({

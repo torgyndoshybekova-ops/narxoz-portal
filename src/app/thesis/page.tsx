@@ -7,6 +7,7 @@ import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/c
 import { STATUS, currentAcademicYear } from '@/lib/thesis'
 import { FileText, ChevronRight } from 'lucide-react'
 import { getI18n } from '@/lib/i18n/server'
+import AfterCollegeLink from '@/components/AfterCollegeLink'
 
 async function submitThesis(formData: FormData) {
   'use server'
@@ -56,6 +57,7 @@ export default async function ThesisPage() {
       </div>
     </div>
   )
+  const after = <AfterCollegeLink t={t} />
 
   // ===== СТУДЕНТ =====
   if (profile.role === 'student') {
@@ -72,6 +74,7 @@ export default async function ThesisPage() {
       <AppShell {...shell}>
         <div className={wrap}>
           {header(t('th.2'))}
+          {after}
           <form action={submitThesis} className="flex flex-col gap-4 rounded-2xl border p-5" style={cardStyle}>
             <div>
               <label className="mb-1 block text-sm font-medium">{t('th.3')}</label>
@@ -127,6 +130,7 @@ export default async function ThesisPage() {
       <AppShell {...shell}>
         <div className={wrap}>
           {header(t('th.9'))}
+          {after}
           <div className="rounded-xl border p-6 text-center text-sm text-gray-500" style={cardStyle}>
             {t('th.10')}
           </div>
@@ -154,6 +158,7 @@ export default async function ThesisPage() {
     <AppShell {...shell}>
       <div className={wrap}>
         {header(pendingCount > 0 ? t('th.11', { pendingCount }) : t('th.12'))}
+        {after}
         {sorted.length === 0 ? (
           <div className="rounded-xl border p-6 text-center text-sm text-gray-500" style={cardStyle}>
             {t('th.13')}
