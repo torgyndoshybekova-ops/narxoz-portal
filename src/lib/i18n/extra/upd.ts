@@ -68,6 +68,17 @@ export const upd = {
   'nav.smm': ['Анонсы', 'Хабарландырулар', 'Announcements'],
   'unit.person': ['человек|человека|человек', 'адам', 'person|people'],
 
+  // ---- PWA ----
+  'pwa.title': ['Приложение на телефон', 'Телефонға қосымша', 'App on your phone'],
+  'pwa.hint': ['Установите портал: иконка на экране, открывается без адресной строки.', 'Порталды орнатыңыз: экранда белгіше, мекенжай жолағынсыз ашылады.', 'Install the portal: an icon on your screen, opens without the address bar.'],
+  'pwa.installed': ['Портал установлен и открывается как приложение.', 'Портал орнатылған, қосымша сияқты ашылады.', 'Installed: the portal opens like an app.'],
+  'pwa.done': ['Установлено', 'Орнатылды', 'Installed'],
+  'pwa.install': ['Установить', 'Орнату', 'Install'],
+  'pwa.ios1': ['Нажмите «Поделиться» внизу Safari', 'Safari төменгі жағындағы «Бөлісу» батырмасын басыңыз', 'Tap Share at the bottom of Safari'],
+  'pwa.ios2': ['Выберите «На экран Домой»', '«Басты экранға» таңдаңыз', 'Choose Add to Home Screen'],
+  'pwa.ios3': ['Нажмите «Добавить» — иконка NARXOZ появится на экране', '«Қосу» басыңыз — экранда NARXOZ белгішесі пайда болады', 'Tap Add: the NARXOZ icon appears on your screen'],
+  'pwa.other': ['Откройте портал в Chrome или Edge: в меню браузера будет «Установить приложение».', 'Порталды Chrome немесе Edge-де ашыңыз: браузер мәзірінде «Қосымшаны орнату» болады.', 'Open the portal in Chrome or Edge: the browser menu has Install app.'],
+
   // ---- анонсы ----
   'ann.tab': ['Анонсы', 'Хабарландырулар', 'Announcements'],
   'ann.aud_all': ['Всем', 'Барлығына', 'Everyone'],

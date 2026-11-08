@@ -9,6 +9,7 @@ import AccountSettingsForm from '@/components/AccountSettingsForm'
 import StreakCard from '@/components/StreakCard'
 import TelegramCard, { type TgLink } from '@/components/TelegramCard'
 import SecurityCard from '@/components/SecurityCard'
+import InstallCard from '@/components/InstallCard'
 import PortalRobot from '@/components/PortalRobot'
 import CopyCodeButton from '@/components/CopyCodeButton'
 import BackgroundSelector from '@/components/BackgroundSelector'
@@ -190,6 +191,7 @@ export default async function ProfilePage() {
         <SecurityCard required={mfaRequired === true} />
 
         <TelegramCard userId={user.id} bot={tgBot} initial={(tgLink as TgLink | null) ?? null} />
+        <InstallCard />
 
         <StreakCard streak={profile.streak_count || 0} longest={profile.longest_streak || 0} />
 

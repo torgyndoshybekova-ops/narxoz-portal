@@ -1317,3 +1317,7 @@ html[data-anim='off'] .stc-flame { left: 49px; }
 .ann-emoji { width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 21px; background: var(--tint-red); }
 .stc-btn:focus { outline: none; }
 .stc-btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--color-primary) 35%, transparent); outline-offset: 3px; }
+
+/* ===== Установка приложения (PWA) ===== */
+.pwa-step { width: 20px; height: 20px; flex-shrink: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; background: var(--color-primary); }
+@media (display-mode: standalone) { body { overscroll-behavior-y: none; } }

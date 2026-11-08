@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
@@ -23,8 +23,17 @@ const spaceGrotesk = Space_Grotesk({
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
   // google=notranslate: в портале свои языки, браузер не предлагает «перевести страницу»
-  return { title: t("meta.title"), description: t("meta.desc"), other: { google: "notranslate" } };
+  return {
+    title: t("meta.title"),
+    description: t("meta.desc"),
+    other: { google: "notranslate" },
+    // установка на телефон (PWA): иконка и запуск на весь экран на iPhone
+    icons: { apple: "/apple-touch-icon.png" },
+    appleWebApp: { capable: true, title: "NARXOZ", statusBarStyle: "default" },
+  };
 }
+
+export const viewport: Viewport = { themeColor: "#C41230" };
 
 export default async function RootLayout({
   children,
@@ -51,7 +60,7 @@ export default async function RootLayout({
   return (
     <html lang={lang} translate="no" data-theme={theme} suppressHydrationWarning>
       <body className={`${inter.variable} ${spaceGrotesk.variable} font-sans antialiased`}>
-        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('portal-anim')==='off')document.documentElement.dataset.anim='off'}catch(e){}" }} />
+        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('portal-anim')==='off')document.documentElement.dataset.anim='off'}catch(e){};window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__pwa=e})" }} />
         <LangProvider lang={lang}>
           {bg && <GlobalBackground initial={bg} />}
           <div id="lang-root">{children}</div>
