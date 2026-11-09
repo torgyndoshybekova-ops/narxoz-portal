@@ -12,6 +12,7 @@ import LanguageSwitcher from '@/components/LanguageSwitcher'
 import { useI18n } from '@/lib/i18n/client'
 import { ForgotHint, LockScreen } from '@/components/LoginGuard'
 import { useHumanProof, Honeypot } from '@/lib/humanClient'
+import { playSplash, greetNow, markSplashSeen } from '@/components/SplashIntro'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -107,6 +108,9 @@ export default function LoginPage() {
     }
     setLocks({ s: ['open'], c: t('lk.welcome') })
     setTimeout(() => {
+      // короткая заставка NC «открывает» портал, пока грузится главная
+      markSplashSeen()
+      playSplash({ kind: 'short', greet: greetNow() })
       router.push('/dashboard')
       router.refresh()
     }, quick ? 150 : 950)

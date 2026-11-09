@@ -74,7 +74,7 @@ export function RobotSvg() {
       <g className="robo-torso">
         {/* руки */}
         <g className="robo-arm robo-arm-l"><rect x="20" y="88" width="11" height="30" rx="5.5" fill="url(#roboLimb)" /><circle cx="25.5" cy="119" r="6" fill="#C41230" /></g>
-        <g className="robo-arm robo-arm-r"><rect x="89" y="88" width="11" height="30" rx="5.5" fill="url(#roboLimb)" /><circle cx="94.5" cy="119" r="6" fill="#C41230" /></g>
+        <g className="robo-arm robo-arm-r"><rect x="89" y="88" width="11" height="30" rx="5.5" fill="url(#roboLimb)" /><rect className="robo-finger" x="92.5" y="121" width="4" height="10" rx="2" fill="#C41230" /><circle cx="94.5" cy="119" r="6" fill="#C41230" /></g>
 
         {/* корпус: «толщина» сбоку + светлая передняя грань = объём */}
         <rect className="robo-depth" x="33" y="84" width="56" height="42" rx="15" fill="url(#roboDepth)" />
@@ -121,6 +121,8 @@ export function RobotSvg() {
                 <path d="M63 50 l6 -6 l6 6" />
               </g>
             </g>
+            {/* улыбка — видна только в жестах «привет» и «смотри» */}
+            <path className="robo-mouth" d="M50 56 q7 6 14 0" stroke="#FF6B81" strokeWidth="3" strokeLinecap="round" fill="none" />
             {/* румянец */}
             <ellipse className="robo-blush" cx="33" cy="57" rx="5" ry="2.6" fill="#FF8FA3" />
             <ellipse className="robo-blush" cx="81" cy="57" rx="5" ry="2.6" fill="#FF8FA3" />

@@ -1,41 +1,130 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useI18n } from '@/lib/i18n/client'
+import { P_N, P_A, P_R, P_X, P_O, P_Z } from '@/lib/brandLogo'
 
-// Заставка при первом заходе на сайт (один раз за сессию вкладки / запуск PWA).
-// N прыгает как желе и толкает C, C отвечает, снизу выходит «NARXOZ COLLEGE»,
-// затем N растягивается на весь экран — переход на сайт.
-// Вся анимация на CSS (globals.css, блок «Заставка NC»): стартует с первым кадром, ещё до гидрации.
-// Показывать или нет, решает inline-скрипт в layout: html[data-splash='play' | 'skip'].
-const TOTAL = 4500 // мс, совпадает с концом nx-bg-out в CSS
-const WORD = 'NARXOZ COLLEGE'
+// Заставка NC: N прыгает как желе и толкает C, C отвечает, снизу «NARXOZ COLLEGE» и приветствие,
+// затем N растягивается на весь экран — переход на сайт. Вся анимация на CSS (globals.css, «Заставка NC»).
+// Когда и какую показать при загрузке, решает inline-скрипт в layout (до первой отрисовки):
+//   первый заход — полная; первый за день — короткая с приветствием; праздник — полная с конфетти/снегом.
+// Повторы: playSplash() — после входа (короткая), кнопка в профиле и тройной клик по логотипу (полная).
+
+export type SplashVariant = 'push' | 'dodge' | 'slam'
+const VARIANTS: SplashVariant[] = ['push', 'dodge', 'slam']
+export const randomVariant = () => VARIANTS[Math.floor(Math.random() * VARIANTS.length)]
+const GREETS = ['welcome', 'morning', 'day', 'evening', 'night', 'newyear', 'nauryz', 'sept1', 'indep'] as const
+// длительность при --k = 1; полная идёт с --k 1.35 (~6,4 с), короткая — 0.75 (~3,5 с), как в CSS
+const BASE = 4750
+const K_FULL = 1.35
+const K_SHORT = 0.75
+const FAST = 4 // во сколько раз ускоряется по нажатию
+// буквы логотипа по порядку: N A R X O Z
+const LETTERS: { d: string; even?: boolean }[] = [{ d: P_N }, { d: P_A, even: true }, { d: P_R, even: true }, { d: P_X }, { d: P_O, even: true }, { d: P_Z }]
+
+// время суток и дата по Алматы (UTC+5)
+export function greetNow() {
+  const h = (new Date().getUTCHours() + 5) % 24
+  return h < 5 ? 'night' : h < 12 ? 'morning' : h < 18 ? 'day' : 'evening'
+}
+const almatyDay = () => new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 10)
+
+// показали сегодня — «первый заход за день» уже не повторяем
+export function markSplashSeen() {
+  try {
+    localStorage.setItem('nx-splash-seen', '1')
+    localStorage.setItem('nx-splash-day', almatyDay())
+  } catch {}
+}
+
+export function playSplash(o: { kind?: 'full' | 'short'; variant?: SplashVariant; greet?: string } = {}) {
+  window.dispatchEvent(new CustomEvent('nx-splash', { detail: o }))
+}
+
+// частицы праздника: позиции детерминированы, чтобы сервер и браузер рисовали одинаково
+const FX = Array.from({ length: 28 }, (_, i) => ({
+  ['--x' as string]: `${(i * 37 + 11) % 100}%`,
+  ['--d' as string]: String(2.2 + (i % 5) * 0.35),
+  ['--w' as string]: String((i % 7) * 0.28),
+  ['--dx' as string]: `${(i % 2 ? 1 : -1) * (12 + (i % 4) * 9)}px`,
+}))
 
 export default function SplashIntro() {
-  const [state, setState] = useState<'on' | 'skip' | 'gone'>('on')
+  const { t } = useI18n()
+  const [run, setRun] = useState<{ id: number; skip: boolean } | null>({ id: 0, skip: false })
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const started = useRef(0)
+  const total = useRef(0)
+  const root = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
-    const play = document.documentElement.dataset.splash === 'play'
-    const t = setTimeout(() => setState('gone'), play ? TOTAL : 0)
-    return () => clearTimeout(t)
+    const html = document.documentElement
+    const k = () => (html.dataset.splashKind === 'short' ? K_SHORT : K_FULL)
+    const finish = (ms: number) => {
+      if (timer.current) clearTimeout(timer.current)
+      timer.current = setTimeout(() => {
+        setRun(null)
+        html.dataset.splash = 'done'
+      }, ms)
+    }
+    started.current = performance.now()
+    total.current = html.dataset.splash === 'play' ? BASE * k() : 0
+    finish(total.current)
+
+    const onPlay = (e: Event) => {
+      if (html.dataset.anim === 'off' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+      const d = ((e as CustomEvent).detail || {}) as { kind?: string; variant?: string; greet?: string }
+      html.dataset.splash = 'play'
+      html.dataset.splashKind = d.kind === 'short' ? 'short' : 'full'
+      html.dataset.splashVar = d.variant || randomVariant()
+      html.dataset.splashGreet = d.greet || ''
+      delete html.dataset.splashOcc
+      setRun((r) => ({ id: (r?.id ?? 0) + 1, skip: false })) // новый id — анимации начинаются заново
+      started.current = performance.now()
+      total.current = BASE * k()
+      finish(total.current)
+    }
+    window.addEventListener('nx-splash', onPlay)
+    return () => {
+      window.removeEventListener('nx-splash', onPlay)
+      if (timer.current) clearTimeout(timer.current)
+    }
   }, [])
 
-  // тап по заставке — пропустить
-  useEffect(() => {
-    if (state !== 'skip') return
-    const t = setTimeout(() => setState('gone'), 320)
-    return () => clearTimeout(t)
-  }, [state])
-
-  if (state === 'gone') return null
+  if (!run) return null
 
   return (
-    <div className={`nx-splash${state === 'skip' ? ' is-skip' : ''}`} aria-hidden="true" onClick={() => setState('skip')}>
+    <div
+      key={run.id}
+      className="nx-splash"
+      aria-hidden="true"
+      ref={root}
+      onClick={() => {
+        // нажатие — не обрезаем, а ускоряем: заставка красиво доигрывает до финала
+        if (run.skip || !root.current) return
+        root.current.getAnimations({ subtree: true }).forEach((a) => (a.playbackRate = FAST))
+        setRun((r) => (r ? { ...r, skip: true } : r))
+        const left = Math.max(0, total.current - (performance.now() - started.current))
+        if (timer.current) clearTimeout(timer.current)
+        timer.current = setTimeout(() => {
+          setRun(null)
+          document.documentElement.dataset.splash = 'done'
+        }, left / FAST + 60)
+      }}
+    >
+      <div className="nx-sp-fx">
+        {FX.map((s, i) => (
+          <i key={i} style={s} />
+        ))}
+      </div>
       <div className="nx-sp-stage">
         <div className="nx-sp-logo">
           {/* внешняя обёртка — финальное растяжение, внутренняя — прыжки «желе» */}
           <div className="nx-sp-n-out">
             <div className="nx-sp-n">
               <svg viewBox="0 0 192 200">
+                {/* тёмная «толщина» снизу — объём и контраст на красном */}
+                <path className="nx-sp-depth" d="M0 200V0h60l72 118V0h60v200h-60L60 82v118z" transform="translate(0 11)" />
                 <path d="M0 200V0h60l72 118V0h60v200h-60L60 82v118z" fill="#fff" />
               </svg>
             </div>
@@ -43,15 +132,24 @@ export default function SplashIntro() {
           <div className="nx-sp-c-out">
             <div className="nx-sp-c">
               <svg viewBox="0 0 182 200">
+                <path className="nx-sp-depth-stroke" d="M155.9 53A73 73 0 1 0 155.9 147" fill="none" strokeWidth="54" transform="translate(0 11)" />
                 <path d="M155.9 53A73 73 0 1 0 155.9 147" fill="none" stroke="#fff" strokeWidth="54" />
               </svg>
             </div>
           </div>
         </div>
-        <p className="nx-sp-word">
-          {[...WORD].map((ch, i) => (
-            <span key={i} style={{ animationDelay: `${2.1 + i * 0.045}s` }}>
-              {ch === ' ' ? ' ' : ch}
+        <div className="nx-sp-brand">
+          <svg className="nx-sp-wordmark" viewBox="8 8 856 234" aria-hidden="true">
+            {LETTERS.map((l, i) => (
+              <path key={i} className="nx-sp-l" d={l.d} fill="#fff" fillRule={l.even ? 'evenodd' : undefined} style={{ animationDelay: `calc(var(--k) * ${(2.1 + i * 0.07).toFixed(2)}s)` }} />
+            ))}
+          </svg>
+          <p className="nx-sp-college">COLLEGE</p>
+        </div>
+        <p className="nx-sp-greet">
+          {GREETS.map((g) => (
+            <span key={g} data-g={g}>
+              {t(`splash.${g}` as 'splash.welcome')}
             </span>
           ))}
         </p>

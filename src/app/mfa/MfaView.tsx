@@ -70,7 +70,12 @@ export default function MfaView({ required, next, optional }: { required: boolea
     // второй замок открывается, затем полная перезагрузка: сервер увидит новую сессию (aal2) в cookie
     setLocks({ s: ['open', 'open'], c: t('lk.access') })
     const quick = document.documentElement.dataset.anim === 'off' || window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    setTimeout(() => window.location.assign(safeNext(next)), quick ? 150 : 1100)
+    setTimeout(() => {
+      try {
+        sessionStorage.setItem('nx-splash-next', '1') // после входа — короткая заставка
+      } catch {}
+      window.location.assign(safeNext(next))
+    }, quick ? 150 : 1100)
   }
 
   const title = st.kind === 'setup' ? t('mfa.title_setup') : t('mfa.title_verify')

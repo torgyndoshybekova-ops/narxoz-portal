@@ -10,6 +10,7 @@ import StreakCard from '@/components/StreakCard'
 import TelegramCard, { type TgLink } from '@/components/TelegramCard'
 import SecurityCard from '@/components/SecurityCard'
 import InstallCard from '@/components/InstallCard'
+import SplashReplayCard from '@/components/SplashReplayCard'
 import PortalRobot from '@/components/PortalRobot'
 import { canUseAi } from '@/lib/aiRoles'
 import CopyCodeButton from '@/components/CopyCodeButton'
@@ -192,6 +193,7 @@ export default async function ProfilePage() {
 
         <TelegramCard userId={user.id} bot={tgBot} initial={(tgLink as TgLink | null) ?? null} />
         <InstallCard />
+        <SplashReplayCard />
 
         <StreakCard streak={profile.streak_count || 0} longest={profile.longest_streak || 0} />
 

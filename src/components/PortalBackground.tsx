@@ -3,6 +3,7 @@
 import { useIsClient } from '@/lib/useIsClient'
 import { useEffect, useRef, useState, type CSSProperties, useSyncExternalStore } from 'react'
 import { darken, hexToRgb, lighten, rgbToHex, rgba, type BackgroundType } from '@/lib/background'
+import { P_N, P_A, P_R, P_X, P_O, P_Z } from '@/lib/brandLogo'
 
 export type { BackgroundType } from '@/lib/background'
 
@@ -14,15 +15,6 @@ interface PortalBackgroundProps {
 
 // ---------- Логотип NARXOZ (векторная перерисовка, viewBox 0 0 870 250) ----------
 const BRAND = 'var(--ac)'
-const P_N = 'M13 40H39L104 122V40H132V175H107L41 92V175H13Z'
-const P_A = 'M156 175L213 39H238L295 175H270L257 144.5H194L181 175Z M207 120H244L225.5 76Z'
-const P_R =
-  'M319 40H386A45.3 45.3 0 0 1 403.7 127.2L431.5 175H402L373 130.6H347.5V175H319Z M347.5 65.5H382A20.25 20.25 0 0 1 382 106H347.5Z'
-const P_X =
-  'M436 12H465L512.7 82.9L541.5 40H571L527.4 104.8L616 236.5H587L513 126.4L480.2 175H450.7L498.1 104.4Z'
-const P_O =
-  'M585 107.5a71.5 69.5 0 1 0 143 0a71.5 69.5 0 1 0 -143 0Z M615 107.4a41.7 43.6 0 1 0 83.4 0a41.7 43.6 0 1 0 -83.4 0Z'
-const P_Z = 'M746 40H857V64L784 151H858V175H746V151L819 64H746Z'
 
 // Область X в логотипе: x 430..620, y 8..241 -> центр (525, 124.5)
 const X_VIEWBOX = '430 8 190 233'
