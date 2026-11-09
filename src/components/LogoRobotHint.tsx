@@ -28,8 +28,14 @@ export default function LogoRobotHint({ target, opened, clicked }: { target: Rea
   const stage: 'loop' | 'bye' | 'done' = done ? 'done' : clicked ? 'bye' : 'loop'
 
   // где стоит логотип: голова робота — сразу слева от логотипа (не перекрывает его), тело — за краем экрана
+  // координаты — от начала страницы (position: absolute), поэтому при прокрутке робот едет вместе с логотипом
   useEffect(() => {
+    let lastW = 0
     const place = () => {
+      // на телефоне при прокрутке прячется/показывается адресная строка — меняется только высота окна;
+      // это не повод заново всё мерить и перезапускать анимацию (из-за этого робот «глючил»)
+      if (window.innerWidth === lastW) return
+      lastW = window.innerWidth
       const r = target.current?.getBoundingClientRect()
       if (!r || !r.width) return setPos(null)
       // размер — под высоту логотипа (голова ≈ как логотип), на телефоне ещё меньше
@@ -39,7 +45,7 @@ export default function LogoRobotHint({ target, opened, clicked }: { target: Rea
       const sh = H * sc
       // примерное место; точно доводим замером головы (см. ниже), чтобы не налезала на логотип
       setFix(null)
-      setPos({ left: r.left - sw - 6, top: r.top + r.height / 2 - sh * 0.5, s: sc })
+      setPos({ left: r.left + window.scrollX - sw - 6, top: r.top + window.scrollY + r.height / 2 - sh * 0.5, s: sc })
     }
     const id = requestAnimationFrame(place)
     window.addEventListener('resize', place)

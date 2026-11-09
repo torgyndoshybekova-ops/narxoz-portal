@@ -1250,7 +1250,7 @@ html.intro-covered body > *:not(.intro-layer) { visibility: hidden; }
 .robo[data-state='point'] .robo-head { transform: rotate(6deg); } /* чуть наклоняет голову к логотипу */
 
 /* выглядывает из-за левого края экрана рядом с логотипом, наклоняясь, как из-за края окна */
-.logo-hint { position: fixed; z-index: 40; pointer-events: none; }
+.logo-hint { position: absolute; z-index: 40; pointer-events: none; }
 .logo-hint-lean { transform-origin: 50% 100%; transform: translate3d(-160%, 0, 0) rotate(0deg);
   transition: transform 1.1s cubic-bezier(.25,1.15,.45,1); }
 /* сначала осторожно высовывается… */
