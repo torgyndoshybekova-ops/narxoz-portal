@@ -186,7 +186,8 @@ export default function ChatList({ me, myName, items: initial }: { me: string; m
   return (
     <div className="mx-auto w-full max-w-3xl p-4 sm:p-8">
       <div className="mb-5 flex items-end justify-between gap-3">
-        <div>
+        {/* подложка под заголовком: на тёмном фоне портала тёмный текст иначе не виден */}
+        <div className="-mx-2 rounded-xl px-2 py-1 backdrop-blur" style={{ background: 'color-mix(in srgb, var(--color-bg) 75%, transparent)' }}>
           <h1 className="font-display text-2xl font-bold sm:text-3xl">{t('sched.67')}</h1>
           <p className="mt-1 text-sm text-gray-500">
             {total > 0 ? t('sched.68', { totalUnread: total }) : t('msg.5')}
@@ -242,8 +243,9 @@ export default function ChatList({ me, myName, items: initial }: { me: string; m
             <Link
               key={k}
               href={href}
-              className={`chat-row ai-in flex items-center gap-3 px-3.5 py-3 sm:px-4 ${flash === k ? 'chat-flash' : ''}`}
-              style={{ animationDelay: `${Math.min(i, 12) * 0.03}s`, borderTop: i ? '1px solid var(--color-border)' : 'none' }}
+              // без «въезда» строк: на iPhone анимация с задержкой иногда не запускалась, и строки оставались невидимыми
+              className={`chat-row flex items-center gap-3 px-3.5 py-3 sm:px-4 ${flash === k ? 'chat-flash' : ''}`}
+              style={{ borderTop: i ? '1px solid var(--color-border)' : 'none' }}
             >
               {it.kind === 'dm' ? (
                 <Avatar name={it.name} role={it.role} avatarUrl={it.avatar_url} size={50} userId={it.id} />

@@ -170,12 +170,14 @@ export default function DmRoom({
         .eq('user_id', currentUserId)
         .eq('emoji', emoji)
     } else {
+      // база сама заменит мою прежнюю реакцию на этом сообщении (одна реакция от человека)
       await supabase.from('direct_message_reactions').insert({
         message_id: messageId,
         user_id: currentUserId,
         emoji,
       })
     }
+    void fetchReactions()
   }
 
   async function markAsReadAndDelivered() {

@@ -318,14 +318,18 @@ export default function ChatRoom({
             })
             .filter((r) => r.count > 0)
         } else {
-          const matchEmoji = prevReactions.find((r) => r.emoji === emoji)
+          // одна реакция от человека: прежнюю мою убираем
+          const prevReactionsMine = prevReactions
+            .map((r) => (r.users.includes(currentUserId) ? { ...r, count: r.count - 1, users: r.users.filter((u) => u !== currentUserId) } : r))
+            .filter((r) => r.count > 0)
+          const matchEmoji = prevReactionsMine.find((r) => r.emoji === emoji)
           if (matchEmoji) {
-            updatedReactions = prevReactions.map((r) => {
+            updatedReactions = prevReactionsMine.map((r) => {
               if (r.emoji !== emoji) return r
               return { ...r, count: r.count + 1, users: [...r.users, currentUserId] }
             })
           } else {
-            updatedReactions = [...prevReactions, { emoji, count: 1, users: [currentUserId] }]
+            updatedReactions = [...prevReactionsMine, { emoji, count: 1, users: [currentUserId] }]
           }
         }
 

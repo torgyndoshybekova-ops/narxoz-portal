@@ -64,7 +64,9 @@ with checks(n, name, ok) as (values
      exists(select 1 from pg_proc where proname='get_chat_overview')),
   (25, 'Медпункт, психолог, соцпедагог (20261109000006)',
      exists(select 1 from pg_tables where tablename='help_calls')
-     and exists(select 1 from pg_proc where proname='psych_inbox'))
+     and exists(select 1 from pg_proc where proname='psych_inbox')),
+  (26, 'Одна реакция на сообщение (20261109000007)',
+     exists(select 1 from pg_trigger where tgname='dm_reaction_replace'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;
