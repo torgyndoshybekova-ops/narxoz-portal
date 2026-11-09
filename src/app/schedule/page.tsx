@@ -118,19 +118,28 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
   if (!profile) redirect('/login')
 
-  const { data: allLessons } = await supabase
-    .from('lessons')
-    .select('*, teacher_subjects(*, subjects(name), groups(name), profiles!teacher_subjects_teacher_id_fkey(full_name))')
-    .order('day_of_week')
-    .order('start_time')
-
-  let lessons = allLessons || []
-
   let parentGroupId: string | null = null
   if (profile.role === 'parent' && profile.child_id) {
     const { data: child } = await supabase.from('profiles').select('group_id').eq('id', profile.child_id).single()
     parentGroupId = child?.group_id ?? null
   }
+
+  // отбираем пары в базе, а не скачиваем расписание всего колледжа: студенту и родителю — группа,
+  // преподавателю — свои пары; администрации — всё
+  const scope =
+    profile.role === 'student' ? { col: 'teacher_subjects.group_id', v: profile.group_id as string | null }
+    : profile.role === 'parent' ? { col: 'teacher_subjects.group_id', v: parentGroupId }
+    : profile.role === 'teacher' ? { col: 'teacher_subjects.teacher_id', v: user.id }
+    : null
+  let lessonsQuery = supabase
+    .from('lessons')
+    .select(`*, teacher_subjects${scope ? '!inner' : ''}(*, subjects(name), groups(name), profiles!teacher_subjects_teacher_id_fkey(full_name))`)
+    .order('day_of_week')
+    .order('start_time')
+  if (scope) lessonsQuery = lessonsQuery.eq(scope.col, scope.v ?? '00000000-0000-0000-0000-000000000000') // нет группы — нет пар
+  const { data: allLessons } = await lessonsQuery
+
+  let lessons = allLessons || []
 
   let myAssignments: { id: string; subjects: { name: string } | null; groups: { name: string } | null }[] = []
 

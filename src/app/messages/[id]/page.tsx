@@ -58,6 +58,8 @@ export default async function ChannelPage({
         members={members}
         currentUserId={user.id}
         initialMessages={messages || []}
+        // закреплять в группе: создатель своей группы, преподаватели и администрация (база проверит сама)
+        canPin={channel.type === 'custom' ? channel.created_by === user.id || profile.role === 'admin' : ['admin', 'educator', 'teacher'].includes(profile.role)}
       />
     </AppShell>
   )

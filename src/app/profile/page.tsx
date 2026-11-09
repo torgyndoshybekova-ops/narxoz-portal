@@ -11,6 +11,7 @@ import TelegramCard, { type TgLink } from '@/components/TelegramCard'
 import SecurityCard from '@/components/SecurityCard'
 import InstallCard from '@/components/InstallCard'
 import PortalRobot from '@/components/PortalRobot'
+import { canUseAi } from '@/lib/aiRoles'
 import CopyCodeButton from '@/components/CopyCodeButton'
 import BackgroundSelector from '@/components/BackgroundSelector'
 import { normalizeSettings, normalizeType } from '@/lib/background'
@@ -50,39 +51,39 @@ export default async function ProfilePage() {
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
   if (!profile) redirect('/login')
 
-  const { data: tgLink } = await supabase
-    .from('telegram_links')
-    .select('username, enabled, detailed, morning, reminders, quiet_from, quiet_to, muted')
-    .eq('user_id', user.id)
-    .maybeSingle()
-  const { data: mfaRequired } = await supabase.rpc('mfa_my_required')
+  const isStudent = profile.role === 'student'
+  const none = Promise.resolve({ data: null })
+  // запросы друг от друга не зависят — отправляем разом, а не по очереди (страница открывается быстрее)
+  const [{ data: tgLink }, { data: mfaRequired }, { data: about }, { data: linkedParents }, { data: pendingInvite }, { data: grades }] = await Promise.all([
+    supabase
+      .from('telegram_links')
+      .select('username, enabled, detailed, morning, reminders, quiet_from, quiet_to, muted, lang')
+      .eq('user_id', user.id)
+      .maybeSingle(),
+    supabase.rpc('mfa_my_required'),
+    supabase.from('profile_about').select('bio, visibility, show_activity, show_online').eq('id', user.id).maybeSingle(),
+    // родителей может быть двое (мама и папа) — берём всех, а не «ровно одного»
+    isStudent ? supabase.from('profiles').select('full_name, email').eq('child_id', user.id).eq('role', 'parent').order('full_name') : none,
+    isStudent
+      ? supabase
+          .from('invite_codes')
+          .select('code')
+          .eq('student_id', user.id)
+          .eq('role', 'parent')
+          .is('used_by', null)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      : none,
+    isStudent ? supabase.from('grades').select('value').eq('student_id', user.id) : none,
+  ])
   // имя бота — не секрет (токен хранится только у процесса бота)
   const tgBot = process.env.NEXT_PUBLIC_TELEGRAM_BOT?.replace(/^@/, '') || null
-
-  const { data: about } = await supabase.from('profile_about').select('bio, visibility, show_activity, show_online').eq('id', user.id).maybeSingle()
 
   let parentSection = null
   let statsSection = null
 
-  if (profile.role === 'student') {
-    // родителей может быть двое (мама и папа) — берём всех, а не «ровно одного»
-    const { data: linkedParents } = await supabase
-      .from('profiles')
-      .select('full_name, email')
-      .eq('child_id', user.id)
-      .eq('role', 'parent')
-      .order('full_name')
-
-    const { data: pendingInvite } = await supabase
-      .from('invite_codes')
-      .select('code')
-      .eq('student_id', user.id)
-      .eq('role', 'parent')
-      .is('used_by', null)
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle()
-
+  if (isStudent) {
     parentSection = (
       <div className="rounded-md border p-5 space-y-3" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
         <div className="flex items-center gap-2">
@@ -121,7 +122,6 @@ export default async function ProfilePage() {
       </div>
     )
 
-    const { data: grades } = await supabase.from('grades').select('value').eq('student_id', user.id)
     const values = (grades || []).map((g) => g.value).filter((v) => v !== null)
     const avg = values.length > 0 ? Math.round((values.reduce((s, v) => s + v, 0) / values.length) * 10) / 10 : null
 
@@ -151,7 +151,7 @@ export default async function ProfilePage() {
   return (
     <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
       <div className="p-5 sm:p-8 max-w-lg space-y-6">
-        <PortalRobot mode="stroll" />
+        <PortalRobot mode="stroll" ai={canUseAi(profile.role)} />
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold">{t('profile.title')}</h1>
           <p className="text-gray-500 mt-1 text-sm">{t('profile.subtitle')}</p>

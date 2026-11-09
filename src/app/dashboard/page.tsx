@@ -3,6 +3,8 @@ import { createClient } from '@/lib/supabase/server'
 import AppShell from '@/components/AppShell'
 import DashboardHero from '@/components/DashboardHero'
 import PortalRobot from '@/components/PortalRobot'
+import { canUseAi } from '@/lib/aiRoles'
+import CollegeFooter from '@/components/CollegeFooter'
 import GradeBadge from '@/components/GradeBadge'
 import InsightList from '@/components/InsightList'
 import PraiseCard from '@/components/PraiseCard'
@@ -195,8 +197,9 @@ export default async function DashboardPage() {
               )}
             </div>
           </div>
-          <PortalRobot mode="hide" />
+          <PortalRobot mode="hide" ai={canUseAi(profile.role)} />
         </div>
+        <CollegeFooter />
       </AppShell>
     )
   }
@@ -283,8 +286,9 @@ export default async function DashboardPage() {
             <CalendarDays size={16} />
             {t('dash.see_schedule')}
           </a>
-          <PortalRobot mode="hide" />
+          <PortalRobot mode="hide" ai={canUseAi(profile.role)} />
         </div>
+        <CollegeFooter />
       </AppShell>
     )
   }
@@ -340,8 +344,9 @@ export default async function DashboardPage() {
             <GraduationCap size={16} />
             {t('dash.open_journal')}
           </a>
-          <PortalRobot mode="hide" />
+          <PortalRobot mode="hide" ai={canUseAi(profile.role)} />
         </div>
+        <CollegeFooter />
       </AppShell>
     )
   }
@@ -412,8 +417,9 @@ export default async function DashboardPage() {
             )}
           </div>
         </div>
-        <PortalRobot mode="hide" />
+        <PortalRobot mode="hide" ai={canUseAi(profile.role)} />
         </div>
+      <CollegeFooter />
     </AppShell>
   )
 }

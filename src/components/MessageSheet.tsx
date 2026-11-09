@@ -3,7 +3,7 @@
 import { useIsClient } from '@/lib/useIsClient'
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { Reply, Copy, Trash2, Plus } from 'lucide-react'
+import { Reply, Copy, Trash2, Plus, Forward, Pin, PinOff, Star, StarOff, Info, CheckSquare } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
 
 const EMOJIS = ['👍', '❤️', '🔥', '😂', '😮', '🙏']
@@ -17,6 +17,8 @@ const CSS = `
 .ms-bar{animation:msBar .24s cubic-bezier(.16,1,.3,1) both}
 .ms-emoji{animation:msEmoji .32s cubic-bezier(.16,1,.3,1) both}
 .ms-card{animation:msCard .24s cubic-bezier(.16,1,.3,1) .04s both}
+@keyframes msgFlash{0%,100%{box-shadow:0 0 0 0 transparent}25%,60%{box-shadow:0 0 0 4px color-mix(in srgb,var(--color-primary) 45%,transparent)}}
+.msg-flash .msg-press{animation:msgFlash 1.5s ease both}
 @media (hover:none){.msg-press{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}}
 @media (prefers-reduced-motion:reduce){.ms-overlay,.ms-bar,.ms-emoji,.ms-card{animation:none!important}}
 `
@@ -90,6 +92,14 @@ type Props = {
   onDelete: () => void
   onMore: () => void
   onClose: () => void
+  // как в WhatsApp (необязательные: чат подключает, что умеет)
+  onForward?: () => void
+  onPin?: () => void
+  pinned?: boolean
+  onStar?: () => void
+  starred?: boolean
+  onInfo?: () => void
+  onSelect?: () => void
 }
 
 type Row = { key: string; label: string; Icon: typeof Reply; run: () => void; danger: boolean }
@@ -99,6 +109,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, Ma
 export default function MessageSheet({
   open, rect, mine, myReactions, canCopy, canDelete,
   onReact, onReply, onCopy, onDelete, onMore, onClose,
+  onForward, onPin, pinned, onStar, starred, onInfo, onSelect,
 }: Props) {
   const { t } = useI18n()
   const mounted = useIsClient()
@@ -116,14 +127,23 @@ export default function MessageSheet({
     const vh = window.innerHeight
     const barW = Math.min(332, vw - 24)
     const barH = 52
-    const cardW = 208
+    const cardW = 236
 
+    // порядок как в WhatsApp: ответить, скопировать, переслать, закрепить, избранное, данные, выбрать, удалить
+    const opt = (cond: unknown, row: Row) => (cond ? [row] : [])
     const rows: Row[] = [
       { key: 'reply', label: t('adm.80'), Icon: Reply, run: onReply, danger: false },
-      ...(canCopy ? [{ key: 'copy', label: t('msg.89'), Icon: Copy, run: onCopy, danger: false }] : []),
-      ...(canDelete ? [{ key: 'del', label: t('msg.27'), Icon: Trash2, run: onDelete, danger: true }] : []),
+      ...opt(canCopy, { key: 'copy', label: t('msg.89'), Icon: Copy, run: onCopy, danger: false }),
+      ...opt(onForward, { key: 'fwd', label: t('chat.forward'), Icon: Forward, run: onForward!, danger: false }),
+      ...opt(onPin, { key: 'pin', label: t(pinned ? 'chat.unpin' : 'chat.pin'), Icon: pinned ? PinOff : Pin, run: onPin!, danger: false }),
+      ...opt(onStar, { key: 'star', label: t(starred ? 'chat.unstar' : 'chat.star'), Icon: starred ? StarOff : Star, run: onStar!, danger: false }),
+      ...opt(onInfo, { key: 'info', label: t('chat.info'), Icon: Info, run: onInfo!, danger: false }),
+      ...opt(onSelect, { key: 'sel', label: t('chat.select'), Icon: CheckSquare, run: onSelect!, danger: false }),
+      ...opt(canDelete, { key: 'del', label: t('msg.27'), Icon: Trash2, run: onDelete, danger: true }),
     ]
-    const cardH = rows.length * 46 + 8
+    // много пунктов — строки чуть ниже, чтобы меню влезало на телефон
+    const rowH = rows.length > 5 ? 42 : 46
+    const cardH = rows.length * rowH + 8
 
     const barAbove = rect.top > barH + 24
     const barLeft = clamp(mine ? rect.right - barW : rect.left, 12, vw - barW - 12)
@@ -203,7 +223,7 @@ export default function MessageSheet({
               onClick={r.run}
               className="flex w-full items-center gap-3 px-4 text-left text-sm font-medium"
               style={{
-                height: 46,
+                height: rowH,
                 color: r.danger ? '#ef4444' : 'var(--color-ink)',
                 borderTop: i ? '1px solid var(--color-border)' : 'none',
               }}

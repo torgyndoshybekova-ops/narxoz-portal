@@ -7,6 +7,7 @@ import { useI18n } from '@/lib/i18n/client'
 import { notify } from '@/lib/notify'
 import Logo from '@/components/Logo'
 import LockLoader, { MiniLocks, type LockState } from '@/components/LockLoader'
+import { safeInternalPath } from '@/lib/safePath'
 
 type State =
   | { kind: 'loading' }
@@ -15,7 +16,11 @@ type State =
   | { kind: 'error'; text: string }
 
 // куда вернуться после кода: только внутренние адреса портала
-const safeNext = (n: string | null) => (n && n.startsWith('/') && !n.startsWith('//') && !n.startsWith('/mfa') ? n : '/dashboard')
+// куда вернуться после кода: только внутренний путь (не «/\чужой-сайт») и не снова /mfa
+const safeNext = (n: string | null) => {
+  const p = safeInternalPath(n)
+  return p.startsWith('/mfa') ? '/dashboard' : p
+}
 
 // Второй шаг входа: код из приложения-аутентификатора (TOTP). Нет приложения — сначала настройка по QR.
 export default function MfaView({ required, next, optional }: { required: boolean; next: string | null; optional: boolean }) {

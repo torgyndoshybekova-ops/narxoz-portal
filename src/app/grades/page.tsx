@@ -54,11 +54,15 @@ export default async function GradesPage({
 
   // ===== СТУДЕНТ =====
   if (profile.role === 'student') {
-    const { data: grades } = await supabase
-      .from('grades')
-      .select('*, subjects(name), profiles!grades_teacher_id_fkey(full_name)')
-      .eq('student_id', user.id)
-      .order('lesson_date', { ascending: true })
+    // оценки и итоговые — разом, а не по очереди
+    const [{ data: grades }, { data: finals }] = await Promise.all([
+      supabase
+        .from('grades')
+        .select('*, subjects(name), profiles!grades_teacher_id_fkey(full_name)')
+        .eq('student_id', user.id)
+        .order('lesson_date', { ascending: true }),
+      supabase.from('final_grades').select('value').eq('student_id', user.id).in('period_type', ['semester', 'year']),
+    ])
 
 
     const gradeCount = grades?.length || 0
@@ -66,11 +70,6 @@ export default async function GradesPage({
     const gpa = averageGpa(values)
     // Красный диплом считается по итоговым оценкам (семестр/год). Пока их нет —
     // прогноз по среднему за каждый предмет, а не по отдельным отметкам на парах.
-    const { data: finals } = await supabase
-      .from('final_grades')
-      .select('value')
-      .eq('student_id', user.id)
-      .in('period_type', ['semester', 'year'])
     const subjAvg: Record<string, number[]> = {}
     for (const g of grades || []) (subjAvg[g.subject_id] ||= []).push(Number(g.value))
     const honorsBase = finals?.length

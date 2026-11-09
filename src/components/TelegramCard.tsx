@@ -16,8 +16,10 @@ export type TgLink = {
   quiet_from: string | null
   quiet_to: string | null
   muted: string[]
+  lang?: 'ru' | 'kk' | 'en'
 }
 const CATS = ['study', 'homework', 'messages', 'events', 'services', 'other'] as const
+const TG_LANGS = [['ru', 'Русский'], ['kk', 'Қазақша'], ['en', 'English']] as const
 const surface = { borderColor: 'var(--color-border)', background: 'var(--color-surface)' }
 
 function Switch({ on, onChange, label, hint, disabled }: { on: boolean; onChange: (v: boolean) => void; label: string; hint?: string; disabled?: boolean }) {
@@ -45,7 +47,7 @@ function Switch({ on, onChange, label, hint, disabled }: { on: boolean; onChange
 
 // Подключение Telegram-бота и настройки уведомлений. Привязка — одноразовой ссылкой t.me/<бот>?start=<код>.
 export default function TelegramCard({ userId, bot, initial }: { userId: string; bot: string | null; initial: TgLink | null }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [link, setLink] = useState<TgLink | null>(initial)
   const [busy, setBusy] = useState(false)
   const [waitUrl, setWaitUrl] = useState<string | null>(null)
@@ -59,7 +61,9 @@ export default function TelegramCard({ userId, bot, initial }: { userId: string;
     if (!bot) return
     setBusy(true)
     const supabase = createClient()
-    const { data: code, error } = await supabase.rpc('telegram_link_start')
+    // язык портала → язык бота; старая база без параметра — подключаем без него (будет русский)
+    let { data: code, error } = await supabase.rpc('telegram_link_start', { p_lang: lang })
+    if (error && /function|schema cache|PGRST202/i.test(error.message)) ({ data: code, error } = await supabase.rpc('telegram_link_start'))
     setBusy(false)
     if (error || !code) return notifyError(dbMsg(error?.message || '', t))
     const url = `https://t.me/${bot}?start=${code}`
@@ -69,7 +73,7 @@ export default function TelegramCard({ userId, bot, initial }: { userId: string;
     const started = Date.now()
     if (poll.current) clearInterval(poll.current)
     poll.current = setInterval(async () => {
-      const { data } = await supabase.from('telegram_links').select('username, enabled, detailed, morning, reminders, quiet_from, quiet_to, muted').eq('user_id', userId).maybeSingle()
+      const { data } = await supabase.from('telegram_links').select('username, enabled, detailed, morning, reminders, quiet_from, quiet_to, muted, lang').eq('user_id', userId).maybeSingle()
       if (data) {
         clearInterval(poll.current!)
         setLink(data as TgLink)
@@ -162,6 +166,29 @@ export default function TelegramCard({ userId, bot, initial }: { userId: string;
                 <input type="time" value={link.quiet_to!.slice(0, 5)} onChange={(e) => e.target.value && save({ quiet_to: e.target.value })} className="rounded-md border px-2 py-1.5" style={surface} aria-label={t('tg.quiet')} />
               </div>
             )}
+          </div>
+          {/* язык бота и уведомлений */}
+          <div className="py-3">
+            <p className="text-sm font-medium">{t('tg.lang')}</p>
+            <p className="mb-2 mt-0.5 text-xs text-gray-500">{t('tg.lang_hint')}</p>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('tg.lang')}>
+              {TG_LANGS.map(([code, name]) => {
+                const on = (link.lang ?? 'ru') === code
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => !on && save({ lang: code })}
+                    className="rounded-full border px-3 py-1.5 text-sm font-medium transition-colors"
+                    style={on ? { background: '#229ED9', borderColor: '#229ED9', color: '#fff' } : { borderColor: 'var(--color-border)', color: 'var(--color-gray-500, #6B6760)' }}
+                  >
+                    {name}
+                  </button>
+                )
+              })}
+            </div>
           </div>
           <div className="py-3">
             <p className="mb-2 text-sm font-medium">{t('tg.cats')}</p>

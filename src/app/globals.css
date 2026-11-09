@@ -1,5 +1,32 @@
 @import "tailwindcss";
 
+/* Шрифты лежат в проекте (public/fonts, лицензия OFL), без Google Fonts: сборка и офлайн-режим
+   не зависят от интернета. Браузер качает только нужные наборы: латиница, кириллица и
+   расширенная кириллица — в ней казахские ә, ғ, қ, ң, ө, ұ, ү, һ. */
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('/fonts/inter-cyrillic-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F; }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('/fonts/inter-cyrillic-wght-normal.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('/fonts/inter-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Space Grotesk'; font-style: normal; font-weight: 300 700; font-display: swap;
+  src: url('/fonts/space-grotesk-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Space Grotesk'; font-style: normal; font-weight: 300 700; font-display: swap;
+  src: url('/fonts/space-grotesk-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+:root {
+  --font-inter: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* в Space Grotesk нет кириллицы — русские и казахские буквы заголовков берутся из Inter */
+  --font-space-grotesk: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+}
+
 @theme {
   --color-primary: #C41230;
   --color-primary-dark: #8F0D22;
@@ -618,6 +645,18 @@ html[data-theme='dark'] .ai-warn { --ai-c: #fb923c; --ai-bg: rgba(249, 115, 22, 
 .intro-link { animation: intro-step .6s cubic-bezier(.2,.8,.2,1) both, intro-glow 2.6s ease-in-out 1.8s infinite; }
 .intro-arrow { display: inline-block; animation: intro-arrow 1.4s ease-in-out infinite; }
 .intro-scroll { scrollbar-width: thin; }
+/* заставка по логотипу всегда светлая: в тёмной теме карточки не темнеют (иначе пропадают заголовки) */
+html[data-theme='dark'] .intro-layer .bg-white { background-color: #fff; }
+.intro-contact { transition: color .15s ease; }
+.intro-contact:hover { color: #CC222D; }
+.intro-social { transition: color .15s ease, border-color .15s ease, transform .15s ease; }
+/* подвал на главной портала (CollegeFooter) — следует теме */
+.college-footer { border-color: var(--color-border); color: color-mix(in srgb, var(--color-ink) 55%, transparent); }
+.college-footer-link { transition: color .15s ease; }
+.college-footer-link:hover { color: var(--color-primary); }
+.college-footer-social { border-color: var(--color-border); color: color-mix(in srgb, var(--color-ink) 65%, transparent); transition: color .15s ease, border-color .15s ease, transform .15s ease; }
+.college-footer-social:hover { color: var(--color-primary); border-color: var(--color-primary); transform: translateY(-2px); }
+.intro-social:hover { color: #CC222D; border-color: #CC222D; transform: translateY(-2px); }
 @media (prefers-reduced-motion: reduce) {
   .intro-step, .intro-icon, .intro-num, .intro-link, .intro-arrow { animation: none !important; }
 }
@@ -1201,6 +1240,25 @@ html.intro-covered body > *:not(.intro-layer) { visibility: hidden; }
 .robo-bubble::after { content: ''; position: absolute; left: 50%; top: 100%; transform: translateX(-50%); border: 6px solid transparent; border-top-color: var(--color-surface); }
 @keyframes robo-say { 0% { opacity: 0; transform: translate(-50%, calc(-100% + 6px)) scale(.9); } 12%, 85% { opacity: 1; transform: translate(-50%, -100%) scale(1); } 100% { opacity: 0; transform: translate(-50%, calc(-100% - 4px)); } }
 
+/* пузырь «Нужна помощь?» с кнопками */
+.robo-help { position: fixed; z-index: 71; width: min(300px, calc(100vw - 24px)); transform: translate(-50%, -100%); padding: 14px 14px 12px; border-radius: 18px; text-align: left;
+  background: var(--color-surface); color: var(--color-ink); border: 1px solid var(--color-border); box-shadow: 0 14px 36px rgba(0,0,0,.18);
+  transform-origin: 50% 100%; animation: robo-help-in .35s cubic-bezier(.3,1.5,.5,1) both; }
+.robo-help[data-below] { transform: translate(-50%, 0); transform-origin: 50% 0; }
+.robo-help::after { content: ''; position: absolute; left: 50%; top: 100%; transform: translateX(-50%); border: 8px solid transparent; border-top-color: var(--color-surface); }
+.robo-help[data-below]::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--color-surface); }
+@keyframes robo-help-in { from { opacity: 0; scale: .8; } }
+.robo-help-q { font-weight: 700; font-size: 15px; }
+.robo-help-d { margin-top: 3px; font-size: 12.5px; line-height: 1.45; color: color-mix(in srgb, var(--color-ink) 62%, transparent); }
+.robo-help-row { margin-top: 11px; display: flex; gap: 8px; }
+.robo-help-yes, .robo-help-no { min-height: 38px; border-radius: 12px; font-size: 13px; font-weight: 600; padding: 0 11px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  transition: transform .12s ease, box-shadow .12s ease, background-color .15s ease; }
+.robo-help-yes { flex: 1; color: #fff; background: var(--color-primary); box-shadow: 0 3px 0 color-mix(in srgb, var(--color-primary) 60%, #000); }
+.robo-help-yes:active { transform: translateY(2px); box-shadow: 0 1px 0 color-mix(in srgb, var(--color-primary) 60%, #000); }
+.robo-help-no { color: var(--color-ink); background: var(--color-bg); border: 1px solid var(--color-border); }
+.robo-help-no:hover { background: color-mix(in srgb, var(--color-ink) 6%, var(--color-bg)); }
+.robo-help-yes:focus-visible, .robo-help-no:focus-visible { outline: 3px solid color-mix(in srgb, var(--color-primary) 35%, transparent); outline-offset: 2px; }
+
 @media (max-width: 640px) { .robo-svg { width: 68px; height: 91px; } }
 @media (prefers-reduced-motion: reduce) { .robo { display: none; } }
 html[data-anim='off'] .robo { display: none; }
@@ -1250,25 +1308,61 @@ html[data-anim='off'] .robo { display: none; }
 /* тень-подложка вместо фильтра drop-shadow на каждом кадре — так плавнее на телефоне */
 .robo-hide .robo-svg, .robo-stroll .robo-svg { filter: none; }
 
-/* ===== Серия дней (как в Duolingo): огонь, робот болеет за тебя, неделя ===== */
+/* ===== Огонёк-персонаж серии (StreakFlame) ===== */
+.sf { display: inline-block; flex-shrink: 0; line-height: 0; }
+.sf svg { display: block; overflow: visible; }
+.sf-body, .sf-inner, .sf-eyes, .sf-glow { transform-box: fill-box; }
+.sf-body { transform-origin: 50% 100%; animation: sf-sway 2.4s ease-in-out infinite; }
+.sf-inner { transform-origin: 50% 100%; animation: sf-flick .9s ease-in-out infinite alternate; }
+.sf-eyes { transform-origin: 50% 50%; animation: sf-blink 4.2s ease-in-out infinite; }
+.sf-glow { transform-origin: 50% 50%; animation: sf-glow 1.8s ease-in-out infinite alternate; }
+@keyframes sf-sway { 0%, 100% { transform: scale(1, 1) rotate(-2deg); } 50% { transform: scale(.97, 1.04) rotate(2deg); } }
+@keyframes sf-flick { from { transform: scale(1, 1); } to { transform: scale(1.06, .94); } }
+@keyframes sf-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes sf-glow { from { opacity: .6; transform: scale(.94); } to { opacity: 1; transform: scale(1.06); } }
+/* радуется: подпрыгивает с приседанием, как желе */
+.sf-cheer svg { transform-origin: 50% 100%; animation: sf-hop .8s cubic-bezier(.4,0,.3,1) infinite; }
+@keyframes sf-hop {
+  0%, 100% { transform: translateY(0) scale(1.08, .92); }
+  35% { transform: translateY(-16%) scale(.93, 1.08); }
+  65% { transform: translateY(0) scale(1.12, .88); }
+  82% { transform: translateY(0) scale(.98, 1.02); }
+}
+/* спит: медленно дышит, «z» всплывают */
+.sf-sleep .sf-body { animation: sf-breathe 3.2s ease-in-out infinite; }
+@keyframes sf-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.03, .97); } }
+.sf-z text { animation: sf-z 2.6s ease-in-out infinite; }
+.sf-z text:nth-child(2) { animation-delay: 1.3s; }
+@keyframes sf-z { 0% { opacity: 0; transform: translateY(6px); } 30%, 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
+/* вспышка: из маленькой искры — большой огонь с отскоком */
+.sf-ignite { transform-origin: 50% 100%; animation: sf-ignite .9s cubic-bezier(.3,1.5,.5,1) var(--sf-delay, 0s) both; }
+@keyframes sf-ignite {
+  0% { opacity: 0; transform: scale(.12) translateY(30%); }
+  30% { opacity: 1; transform: scale(.5, .7); }
+  60% { transform: scale(1.14, .9); }
+  80% { transform: scale(.94, 1.06); }
+  100% { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .sf *, .sf, .sf svg { animation: none !important; } }
+
+/* ===== Серия дней — экран-праздник как в Duolingo (StreakCelebration) =====
+   Таймлайн: .2с огонёк вспыхивает · .3с старое число · 1.15с число «перещёлкивается» + вспышка
+   · 1.7с сегодняшний кружок заливается · 2.15с галочка · 2.3с текст и кнопка */
 .stc { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 16px;
-  background: color-mix(in srgb, var(--color-surface) 94%, transparent); backdrop-filter: blur(6px); animation: stc-in .35s ease both; }
+  background: color-mix(in srgb, var(--color-surface) 95%, transparent); backdrop-filter: blur(6px); animation: stc-in .35s ease both; }
 .stc[data-leaving] { animation: stc-out .3s ease both; }
 @keyframes stc-in { from { opacity: 0; } }
 @keyframes stc-out { to { opacity: 0; transform: scale(1.02); } }
 .stc-glow { position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(circle at 50% 34%, rgba(249,115,22,.22), transparent 42%), radial-gradient(circle at 50% 40%, rgba(200,50,59,.14), transparent 60%); }
+  background: radial-gradient(circle at 50% 32%, rgba(255,138,26,.24), transparent 40%), radial-gradient(circle at 50% 42%, rgba(232,69,44,.12), transparent 62%); }
 .stc-card { position: relative; width: 100%; max-width: 380px; text-align: center; display: flex; flex-direction: column; align-items: center; }
-.stc-stage { position: relative; width: 230px; height: 190px; }
-.stc-flame { position: absolute; left: 22px; bottom: 6px; width: 132px; height: 160px; transform-origin: 50% 100%;
-  filter: drop-shadow(0 10px 22px rgba(249,115,22,.35)); animation: stc-pop .7s cubic-bezier(.3,1.6,.5,1) both, stc-flick 1.6s ease-in-out .7s infinite; }
-.stc-flame-in { transform-origin: 50% 100%; transform-box: fill-box; animation: stc-flick 1.1s ease-in-out infinite reverse; }
-@keyframes stc-pop { from { transform: scale(.2); opacity: 0; } }
-@keyframes stc-flick { 0%,100% { transform: scale(1,1) rotate(-1.5deg); } 50% { transform: scale(.96,1.05) rotate(1.5deg); } }
-/* робот стоит рядом с огнём, подпрыгивает и машет обеими руками */
-.stc-robo { position: absolute; right: 0; bottom: 0; width: 96px; height: 128px; z-index: 1; animation: stc-robo-in .6s cubic-bezier(.3,1.4,.5,1) .25s both; }
-.stc-robo .robo-svg { width: 96px; height: 128px; }
-@keyframes stc-robo-in { from { transform: translate3d(40px, 20px, 0); opacity: 0; } }
+
+/* огонёк в центре, робот болеет рядом */
+.stc-stage { position: relative; width: 260px; height: 176px; display: flex; align-items: flex-end; justify-content: center; }
+.stc-stage .sf-cheer svg { animation-delay: 1.15s; } /* прыгать начинает вместе с новым числом */
+.stc-robo { position: absolute; right: 2px; bottom: 0; width: 66px; height: 88px; z-index: 1; animation: stc-robo-in .6s cubic-bezier(.3,1.4,.5,1) 1.2s both; }
+.stc-robo .robo-svg { width: 66px; height: 88px; }
+@keyframes stc-robo-in { from { transform: translate3d(30px, 14px, 0); opacity: 0; } }
 .robo[data-state='cheer'] .robo-torso { animation: stc-jump .55s cubic-bezier(.3,.6,.4,1) infinite alternate; }
 .robo[data-state='cheer'] .robo-leg { animation: stc-legs .55s ease-in-out infinite alternate; }
 .robo[data-state='cheer'] .robo-arm-r { animation: stc-arm-r .45s ease-in-out infinite alternate; }
@@ -1280,36 +1374,62 @@ html[data-anim='off'] .robo { display: none; }
 @keyframes stc-legs { from { transform: rotate(0); } to { transform: rotate(6deg); } }
 @keyframes stc-arm-r { from { transform: rotate(-150deg); } to { transform: rotate(-120deg); } }
 @keyframes stc-arm-l { from { transform: rotate(150deg); } to { transform: rotate(120deg); } }
-.stc-num { height: 76px; overflow: hidden; margin-top: 4px; }
-.stc-digit { display: block; font-family: var(--font-display); font-size: 68px; line-height: 76px; font-weight: 800;
-  background: linear-gradient(180deg, #F97316, #C8323B); -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: stc-roll .5s cubic-bezier(.3,1.4,.5,1) both; }
-@keyframes stc-roll { from { transform: translateY(70%); opacity: 0; } }
-.stc-label { margin-top: -2px; font-size: 18px; font-weight: 700; color: #EA580C; }
-.stc-week { margin-top: 18px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; width: 100%; padding: 14px 12px; border-radius: 16px;
-  border: 1px solid var(--color-border); background: var(--color-surface); }
-.stc-day { display: flex; flex-direction: column; align-items: center; gap: 5px; }
-.stc-dot { width: 30px; height: 30px; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: #fff;
-  border: 2px solid var(--color-border); background: var(--color-bg); transition: background .3s, border-color .3s; }
-.stc-dot[data-on] { background: linear-gradient(160deg, #FB923C, #EA580C); border-color: #EA580C; }
-.stc-day[data-today] .stc-dot[data-on] { animation: stc-today .6s cubic-bezier(.3,1.8,.5,1) both; box-shadow: 0 0 0 5px rgba(249,115,22,.18); }
-@keyframes stc-today { 0% { transform: scale(.4); } 70% { transform: scale(1.18); } 100% { transform: scale(1); } }
-.stc-dname { font-size: 11px; color: #9CA3AF; font-weight: 600; }
-.stc-day[data-today] .stc-dname { color: #EA580C; }
-.stc-msg { margin-top: 16px; font-size: 15px; font-weight: 600; }
-.stc-next { margin-top: 4px; font-size: 13px; color: #9CA3AF; }
-.stc-btn { margin-top: 20px; width: 100%; min-height: 50px; border-radius: 14px; font-weight: 700; font-size: 15px; letter-spacing: .02em; color: #fff;
-  background: var(--color-primary); box-shadow: 0 4px 0 #8E0C22; transition: transform .1s, box-shadow .1s; }
-.stc-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #8E0C22; }
-.stc-sparks { position: absolute; left: 50%; top: 32%; width: 0; height: 0; pointer-events: none; }
-.stc-sparks i { position: absolute; width: 8px; height: 8px; border-radius: 2px; background: #FBBF24; opacity: 0;
-  transform: rotate(var(--a)) translateY(0); animation: stc-spark 1.1s ease-out calc(.35s + var(--d)) both; }
-.stc-sparks i:nth-child(3n) { background: #C8323B; }
-.stc-sparks i:nth-child(3n+1) { background: #F97316; border-radius: 99px; }
-@keyframes stc-spark { 0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-150px) scale(.4); } }
-@media (prefers-reduced-motion: reduce) { .stc *, .stc { animation: none !important; } }
+
+/* число-счётчик: старое уезжает вверх, новое выпрыгивает снизу со вспышкой */
+.stc-num { position: relative; height: 84px; width: 100%; margin-top: 2px; }
+.stc-old, .stc-new { position: absolute; inset: 0; display: block; font-family: var(--font-display); font-size: 76px; line-height: 84px; font-weight: 800;
+  color: #FF7A1A; text-shadow: 0 4px 0 #D9480F; font-variant-numeric: tabular-nums; }
+.stc-old { animation: stc-num-in .35s ease .3s both, stc-num-out .38s cubic-bezier(.5,0,.8,.4) 1.15s forwards; }
+.stc-new { animation: stc-num-pop .65s cubic-bezier(.3,1.6,.5,1) 1.22s both; }
+@keyframes stc-num-in { from { opacity: 0; transform: translateY(14px); } }
+@keyframes stc-num-out { to { opacity: 0; transform: translateY(-70%) scale(.7); } }
+@keyframes stc-num-pop { 0% { opacity: 0; transform: translateY(55%) scale(.4); } 55% { opacity: 1; transform: translateY(-6%) scale(1.25); } 100% { opacity: 1; transform: none; } }
+.stc-ring { position: absolute; left: 50%; top: 50%; width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 999px; border: 6px solid #FFB020;
+  opacity: 0; pointer-events: none; animation: stc-ring .7s ease-out 1.22s both; }
+@keyframes stc-ring { 0% { opacity: .9; transform: scale(.3); } 100% { opacity: 0; transform: scale(2.1); border-width: 1px; } }
+.stc-sparks { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.stc-sparks i { position: absolute; width: 8px; height: 8px; border-radius: 2px; background: #FFB020; opacity: 0;
+  transform: rotate(var(--a)) translateY(0); animation: stc-spark .9s ease-out calc(1.22s + var(--d)) both; }
+.stc-sparks i:nth-child(3n) { background: #E8452C; }
+.stc-sparks i:nth-child(3n+1) { background: #FF7A1A; border-radius: 99px; }
+@keyframes stc-spark { 0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-120px) scale(.4); } }
+.stc-label { font-size: 20px; font-weight: 800; color: #FF7A1A; animation: stc-num-in .35s ease .45s both; }
+
+/* неделя: прошлые дни уже с галочками, сегодняшний кружок заливается снизу и получает галочку */
+.stc-week { margin-top: 18px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; width: 100%; padding: 14px 10px 12px; border-radius: 18px;
+  background: var(--color-surface); border: 2px solid var(--color-border); animation: stc-num-in .4s ease .6s both; }
+.stc-day { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.stc-dname { font-size: 11px; color: #9CA3AF; font-weight: 700; }
+.stc-day[data-today] .stc-dname { color: #FF7A1A; }
+.stc-dot { position: relative; overflow: hidden; width: 32px; height: 32px; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: #fff;
+  background: var(--color-bg); border: 2px solid var(--color-border); }
+.stc-dot[data-on] { background: linear-gradient(160deg, #FFB020, #FF7A1A); border-color: #FF7A1A; }
+.stc-day[data-today] .stc-dot { border-color: #FF7A1A; animation: stc-dot-bump .5s cubic-bezier(.3,1.8,.5,1) 2.1s both; }
+.stc-fill { position: absolute; inset: 0; background: linear-gradient(160deg, #FFB020, #FF7A1A); transform-origin: 50% 100%; transform: scaleY(0);
+  animation: stc-fill .5s cubic-bezier(.5,0,.3,1) 1.65s forwards; }
+.stc-fill::after { content: ''; position: absolute; left: -20%; right: -20%; top: -5px; height: 10px; border-radius: 50%; background: #FFB020; } /* «волна» сверху */
+@keyframes stc-fill { to { transform: scaleY(1.15); } }
+.stc-check { position: relative; animation: stc-check .45s cubic-bezier(.3,1.8,.5,1) 2.12s both; }
+@keyframes stc-check { from { opacity: 0; transform: scale(0) rotate(-30deg); } }
+@keyframes stc-dot-bump { 0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,122,26,.5); } 50% { transform: scale(1.2); } 100% { transform: scale(1); box-shadow: 0 0 0 7px rgba(255,122,26,0); } }
+
+.stc-msg { margin-top: 16px; font-size: 15px; font-weight: 700; animation: stc-num-in .35s ease 2.3s both; }
+.stc-next { margin-top: 4px; font-size: 13px; color: #9CA3AF; animation: stc-num-in .35s ease 2.4s both; }
+.stc-btn { margin-top: 20px; width: 100%; min-height: 52px; border-radius: 16px; font-weight: 800; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; color: #fff;
+  background: #FF7A1A; box-shadow: 0 4px 0 #D9480F; transition: transform .1s ease, box-shadow .1s ease; animation: stc-num-in .35s ease 2.5s both; }
+.stc-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #D9480F; }
+.stc-btn:focus { outline: none; }
+.stc-btn:focus-visible { outline: 3px solid rgba(255,122,26,.4); outline-offset: 3px; }
+
+/* без анимаций: сразу итог — новое число, залитый день */
+@media (prefers-reduced-motion: reduce) {
+  .stc *, .stc { animation: none !important; }
+  .stc-old, .stc-ring, .stc-sparks { display: none; }
+  .stc-fill { transform: scaleY(1.15); }
+}
 html[data-anim='off'] .stc *, html[data-anim='off'] .stc { animation: none !important; }
-html[data-anim='off'] .stc-flame { left: 49px; }
+html[data-anim='off'] .stc-old, html[data-anim='off'] .stc-ring, html[data-anim='off'] .stc-sparks { display: none; }
+html[data-anim='off'] .stc-fill { transform: scaleY(1.15); }
 
 /* ===== Анонсы ===== */
 .ann-card { border-radius: 16px; border: 1px solid var(--color-border); background: var(--color-surface); padding: 14px 16px; position: relative; overflow: hidden; }
@@ -1321,3 +1441,77 @@ html[data-anim='off'] .stc-flame { left: 49px; }
 /* ===== Установка приложения (PWA) ===== */
 .pwa-step { width: 20px; height: 20px; flex-shrink: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; background: var(--color-primary); }
 @media (display-mode: standalone) { body { overscroll-behavior-y: none; } }
+
+/* ===== Заставка NC при первом заходе (SplashIntro) ===== */
+/* Таймлайн: 0.1–2.6с прыжки N и C · 2.1–3.2с надпись · 3.35с N растягивается · 4.05–4.45с исчезает */
+.nx-splash { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 35%, #D0183A 0%, #C41230 45%, #8E0C22 100%); color: #fff; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; user-select: none;
+  /* в конце сам скрывается и перестаёт ловить клики — даже если JS не загрузился */
+  animation: nx-bg-out .4s ease 4.05s both; }
+.nx-splash.is-skip { animation: nx-bg-out .3s ease both; }
+html[data-splash='skip'] .nx-splash { display: none; }
+@keyframes nx-bg-out { to { opacity: 0; visibility: hidden; } }
+
+.nx-sp-stage { --h: min(30vw, 180px); display: flex; flex-direction: column; align-items: center; }
+.nx-sp-logo { display: flex; align-items: flex-end; gap: calc(var(--h) * .07); height: var(--h); }
+.nx-sp-n-out, .nx-sp-n { width: calc(var(--h) * .96); height: var(--h); }
+.nx-sp-c-out, .nx-sp-c { width: calc(var(--h) * .91); height: var(--h); }
+.nx-sp-n svg, .nx-sp-c svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.nx-sp-n, .nx-sp-c { transform-origin: 50% 100%; will-change: transform; }
+.nx-sp-n { animation: nx-n 2.5s cubic-bezier(.4,0,.3,1) .1s both; }
+.nx-sp-c { animation: nx-c 2.5s cubic-bezier(.4,0,.3,1) .1s both; }
+
+/* N: падает сверху, два прыжка-желе к C, удар, потом получает «ответ» от C */
+@keyframes nx-n {
+  0%   { transform: translate(-46%, -150%) scale(.9, 1.15); opacity: 0; }
+  5%   { opacity: 1; }
+  11%  { transform: translate(-46%, 0) scale(1, 1); }
+  15%  { transform: translate(-46%, 0) scale(1.22, .76); }
+  20%  { transform: translate(-40%, 0) scale(.94, 1.06); }
+  27%  { transform: translate(-30%, -26%) scale(.86, 1.16); }
+  33%  { transform: translate(-22%, 0) scale(1.2, .8); }
+  37%  { transform: translate(-22%, 0) scale(.96, 1.04); }
+  41%  { transform: translate(-20%, 0) scale(1.14, .84); }
+  46%  { transform: translate(-8%, -20%) scale(.88, 1.14); }
+  51%  { transform: translate(2%, 0) scale(1.22, .8); }
+  56%  { transform: translate(-1%, 0) scale(.94, 1.07); }
+  61%  { transform: translate(0, 0) scale(1.04, .97); }
+  66%, 75% { transform: none; }
+  79%  { transform: translate(-6%, 0) scale(1.14, .88) skewX(4deg); }
+  85%  { transform: translate(-2%, 0) scale(.95, 1.05) skewX(-2deg); }
+  91%  { transform: scale(1.02, .98); }
+  100% { transform: none; opacity: 1; }
+}
+/* C: появляется, от толчка отъезжает и дрожит, приседает и прыгает обратно — толкает N в ответ */
+@keyframes nx-c {
+  0%, 8% { transform: scale(.4); opacity: 0; }
+  14%  { transform: scale(1.12, .9); opacity: 1; }
+  19%  { transform: scale(.95, 1.05); }
+  24%, 50% { transform: none; }
+  54%  { transform: translate(16%, 0) scale(.82, 1.12) skewX(-8deg); }
+  58%  { transform: translate(20%, 0) scale(1.1, .92) skewX(4deg); }
+  63%  { transform: translate(18%, 0) scale(.97, 1.03) skewX(-1deg); }
+  67%  { transform: translate(18%, 0) scale(1.16, .84); }
+  73%  { transform: translate(8%, -24%) scale(.88, 1.14); }
+  79%  { transform: translate(0, 0) scale(1.2, .82); }
+  85%  { transform: scale(.95, 1.05); }
+  91%  { transform: scale(1.02, .98); }
+  100% { transform: none; opacity: 1; }
+}
+
+.nx-sp-word { margin-top: calc(var(--h) * .17); font-family: var(--font-inter), system-ui, sans-serif; font-weight: 700;
+  font-size: calc(var(--h) * .2); letter-spacing: .1em; line-height: 1; white-space: nowrap; display: flex; }
+.nx-sp-word span { display: inline-block; animation: nx-ch .5s cubic-bezier(.3,1.5,.5,1) both; }
+@keyframes nx-ch { from { opacity: 0; transform: translateY(70%) scale(.6); } to { opacity: 1; transform: none; } }
+
+/* финал: C и надпись уходят, N тянется вверх и разрастается на весь экран */
+.nx-sp-c-out, .nx-sp-word { animation: nx-sp-away .3s ease 3.35s both; }
+@keyframes nx-sp-away { to { opacity: 0; transform: scale(.85); } }
+.nx-sp-n-out { transform-origin: 50% 50%; will-change: transform; animation: nx-n-exit .75s 3.35s both; }
+@keyframes nx-n-exit {
+  0%   { transform: none; animation-timing-function: cubic-bezier(.4,0,.3,1); }
+  28%  { transform: scale(.88, 1.28); animation-timing-function: cubic-bezier(.4,0,.3,1); }
+  42%  { transform: scale(1.08, .96); animation-timing-function: cubic-bezier(.6,0,.85,.6); }
+  100% { transform: scale(70); }
+}

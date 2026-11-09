@@ -9,7 +9,10 @@
 //
 // Бот работает сам, без вебхука: забирает сообщения у Telegram (long polling) и раз в 2 секунды
 // отправляет новые уведомления из очереди telegram_outbox (её заполняет база, миграция 20261104000001).
+// Язык — у каждого чата свой (telegram_links.lang: ru | kk | en), тексты в scripts/bot-i18n.mjs.
 import { createClient } from '@supabase/supabase-js'
+import { tr, LANGS, LANG_NAMES, LOCALE, DAYS, COMMANDS, ABOUT, fromTgLang } from './bot-i18n.mjs'
+import { trNotifTitle, trNotifMessage } from '../src/lib/i18n/notifText.mjs'
 
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN
 const API = (process.env.TELEGRAM_API || 'https://api.telegram.org') + '/bot' + TOKEN
@@ -45,9 +48,9 @@ async function tg(method, body, timeoutMs = (POLL_TIMEOUT + 10) * 1000) {
 const clean = (s) => String(s ?? '').replace(/\s*\[\[event:[0-9a-f-]{36}\]\]/gi, '').trim()
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 // кнопка-ссылка на портал: Telegram принимает только настоящие http(s)-адреса
-const portalButton = (link) =>
+const portalButton = (link, lang = 'ru') =>
   PORTAL && /^https?:\/\//.test(PORTAL) && typeof link === 'string' && link.startsWith('/') && !link.startsWith('//')
-    ? { inline_keyboard: [[{ text: 'Открыть в портале', url: PORTAL + link }]] }
+    ? { inline_keyboard: [[{ text: tr(lang, 'open_portal'), url: PORTAL + link }]] }
     : undefined
 
 async function send(chatId, text, extra = {}) {
@@ -73,9 +76,9 @@ function almaty() {
   const wd = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 }[p.weekday]
   return { date: `${p.year}-${p.month}-${p.day}`, hm: `${p.hour}:${p.minute}`, wd }
 }
-const fmtDue = (iso) => new Date(iso).toLocaleString('ru-RU', { timeZone: 'Asia/Almaty', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
-const fmtDay = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
-const DAYS = ['', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье']
+const fmtDue = (iso, lang = 'ru') => new Date(iso).toLocaleString(LOCALE[lang] || 'ru-RU', { timeZone: 'Asia/Almaty', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+const fmtHm = (iso) => new Date(iso).toLocaleTimeString('ru-RU', { timeZone: 'Asia/Almaty', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+const fmtDay = (d, lang = 'ru') => new Date(d + 'T12:00:00Z').toLocaleDateString(LOCALE[lang] || 'ru-RU', { day: 'numeric', month: 'short' })
 const one = (v) => (Array.isArray(v) ? v[0] : v)
 
 // ---------- кто пишет боту ----------
@@ -90,21 +93,17 @@ async function linkByChat(chatId) {
     const { data: c } = await db.from('profiles').select('id, full_name, role, group_id').eq('id', p.child_id).maybeSingle()
     if (c) subject = c
   }
-  return { link: data, me: p, subject }
+  return { link: data, me: p, subject, lang: LANGS.includes(data.lang) ? data.lang : 'ru' }
 }
 // порядок «Имя Фамилия» / «Фамилия Имя» в профилях разный — обращаемся по полному имени
 const firstName = (full) => (full || '').trim()
 
-const HELP = (name) =>
-  `${name ? `Здравствуйте, ${esc(name)}! ` : ''}Я бот портала <b>Narxoz</b>.\n\n` +
-  'Сюда приходят уведомления портала: оценки, посещаемость, задания, сообщения, мероприятия, библиотека, столовая.\n\n' +
-  '/today — расписание на сегодня\n/tomorrow — на завтра\n/grades — последние оценки\n/hw — домашние задания\n/events — мероприятия\n/settings — настройки уведомлений\n/stop — отключить бота'
-const NOT_LINKED =
-  'Этот чат ещё не подключён к порталу.\n\nОткройте портал → <b>Профиль</b> → <b>Telegram</b> → «Подключить». Бот откроется сам, и уведомления начнут приходить сюда.'
+const HELP = (lang, name) => (name ? tr(lang, 'hello', { name: esc(name) }) : '') + tr(lang, 'help')
+const NOT_LINKED = (lang) => tr(lang, 'not_linked')
 
 // ---------- сводки для администрации ----------
 const LEADERS = ['admin', 'director', 'deputy', 'educator', 'registrar']
-const ROLE_RU = { admin: 'администратор', director: 'директор', deputy: 'заместитель по учебной работе', educator: 'заместитель по воспитательной работе', registrar: 'регистратор', teacher: 'преподаватель', student: 'студент', parent: 'родитель' }
+const roleName = (lang, role) => { const v = tr(lang, `role_${role}`); return v === `role_${role}` ? '' : v }
 const isLeader = (ctx) => LEADERS.includes(ctx.me.role)
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0)
 
@@ -117,14 +116,15 @@ async function staffToday(ctx, dayShift = 0) {
     db.from('lessons').select('id', { count: 'exact', head: true }).eq('day_of_week', wd),
     db.from('events').select('title, starts_at, location, emoji').gte('starts_at', `${day}T00:00:00+05:00`).lt('starts_at', `${day}T23:59:59+05:00`).order('starts_at'),
   ])
+  const L = ctx.lang
   return (
-    `<b>${dayShift ? 'Завтра' : 'Сегодня'}, ${DAYS[wd]}</b> · колледж\n` +
-    `Пар по расписанию: <b>${lessons || 0}</b>\n` +
-    (ev?.length ? '\nМероприятия:\n' + ev.map((e) => `• ${fmtDue(e.starts_at).slice(-5)} ${e.emoji || '🎉'} ${esc(e.title)}${e.location ? ` · ${esc(e.location)}` : ''}`).join('\n') : '\nМероприятий нет.')
+    `<b>${tr(L, dayShift ? 'tomorrow' : 'today')}, ${DAYS[L][wd]}</b> · ${tr(L, 'college')}\n` +
+    tr(L, 'lessons_count', { n: lessons || 0 }) + '\n' +
+    (ev?.length ? `\n${tr(L, 'events_head')}\n` + ev.map((e) => `• ${fmtHm(e.starts_at)} ${e.emoji || '🎉'} ${esc(e.title)}${e.location ? ` · ${esc(e.location)}` : ''}`).join('\n') : `\n${tr(L, 'no_events_day')}`)
   )
 }
 
-async function staffGrades() {
+async function staffGrades(L) {
   const since = new Date(Date.now() - 7 * 86400000).toLocaleDateString('en-CA', { timeZone: 'Asia/Almaty' })
   const [{ data: g }, { data: att }] = await Promise.all([
     db.from('grades').select('value').gte('lesson_date', since).limit(20000),
@@ -135,26 +135,27 @@ async function staffGrades() {
   const low = vals.filter((v) => v < 50).length
   const present = (att || []).filter((x) => x.status !== 'absent').length
   return (
-    '<b>Колледж за 7 дней</b>\n' +
-    `Оценок поставлено: <b>${vals.length}</b>${avg !== null ? ` · средний балл <b>${avg}</b>` : ''}\n` +
-    `Неудовлетворительных (ниже 50): <b>${low}</b>\n` +
-    `Посещаемость: <b>${att?.length ? pct(present, att.length) + '%' : '—'}</b>${att?.length ? ` (${att.length - present} пропусков)` : ''}`
+    tr(L, 'week_head') + '\n' +
+    tr(L, 'grades_given', { n: vals.length }) + (avg !== null ? tr(L, 'avg_part', { n: avg }) : '') + '\n' +
+    tr(L, 'low', { n: low }) + '\n' +
+    tr(L, 'attendance', { v: att?.length ? pct(present, att.length) + '%' : '—' }) + (att?.length ? tr(L, 'absences', { n: att.length - present }) : '')
   )
 }
 
-async function staffHw() {
+async function staffHw(L) {
   const now = new Date()
   const week = new Date(now.getTime() + 7 * 86400000).toISOString()
   const [{ count: due }, { count: toCheck }] = await Promise.all([
     db.from('homework').select('id', { count: 'exact', head: true }).gt('due_at', now.toISOString()).lt('due_at', week),
     db.from('homework_submissions').select('id', { count: 'exact', head: true }).neq('status', 'graded'),
   ])
-  return `<b>Домашние задания</b> · колледж\nСо сроком на этой неделе: <b>${due || 0}</b>\nСданных работ ждут проверки: <b>${toCheck || 0}</b>`
+  return `${tr(L, 'hw_head_college')}\n${tr(L, 'hw_due_week', { n: due || 0 })}\n${tr(L, 'hw_to_check', { n: toCheck || 0 })}`
 }
 
 // ---------- команды ----------
 async function cmdToday(ctx, dayShift = 0) {
   if (isLeader(ctx)) return staffToday(ctx, dayShift)
+  const L = ctx.lang
   const a = almaty()
   const wd = ((a.wd - 1 + dayShift) % 7) + 1
   const s = ctx.subject
@@ -165,11 +166,20 @@ async function cmdToday(ctx, dayShift = 0) {
     .order('start_time')
   if (ctx.me.role === 'teacher') q = q.eq('teacher_subjects.teacher_id', ctx.me.id)
   else if (s.group_id) q = q.eq('teacher_subjects.group_id', s.group_id)
-  else return 'Расписание есть у студентов, родителей и преподавателей.'
+  else {
+    ctx.noLessons = true // утром такое не отправляем
+    return tr(L, 'sched_only')
+  }
   const { data, error } = await q
-  if (error) return 'Не удалось получить расписание, попробуйте позже.'
-  const head = `<b>${dayShift ? 'Завтра' : 'Сегодня'}, ${DAYS[wd]}</b>${ctx.me.role === 'parent' ? ` · ${esc(s.full_name)}` : ''}`
-  if (!data?.length) return `${head}\nПар нет 🎉`
+  if (error) {
+    ctx.noLessons = true
+    return tr(L, 'sched_err')
+  }
+  const head = `<b>${tr(L, dayShift ? 'tomorrow' : 'today')}, ${DAYS[L][wd]}</b>${ctx.me.role === 'parent' ? ` · ${esc(s.full_name)}` : ''}`
+  if (!data?.length) {
+    ctx.noLessons = true
+    return `${head}\n${tr(L, 'no_lessons')}`
+  }
   return (
     head +
     '\n' +
@@ -177,7 +187,7 @@ async function cmdToday(ctx, dayShift = 0) {
       .map((l) => {
         const ts = one(l.teacher_subjects)
         const who = ctx.me.role === 'teacher' ? one(ts?.groups)?.name : one(ts?.profiles)?.full_name
-        return `• ${l.start_time.slice(0, 5)}–${l.end_time.slice(0, 5)} <b>${esc(one(ts?.subjects)?.name || '—')}</b>${l.room ? `, ауд. ${esc(l.room)}` : ''}${who ? `\n   ${esc(who)}` : ''}`
+        return `• ${l.start_time.slice(0, 5)}–${l.end_time.slice(0, 5)} <b>${esc(one(ts?.subjects)?.name || '—')}</b>${l.room ? `, ${tr(L, 'room')} ${esc(l.room)}` : ''}${who ? `\n   ${esc(who)}` : ''}`
       })
       .join('\n')
   )
@@ -186,47 +196,49 @@ async function cmdToday(ctx, dayShift = 0) {
 async function cmdToGrade(ctx) {
   const { data: hw } = await db.from('homework').select('id').eq('teacher_id', ctx.me.id)
   const ids = (hw || []).map((h) => h.id)
-  if (!ids.length) return 'Работ на проверку нет.'
+  if (!ids.length) return tr(ctx.lang, 'to_grade_none')
   const { count } = await db.from('homework_submissions').select('id', { count: 'exact', head: true }).in('homework_id', ids).neq('status', 'graded')
-  return `Работ ждут проверки: <b>${count || 0}</b>`
+  return tr(ctx.lang, 'to_grade', { n: count || 0 })
 }
 
 async function cmdGrades(ctx) {
-  if (isLeader(ctx)) return staffGrades()
+  const L = ctx.lang
+  if (isLeader(ctx)) return staffGrades(L)
   if (ctx.me.role === 'teacher') return cmdToGrade(ctx)
-  if (ctx.subject.role !== 'student') return 'Оценки есть у студентов и их родителей.'
+  if (ctx.subject.role !== 'student') return tr(L, 'grades_only')
   const { data } = await db.from('grades').select('value, lesson_date, subjects(name)').eq('student_id', ctx.subject.id).order('lesson_date', { ascending: false }).limit(200)
-  if (!data?.length) return 'Оценок пока нет.'
+  if (!data?.length) return tr(L, 'no_grades')
   const avg = Math.round(data.reduce((a, g) => a + Number(g.value), 0) / data.length)
   const mark = (v) => (v >= 90 ? '🟢' : v >= 75 ? '🟡' : v >= 50 ? '🟠' : '🔴')
   return (
-    `<b>Последние оценки</b>${ctx.me.role === 'parent' ? ` · ${esc(ctx.subject.full_name)}` : ''}\n` +
+    `${tr(L, 'last_grades')}${ctx.me.role === 'parent' ? ` · ${esc(ctx.subject.full_name)}` : ''}\n` +
     data
       .slice(0, 10)
-      .map((g) => `${mark(Number(g.value))} ${fmtDay(g.lesson_date)} · ${esc(one(g.subjects)?.name || '—')}: <b>${g.value}</b>`)
+      .map((g) => `${mark(Number(g.value))} ${fmtDay(g.lesson_date, L)} · ${esc(one(g.subjects)?.name || '—')}: <b>${g.value}</b>`)
       .join('\n') +
-    `\n\nСредний балл: <b>${avg}</b> (по ${data.length} оценкам)`
+    '\n\n' + tr(L, 'avg_line', { avg, n: data.length })
   )
 }
 
 async function cmdHw(ctx) {
-  if (isLeader(ctx)) return staffHw()
+  const L = ctx.lang
+  if (isLeader(ctx)) return staffHw(L)
   if (ctx.me.role === 'teacher') return cmdToGrade(ctx)
   const s = ctx.subject
-  if (s.role !== 'student' || !s.group_id) return 'Задания есть у студентов и их родителей.'
+  if (s.role !== 'student' || !s.group_id) return tr(L, 'hw_only')
   const since = new Date(Date.now() - 3 * 86400000).toISOString()
   const { data: hw } = await db.from('homework').select('id, title, due_at, subjects(name)').eq('group_id', s.group_id).gte('due_at', since).order('due_at').limit(20)
-  if (!hw?.length) return 'Заданий нет.'
+  if (!hw?.length) return tr(L, 'no_hw')
   const { data: subs } = await db.from('homework_submissions').select('homework_id, status, grade').eq('student_id', s.id).in('homework_id', hw.map((h) => h.id))
   const by = new Map((subs || []).map((x) => [x.homework_id, x]))
   const now = Date.now()
   return (
-    `<b>Домашние задания</b>${ctx.me.role === 'parent' ? ` · ${esc(s.full_name)}` : ''}\n` +
+    `${tr(L, 'hw_head')}${ctx.me.role === 'parent' ? ` · ${esc(s.full_name)}` : ''}\n` +
     hw
       .map((h) => {
         const sub = by.get(h.id)
-        const st = sub?.status === 'graded' ? `✅ ${sub.grade ?? ''}` : sub ? '📤 сдано' : Date.parse(h.due_at) < now ? '❗ не сдано, срок прошёл' : '⏳ не сдано'
-        return `• <b>${esc(one(h.subjects)?.name || '—')}</b>: ${esc(h.title)}\n   до ${fmtDue(h.due_at)} — ${st}`
+        const st = sub?.status === 'graded' ? `✅ ${sub.grade ?? ''}` : sub ? tr(L, 'st_submitted') : Date.parse(h.due_at) < now ? tr(L, 'st_overdue') : tr(L, 'st_pending')
+        return `• <b>${esc(one(h.subjects)?.name || '—')}</b>: ${esc(h.title)}\n   ${tr(L, 'until', { d: fmtDue(h.due_at, L) })} — ${st}`
       })
       .join('\n')
   )
@@ -234,50 +246,52 @@ async function cmdHw(ctx) {
 
 async function cmdEvents(ctx) {
   const { data: ev } = await db.from('events').select('id, title, starts_at, location, emoji').gt('starts_at', new Date().toISOString()).order('starts_at').limit(5)
-  if (!ev?.length) return { text: 'Ближайших мероприятий нет.' }
+  const L = ctx.lang
+  if (!ev?.length) return { text: tr(L, 'no_upcoming') }
   const { data: going } = await db.from('event_going').select('event_id, waitlist').eq('user_id', ctx.me.id).in('event_id', ev.map((e) => e.id))
   const g = new Map((going || []).map((x) => [x.event_id, x]))
   const text =
-    '<b>Ближайшие мероприятия</b>\n' +
+    tr(L, 'upcoming_head') + '\n' +
     ev
       .map((e, i) => {
-        const st = g.has(e.id) ? (g.get(e.id).waitlist ? '\n   ⏳ вы в очереди' : '\n   ✅ вы записаны') : ''
-        return `${i + 1}. ${e.emoji || '🎉'} <b>${esc(e.title)}</b>\n   ${fmtDue(e.starts_at)}${e.location ? ` · ${esc(e.location)}` : ''}${st}`
+        const st = g.has(e.id) ? '\n   ' + tr(L, g.get(e.id).waitlist ? 'ev_wait' : 'ev_going') : ''
+        return `${i + 1}. ${e.emoji || '🎉'} <b>${esc(e.title)}</b>\n   ${fmtDue(e.starts_at, L)}${e.location ? ` · ${esc(e.location)}` : ''}${st}`
       })
       .join('\n')
-  const rows = ev.map((e, i) => [g.has(e.id) ? { text: `${i + 1}. Отменить запись`, callback_data: `ev-:${e.id}` } : { text: `${i + 1}. Пойду`, callback_data: `ev+:${e.id}` }])
+  const rows = ev.map((e, i) => [g.has(e.id) ? { text: `${i + 1}. ${tr(L, 'ev_cancel_btn')}`, callback_data: `ev-:${e.id}` } : { text: `${i + 1}. ${tr(L, 'ev_go_btn')}`, callback_data: `ev+:${e.id}` }])
   return { text, reply_markup: { inline_keyboard: rows } }
 }
 
-const CATS = [
-  ['study', '📚 Учёба'],
-  ['homework', '📝 Задания'],
-  ['messages', '💬 Сообщения'],
-  ['events', '🎉 Мероприятия'],
-  ['services', '🏪 Библиотека и столовая'],
-  ['other', '🔔 Прочее'],
-]
+const CATS = ['study', 'homework', 'messages', 'events', 'services', 'other']
 function settingsView(l) {
+  const L = LANGS.includes(l.lang) ? l.lang : 'ru'
   const on = (b) => (b ? '✅' : '⬜️')
   const quiet = !!(l.quiet_from && l.quiet_to)
   return {
     text:
-      '<b>Настройки уведомлений</b>\n\n' +
-      `Уведомления: ${l.detailed ? 'подробные (оценка, предмет, текст сообщения)' : 'короткие — без баллов и имён'}\n` +
-      `Тихие часы: ${quiet ? `${l.quiet_from.slice(0, 5)}–${l.quiet_to.slice(0, 5)}, сообщения придут после` : 'выключены'}\n\nНажмите, чтобы переключить:`,
+      tr(L, 'set_head') + '\n\n' +
+      tr(L, 'set_mode', { v: tr(L, l.detailed ? 'mode_detailed' : 'mode_short') }) + '\n' +
+      tr(L, 'set_quiet', { v: quiet ? tr(L, 'quiet_on', { a: l.quiet_from.slice(0, 5), b: l.quiet_to.slice(0, 5) }) : tr(L, 'quiet_off') }) + '\n' +
+      tr(L, 'set_lang', { v: LANG_NAMES[L] }) + '\n\n' + tr(L, 'set_tap'),
     reply_markup: {
       inline_keyboard: [
-        [{ text: `${on(l.detailed)} Подробные уведомления`, callback_data: 'set:detailed' }],
-        [{ text: `${on(quiet)} Тихие часы 22:00–07:00`, callback_data: 'set:quiet' }],
+        [{ text: `${on(l.detailed)} ${tr(L, 'btn_detailed')}`, callback_data: 'set:detailed' }],
+        [{ text: `${on(quiet)} ${tr(L, 'btn_quiet')}`, callback_data: 'set:quiet' }],
         [
-          { text: `${on(l.morning)} Утром расписание`, callback_data: 'set:morning' },
-          { text: `${on(l.reminders)} Напоминать о сроках`, callback_data: 'set:reminders' },
+          { text: `${on(l.morning)} ${tr(L, 'btn_morning')}`, callback_data: 'set:morning' },
+          { text: `${on(l.reminders)} ${tr(L, 'btn_reminders')}`, callback_data: 'set:reminders' },
         ],
-        ...CATS.map(([k, label]) => [{ text: `${on(!l.muted.includes(k))} ${label}`, callback_data: `mute:${k}` }]),
+        ...CATS.map((k) => [{ text: `${on(!l.muted.includes(k))} ${tr(L, `cat_${k}`)}`, callback_data: `mute:${k}` }]),
+        LANGS.map((x) => ({ text: `${x === L ? '● ' : ''}${LANG_NAMES[x]}`, callback_data: `setlang:${x}` })),
       ],
     },
   }
 }
+// выбор языка по команде /lang
+const langPicker = (L) => ({
+  text: tr(L, 'lang_pick'),
+  reply_markup: { inline_keyboard: [LANGS.map((x) => ({ text: `${x === L ? '● ' : ''}${LANG_NAMES[x]}`, callback_data: `lang:${x}` }))] },
+})
 
 async function onMessage(m) {
   if (m.chat?.type !== 'private') return // только личные чаты: в группе данные увидели бы чужие
@@ -286,29 +300,34 @@ async function onMessage(m) {
   const [cmd0, arg] = text.split(/\s+/, 2)
   const cmd = (cmd0 || '').replace(/@.*$/, '').toLowerCase()
 
+  // ещё не подключён — отвечаем на языке Telegram-приложения
+  const tgL = fromTgLang(m.from?.language_code)
   if (cmd === '/start' && arg) {
-    if (!/^[0-9a-f]{32}$/.test(arg)) return send(chatId, 'Ссылка устарела. Откройте «Подключить Telegram» в профиле ещё раз.')
+    if (!/^[0-9a-f]{32}$/.test(arg)) return send(chatId, tr(tgL, 'link_bad'))
     const { data, error } = await db.rpc('telegram_link_finish', { p_code: arg, p_chat: chatId, p_username: m.from?.username || null })
-    if (error) return send(chatId, 'Не получилось подключить, попробуйте позже.')
-    if (!data) return send(chatId, 'Ссылка устарела (действует 10 минут). Откройте «Подключить Telegram» в профиле ещё раз.')
-    const who = `${data.name ? esc(data.name) : 'аккаунт'}${ROLE_RU[data.role] ? ` (${ROLE_RU[data.role]})` : ''}`
-    return send(chatId, `✅ Готово! Telegram подключён к порталу: ${who}.\n\n${HELP(firstName(data.name))}`)
+    if (error) return send(chatId, tr(tgL, 'link_fail'))
+    if (!data) return send(chatId, tr(tgL, 'link_expired'))
+    const L = LANGS.includes(data.lang) ? data.lang : 'ru' // язык, выбранный в портале
+    const role = roleName(L, data.role)
+    const who = `${data.name ? esc(data.name) : tr(L, 'account')}${role ? ` (${role})` : ''}`
+    return send(chatId, `${tr(L, 'linked_ok', { who })}\n\n${HELP(L, firstName(data.name))}`)
   }
 
   const ctx = await linkByChat(chatId)
-  if (!ctx) return send(chatId, NOT_LINKED)
+  if (!ctx) return send(chatId, NOT_LINKED(tgL))
+  const L = ctx.lang
   switch (cmd) {
     case '/start':
     case '/help':
-      return send(chatId, HELP(firstName(ctx.me.full_name)))
+      return send(chatId, HELP(L, firstName(ctx.me.full_name)))
     case '/today':
       return send(chatId, await cmdToday(ctx))
     case '/tomorrow':
       return send(chatId, await cmdToday(ctx, 1))
     case '/grades':
-      return send(chatId, await cmdGrades(ctx), { reply_markup: portalButton('/grades') })
+      return send(chatId, await cmdGrades(ctx), { reply_markup: portalButton('/grades', L) })
     case '/hw':
-      return send(chatId, await cmdHw(ctx), { reply_markup: portalButton('/homework') })
+      return send(chatId, await cmdHw(ctx), { reply_markup: portalButton('/homework', L) })
     case '/events': {
       const r = await cmdEvents(ctx)
       return send(chatId, r.text, { reply_markup: r.reply_markup })
@@ -317,11 +336,15 @@ async function onMessage(m) {
       const v = settingsView(ctx.link)
       return send(chatId, v.text, { reply_markup: v.reply_markup })
     }
+    case '/lang': {
+      const v = langPicker(L)
+      return send(chatId, v.text, { reply_markup: v.reply_markup })
+    }
     case '/stop':
       await db.from('telegram_links').delete().eq('chat_id', chatId)
-      return send(chatId, 'Бот отключён, уведомления больше не придут. Подключить снова можно в профиле портала.')
+      return send(chatId, tr(L, 'stopped'))
     default:
-      return send(chatId, 'Не понял команду.\n\n' + HELP(''))
+      return send(chatId, tr(L, 'unknown') + '\n\n' + HELP(L, ''))
   }
 }
 
@@ -329,13 +352,26 @@ async function onCallback(q) {
   const chatId = q.message?.chat?.id
   const answer = (text) => tg('answerCallbackQuery', { callback_query_id: q.id, text })
   const ctx = chatId ? await linkByChat(chatId) : null
-  if (!ctx) return answer('Чат не подключён к порталу')
+  if (!ctx) return answer(tr(fromTgLang(q.from?.language_code), 'cb_not_linked'))
   const [kind, val] = String(q.data || '').split(':')
+  const L = ctx.lang
+
+  // смена языка: из /lang или из настроек
+  if ((kind === 'lang' || kind === 'setlang') && LANGS.includes(val)) {
+    const { data } = await db.from('telegram_links').update({ lang: val }).eq('user_id', ctx.link.user_id).select('*').single()
+    if (data && kind === 'setlang') {
+      const v = settingsView(data)
+      await tg('editMessageText', { chat_id: chatId, message_id: q.message.message_id, text: v.text, parse_mode: 'HTML', reply_markup: v.reply_markup })
+    } else if (data) {
+      await tg('editMessageText', { chat_id: chatId, message_id: q.message.message_id, text: `${tr(val, 'lang_set')}\n\n${HELP(val, '')}`, parse_mode: 'HTML' })
+    }
+    return answer(tr(val, 'saved'))
+  }
 
   if (kind === 'set' || kind === 'mute') {
     const l = ctx.link
     let patch = null
-    if (kind === 'mute' && CATS.some(([k]) => k === val)) patch = { muted: l.muted.includes(val) ? l.muted.filter((x) => x !== val) : [...l.muted, val] }
+    if (kind === 'mute' && CATS.includes(val)) patch = { muted: l.muted.includes(val) ? l.muted.filter((x) => x !== val) : [...l.muted, val] }
     else if (kind === 'set' && val === 'quiet') patch = l.quiet_from && l.quiet_to ? { quiet_from: null, quiet_to: null } : { quiet_from: '22:00', quiet_to: '07:00' }
     else if (kind === 'set' && ['detailed', 'morning', 'reminders'].includes(val)) patch = { [val]: !l[val] }
     if (!patch) return answer('')
@@ -344,22 +380,22 @@ async function onCallback(q) {
       const v = settingsView(data)
       await tg('editMessageText', { chat_id: chatId, message_id: q.message.message_id, text: v.text, parse_mode: 'HTML', reply_markup: v.reply_markup })
     }
-    return answer('Сохранено')
+    return answer(tr(L, 'saved'))
   }
 
   if (kind === 'ev+' || kind === 'ev-') {
     if (!/^[0-9a-f-]{36}$/.test(val || '')) return answer('')
     const { data: e } = await db.from('events').select('id, starts_at').eq('id', val).maybeSingle()
-    if (!e || Date.parse(e.starts_at) <= Date.now()) return answer('Мероприятие уже началось')
+    if (!e || Date.parse(e.starts_at) <= Date.now()) return answer(tr(L, 'ev_started'))
     if (kind === 'ev+') {
       const { error } = await db.from('event_going').insert({ event_id: e.id, user_id: ctx.me.id })
-      if (error && !/duplicate|unique/i.test(error.message)) return answer('Не получилось: ' + error.message.slice(0, 120))
+      if (error && !/duplicate|unique/i.test(error.message)) return answer(tr(L, 'failed') + error.message.slice(0, 120))
     } else {
       await db.from('event_going').delete().eq('event_id', e.id).eq('user_id', ctx.me.id)
     }
     const r = await cmdEvents(ctx)
     await tg('editMessageText', { chat_id: chatId, message_id: q.message.message_id, text: r.text, parse_mode: 'HTML', reply_markup: r.reply_markup })
-    return answer(kind === 'ev+' ? 'Записал' : 'Запись отменена')
+    return answer(tr(L, kind === 'ev+' ? 'ev_joined' : 'ev_left'))
   }
   return answer('')
 }
@@ -391,14 +427,6 @@ async function pollLoop() {
 }
 
 // ---------- 2. уведомления портала → Telegram ----------
-const SHORT = {
-  study: '📚 Новое по учёбе: оценка или посещаемость',
-  homework: '📝 Новое по домашним заданиям',
-  messages: '💬 Новое сообщение',
-  events: '🎉 Новое о мероприятиях',
-  services: '🏪 Новое: библиотека или столовая',
-  other: '🔔 Новое уведомление',
-}
 async function outboxLoop() {
   for (;;) {
     try {
@@ -406,8 +434,12 @@ async function outboxLoop() {
       if (error) console.error('[outbox]', error.message)
       for (const n of data || []) {
         // короткий режим: ни баллов, ни имён — только раздел; подробности в портале
-        const text = n.detailed ? `🔔 <b>${esc(n.title)}</b>${n.message ? '\n' + esc(clean(n.message)) : ''}` : `${SHORT[n.category] || SHORT.other}\nПодробности — в портале.`
-        const r = await send(n.chat_id, text, { reply_markup: portalButton(n.link) })
+        const L = LANGS.includes(n.lang) ? n.lang : 'ru'
+        const cat = CATS.includes(n.category) ? n.category : 'other'
+        const title = trNotifTitle(n.title, L)
+        const body = n.message ? trNotifMessage(clean(n.message), L, n.title) : ''
+        const text = n.detailed ? `🔔 <b>${esc(title)}</b>${body ? '\n' + esc(body) : ''}` : `${tr(L, `short_${cat}`)}\n${tr(L, 'details_in_portal')}`
+        const r = await send(n.chat_id, text, { reply_markup: portalButton(n.link, L) })
         if (r.ok) await db.from('telegram_outbox').update({ sent_at: new Date().toISOString(), error: null }).eq('id', n.id)
         else {
           await db.from('telegram_outbox').update({ error: String(r.description || r.error_code).slice(0, 200) }).eq('id', n.id)
@@ -440,7 +472,7 @@ async function scheduleTick() {
     // утром с 07:30 до 09:00 — расписание на день (если пары есть)
     if (l.morning && a.wd <= 6 && a.hm >= '07:30' && a.hm < '09:00' && ['student', 'parent', 'teacher', ...LEADERS].includes(ctx.me.role)) {
       const text = await cmdToday(ctx)
-      if (!/Пар нет|Расписание есть|Не удалось/.test(text) && (await once(l.user_id, 'morning', a.date))) await send(l.chat_id, '☀️ Доброе утро!\n\n' + text)
+      if (!ctx.noLessons && (await once(l.user_id, 'morning', a.date))) await send(l.chat_id, tr(ctx.lang, 'morning') + '\n\n' + text)
     }
     // с 09:00 до 21:00 — несданные задания со сроком в ближайшие 24 часа
     if (l.reminders && a.hm >= '09:00' && a.hm < '21:00' && ctx.subject.role === 'student' && ctx.subject.group_id) {
@@ -457,8 +489,8 @@ async function scheduleTick() {
       for (const h of hw) {
         if (done.has(h.id) || !(await once(l.user_id, 'due', h.id))) continue
         const who = ctx.me.role === 'parent' ? ` (${esc(ctx.subject.full_name)})` : ''
-        await send(l.chat_id, `⏰ Скоро срок${who}: <b>${esc(one(h.subjects)?.name || '—')}</b> — ${esc(h.title)}\nдо ${fmtDue(h.due_at)}, работа ещё не сдана.`, {
-          reply_markup: portalButton(`/homework/${h.id}`),
+        await send(l.chat_id, tr(ctx.lang, 'due_soon', { who, subj: esc(one(h.subjects)?.name || '—'), title: esc(h.title), due: fmtDue(h.due_at, ctx.lang) }), {
+          reply_markup: portalButton(`/homework/${h.id}`, ctx.lang),
         })
       }
     }
@@ -491,22 +523,12 @@ if (!me.ok) {
   process.exit(1)
 }
 await tg('deleteWebhook', {}) // если раньше стоял вебхук, getUpdates не работал бы
-await tg('setMyCommands', {
-  commands: [
-    { command: 'today', description: 'Расписание на сегодня' },
-    { command: 'tomorrow', description: 'Расписание на завтра' },
-    { command: 'grades', description: 'Последние оценки' },
-    { command: 'hw', description: 'Домашние задания' },
-    { command: 'events', description: 'Мероприятия' },
-    { command: 'settings', description: 'Настройки уведомлений' },
-    { command: 'stop', description: 'Отключить бота' },
-  ],
-})
-// описание бота: «Что умеет этот бот?» на первом экране и строка в профиле бота
-await tg('setMyDescription', {
-  description:
-    'Официальный бот портала Narxoz College.\n\nУведомления портала в Telegram: оценки, посещаемость, домашние задания, сообщения, мероприятия, библиотека и столовая. Расписание на день и напоминания о сроках.\n\nЧтобы подключиться: портал → Профиль → Telegram → «Подключить».',
-})
-await tg('setMyShortDescription', { short_description: 'Уведомления портала Narxoz College: оценки, задания, сообщения, мероприятия.' })
+// меню команд и описание — на трёх языках: Telegram сам покажет нужное по языку приложения (без кода — русский)
+for (const L of LANGS) {
+  const lc = L === 'ru' ? {} : { language_code: L }
+  await tg('setMyCommands', { commands: COMMANDS[L].map(([command, description]) => ({ command, description })), ...lc })
+  await tg('setMyDescription', { description: ABOUT[L].description, ...lc })
+  await tg('setMyShortDescription', { short_description: ABOUT[L].short, ...lc })
+}
 console.log(`Бот @${me.result.username} запущен. Остановить: Ctrl+C`)
 void Promise.all([pollLoop(), outboxLoop(), scheduleLoop()])

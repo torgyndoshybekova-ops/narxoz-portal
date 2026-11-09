@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { canUseAi } from '@/lib/aiRoles'
 import { createClient } from '@/lib/supabase/server'
 import AppShell from '@/components/AppShell'
 import AiChat from './AiChat'
@@ -31,7 +32,7 @@ export default async function AiPage({ searchParams }: { searchParams: Promise<{
   if (!user) redirect('/login')
   const { data: profile } = await supabase.from('profiles').select('role, full_name, email, avatar_url, group_id, child_id').eq('id', user.id).single()
   if (!profile) redirect('/login')
-  if (!['student', 'teacher', 'admin', 'parent'].includes(profile.role)) redirect('/dashboard')
+  if (!canUseAi(profile.role)) redirect('/dashboard')
 
   const data: AiPageData = { assignments: [], history: [], teach: [], results: {}, childName: null }
   const learnerId = profile.role === 'parent' ? profile.child_id : profile.role === 'student' ? user.id : null

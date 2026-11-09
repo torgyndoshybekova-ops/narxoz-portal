@@ -5,11 +5,13 @@ import Link from 'next/link'
 import EventCard from '@/components/EventCard'
 import { parseEventMessage } from '@/lib/events'
 
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useRef, useState, useCallback, useMemo } from 'react'
 import SignedFile from '@/components/SignedFile'
 import { chatFileType, CHAT_ACCEPT } from '@/lib/chatFiles'
 import { createClient } from '@/lib/supabase/client'
-import { Send, Trash2, CheckCheck, ChevronRight, Users, Paperclip, Reply, X, FileText, Download, ArrowLeft } from 'lucide-react'
+import { Send, Trash2, CheckCheck, ChevronRight, Users, Paperclip, Reply, X, FileText, Download, ArrowLeft, Star, Pin, Forward, Check } from 'lucide-react'
+import { notify } from '@/lib/notify'
+import { useChatExtras, PinnedBar, SelectBar, ForwardDialog, InfoDialog, StarredDialog, type FwdMsg } from '@/components/chat/ChatExtras'
 import Avatar from '@/components/Avatar'
 import GroupInfoPanel from '@/components/GroupInfoPanel'
 import TypingIndicator from '@/components/TypingIndicator'
@@ -39,6 +41,7 @@ type Message = {
   file_name?: string | null
   reactions?: Reaction[]
   pending?: boolean
+  forwarded?: boolean
 }
 
 type Member = { 
@@ -78,6 +81,7 @@ export default function ChatRoom({
   members,
   currentUserId,
   initialMessages,
+  canPin = false,
 }: {
   channelId: string
   channelName: string
@@ -88,6 +92,7 @@ export default function ChatRoom({
   members?: Member[]
   currentUserId: string
   initialMessages: Message[]
+  canPin?: boolean
 }) {
   const { t, lang } = useI18n()
   const supabase = createClient()
@@ -102,9 +107,27 @@ export default function ChatRoom({
 
   const [activeEmojiPickerMsgId, setActiveEmojiPickerMsgId] = useState<string | null>(null)
   const [sheet, setSheet] = useState<{ msg: Message; rect: DOMRect } | null>(null)
+  // как в WhatsApp: выбор нескольких, пересылка, «Данные», избранное, закрепы
+  const [selected, setSelected] = useState<string[] | null>(null)
+  const [forwardMsgs, setForwardMsgs] = useState<FwdMsg[] | null>(null)
+  const [infoMsg, setInfoMsg] = useState<Message | null>(null)
+  const [showStarred, setShowStarred] = useState(false)
   const press = useLongPress<Message>((msg, rect) => {
-    if (!msg.id.startsWith('temp-')) setSheet({ msg, rect })
+    if (!msg.id.startsWith('temp-') && !selected) setSheet({ msg, rect })
   })
+  const convo = useMemo(() => ({ kind: 'channel' as const, me: currentUserId, channelId }), [currentUserId, channelId])
+  const extras = useChatExtras(supabase, convo)
+  const toggleSelect = (id: string) => setSelected((s) => (s ? (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]) : s))
+  const selectedMsgs = selected ? messages.filter((m) => selected.includes(m.id)) : []
+  const toFwd = (list: Message[]): FwdMsg[] => list.map((m) => ({ content: m.content, file_url: m.file_url, file_type: m.file_type, file_name: m.file_name }))
+  async function deleteSelected() {
+    if (!selectedMsgs.length || !window.confirm(t('chat.del_many', { n: selectedMsgs.length }))) return
+    const ids = selectedMsgs.map((m) => m.id)
+    const { error } = await supabase.from('messages').delete().in('id', ids).eq('sender_id', currentUserId)
+    if (error) return notifyError(t('msg.19') + dbMsg(error.message, t))
+    setMessages((prev) => prev.filter((m) => !ids.includes(m.id)))
+    setSelected(null)
+  }
   
   const [typingUser, setTypingUser] = useState<string | null>(null)
   const [myFullName, setMyFullName] = useState<string>('')
@@ -205,7 +228,8 @@ export default function ChatRoom({
         { event: 'INSERT', schema: 'public', table: 'messages', filter: `channel_id=eq.${channelId}` },
         async (payload) => {
           const newMsg = payload.new as Message
-          if (newMsg.sender_id === currentUserId) return
+          // свои обычные сообщения уже показаны сразу; пересланные сюда же — приходят только отсюда
+          if (newMsg.sender_id === currentUserId && !newMsg.forwarded) return
 
           const { data: fullMsg } = await supabase
             .from('messages')
@@ -462,9 +486,51 @@ export default function ChatRoom({
           setSheet(null)
         }}
         onClose={() => setSheet(null)}
+        onForward={() => {
+          if (sheet) setForwardMsgs(toFwd([sheet.msg]))
+          setSheet(null)
+        }}
+        pinned={!!sheet && extras.pinnedIds.has(sheet.msg.id)}
+        onPin={canPin ? () => {
+          if (sheet) void extras.togglePin(sheet.msg.id)
+          setSheet(null)
+        } : undefined}
+        starred={!!sheet && extras.starredIds.has(sheet.msg.id)}
+        onStar={() => {
+          if (sheet) void extras.toggleStars([sheet.msg.id])
+          setSheet(null)
+        }}
+        onInfo={sheet?.msg.sender_id === currentUserId ? () => {
+          if (sheet) setInfoMsg(sheet.msg)
+          setSheet(null)
+        } : undefined}
+        onSelect={() => {
+          if (sheet) setSelected([sheet.msg.id])
+          setSheet(null)
+        }}
       />
 
-      {/* Header */}
+      {forwardMsgs && <ForwardDialog supabase={supabase} me={currentUserId} msgs={forwardMsgs} onClose={() => setForwardMsgs(null)} />}
+      {infoMsg && <InfoDialog supabase={supabase} convo={convo} msg={infoMsg} onClose={() => setInfoMsg(null)} />}
+      {showStarred && <StarredDialog stars={extras.stars} onClose={() => setShowStarred(false)} />}
+
+      {selected ? (
+        <SelectBar
+          count={selected.length}
+          canDelete={selectedMsgs.length > 0 && selectedMsgs.every((m) => m.sender_id === currentUserId)}
+          allStarred={selected.length > 0 && selected.every((id) => extras.starredIds.has(id))}
+          onCancel={() => setSelected(null)}
+          onStar={() => void extras.toggleStars(selected)}
+          onCopy={() => {
+            void navigator.clipboard?.writeText(selectedMsgs.map((m) => m.content).filter(Boolean).join('\n'))
+            notify(t('chat.copied'))
+            setSelected(null)
+          }}
+          onForward={() => setForwardMsgs(toFwd(selectedMsgs))}
+          onDelete={() => void deleteSelected()}
+        />
+      ) : (
+      /* Header */
       <div className="p-3 sm:p-5 pb-3 shrink-0 flex items-center justify-between gap-2 relative z-10 bg-[var(--color-bg)]/85 backdrop-blur-md border-b border-[var(--color-border)]">
         <div className="flex items-center gap-2 min-w-0">
           <Link href="/messages" className="lg:hidden p-2 -ml-2 text-gray-400 hover:text-[var(--color-text)]" aria-label={t('msg.20')}>
@@ -484,12 +550,20 @@ export default function ChatRoom({
             )}
           </button>
         </div>
-        {isCustom && (
-          <button onClick={() => setShowInfo(true)} className="p-2 text-gray-400 hover:text-[var(--color-text)] shrink-0">
-            <ChevronRight size={20} />
+        <div className="flex shrink-0 items-center">
+          <button type="button" onClick={() => setShowStarred(true)} className="p-2 text-gray-400 hover:text-[var(--color-text)]" title={t('chat.starred')} aria-label={t('chat.starred')}>
+            <Star size={18} />
           </button>
-        )}
+          {isCustom && (
+            <button onClick={() => setShowInfo(true)} className="p-2 text-gray-400 hover:text-[var(--color-text)] shrink-0">
+              <ChevronRight size={20} />
+            </button>
+          )}
+        </div>
       </div>
+      )}
+
+      <PinnedBar pins={extras.pins} canUnpin={canPin} onUnpin={(id) => void extras.unpin(id)} />
 
       {showInfo && isCustom && (
         <GroupInfoPanel
@@ -515,7 +589,7 @@ export default function ChatRoom({
           const replyTargetMsg = m.reply_to_id ? messages.find((item) => item.id === m.reply_to_id) : null
 
           return (
-            <div key={m.id} className="relative">
+            <div key={m.id} id={`msg-${m.id}`} className="relative">
               {showDateSeparator && (
                 <div className="flex items-center justify-center my-4">
                   <span className="text-[11px] sm:text-xs font-medium text-gray-500 dark:text-gray-400 bg-[var(--color-surface)] border border-[var(--color-border)] px-3 py-1 rounded-full shadow-sm">
@@ -524,7 +598,16 @@ export default function ChatRoom({
                 </div>
               )}
 
-              <div className={`group flex items-end gap-2 ${mine ? 'flex-row-reverse' : ''} ${isGroupStart ? 'mt-3' : 'mt-0.5'}`}>
+              <div
+                className={`group flex items-end gap-2 ${mine ? 'flex-row-reverse' : ''} ${isGroupStart ? 'mt-3' : 'mt-0.5'} ${selected ? 'cursor-pointer rounded-xl' : ''}`}
+                style={selected?.includes(m.id) ? { background: 'color-mix(in srgb, var(--color-primary) 14%, transparent)' } : undefined}
+                onClickCapture={selected ? (e) => { e.preventDefault(); e.stopPropagation(); if (!m.id.startsWith('temp-')) toggleSelect(m.id) } : undefined}
+              >
+                {selected && (
+                  <span className="mb-2 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2" style={selected.includes(m.id) ? { background: 'var(--color-primary)', borderColor: 'var(--color-primary)', color: '#fff' } : { borderColor: 'var(--color-border)' }}>
+                    {selected.includes(m.id) && <Check size={12} strokeWidth={3} />}
+                  </span>
+                )}
                 {!mine && (isGroupStart ? <Avatar name={m.profiles?.full_name || '?'} size={28} /> : <div className="w-7 shrink-0" />)}
 
                 <div className={`max-w-[82%] sm:max-w-[75%] flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
@@ -543,6 +626,9 @@ export default function ChatRoom({
                           : { background: 'var(--color-surface)', color: 'var(--color-text)', border: '1px solid var(--color-border)', borderRadius: '16px 16px 16px 4px' }),
                       }}
                     >
+                      {m.forwarded && (
+                        <p className="mb-1 flex items-center gap-1 text-[11px] italic opacity-75"><Forward size={12} /> {t('chat.forwarded')}</p>
+                      )}
                       {(replyTargetMsg || m.reply_to) && (
                         <div className={`mb-1.5 pl-2 border-l-2 text-xs rounded py-0.5 ${mine ? 'border-white/80 bg-black/15 text-white' : 'border-primary bg-red-500/10 text-[var(--color-text)]'}`}>
                           <p className="font-semibold text-[10px] opacity-80">
@@ -577,11 +663,13 @@ export default function ChatRoom({
                         return ev ? (
                           <div className="pb-4"><EventCard eventId={ev.id} userId={currentUserId} /></div>
                         ) : (
-                          m.content && <span className="pr-10 inline-block whitespace-pre-wrap leading-snug">{m.content}</span>
+                          m.content && <span className="pr-14 inline-block whitespace-pre-wrap leading-snug">{m.content}</span>
                         )
                       })()}
 
                       <span className={`absolute bottom-1 right-2 flex items-center gap-0.5 text-[10px] select-none ${mine ? 'text-white/80' : 'text-gray-400'}`}>
+                        {extras.pinnedIds.has(m.id) && <Pin size={10} />}
+                        {extras.starredIds.has(m.id) && <Star size={10} className={mine ? 'text-white' : 'text-amber-500'} fill="currentColor" />}
                         {formatTime(m.created_at, lang)}
                         {mine && <CheckCheck size={12} className="text-white/80" />}
                       </span>

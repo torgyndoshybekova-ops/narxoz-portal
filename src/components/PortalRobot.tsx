@@ -2,12 +2,18 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useRouter } from 'next/navigation'
+import { Sparkles } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
 
 // Робот-талисман портала (тот же, что на экране «Нет связи», только объёмный).
 //   mode="hide"   — главная: приходит, прячется за карточками, стесняется, если к нему подвести курсор
 //                   или нажать; потом осторожно выглядывает и иногда перебегает к другой карточке.
 //   mode="stroll" — профиль: просто гуляет вдоль низа экрана, иногда останавливается и машет.
+//   ai=true       — роль с доступом к ИИ: по нажатию робот спрашивает «Нужна помощь?» и ведёт в /ai.
+//                   Прятки остаются: от курсора убегает дважды, на третий раз «сдаётся» — «Ты меня нашёл!» —
+//                   и стоит на месте, чтобы на него можно было нажать. Перебежал к другой карточке — игра заново.
+//                   Ответили «Нет» — следующие нажатия снова про прятки, а на 5-е он опять предложит помощь.
 // Не показывается, если анимации выключены кнопкой или в настройках системы.
 
 type Mode = 'hide' | 'stroll'
@@ -130,8 +136,17 @@ export function RobotSvg() {
   )
 }
 
-export default function PortalRobot({ mode }: { mode: Mode }) {
+export default function PortalRobot({ mode, ai = false }: { mode: Mode; ai?: boolean }) {
   const { t } = useI18n()
+  const router = useRouter()
+  // пузырь «Нужна помощь?» (кнопки внутри, поэтому отдельно от обычной реплики)
+  const [help, setHelp] = useState<{ x: number; y: number; below: boolean } | null>(null)
+  const helpOpen = useRef(false)
+  const hinted = useRef(false)
+  const escapes = useRef(0) // сколько раз уже спрятался от курсора на этом месте
+  // ответили «Нет» — дальше по нажатию снова прятки; на 5-е нажатие опять спросит про помощь
+  const declined = useRef(false)
+  const pokes = useRef(0)
   const root = useRef<HTMLDivElement>(null)
   const [on, setOn] = useState(false)
   const [away, setAway] = useState(false)
@@ -167,6 +182,33 @@ export default function PortalRobot({ mode }: { mode: Mode }) {
     },
     [t],
   )
+
+  const sayRef = useRef(say)
+  useEffect(() => {
+    sayRef.current = say
+  }, [say])
+
+  // пузырь помощи: закрыть по Esc или по нажатию мимо
+  const closeHelp = useCallback(() => {
+    helpOpen.current = false
+    setHelp(null)
+  }, [])
+  useEffect(() => {
+    if (!help) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeHelp()
+    const onDown = (e: PointerEvent) => {
+      const el = e.target as HTMLElement
+      if (!el.closest('.robo-help') && !el.closest('.robo-hit')) closeHelp()
+    }
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('pointerdown', onDown)
+    const tm = setTimeout(closeHelp, 12000)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('pointerdown', onDown)
+      clearTimeout(tm)
+    }
+  }, [help, closeHelp])
 
   // места, где можно спрятаться: края карточек на главной
   const findSpots = useCallback((): Spot[] => {
@@ -271,10 +313,27 @@ export default function PortalRobot({ mode }: { mode: Mode }) {
       s.look += (target - s.look) * Math.min(1, dt * 6)
 
       // смущение: курсор слишком близко (на главной)
-      if (mode === 'hide' && (s.state === 'peek' || s.state === 'pause') && s.spot && Math.hypot(px - cx, py - cy) < 120) {
+      if (!helpOpen.current && mode === 'hide' && (s.state === 'peek' || s.state === 'pause') && s.spot && Math.hypot(px - cx, py - cy) < 120) {
+        const caught = ai && escapes.current >= 2
         s.state = 'shy'
-        s.until = now + 2600
-        s.tx = s.spot.hideX
+        s.until = now + (caught ? 1600 : 2600)
+        if (caught) {
+          // сдался: смущается на месте и ждёт нажатия
+          s.tx = s.x
+          if (!hinted.current) {
+            hinted.current = true
+            sayRef.current(['robo.found'])
+          }
+        } else {
+          s.tx = s.spot.hideX
+          escapes.current++
+        }
+      }
+      // пока открыт пузырь помощи — стоит и машет, никуда не уходит
+      if (helpOpen.current) {
+        s.state = 'wave'
+        s.until = now + 1000
+        s.nextMove = now + 6000
       }
 
       if (s.state === 'walk' || s.state === 'enter' || s.state === 'shy') {
@@ -303,6 +362,8 @@ export default function PortalRobot({ mode }: { mode: Mode }) {
         const sp = pickSpot()
         if (sp) {
           s.spot = sp
+          escapes.current = 0 // новое укрытие — прятки заново
+          hinted.current = false
           goto(sp.x, sp.y, 'peek')
         }
       } else if (mode === 'stroll' && (s.state === 'pause' || s.state === 'wave') && now > s.until) {
@@ -353,13 +414,38 @@ export default function PortalRobot({ mode }: { mode: Mode }) {
       window.removeEventListener('scroll', updSr, { capture: true })
       clearInterval(srTimer)
     }
-  }, [on, mode, findSpots])
+  }, [on, mode, ai, findSpots])
 
   if (!on) return null
 
   // нажали на робота
   function poke() {
     const s = st.current
+    if (ai && declined.current) {
+      pokes.current++
+      if (pokes.current >= 5) {
+        declined.current = false
+        pokes.current = 0
+      }
+    }
+    if (ai && !declined.current) {
+      if (helpOpen.current) return closeHelp()
+      const r = root.current?.getBoundingClientRect()
+      if (!r) return
+      setBubble(null)
+      helpOpen.current = true
+      s.state = 'wave'
+      s.until = performance.now() + 1000
+      if (mode === 'hide' && s.spot) {
+        // выходит из-за карточки, чтобы его было видно рядом с вопросом
+        s.tx = s.x
+        s.ty = s.y
+      }
+      // пузырь над роботом, а если сверху мало места — под ним
+      const below = r.top < 200
+      setHelp({ x: Math.min(Math.max(r.left + r.width / 2, 162), window.innerWidth - 162), y: below ? r.bottom + 10 : r.top + 4, below })
+      return
+    }
     if (mode === 'hide' && s.spot) {
       say(['robo.shy1', 'robo.shy2', 'robo.shy3', 'robo.shy4'])
       s.state = 'shy'
@@ -378,12 +464,45 @@ export default function PortalRobot({ mode }: { mode: Mode }) {
       className={`robo robo-${mode}${away ? ' robo-away' : ''}`}
       style={{ position: mode === 'hide' ? 'absolute' : 'fixed', left: 0, top: 0, width: W, height: H, transform: `translate3d(${-W - 40}px, 0, 0)` }}
     >
-      <button type="button" className="robo-hit" onClick={poke} aria-label={t('robo.label')}>
+      <button type="button" className="robo-hit" onClick={poke} aria-label={ai ? t('robo.help_q') : t('robo.label')} aria-expanded={ai ? !!help : undefined}>
         <span className="robo-3d">
           <RobotSvg />
         </span>
       </button>
       {bubble && createPortal(<span className="robo-bubble" style={{ left: bubble.x, top: bubble.y }}>{bubble.text}</span>, document.body)}
+      {help &&
+        createPortal(
+          <div className="robo-help" data-below={help.below || undefined} style={{ left: help.x, top: help.y }} role="dialog" aria-label={t('robo.help_q')}>
+            <p className="robo-help-q">{t('robo.help_q')}</p>
+            <p className="robo-help-d">{t('robo.help_d')}</p>
+            <div className="robo-help-row">
+              <button
+                type="button"
+                className="robo-help-yes"
+                autoFocus
+                onClick={() => {
+                  closeHelp()
+                  router.push('/ai')
+                }}
+              >
+                <Sparkles size={15} /> {t('robo.help_yes')}
+              </button>
+              <button
+                type="button"
+                className="robo-help-no"
+                onClick={() => {
+                  closeHelp()
+                  declined.current = true
+                  pokes.current = 0
+                  say(['robo.help_bye'])
+                }}
+              >
+                {t('robo.help_no')}
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }

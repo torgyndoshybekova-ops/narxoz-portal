@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-const securityHeaders = [
+const securityHeaders: { key: string; value: string }[] = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
@@ -12,6 +12,33 @@ const securityHeaders = [
 const lan = process.env.LAN_MODE === 'true';
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const lanSupabase = lan && supabaseUrl ? new URL(supabaseUrl) : null;
+
+// Политика безопасности контента (CSP).
+// Включено сразу (ничего не ломает): портал нельзя встроить в чужой сайт, нет плагинов,
+// нельзя подменить <base> и отправить форму на чужой адрес.
+// Строгая часть (скрипты, запросы, картинки — только свои адреса и Supabase) пока в режиме
+// «только отчёт»: нарушения видны в консоли браузера; когда их нет — можно сделать обязательной.
+const supaOrigin = supabaseUrl ? new URL(supabaseUrl).origin : '';
+const supaWs = supaOrigin.replace(/^http/, 'ws');
+const dev = process.env.NODE_ENV === 'development';
+const cspBase = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'";
+const cspStrict = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}`,
+  "style-src 'self' 'unsafe-inline'",
+  `img-src 'self' data: blob: ${supaOrigin}`,
+  "font-src 'self' data:",
+  `connect-src 'self' ${supaOrigin} ${supaWs}`,
+  `media-src 'self' blob: ${supaOrigin}`,
+  "worker-src 'self' blob:",
+  "frame-src 'none'",
+  "manifest-src 'self'",
+  cspBase,
+].join('; ');
+securityHeaders.push(
+  { key: 'Content-Security-Policy', value: cspBase },
+  { key: 'Content-Security-Policy-Report-Only', value: cspStrict },
+);
 
 const nextConfig: NextConfig = {
   // Отдельная папка сборки для LAN-режима, чтобы не ломать обычную сборку

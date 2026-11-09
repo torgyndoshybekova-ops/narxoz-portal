@@ -144,4 +144,7 @@ export const msg = {
   'intro.g4_d': ['Расписание, оценки, ДЗ, чаты, мероприятия, библиотека и ИИ-учитель. Три языка, тёмная тема и работа даже без интернета в сети колледжа.', 'Кесте, бағалар, ҮТ, чаттар, іс-шаралар, кітапхана және ЖИ-мұғалім. Үш тіл, қараңғы тақырып және колледж желісінде интернетсіз жұмыс.', 'Schedule, grades, homework, chats, events, library and an AI tutor. Three languages, dark mode and it even works without internet on the college network.'],
   'intro.site_k': ['Официальный сайт', 'Ресми сайт', 'Official website'],
   'intro.site_d': ['Колледж Нархоз: поступление, новости и контакты', 'Нархоз колледжі: түсу, жаңалықтар және байланыс', 'Narxoz College: admissions, news and contacts'],
+  'college.contacts': ['Контакты колледжа', 'Колледж байланыстары', 'College contacts'],
+  'college.address': ['050035, г. Алматы, 10-й микрорайон, 7А', '050035, Алматы қ., 10-шағын аудан, 7А', '7A, 10th Microdistrict, Almaty 050035'],
+  'college.name': ['Экономический колледж Нархоз', 'Нархоз экономикалық колледжі', 'Narxoz Economic College'],
 } as const satisfies Rows

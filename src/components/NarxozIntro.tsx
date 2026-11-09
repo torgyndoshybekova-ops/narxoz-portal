@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Image from 'next/image'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Mail, MapPin, Phone } from 'lucide-react'
+import { COLLEGE } from '@/lib/college'
+import CollegeSocials from '@/components/CollegeSocials'
 import { useI18n } from '@/lib/i18n/client'
 import type { Key } from '@/lib/i18n/dict'
 import { useOnlineCount } from '@/lib/presence'
@@ -418,8 +420,33 @@ function IntroGuide({ show }: { show: boolean }) {
             </span>
             <span className="intro-arrow text-2xl transition-transform group-hover:translate-x-1">→</span>
           </a>
+
+          {/* подвал: контакты колледжа, как на официальном сайте */}
+          <footer className="intro-step mt-8 border-t pt-6 text-left text-sm" style={{ borderColor: '#E7E4DE', color: '#4B4A47', animationDelay: '1.25s' }}>
+            <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: RED }}>{t('college.contacts')}</p>
+            <div className="mt-3 grid gap-x-6 gap-y-2.5 sm:grid-cols-3">
+              <div className="space-y-2.5">
+                {COLLEGE.phones.map((p) => (
+                  <a key={p.tel} href={`tel:${p.tel}`} className="intro-contact flex items-center gap-2.5">
+                    <Phone size={16} style={{ color: RED }} className="shrink-0" /> {p.label}
+                  </a>
+                ))}
+              </div>
+              <a href={`mailto:${COLLEGE.email}`} className="intro-contact flex items-center gap-2.5 self-start">
+                <Mail size={16} style={{ color: RED }} className="shrink-0" /> {COLLEGE.email}
+              </a>
+              <a href={COLLEGE.map} target="_blank" rel="noopener noreferrer" className="intro-contact flex items-start gap-2.5">
+                <MapPin size={16} style={{ color: RED }} className="mt-0.5 shrink-0" /> {t('college.address')}
+              </a>
+            </div>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-xs" style={{ color: '#8A8680' }}>
+              <span>© {new Date().getFullYear()} {t('college.name')}</span>
+              <CollegeSocials className="intro-social bg-white" style={{ borderColor: '#E7E4DE', color: '#4B4A47' }} />
+            </div>
+          </footer>
         </>
       )}
     </div>
   )
 }
+

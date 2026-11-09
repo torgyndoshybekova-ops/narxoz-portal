@@ -18,6 +18,8 @@ import {
   GraduationCap, ClipboardCheck, BookOpenCheck, FileText, BookMarked, Sparkles,
 } from 'lucide-react'
 import { messagePreview } from '@/lib/events'
+// тексты уведомлений пишет база по-русски — переводим заголовки и шаблоны на язык портала
+import { trNotifTitle, trNotifMessage } from '@/lib/i18n/notifText.mjs'
 
 type Notification = {
   id: string
@@ -90,7 +92,7 @@ const CSS = `
 type Pos = { mobile: boolean; left: number; top: number }
 
 export default function NotificationBell({ userId }: { userId?: string }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const pathname = usePathname()
   const pathRef = useRef(pathname)
   const supabase = createClient()
@@ -343,7 +345,7 @@ export default function NotificationBell({ userId }: { userId?: string }) {
                               className="truncate text-[15px]"
                               style={{ color: 'var(--color-ink)', fontWeight: unread ? 700 : 600 }}
                             >
-                              {n.title}
+                              {trNotifTitle(n.title, lang)}
                             </span>
                             <span
                               className="shrink-0 text-[11.5px]"
@@ -357,7 +359,7 @@ export default function NotificationBell({ userId }: { userId?: string }) {
                               className="line-clamp-2 text-[13.5px] leading-snug"
                               style={{ color: unread ? 'var(--color-ink)' : '#8b95a1', opacity: unread ? 0.8 : 1 }}
                             >
-                              {messagePreview(n.message)}
+                              {messagePreview(trNotifMessage(n.message, lang, n.title))}
                             </p>
                             {unread && (
                               <span
@@ -424,11 +426,11 @@ export default function NotificationBell({ userId }: { userId?: string }) {
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">
-                      <h4 className="truncate text-[14px] font-bold">{toast.title}</h4>
+                      <h4 className="truncate text-[14px] font-bold">{trNotifTitle(toast.title, lang)}</h4>
                       <span className="shrink-0 text-[11px]" style={{ color: 'rgba(255,255,255,0.5)' }}>{t('bell.now')}</span>
                     </div>
                     <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug" style={{ color: 'rgba(255,255,255,0.78)' }}>
-                      {messagePreview(toast.message)}
+                      {messagePreview(trNotifMessage(toast.message, lang, toast.title))}
                     </p>
                   </div>
 

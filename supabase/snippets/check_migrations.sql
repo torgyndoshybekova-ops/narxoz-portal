@@ -49,7 +49,15 @@ with checks(n, name, ok) as (values
       and exists(select 1 from pg_proc where proname='admin_set_mfa_forced')),
   (19, 'Роль SMM и анонсы (20261108000002)',
      to_regclass('public.announcements') is not null
-      and exists(select 1 from pg_proc where proname='announcement_review'))
+      and exists(select 1 from pg_proc where proname='announcement_review')),
+  (20, 'Telegram: уведомления на kk/en (20261109000001)',
+     exists(select 1 from information_schema.columns where table_name='telegram_links' and column_name='lang')),
+  (21, 'Индексы для скорости (20261109000002)',
+     exists(select 1 from pg_indexes where indexname='notifications_user_time_idx')
+      and exists(select 1 from pg_indexes where indexname='messages_channel_time_idx')),
+  (22, 'Чаты: закрепы, избранное, пересылка (20261109000003)',
+     to_regclass('public.message_pins') is not null and to_regclass('public.message_stars') is not null
+      and exists(select 1 from information_schema.columns where table_name='messages' and column_name='forwarded'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;

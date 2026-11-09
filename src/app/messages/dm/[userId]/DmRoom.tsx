@@ -5,11 +5,13 @@ import Link from 'next/link'
 import EventCard from '@/components/EventCard'
 import { parseEventMessage } from '@/lib/events'
 
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useRef, useState, useCallback, useMemo } from 'react'
 import SignedFile from '@/components/SignedFile'
 import { chatFileType, CHAT_ACCEPT } from '@/lib/chatFiles'
 import { createClient } from '@/lib/supabase/client'
-import { Send, Trash2, ArrowLeft, Check, CheckCheck, Paperclip, Reply, X, FileText, Download } from 'lucide-react'
+import { Send, Trash2, ArrowLeft, Check, CheckCheck, Paperclip, Reply, X, FileText, Download, Star, Pin, Forward } from 'lucide-react'
+import { notify } from '@/lib/notify'
+import { useChatExtras, PinnedBar, SelectBar, ForwardDialog, InfoDialog, StarredDialog, type FwdMsg } from '@/components/chat/ChatExtras'
 import Avatar from '@/components/Avatar'
 import TypingIndicator from '@/components/TypingIndicator'
 import EmojiPicker from '@/components/EmojiPicker'
@@ -42,6 +44,7 @@ type DirectMessage = {
   file_name?: string | null
   reactions?: Reaction[]
   pending?: boolean
+  forwarded?: boolean
 }
 
 function formatTime(iso: string, _lang?: Lang) {
@@ -89,8 +92,13 @@ export default function DmRoom({
 
   const [activeEmojiPickerMsgId, setActiveEmojiPickerMsgId] = useState<string | null>(null)
   const [sheet, setSheet] = useState<{ msg: DirectMessage; rect: DOMRect } | null>(null)
+  // как в WhatsApp: выбор нескольких, пересылка, «Данные», избранное, закрепы
+  const [selected, setSelected] = useState<string[] | null>(null)
+  const [forwardMsgs, setForwardMsgs] = useState<FwdMsg[] | null>(null)
+  const [infoMsg, setInfoMsg] = useState<DirectMessage | null>(null)
+  const [showStarred, setShowStarred] = useState(false)
   const press = useLongPress<DirectMessage>((msg, rect) => {
-    if (!msg.id.startsWith('temp-')) setSheet({ msg, rect })
+    if (!msg.id.startsWith('temp-') && !selected) setSheet({ msg, rect })
   })
 
   const bottomRef = useRef<HTMLDivElement>(null)
@@ -98,6 +106,19 @@ export default function DmRoom({
   const lastTypingSentRef = useRef<number>(0)
 
   const typingKey = [currentUserId, contactId].sort().join('-')
+  const convo = useMemo(() => ({ kind: 'dm' as const, me: currentUserId, contactId }), [currentUserId, contactId])
+  const extras = useChatExtras(supabase, convo)
+  const toggleSelect = (id: string) => setSelected((s) => (s ? (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]) : s))
+  const selectedMsgs = selected ? messages.filter((m) => selected.includes(m.id)) : []
+  const toFwd = (list: DirectMessage[]): FwdMsg[] => list.map((m) => ({ content: m.content, file_url: m.file_url, file_type: m.file_type, file_name: m.file_name }))
+  async function deleteSelected() {
+    if (!selectedMsgs.length || !window.confirm(t('chat.del_many', { n: selectedMsgs.length }))) return
+    const ids = selectedMsgs.map((m) => m.id)
+    const { error } = await supabase.from('direct_messages').delete().in('id', ids).eq('sender_id', currentUserId)
+    if (error) return notifyError(t('msg.19') + dbMsg(error.message, t))
+    setMessages((prev) => prev.filter((m) => !ids.includes(m.id)))
+    setSelected(null)
+  }
   // «печатает» — через закрытый broadcast-канал без записи в базу; войти в него могут только эти двое
   const typingChanRef = useRef<RealtimeChannel | null>(null)
 
@@ -376,9 +397,52 @@ export default function DmRoom({
           setSheet(null)
         }}
         onClose={() => setSheet(null)}
+        onForward={() => {
+          if (sheet) setForwardMsgs(toFwd([sheet.msg]))
+          setSheet(null)
+        }}
+        pinned={!!sheet && extras.pinnedIds.has(sheet.msg.id)}
+        onPin={() => {
+          if (sheet) void extras.togglePin(sheet.msg.id)
+          setSheet(null)
+        }}
+        starred={!!sheet && extras.starredIds.has(sheet.msg.id)}
+        onStar={() => {
+          if (sheet) void extras.toggleStars([sheet.msg.id])
+          setSheet(null)
+        }}
+        onInfo={sheet?.msg.sender_id === currentUserId ? () => {
+          if (sheet) setInfoMsg(sheet.msg)
+          setSheet(null)
+        } : undefined}
+        onSelect={() => {
+          if (sheet) setSelected([sheet.msg.id])
+          setSheet(null)
+        }}
       />
 
-      {/* Шапка чата — стеклянный полупрозрачный стиль */}
+      {forwardMsgs && <ForwardDialog supabase={supabase} me={currentUserId} msgs={forwardMsgs} onClose={() => setForwardMsgs(null)} />}
+      {infoMsg && <InfoDialog supabase={supabase} convo={convo} msg={infoMsg} onClose={() => setInfoMsg(null)} />}
+      {showStarred && <StarredDialog stars={extras.stars} onClose={() => setShowStarred(false)} />}
+
+      {selected ? (
+        <SelectBar
+          dark
+          count={selected.length}
+          canDelete={selectedMsgs.length > 0 && selectedMsgs.every((m) => m.sender_id === currentUserId)}
+          allStarred={selected.length > 0 && selected.every((id) => extras.starredIds.has(id))}
+          onCancel={() => setSelected(null)}
+          onStar={() => void extras.toggleStars(selected)}
+          onCopy={() => {
+            void navigator.clipboard?.writeText(selectedMsgs.map((m) => m.content).filter(Boolean).join('\n'))
+            notify(t('chat.copied'))
+            setSelected(null)
+          }}
+          onForward={() => setForwardMsgs(toFwd(selectedMsgs))}
+          onDelete={() => void deleteSelected()}
+        />
+      ) : (
+      /* Шапка чата — стеклянный полупрозрачный стиль */
       <div className="flex items-center gap-3 p-4 sm:p-5 shrink-0 relative z-10 bg-black/20 backdrop-blur-xl border-b border-white/10 text-white">
         <Link href="/messages" className="lg:hidden -ml-1 p-1 text-gray-300 hover:text-white" aria-label={t('msg.20')}>
           <ArrowLeft size={20} />
@@ -390,7 +454,13 @@ export default function DmRoom({
             {contactRole && <p className="text-[11px] text-gray-300 truncate">{contactRole}</p>}
           </div>
         </a>
+        <button type="button" onClick={() => setShowStarred(true)} className="ml-auto rounded-full p-2 text-gray-300 hover:bg-white/10 hover:text-white" title={t('chat.starred')} aria-label={t('chat.starred')}>
+          <Star size={18} />
+        </button>
       </div>
+      )}
+
+      <PinnedBar dark pins={extras.pins} canUnpin onUnpin={(id) => void extras.unpin(id)} />
 
       {/* Область сообщений */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-1 relative z-10">
@@ -403,7 +473,7 @@ export default function DmRoom({
           const replyTargetMsg = m.reply_to_id ? messages.find((item) => item.id === m.reply_to_id) : null
 
           return (
-            <div key={m.id} className="relative">
+            <div key={m.id} id={`msg-${m.id}`} className="relative">
               {showDateSeparator && (
                 <div className="flex items-center gap-3 my-5">
                   <div className="flex-1 h-px bg-white/10" />
@@ -414,7 +484,16 @@ export default function DmRoom({
                 </div>
               )}
 
-              <div className={`group flex items-end gap-2.5 ${mine ? 'flex-row-reverse' : ''} ${isGroupStart ? 'mt-3' : 'mt-0.5'}`}>
+              <div
+                className={`group flex items-end gap-2.5 ${mine ? 'flex-row-reverse' : ''} ${isGroupStart ? 'mt-3' : 'mt-0.5'} ${selected ? 'cursor-pointer rounded-xl' : ''}`}
+                style={selected?.includes(m.id) ? { background: 'color-mix(in srgb, var(--color-primary) 18%, transparent)' } : undefined}
+                onClickCapture={selected ? (e) => { e.preventDefault(); e.stopPropagation(); if (!m.id.startsWith('temp-')) toggleSelect(m.id) } : undefined}
+              >
+                {selected && (
+                  <span className="mb-2 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2" style={selected.includes(m.id) ? { background: 'var(--color-primary)', borderColor: 'var(--color-primary)', color: '#fff' } : { borderColor: 'rgba(255,255,255,.5)' }}>
+                    {selected.includes(m.id) && <Check size={12} strokeWidth={3} />}
+                  </span>
+                )}
                 {!mine && (isGroupStart ? <Avatar name={contactName} role={contactRole || undefined} size={28} /> : <div className="w-7 shrink-0" />)}
 
                 <div className={`max-w-[75%] max-sm:max-w-[85%] flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
@@ -428,6 +507,9 @@ export default function DmRoom({
                       }`}
                       style={{ opacity: m.pending ? 0.6 : 1 }}
                     >
+                      {m.forwarded && (
+                        <p className="mb-1 flex items-center gap-1 text-[11px] italic opacity-75"><Forward size={12} /> {t('chat.forwarded')}</p>
+                      )}
                       {(replyTargetMsg || m.reply_to) && (
                         <div className={`mb-1.5 pl-2.5 border-l-2 text-xs rounded py-1 ${mine ? 'border-white/80 bg-black/20 text-white' : 'border-primary bg-white/10 text-gray-200'}`}>
                           <p className="truncate max-w-[200px] text-[11px] font-medium opacity-90">
@@ -505,6 +587,8 @@ export default function DmRoom({
                   )}
 
                   <span className="flex items-center gap-1 text-[0.68rem] text-gray-400 mt-1 px-1">
+                    {extras.pinnedIds.has(m.id) && <Pin size={11} />}
+                    {extras.starredIds.has(m.id) && <Star size={11} className="text-amber-400" fill="currentColor" />}
                     {formatTime(m.created_at, lang)}
                     {mine && (m.read_at ? <CheckCheck size={13} className="text-primary" /> : <Check size={13} />)}
                   </span>

@@ -1,24 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
-import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import FloatingTools from "@/components/FloatingTools";
 import OfflineGuard from "@/components/OfflineGuard";
+import SplashIntro from "@/components/SplashIntro";
 import { LangProvider } from "@/lib/i18n/client";
 import { getLang, getI18n } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import GlobalBackground from "@/components/GlobalBackground";
 import { normalizeSettings, normalizeType } from "@/lib/background";
-
-const inter = Inter({
-  subsets: ["latin", "cyrillic"],
-  variable: "--font-inter",
-});
-
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-space-grotesk",
-});
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -59,8 +49,15 @@ export default async function RootLayout({
 
   return (
     <html lang={lang} translate="no" data-theme={theme} suppressHydrationWarning>
-      <body className={`${inter.variable} ${spaceGrotesk.variable} font-sans antialiased`}>
-        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('portal-anim')==='off')document.documentElement.dataset.anim='off'}catch(e){};window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__pwa=e})" }} />
+      <head>
+        {/* основные шрифты — заранее, чтобы текст не «прыгал» */}
+        <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/inter-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+      </head>
+      <body className="font-sans antialiased">
+        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('portal-anim')==='off')document.documentElement.dataset.anim='off'}catch(e){};try{var d=document.documentElement,ss=sessionStorage;if(d.dataset.anim==='off'||ss.getItem('nx-splash')||matchMedia('(prefers-reduced-motion: reduce)').matches)d.dataset.splash='skip';else{d.dataset.splash='play';ss.setItem('nx-splash','1')}}catch(e){document.documentElement.dataset.splash='skip'};window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__pwa=e})" }} />
+        {/* заставка NC при первом заходе; повторно в той же сессии — скрыта скриптом выше */}
+        <SplashIntro />
         <LangProvider lang={lang}>
           {bg && <GlobalBackground initial={bg} />}
           <div id="lang-root">{children}</div>

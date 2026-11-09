@@ -17,6 +17,8 @@ export const tg = {
   'tg.reminders': ['Напоминать о сроках заданий', 'Тапсырма мерзімін еске салу', 'Homework deadline reminders'],
   'tg.quiet': ['Тихие часы', 'Тыныш сағаттар', 'Quiet hours'],
   'tg.quiet_hint': ['В это время сообщения не приходят — они придут, когда тихие часы закончатся.', 'Бұл уақытта хабарлама келмейді — тыныш сағаттар біткенде келеді.', 'No messages during this time — they arrive when quiet hours end.'],
+  'tg.lang': ['Язык уведомлений', 'Хабарламалар тілі', 'Notification language'],
+  'tg.lang_hint': ['Бот и уведомления придут на выбранном языке. В боте — команда /lang.', 'Бот пен хабарламалар таңдалған тілде келеді. Ботта — /lang командасы.', 'The bot and notifications use this language. In the bot: /lang.'],
   'tg.cats': ['Что присылать', 'Не жіберу керек', 'What to send'],
   'tg.cat_study': ['Учёба', 'Оқу', 'Study'],
   'tg.cat_homework': ['Задания', 'Тапсырмалар', 'Homework'],
