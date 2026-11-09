@@ -8,6 +8,7 @@ import { STATUS, currentAcademicYear } from '@/lib/thesis'
 import { FileText, ChevronRight } from 'lucide-react'
 import { getI18n } from '@/lib/i18n/server'
 import AfterCollegeLink from '@/components/AfterCollegeLink'
+import { isNonAcademic } from '@/lib/academicRoles'
 
 async function submitThesis(formData: FormData) {
   'use server'
@@ -36,7 +37,7 @@ export default async function ThesisPage() {
 
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
   if (!profile) redirect('/login')
-  if (profile.role === 'guard') redirect('/dashboard')
+  if (isNonAcademic(profile.role)) redirect('/dashboard') // вахта, библиотека, столовая, SMM — сюда не ходят
 
   const shell = { role: profile.role, userName: profile.full_name || profile.email, avatarUrl: profile.avatar_url }
   const wrap = 'mx-auto w-full max-w-3xl px-4 py-5 sm:px-6 sm:py-8'

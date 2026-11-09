@@ -10,6 +10,7 @@ import FinalsForm from './FinalsForm'
 import { Award, Download } from 'lucide-react'
 import { getI18n } from '@/lib/i18n/server'
 import type { Key } from '@/lib/i18n/dict'
+import { isNonAcademic } from '@/lib/academicRoles'
 
 const PERIODS: { key: string; type: string; number: number; label: Key; short: Key }[] = [
   { key: 'quarter-1', type: 'quarter', number: 1, label: 'grades.38', short: 'grades.39' },
@@ -131,7 +132,7 @@ export default async function FinalsPage({
 
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
   if (!profile) redirect('/login')
-  if (profile.role === 'guard') redirect('/dashboard')
+  if (isNonAcademic(profile.role)) redirect('/dashboard') // вахта, библиотека, столовая, SMM — сюда не ходят
 
   const year = Number(sp.y) || currentAcademicYear()
   const shell = { role: profile.role, userName: profile.full_name || profile.email, avatarUrl: profile.avatar_url }

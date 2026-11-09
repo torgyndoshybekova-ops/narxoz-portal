@@ -7,6 +7,7 @@ import { fmtDate } from '@/lib/thesis'
 import { ClipboardCheck } from 'lucide-react'
 import Link from 'next/link'
 import { getI18n } from '@/lib/i18n/server'
+import { isNonAcademic } from '@/lib/academicRoles'
 
 function Chip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
   return (
@@ -33,7 +34,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
 
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
   if (!profile) redirect('/login')
-  if (profile.role === 'guard') redirect('/dashboard')
+  if (isNonAcademic(profile.role)) redirect('/dashboard') // вахта, библиотека, столовая, SMM — сюда не ходят
 
   const shell = { role: profile.role, userName: profile.full_name || profile.email, avatarUrl: profile.avatar_url }
   const wrap = 'mx-auto w-full max-w-3xl px-4 py-5 sm:px-6 sm:py-8'

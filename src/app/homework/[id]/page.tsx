@@ -13,6 +13,7 @@ import { gradeStyle } from '@/lib/thesis'
 import { ArrowLeft, Download, FileText, Trash2 } from 'lucide-react'
 import { getI18n } from '@/lib/i18n/server'
 import { requireActionRole } from '@/lib/actionRole'
+import { isNonAcademic } from '@/lib/academicRoles'
 
 async function submitAnswer(formData: FormData) {
   'use server'
@@ -111,7 +112,7 @@ export default async function HomeworkDetailPage({ params }: { params: Promise<{
 
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
   if (!profile) redirect('/login')
-  if (profile.role === 'guard') redirect('/dashboard')
+  if (isNonAcademic(profile.role)) redirect('/dashboard') // вахта, библиотека, столовая, SMM — сюда не ходят
 
   const { data: hw } = await supabase
     .from('homework')

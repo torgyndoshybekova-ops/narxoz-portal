@@ -8,6 +8,7 @@ import { PRAISE_TYPES, type PraiseKind } from '@/lib/praises'
 import { fmtDateTime } from '@/lib/guardTime'
 import { Sparkles } from 'lucide-react'
 import { getI18n } from '@/lib/i18n/server'
+import { isNonAcademic } from '@/lib/academicRoles'
 
 type PersonRef = { full_name: string | null; email: string | null } | { full_name: string | null; email: string | null }[] | null
 
@@ -24,7 +25,7 @@ export default async function PraisesPage() {
 
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
   if (!profile) redirect('/login')
-  if (profile.role === 'guard') redirect('/dashboard')
+  if (isNonAcademic(profile.role)) redirect('/dashboard') // вахта, библиотека, столовая, SMM — сюда не ходят
 
   const shell = { role: profile.role, userName: profile.full_name || profile.email, avatarUrl: profile.avatar_url }
   const wrap = 'mx-auto w-full max-w-3xl px-4 py-5 sm:px-6 sm:py-8'

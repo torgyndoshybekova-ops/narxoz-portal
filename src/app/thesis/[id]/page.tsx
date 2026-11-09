@@ -14,6 +14,7 @@ import { ArrowLeft, Check, Trash2, Download, Plus, FileText } from 'lucide-react
 import { getI18n } from '@/lib/i18n/server'
 import { almatyToday } from '@/lib/dates'
 import AfterCollegeLink from '@/components/AfterCollegeLink'
+import { isNonAcademic } from '@/lib/academicRoles'
 
 async function updateThesis(formData: FormData) {
   'use server'
@@ -160,7 +161,7 @@ export default async function ThesisDetailPage({ params }: { params: Promise<{ i
 
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
   if (!profile) redirect('/login')
-  if (profile.role === 'guard') redirect('/dashboard')
+  if (isNonAcademic(profile.role)) redirect('/dashboard') // вахта, библиотека, столовая, SMM — сюда не ходят
 
   const { data: thesis } = await supabase.from('theses').select('*').eq('id', id).maybeSingle()
   if (!thesis) redirect('/thesis')
