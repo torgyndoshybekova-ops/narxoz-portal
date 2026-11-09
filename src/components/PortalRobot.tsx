@@ -360,7 +360,12 @@ export default function PortalRobot({ mode, ai = false }: { mode: Mode; ai?: boo
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame)
-      if (document.hidden) return
+      // вкладка скрыта, идёт заставка или открыто окно логотипа — робот ждёт и не тратит кадры
+      const html = document.documentElement
+      if (document.hidden || html.dataset.splash === 'play' || html.classList.contains('intro-open')) {
+        s.last = now
+        return
+      }
       const dt = Math.min(0.05, (now - (s.last || now)) / 1000)
       s.last = now
       if (s.state === 'wait') return

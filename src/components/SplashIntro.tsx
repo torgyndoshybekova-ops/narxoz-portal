@@ -172,8 +172,13 @@ export default function SplashIntro() {
         <div className="nx-sp-brand">
           {/* буквы чуть разведены (LETTER_GAP), чтобы не слипались; viewBox расширен на эти промежутки */}
           <svg className="nx-sp-wordmark" viewBox={`8 8 ${856 + LETTER_GAP * (LETTERS.length - 1)} 234`} aria-hidden="true">
+            {/* тёмная «толщина» — копия букв со сдвигом вниз (вместо CSS-фильтра: фильтр на анимации тормозит телефон) */}
             {LETTERS.map((l, i) => (
               <g key={i} transform={`translate(${i * LETTER_GAP} 0)`}>
+                {/* сдвиг — на обёртке: у самой буквы transform занят анимацией появления */}
+                <g transform="translate(0 9)">
+                  <path className="nx-sp-l" d={l.d} fill="#7A0A1C" fillRule={l.even ? 'evenodd' : undefined} style={{ animationDelay: `calc(var(--k) * ${(2.1 + i * 0.07).toFixed(2)}s)` }} />
+                </g>
                 <path className="nx-sp-l" d={l.d} fill="#fff" fillRule={l.even ? 'evenodd' : undefined} style={{ animationDelay: `calc(var(--k) * ${(2.1 + i * 0.07).toFixed(2)}s)` }} />
               </g>
             ))}

@@ -359,7 +359,7 @@ export default function PortalBackground({ type = 'narxoz-x', accent }: PortalBa
   return (
     <div
       ref={rootRef}
-      className={`fixed inset-0 pointer-events-none overflow-hidden z-0 select-none transition-colors duration-500 ${
+      className={`portal-bg fixed inset-0 pointer-events-none overflow-hidden z-0 select-none transition-colors duration-500 ${
         isLight ? 'bg-[#f4f5f7]' : 'bg-[#0a0809]'
       }`}
       style={themeVars}

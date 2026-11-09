@@ -1588,7 +1588,7 @@ html[data-splash-var='slam'] .nx-sp-c { animation-name: nx-c-slam; }
 
 /* надпись: настоящие буквы логотипа NARXOZ (фирменная X с хвостом вниз) и COLLEGE разрядкой */
 .nx-sp-brand { margin-top: calc(var(--h) * .19); display: flex; flex-direction: column; align-items: center; }
-.nx-sp-wordmark { display: block; width: min(calc(var(--h) * 1.34), 82vw); height: auto; overflow: visible; filter: drop-shadow(0 calc(var(--h) * .012) 0 #7A0A1C); }
+.nx-sp-wordmark { display: block; width: min(calc(var(--h) * 1.34), 82vw); height: auto; overflow: visible; }
 .nx-sp-l { transform-box: fill-box; transform-origin: 50% 100%; animation: nx-ch calc(.55s * var(--k)) cubic-bezier(.3,1.5,.5,1) both; }
 @keyframes nx-ch { from { opacity: 0; transform: translateY(70%) scale(.6); } to { opacity: 1; transform: none; } }
 .nx-sp-college { margin-top: calc(var(--h) * .075); padding-left: .6em; font: 600 calc(var(--h) * .072) / 1 var(--font-inter), system-ui, sans-serif; letter-spacing: .6em; color: rgba(255, 255, 255, .78);
@@ -1615,7 +1615,7 @@ html[data-splash-greet='indep'] .nx-sp-greet [data-g='indep'] { display: inline;
   0% { transform: none; animation-timing-function: cubic-bezier(.4,0,.3,1); }
   28% { transform: scale(.88, 1.28); animation-timing-function: cubic-bezier(.4,0,.3,1); }
   42% { transform: scale(1.08, .96); animation-timing-function: cubic-bezier(.6,0,.85,.6); }
-  100% { transform: scale(70); }
+  100% { transform: scale(36); } /* 36× уже закрывает экран; больше — лишняя работа телефону */
 }
 
 /* праздники: снег на Новый год, конфетти в цветах праздника */
@@ -1642,3 +1642,8 @@ html[data-anim='off'] .help-pulse { animation: none; }
 @media (max-width: 767px) {
   input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']), textarea, select { font-size: 16px !important; }
 }
+
+/* пока идёт заставка NC — фон не рисуем (его всё равно закрывает заставка), пока открыто окно логотипа — фон замирает:
+   иначе телефон тянет две тяжёлые анимации сразу и заставка подтормаживает */
+html[data-splash='play'] .portal-bg { visibility: hidden; }
+html[data-splash='play'] .portal-bg *, html.intro-open .portal-bg * { animation-play-state: paused !important; }
