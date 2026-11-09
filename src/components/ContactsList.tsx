@@ -7,7 +7,7 @@ import Avatar from '@/components/Avatar'
 import { useI18n } from '@/lib/i18n/client'
 import type { TFn } from '@/lib/i18n/dict'
 
-type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar' | 'canteen' | 'smm'
+type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar' | 'canteen' | 'smm' | 'nurse' | 'psychologist' | 'social_ped'
 type Person = {
   id: string
   full_name: string | null
@@ -23,16 +23,19 @@ export type ContactGroup = { id: string; name: string; homeroom_teacher_id: stri
 
 // кто в какой раздел попадает
 const STAFF: Role[] = ['director', 'deputy', 'educator', 'registrar', 'smm', 'admin']
-const SERVICES: Role[] = ['library', 'canteen', 'guard']
+// медпункт, психолог и соцпедагог — в «службах», рядом с библиотекой
+const SERVICES: Role[] = ['nurse', 'psychologist', 'social_ped', 'library', 'canteen', 'guard']
 
 const accentColors: Record<string, string> = {
   admin: '#1C1B1A', teacher: 'var(--color-primary)', student: '#8A8681', parent: '#B45309', guard: '#1D4E89',
   library: '#0F6B4A', director: '#8E0C22', deputy: '#1E3A8A', educator: '#9A3412', registrar: '#0F5132', canteen: '#9A5B13', smm: '#6D28D9',
+  nurse: '#B91C1C', psychologist: '#0E7490', social_ped: '#15803D',
 }
 
 const roleBadgeLabel = (t: TFn): Record<string, string> => ({
   admin: t('adm.1'), teacher: t('grades.18'), student: t('grades.95'), parent: t('adm.2'), guard: t('adm.3'), library: t('adm.4'),
   director: t('role.director'), deputy: t('role.deputy'), educator: t('role.educator'), registrar: t('role.registrar'), canteen: t('role.canteen'), smm: t('role.smm'),
+  nurse: t('role.nurse'), psychologist: t('role.psychologist'), social_ped: t('role.social_ped'),
 })
 
 type Filter = 'all' | 'mine' | 'groups' | 'teacher' | 'staff' | 'services'

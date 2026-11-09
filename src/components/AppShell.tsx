@@ -9,7 +9,7 @@ import PresenceBoot from './PresenceBoot'
 import ActionToast from './ActionToast'
 import StreakCelebration from './StreakCelebration'
 
-type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar' | 'canteen' | 'smm'
+type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar' | 'canteen' | 'smm' | 'nurse' | 'psychologist' | 'social_ped'
 
 export default function AppShell({
   children,

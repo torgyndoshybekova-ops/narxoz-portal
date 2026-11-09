@@ -7,9 +7,9 @@ import LogoButton from './LogoButton'
 import Avatar from './Avatar'
 import NotificationBell from './NotificationBell'
 import SidebarBackground from './SidebarBackground'
-import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School, HeartHandshake, IdCard, Inbox, ShieldCheck, Trophy, LifeBuoy, NotebookPen, UtensilsCrossed, ChefHat, ShoppingBag, ListChecks, BookText, Megaphone } from 'lucide-react'
+import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School, HeartHandshake, IdCard, Inbox, ShieldCheck, Trophy, LifeBuoy, NotebookPen, UtensilsCrossed, ChefHat, ShoppingBag, ListChecks, BookText, Megaphone, Siren, HeartPulse, FileHeart, Brain, HandHeart, Activity } from 'lucide-react'
 
-type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar' | 'canteen' | 'smm'
+type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar' | 'canteen' | 'smm' | 'nurse' | 'psychologist' | 'social_ped'
 
 const baseNavItems = [
   { href: '/dashboard', label: 'nav.dashboard', icon: LayoutDashboard },
@@ -97,6 +97,24 @@ const canteenNavItems = [
   { href: '/contacts', label: 'nav.contacts', icon: Users },
 ]
 
+// медпункт и служба поддержки
+const nurseNavItems = [
+  { href: '/nurse/calls', label: 'nav.nurse_calls', icon: Siren },
+  { href: '/nurse/certs', label: 'nav.nurse_certs', icon: FileHeart },
+  { href: '/contacts', label: 'nav.contacts', icon: Users },
+  { href: '/messages', label: 'nav.messages', icon: MessageSquare },
+]
+const psychNavItems = [
+  { href: '/psych', label: 'nav.psych', icon: Brain },
+  { href: '/contacts', label: 'nav.contacts', icon: Users },
+  { href: '/messages', label: 'nav.messages', icon: MessageSquare },
+]
+const socialNavItems = [
+  { href: '/social', label: 'nav.social', icon: HandHeart },
+  { href: '/contacts', label: 'nav.contacts', icon: Users },
+  { href: '/messages', label: 'nav.messages', icon: MessageSquare },
+]
+
 const smmNavItems = [
   { href: '/events?tab=news', label: 'nav.smm', icon: Megaphone },
   { href: '/events', label: 'nav.events', icon: PartyPopper },
@@ -141,11 +159,23 @@ export default function Sidebar({
     role === 'registrar' ? [...registrarNavItems] :
     role === 'canteen' ? [...canteenNavItems] :
     role === 'smm' ? [...smmNavItems] :
+    role === 'nurse' ? [...nurseNavItems] :
+    role === 'psychologist' ? [...psychNavItems] :
+    role === 'social_ped' ? [...socialNavItems] :
     [...baseNavItems]
 
   if (role === 'teacher') {
     navItems.splice(1, 0, { href: '/brief', label: 'nav.brief', icon: ClipboardList })
     navItems.splice(2, 0, { href: '/curator', label: 'nav.curator', icon: NotebookPen })
+  }
+  // студенту и родителю — «Здоровье и помощь», преподавателю — кнопка вызова медсестры
+  if (role === 'student' || role === 'parent') {
+    const at = navItems.findIndex((i) => i.href === '/messages')
+    navItems.splice(at < 0 ? navItems.length : at, 0, { href: '/health', label: 'nav.health', icon: HeartPulse })
+  }
+  if (role === 'teacher') navItems.splice(3, 0, { href: '/help', label: 'nav.help', icon: Siren })
+  if (role === 'director' || role === 'deputy' || role === 'educator' || role === 'admin') {
+    navItems.push({ href: '/health/summary', label: 'nav.health_summary', icon: Activity })
   }
   if (role !== 'canteen') {
     const at = navItems.findIndex((i) => i.href === '/contacts')
@@ -156,6 +186,7 @@ export default function Sidebar({
     navItems.push({ href: '/educator/activity', label: 'nav.edu_activity', icon: Trophy })
     navItems.push({ href: '/admin', label: 'nav.admin', icon: Settings })
     navItems.push({ href: '/guard/keys', label: 'nav.keys', icon: Key })
+    navItems.push({ href: '/nurse/calls', label: 'nav.nurse_calls', icon: Siren })
   }
 
   const activeHref = navItems

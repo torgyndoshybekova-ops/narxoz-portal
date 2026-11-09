@@ -135,6 +135,9 @@ export default async function DashboardPage() {
   if (profile.role === 'registrar') redirect('/admin/invites')
   if (profile.role === 'canteen') redirect('/canteen/orders')
   if (profile.role === 'smm') redirect('/events?tab=news')
+  if (profile.role === 'nurse') redirect('/nurse/calls')
+  if (profile.role === 'psychologist') redirect('/psych')
+  if (profile.role === 'social_ped') redirect('/social')
   if (profile.role === 'student') {
     const [{ data: grades }, insights, { data: praiseRows }] = await Promise.all([
       supabase

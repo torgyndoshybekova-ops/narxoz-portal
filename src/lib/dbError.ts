@@ -4,6 +4,15 @@ import type { TFn } from '@/lib/i18n/dict'
 // Незнакомые тексты (например, технические ошибки PostgREST) возвращаются как есть.
 const RULES: { re: RegExp; key: Parameters<TFn>[0]; vars?: (m: RegExpMatchArray) => Record<string, string> }[] = [
   { re: /Конец урока должен быть позже начала/, key: 'dberr.lesson_end' },
+  { re: /Вызвать медсестру могут/, key: 'hl.not_allowed' },
+  { re: /уже есть активный вызов/, key: 'hl.err_active' },
+  { re: /Слишком много вызовов/, key: 'hl.err_many' },
+  { re: /Этот шаг уже выполнен/, key: 'hl.err_step' },
+  { re: /Отменить уже нельзя/, key: 'hl.err_late' },
+  { re: /Слишком много справок за час/, key: 'hl.c_limit' },
+  { re: /Не больше трёх записей в день/, key: 'hl.p_limit' },
+  { re: /Время встречи уже прошло/, key: 'hl.pi_past' },
+  { re: /social_benefits_student_id_category_key/, key: 'hl.s_dup' },
   { re: /Нельзя назначить мероприятие на прошедшее время/, key: 'ev.18' },
   { re: /Дата мероприятия слишком далеко/, key: 'dberr.ev_far' },
   { re: /Студент не из этой группы/, key: 'dberr.vs_group' },

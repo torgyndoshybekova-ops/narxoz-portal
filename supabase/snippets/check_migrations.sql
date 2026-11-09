@@ -61,7 +61,10 @@ with checks(n, name, ok) as (values
   (23, 'Группы: выход и участники без рекурсии (20261109000004)',
      exists(select 1 from pg_proc where proname='is_channel_creator')),
   (24, 'Чаты: список одним запросом (20261109000005)',
-     exists(select 1 from pg_proc where proname='get_chat_overview'))
+     exists(select 1 from pg_proc where proname='get_chat_overview')),
+  (25, 'Медпункт, психолог, соцпедагог (20261109000006)',
+     exists(select 1 from pg_tables where tablename='help_calls')
+     and exists(select 1 from pg_proc where proname='psych_inbox'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;
