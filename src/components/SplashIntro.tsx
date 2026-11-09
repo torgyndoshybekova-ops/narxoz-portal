@@ -77,8 +77,9 @@ export default function SplashIntro() {
     const k = () => (html.dataset.splashKind === 'short' ? K_SHORT : K_FULL)
     // звук разрешается только после нажатия: будим его на любом касании/клавише
     const unlock = () => unlockSound()
-    window.addEventListener('pointerdown', unlock, { capture: true, passive: true })
-    window.addEventListener('keydown', unlock, { capture: true })
+    // iOS Safari разрешает звук только на touchend/click, Chrome — уже на pointerdown
+    const UNLOCK = ['pointerdown', 'touchend', 'click', 'keydown'] as const
+    UNLOCK.forEach((ev) => window.addEventListener(ev, unlock, { capture: true, passive: true }))
     const finish = (ms: number) => {
       if (timer.current) clearTimeout(timer.current)
       timer.current = setTimeout(() => {
@@ -110,8 +111,7 @@ export default function SplashIntro() {
     const timers = sfxTimers.current
     return () => {
       window.removeEventListener('nx-splash', onPlay)
-      window.removeEventListener('pointerdown', unlock, { capture: true })
-      window.removeEventListener('keydown', unlock, { capture: true })
+      UNLOCK.forEach((ev) => window.removeEventListener(ev, unlock, { capture: true }))
       if (timer.current) clearTimeout(timer.current)
       timers.forEach(clearTimeout)
     }

@@ -32,7 +32,18 @@ export async function proxy(request: NextRequest) {
 
     const {
       data: { user },
+      error: authError,
     } = await supabase.auth.getUser()
+
+    // «мёртвая» сессия: в браузере остался cookie от базы, которая этой сессии уже не знает
+    // (сброс локальной базы, смена облако ↔ локальная сеть, выход на другом устройстве).
+    // Стираем такие cookie — иначе каждая страница снова пытается обновить токен и сыплет ошибками в лог.
+    const dead = authError && 'code' in authError && ['refresh_token_not_found', 'refresh_token_already_used', 'session_not_found'].includes(String(authError.code))
+    if (!user && dead) {
+      for (const c of request.cookies.getAll()) {
+        if (/^sb-.+-auth-token/.test(c.name)) supabaseResponse.cookies.set(c.name, '', { path: '/', maxAge: 0 })
+      }
+    }
 
     // ---- двухфакторная защита ----
     const path = request.nextUrl.pathname

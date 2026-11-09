@@ -5,7 +5,7 @@
 // а заставку при загрузке страницы (до любого нажатия) оставляем беззвучной.
 
 const KEY = 'nx-splash-sound'
-const VOL = 0.3
+const VOL = 0.55 // 0.3 на динамиках ноутбука почти не слышно
 let ctx: AudioContext | null = null
 let master: GainNode | null = null
 
@@ -22,6 +22,9 @@ export function unlockSound() {
     if (!ctx) {
       const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
       if (!AC) return
+      // iPhone: без этого беззвучный режим (переключатель сбоку) глушит Web Audio целиком
+      const nav = navigator as unknown as { audioSession?: { type: string } }
+      if (nav.audioSession) nav.audioSession.type = 'playback'
       ctx = new AC()
       master = ctx.createGain()
       master.gain.value = VOL
