@@ -1,13 +1,26 @@
 'use client'
 
-import { Play } from 'lucide-react'
+import { useSyncExternalStore } from 'react'
+import { Play, Volume2, VolumeX } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
 import { notify } from '@/lib/notify'
 import { playSplash } from '@/components/SplashIntro'
+import { setSoundOn, soundOn } from '@/lib/splashSound'
+
+// подписка на переключатель звука (localStorage), чтобы сервер и браузер не спорили при гидрации
+const subscribe = (cb: () => void) => {
+  window.addEventListener('nx-splash-sound', cb)
+  return () => window.removeEventListener('nx-splash-sound', cb)
+}
 
 // Профиль: пересмотреть заставку NC (каждый раз случайный «характер»)
 export default function SplashReplayCard() {
   const { t } = useI18n()
+  const sound = useSyncExternalStore(subscribe, soundOn, () => true)
+  function toggleSound() {
+    setSoundOn(!sound)
+    window.dispatchEvent(new Event('nx-splash-sound'))
+  }
   function play() {
     const off = document.documentElement.dataset.anim === 'off' || window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (off) return notify(t('splash.anim_off'), 'err')
@@ -22,6 +35,17 @@ export default function SplashReplayCard() {
         <h2 className="text-sm font-medium">{t('splash.title')}</h2>
         <p className="text-xs text-gray-500">{t('splash.replay_hint')}</p>
       </div>
+      <button
+        type="button"
+        onClick={toggleSound}
+        aria-pressed={sound}
+        aria-label={sound ? t('splash.sound_off') : t('splash.sound_on')}
+        title={sound ? t('splash.sound_off') : t('splash.sound_on')}
+        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border"
+        style={{ borderColor: 'var(--color-border)', color: sound ? 'var(--color-primary)' : 'var(--color-muted, #888)' }}
+      >
+        {sound ? <Volume2 size={17} /> : <VolumeX size={17} />}
+      </button>
       <button
         type="button"
         onClick={play}

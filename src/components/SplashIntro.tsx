@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '@/lib/i18n/client'
 import { P_N, P_A, P_R, P_X, P_O, P_Z } from '@/lib/brandLogo'
+import { SPLASH_SFX, sfx, soundOn, unlockSound } from '@/lib/splashSound'
 
 // Заставка NC: N прыгает как желе и толкает C, C отвечает, снизу «NARXOZ COLLEGE» и приветствие,
 // затем N растягивается на весь экран — переход на сайт. Вся анимация на CSS (globals.css, «Заставка NC»).
@@ -56,10 +57,28 @@ export default function SplashIntro() {
   const started = useRef(0)
   const total = useRef(0)
   const root = useRef<HTMLDivElement | null>(null)
+  const sfxTimers = useRef<ReturnType<typeof setTimeout>[]>([])
+
+  // звуки по ключевым кадрам; elapsed — сколько уже прошло, speed/pitch — для ускорения по нажатию
+  const scheduleSfx = (elapsed: number, speed = 1, pitch = 1) => {
+    sfxTimers.current.splice(0).forEach(clearTimeout) // массив тот же — его чистит и размонтирование
+    const html = document.documentElement
+    if (!soundOn() || html.dataset.splash !== 'play') return
+    const kk = html.dataset.splashKind === 'short' ? K_SHORT : K_FULL
+    for (const [sec, name] of SPLASH_SFX[html.dataset.splashVar || 'push'] || SPLASH_SFX.push) {
+      const ms = sec * kk * 1000
+      if (ms < elapsed) continue
+      sfxTimers.current.push(setTimeout(() => sfx(name, pitch), (ms - elapsed) / speed))
+    }
+  }
 
   useEffect(() => {
     const html = document.documentElement
     const k = () => (html.dataset.splashKind === 'short' ? K_SHORT : K_FULL)
+    // звук разрешается только после нажатия: будим его на любом касании/клавише
+    const unlock = () => unlockSound()
+    window.addEventListener('pointerdown', unlock, { capture: true, passive: true })
+    window.addEventListener('keydown', unlock, { capture: true })
     const finish = (ms: number) => {
       if (timer.current) clearTimeout(timer.current)
       timer.current = setTimeout(() => {
@@ -70,6 +89,7 @@ export default function SplashIntro() {
     started.current = performance.now()
     total.current = html.dataset.splash === 'play' ? BASE * k() : 0
     finish(total.current)
+    scheduleSfx(0) // при загрузке страницы до нажатия звук молчит — браузер не разрешит
 
     const onPlay = (e: Event) => {
       if (html.dataset.anim === 'off' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -83,11 +103,17 @@ export default function SplashIntro() {
       started.current = performance.now()
       total.current = BASE * k()
       finish(total.current)
+      unlockSound()
+      scheduleSfx(0)
     }
     window.addEventListener('nx-splash', onPlay)
+    const timers = sfxTimers.current
     return () => {
       window.removeEventListener('nx-splash', onPlay)
+      window.removeEventListener('pointerdown', unlock, { capture: true })
+      window.removeEventListener('keydown', unlock, { capture: true })
       if (timer.current) clearTimeout(timer.current)
+      timers.forEach(clearTimeout)
     }
   }, [])
 
@@ -104,7 +130,10 @@ export default function SplashIntro() {
         if (run.skip || !root.current) return
         root.current.getAnimations({ subtree: true }).forEach((a) => (a.playbackRate = FAST))
         setRun((r) => (r ? { ...r, skip: true } : r))
-        const left = Math.max(0, total.current - (performance.now() - started.current))
+        const elapsed = performance.now() - started.current
+        const left = Math.max(0, total.current - elapsed)
+        // оставшиеся звуки — быстрее и чуть выше, как перемотка
+        scheduleSfx(elapsed, FAST, 1.45)
         if (timer.current) clearTimeout(timer.current)
         timer.current = setTimeout(() => {
           setRun(null)

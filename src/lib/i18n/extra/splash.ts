@@ -14,5 +14,7 @@ export const splash = {
   'splash.title': ['Заставка', 'Заставка', 'Intro'],
   'splash.replay': ['Показать заставку', 'Заставканы көрсету', 'Show the intro'],
   'splash.replay_hint': ['Каждый раз немного по-разному. А ещё её можно вызвать тройным нажатием на логотип 😉', 'Әр жолы сәл басқаша. Оны логотипті үш рет басып та шақыруға болады 😉', 'A little different every time. You can also triple-tap the logo 😉'],
+  'splash.sound_on': ['Включить звук заставки', 'Заставка дыбысын қосу', 'Turn intro sound on'],
+  'splash.sound_off': ['Выключить звук заставки', 'Заставка дыбысын өшіру', 'Turn intro sound off'],
   'splash.anim_off': ['Включите анимации, чтобы посмотреть заставку', 'Заставканы көру үшін анимацияларды қосыңыз', 'Turn animations on to watch the intro'],
 } as const satisfies Rows
