@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withBotId } from "botid/next/config";
 
 const securityHeaders: { key: string; value: string }[] = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -66,4 +67,7 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Vercel BotID — невидимая защита от ботов (вход, регистрация, сброс пароля). В офлайн-режиме
+// колледжа (LAN) её нет: там остаётся своя проверка из src/lib/human.ts.
+nextConfig.env = { ...(nextConfig.env || {}), NEXT_PUBLIC_BOTID: lan ? '0' : '1' };
+export default lan ? nextConfig : withBotId(nextConfig);

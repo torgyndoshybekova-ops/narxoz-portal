@@ -6,6 +6,7 @@ import LogoButton from '@/components/LogoButton'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import { useI18n } from '@/lib/i18n/client'
 import PasswordHelper from '@/components/PasswordHelper'
+import { useHumanProof, Honeypot } from '@/lib/humanClient'
 
 export default function RegisterPage() {
   const router = useRouter()
@@ -17,6 +18,8 @@ export default function RegisterPage() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [savedOk, setSavedOk] = useState(true)
+  // невидимая проверка «не бот»
+  const human = useHumanProof()
 
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault()
@@ -26,7 +29,7 @@ export default function RegisterPage() {
     const res = await fetch('/api/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fullName, email, password, inviteCode }),
+      body: JSON.stringify({ fullName, email, password, inviteCode, human: await human.take() }),
     })
 
     const data = await res.json()
@@ -69,7 +72,8 @@ export default function RegisterPage() {
 
       <div className="relative flex-1 min-w-0 flex items-center justify-center p-8">
         <div className="absolute right-4 top-4 z-10"><LanguageSwitcher /></div>
-        <form onSubmit={handleRegister} className="w-full max-w-sm space-y-4">
+        <form onSubmit={handleRegister} className="relative w-full max-w-sm space-y-4">
+          <Honeypot inputRef={human.hpRef} />
           <div className="lg:hidden mb-8">
             <LogoButton guide />
           </div>

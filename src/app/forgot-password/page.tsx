@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Logo from '@/components/Logo'
 import { useI18n } from '@/lib/i18n/client'
+import { useHumanProof, Honeypot } from '@/lib/humanClient'
 
 export default function ForgotPasswordPage() {
   const { t } = useI18n()
@@ -10,6 +11,8 @@ export default function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // невидимая проверка «не бот»
+  const human = useHumanProof()
 
   // со страницы входа почта приходит в ссылке — подставляем её
   useEffect(() => {
@@ -24,12 +27,13 @@ export default function ForgotPasswordPage() {
     setLoading(true)
 
     // письмо отправляет сервер (там же лимит: не больше 3 писем на одну почту в час)
-    const res = await fetch('/api/auth/reset-check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }).catch(() => null)
+    const res = await fetch('/api/auth/reset-check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, human: await human.take() }) }).catch(() => null)
     const j = res ? await res.json().catch(() => ({})) : {}
     setLoading(false)
     if (!res || !res.ok) {
       if (!res || res.status === 503) setError(t('lg.busy'))
       else if (j.error === 'rate') setError(t('forgot.err_rate'))
+      else if (j.error === 'bot') setError(t('lg.bot'))
       else if (j.error === 'unauth') setError(t('forgot.err_unauth'))
       else setError(t('lg.busy'))
       return
@@ -56,7 +60,8 @@ export default function ForgotPasswordPage() {
             {t('forgot.sent', { email })}
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="relative space-y-4">
+            <Honeypot inputRef={human.hpRef} />
             {error && (
               <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-md px-3 py-2">
                 {error}

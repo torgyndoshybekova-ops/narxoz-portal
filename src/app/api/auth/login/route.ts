@@ -2,10 +2,11 @@ import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { clientIp, emailKey, logAttempt, loginBegin, loginFinish, LOGIN_IP_MAX, LOGIN_MAX } from '@/lib/authGuard'
+import { verifyHuman, botIdBlocked, type HumanProof } from '@/lib/human'
 
 // Вход через сервер: считаем неверные пароли и после 10 подряд закрываем вход в аккаунт на 15 минут.
 export async function POST(request: Request) {
-  let body: { email?: unknown; password?: unknown }
+  let body: { email?: unknown; password?: unknown; human?: HumanProof }
   try {
     body = await request.json()
   } catch {
@@ -14,6 +15,8 @@ export async function POST(request: Request) {
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase().slice(0, 254) : ''
   const password = typeof body.password === 'string' ? body.password.slice(0, 200) : ''
   if (!email || !password) return NextResponse.json({ error: 'bad' }, { status: 400 })
+  // невидимая проверка «не бот» — до любых обращений к базе и паролю
+  if (!verifyHuman(body.human).ok || (await botIdBlocked())) return NextResponse.json({ error: 'bot' }, { status: 403 })
 
   const ip = clientIp(request)
   const key = emailKey(email)

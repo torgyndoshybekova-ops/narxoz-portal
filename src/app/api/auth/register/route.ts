@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getI18n } from '@/lib/i18n/server'
 import { attemptState, clientIp, logAttempt, type AttemptState } from '@/lib/authGuard'
+import { verifyHuman, botIdBlocked, type HumanProof } from '@/lib/human'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MIN_PASSWORD_LENGTH = 8
@@ -37,6 +38,8 @@ export async function POST(request: Request) {
   const inviteCode = typeof body.inviteCode === 'string' ? body.inviteCode.trim().toUpperCase() : ''
 
   if (!email || !password || !fullName || !inviteCode) return fail(t('regapi.fill'))
+  // невидимая проверка «не бот» — до проверки кода приглашения
+  if (!verifyHuman(body.human as HumanProof).ok || (await botIdBlocked())) return fail(t('lg.bot'), 403)
   if (!EMAIL_RE.test(email)) return fail(t('regapi.email'))
   if (password.length < MIN_PASSWORD_LENGTH) {
     return fail(t('regapi.pass', { n: MIN_PASSWORD_LENGTH }))

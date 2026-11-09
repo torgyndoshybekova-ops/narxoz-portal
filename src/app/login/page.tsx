@@ -11,6 +11,7 @@ import { Eye, EyeOff } from 'lucide-react'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import { useI18n } from '@/lib/i18n/client'
 import { ForgotHint, LockScreen } from '@/components/LoginGuard'
+import { useHumanProof, Honeypot } from '@/lib/humanClient'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -27,6 +28,8 @@ export default function LoginPage() {
   const [shake, setShake] = useState(0)
 
   const [registered, setRegistered] = useState(false)
+  // невидимая проверка «не бот» (задачка решается в фоне, пока вводят пароль)
+  const human = useHumanProof()
   const [showIntro, setShowIntro] = useState(true)
   const [introExiting, setIntroExiting] = useState(false)
 
@@ -58,7 +61,7 @@ export default function LoginPage() {
     // вход идёт через сервер: он считает неверные пароли и закрывает вход после 10 подряд
     let res: Response
     try {
-      res = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) })
+      res = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, human: await human.take() }) })
     } catch {
       setLoading(false)
       setLocks(null)
@@ -78,6 +81,7 @@ export default function LoginPage() {
       setLoading(false)
       setLocks(null)
       if (res.status === 429) setError(t('lg.ip'))
+      else if (data.error === 'bot') setError(t('lg.bot'))
       else if (res.status === 503) setError(t('lg.busy'))
       else setError(t('auth.login.error'))
       if (typeof data.fails === 'number') setFails(data.fails)
@@ -129,7 +133,8 @@ export default function LoginPage() {
         {/* Форма */}
         <div className="relative flex-1 min-w-0 flex items-center justify-center p-8">
           <div className="absolute right-4 top-4 z-10"><LanguageSwitcher /></div>
-          <form onSubmit={handleLogin} className="w-full max-w-sm space-y-5">
+          <form onSubmit={handleLogin} className="relative w-full max-w-sm space-y-5">
+            <Honeypot inputRef={human.hpRef} />
             <div className="lg:hidden mb-8">
               <LogoButton guide />
             </div>
