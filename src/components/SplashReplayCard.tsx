@@ -27,14 +27,16 @@ export default function SplashReplayCard() {
     playSplash({ kind: 'full' })
   }
   return (
-    <section className="flex items-center gap-3 rounded-md border p-5" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
+    <section className="flex flex-wrap items-center gap-3 rounded-md border p-5" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-white" style={{ background: 'var(--color-primary)' }}>
         <span className="font-display text-xs font-black tracking-tight">NC</span>
       </div>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-[calc(100%-3rem)] sm:basis-0">
         <h2 className="text-sm font-medium">{t('splash.title')}</h2>
         <p className="text-xs text-gray-500">{t('splash.replay_hint')}</p>
       </div>
+      {/* на телефоне — отдельной строкой под текстом, иначе текст сжимается в столбик по слову */}
+      <div className="flex w-full gap-2 sm:w-auto">
       <button
         type="button"
         onClick={toggleSound}
@@ -49,11 +51,12 @@ export default function SplashReplayCard() {
       <button
         type="button"
         onClick={play}
-        className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-white"
+        className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium text-white sm:flex-none"
         style={{ background: 'var(--color-primary)' }}
       >
         <Play size={15} /> {t('splash.replay')}
       </button>
+      </div>
     </section>
   )
 }
