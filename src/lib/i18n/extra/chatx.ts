@@ -2,6 +2,7 @@ import type { Rows } from './types'
 
 // Чаты как в WhatsApp: пересылка, закрепы, избранное, данные сообщения, выбор нескольких
 export const chatx = {
+  'chat.more': ['Ещё действия', 'Басқа әрекеттер', 'More actions'],
   'chat.forward': ['Переслать', 'Жіберу', 'Forward'],
   'chat.forwarded': ['Пересланное', 'Қайта жіберілген', 'Forwarded'],
   'chat.pin': ['Закрепить', 'Бекіту', 'Pin'],

@@ -66,8 +66,12 @@ export function useLongPress<T>(onFire: (item: T, rect: DOMRect) => void, delay 
         cancel()
         fired.current = false
       },
-      onContextMenu: (e: React.MouseEvent) => {
-        if (window.matchMedia('(hover: none)').matches) e.preventDefault()
+      onContextMenu: (e: React.MouseEvent<HTMLElement>) => {
+        if (window.matchMedia('(hover: none)').matches) return e.preventDefault()
+        // компьютер: правый клик по сообщению — меню действий (переслать, закрепить, избранное…)
+        if (window.getSelection()?.toString()) return // выделили текст — оставляем обычное меню браузера
+        e.preventDefault()
+        cb.current(item, e.currentTarget.getBoundingClientRect())
       },
       onClickCapture: (e: React.MouseEvent) => {
         if (fired.current) {

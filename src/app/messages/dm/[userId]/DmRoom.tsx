@@ -9,7 +9,7 @@ import { useEffect, useRef, useState, useCallback, useMemo } from 'react'
 import SignedFile from '@/components/SignedFile'
 import { chatFileType, CHAT_ACCEPT } from '@/lib/chatFiles'
 import { createClient } from '@/lib/supabase/client'
-import { Send, Trash2, ArrowLeft, Check, CheckCheck, Paperclip, Reply, X, FileText, Download, Star, Pin, Forward } from 'lucide-react'
+import { Send, Trash2, ArrowLeft, Check, CheckCheck, Paperclip, Reply, X, FileText, Download, Star, Pin, Forward, MoreHorizontal } from 'lucide-react'
 import { notify } from '@/lib/notify'
 import { useChatExtras, PinnedBar, SelectBar, ForwardDialog, InfoDialog, StarredDialog, type FwdMsg } from '@/components/chat/ChatExtras'
 import Avatar from '@/components/Avatar'
@@ -547,6 +547,20 @@ export default function DmRoom({
                     </div>
 
                     <div className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:hidden transition-opacity flex items-center gap-1 shrink-0">
+                      {/* все действия: переслать, закрепить, избранное, инфо, выбрать (на телефоне — долгое нажатие) */}
+                      {!m.id.startsWith('temp-') && !selected && (
+                        <button
+                          onClick={(e) => {
+                            const bubble = e.currentTarget.parentElement?.previousElementSibling as HTMLElement | null
+                            setSheet({ msg: m, rect: (bubble ?? e.currentTarget).getBoundingClientRect() })
+                          }}
+                          className="p-1.5 rounded-full text-gray-400 hover:text-[var(--color-text)] hover:bg-white/10"
+                          title={t('chat.more')}
+                          aria-label={t('chat.more')}
+                        >
+                          <MoreHorizontal size={15} />
+                        </button>
+                      )}
                       <button onClick={() => setReplyingTo(m)} className="p-1.5 rounded-full text-gray-400 hover:text-white hover:bg-white/10" title={t('adm.80')}>
                         <Reply size={14} />
                       </button>
