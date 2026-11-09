@@ -1,0 +1,15 @@
+# Что НЕ загружать при `npx vercel --prod` (сборка идёт на стороне Vercel)
+.next
+.next-lan
+node_modules
+.git
+.env*
+!.env.example
+certs
+*.pem
+*.docx
+__pycache__
+supabase/.temp
+supabase/.branches
+tsconfig.tsbuildinfo
+.DS_Store
