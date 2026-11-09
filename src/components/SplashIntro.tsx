@@ -21,6 +21,8 @@ const K_FULL = 1.35
 const K_SHORT = 0.75
 const FAST = 4 // во сколько раз ускоряется по нажатию
 // буквы логотипа по порядку: N A R X O Z
+// промежуток между буквами NARXOZ (в единицах viewBox; ширина слова ~856)
+const LETTER_GAP = 16
 const LETTERS: { d: string; even?: boolean }[] = [{ d: P_N }, { d: P_A, even: true }, { d: P_R, even: true }, { d: P_X }, { d: P_O, even: true }, { d: P_Z }]
 
 // время суток и дата по Алматы (UTC+5)
@@ -168,9 +170,12 @@ export default function SplashIntro() {
           </div>
         </div>
         <div className="nx-sp-brand">
-          <svg className="nx-sp-wordmark" viewBox="8 8 856 234" aria-hidden="true">
+          {/* буквы чуть разведены (LETTER_GAP), чтобы не слипались; viewBox расширен на эти промежутки */}
+          <svg className="nx-sp-wordmark" viewBox={`8 8 ${856 + LETTER_GAP * (LETTERS.length - 1)} 234`} aria-hidden="true">
             {LETTERS.map((l, i) => (
-              <path key={i} className="nx-sp-l" d={l.d} fill="#fff" fillRule={l.even ? 'evenodd' : undefined} style={{ animationDelay: `calc(var(--k) * ${(2.1 + i * 0.07).toFixed(2)}s)` }} />
+              <g key={i} transform={`translate(${i * LETTER_GAP} 0)`}>
+                <path className="nx-sp-l" d={l.d} fill="#fff" fillRule={l.even ? 'evenodd' : undefined} style={{ animationDelay: `calc(var(--k) * ${(2.1 + i * 0.07).toFixed(2)}s)` }} />
+              </g>
             ))}
           </svg>
           <p className="nx-sp-college">COLLEGE</p>
