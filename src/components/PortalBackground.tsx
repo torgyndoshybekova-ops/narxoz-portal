@@ -280,12 +280,12 @@ export default function PortalBackground({ type = 'narxoz-x', accent }: PortalBa
   if (isScene && mounted && !animOn) {
     return (
       <div
-        className={`fixed inset-0 pointer-events-none overflow-hidden z-0 ${isLight ? 'bg-[#f4f5f7]' : 'bg-[#0a0809]'}`}
+        className={`portal-bg fixed inset-0 pointer-events-none overflow-hidden z-0 ${isLight ? 'bg-[#f4f5f7]' : 'bg-[#0a0809]'}`}
         style={{ height: '100lvh' }}
       >
         <div
-          className="absolute -top-40 -right-40 w-[42rem] h-[42rem] rounded-full blur-[140px]"
-          style={{ background: rgba(hexToRgb(accent ?? (type === 'emerald' ? '#0E9F6E' : '#C8323B')), isLight ? 0.08 : 0.15) }}
+          className="absolute -top-40 -right-40 w-[42rem] h-[42rem]"
+          style={{ background: `radial-gradient(closest-side, ${rgba(hexToRgb(accent ?? (type === 'emerald' ? '#0E9F6E' : '#C8323B')), isLight ? 0.08 : 0.15)} 0%, ${rgba(hexToRgb(accent ?? (type === 'emerald' ? '#0E9F6E' : '#C8323B')), isLight ? 0.08 : 0.15)} 30%, transparent 100%)` }}
         />
         <div
           className={`absolute inset-0 ${isLight ? 'opacity-[0.06]' : 'opacity-[0.05]'}`}
@@ -300,9 +300,9 @@ export default function PortalBackground({ type = 'narxoz-x', accent }: PortalBa
 
   if (type === 'light') {
     return (
-      <div className="fixed inset-0 pointer-events-none z-0 bg-[#f4f5f7] overflow-hidden">
-        <div className="absolute -top-32 -left-32 w-[35rem] h-[35rem] rounded-full bg-red-500/5 blur-[100px] animate-pulse" />
-        <div className="absolute -bottom-32 -right-32 w-[35rem] h-[35rem] rounded-full bg-red-600/5 blur-[100px] animate-pulse" style={{ animationDuration: '8s' }} />
+      <div className="portal-bg fixed inset-0 pointer-events-none z-0 bg-[#f4f5f7] overflow-hidden">
+        <div className="absolute -top-32 -left-32 w-[35rem] h-[35rem] animate-pulse" style={{ background: 'radial-gradient(closest-side, rgba(239,68,68,.07) 0%, rgba(239,68,68,.07) 30%, transparent 100%)' }} />
+        <div className="absolute -bottom-32 -right-32 w-[35rem] h-[35rem] animate-pulse" style={{ animationDuration: '8s', background: 'radial-gradient(closest-side, rgba(220,38,38,.07) 0%, rgba(220,38,38,.07) 30%, transparent 100%)' }} />
         <div
           className="absolute inset-0 opacity-[0.06]"
           style={{
@@ -316,8 +316,8 @@ export default function PortalBackground({ type = 'narxoz-x', accent }: PortalBa
 
   if (type === 'dark') {
     return (
-      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0 bg-[#09090a]">
-        <div className="absolute -top-40 -right-40 w-[35rem] h-[35rem] rounded-full bg-white/5 blur-[120px]" />
+      <div className="portal-bg fixed inset-0 pointer-events-none overflow-hidden z-0 bg-[#09090a]">
+        <div className="absolute -top-40 -right-40 w-[35rem] h-[35rem]" style={{ background: 'radial-gradient(closest-side, rgba(255,255,255,.06) 0%, rgba(255,255,255,.06) 30%, transparent 100%)' }} />
 
         {mounted && (
           <div className="absolute inset-0 overflow-hidden text-white font-black select-none pointer-events-none">
@@ -369,12 +369,12 @@ export default function PortalBackground({ type = 'narxoz-x', accent }: PortalBa
 
       {/* Мягкие подложки */}
       <div
-        className="absolute -top-40 -right-40 w-[42rem] h-[42rem] rounded-full blur-[140px]"
-        style={{ background: rgba(base, isLight ? 0.08 : 0.15) }}
+        className="absolute -top-40 -right-40 w-[42rem] h-[42rem]"
+          style={{ background: `radial-gradient(closest-side, ${rgba(base, isLight ? 0.08 : 0.15)} 0%, ${rgba(base, isLight ? 0.08 : 0.15)} 30%, transparent 100%)` }}
       />
       <div
-        className="absolute top-1/2 -left-40 w-[36rem] h-[36rem] rounded-full blur-[130px]"
-        style={{ background: isLight ? rgba(base, 0.05) : rgba(darken(base, 0.45), 0.2) }}
+        className="absolute top-1/2 -left-40 w-[36rem] h-[36rem]"
+          style={{ background: `radial-gradient(closest-side, ${isLight ? rgba(base, 0.05) : rgba(darken(base, 0.45), 0.2)} 0%, ${isLight ? rgba(base, 0.05) : rgba(darken(base, 0.45), 0.2)} 30%, transparent 100%)` }}
       />
 
       {mounted && (

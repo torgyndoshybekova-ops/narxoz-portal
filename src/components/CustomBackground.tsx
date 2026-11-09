@@ -31,7 +31,7 @@ export default function CustomBackground({ settings }: { settings: BgSettings })
           : null
 
   return (
-    <div className="fixed inset-0 pointer-events-none overflow-hidden z-0" style={{ ...base, height: '100lvh' }}>
+    <div className="portal-bg fixed inset-0 pointer-events-none overflow-hidden z-0" style={{ ...base, height: '100lvh' }}>
       {s.mode === 'image' && s.image && (
         <div
           className="absolute inset-0"
@@ -46,8 +46,8 @@ export default function CustomBackground({ settings }: { settings: BgSettings })
       )}
       {s.glow && (
         <>
-          <div className="absolute -top-40 -right-40 w-[42rem] h-[42rem] rounded-full blur-[140px]" style={{ background: rgba(accent, 0.28) }} />
-          <div className="absolute -bottom-40 -left-40 w-[36rem] h-[36rem] rounded-full blur-[130px]" style={{ background: rgba(accent, 0.18) }} />
+          <div className="absolute -top-40 -right-40 w-[42rem] h-[42rem]" style={{ background: `radial-gradient(closest-side, ${rgba(accent, 0.28)} 0%, ${rgba(accent, 0.28)} 30%, transparent 100%)` }} />
+          <div className="absolute -bottom-40 -left-40 w-[36rem] h-[36rem]" style={{ background: `radial-gradient(closest-side, ${rgba(accent, 0.18)} 0%, ${rgba(accent, 0.18)} 30%, transparent 100%)` }} />
         </>
       )}
       {pattern && <div className="absolute inset-0" style={pattern} />}
