@@ -11,6 +11,10 @@ import PrintButton from '@/components/PrintButton'
 import { inputClass, inputStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
 import { getI18n } from '@/lib/i18n/server'
 import { dbMsg } from '@/lib/dbError'
+import { requireActionRole } from '@/lib/actionRole'
+
+// кто вообще может менять расписание (точные права — в RLS: преподаватель только свои пары)
+const SCHED_EDITORS = ['admin', 'deputy', 'teacher']
 
 
 const SUBJECT_PALETTE = [
@@ -39,6 +43,7 @@ async function addLesson(formData: FormData) {
   if (!teacherSubjectId || !dayOfWeek || !startTime || !endTime) return
 
   const supabase = await createClient()
+  await requireActionRole(supabase, '/schedule', SCHED_EDITORS)
   const { error } = await supabase.from('lessons').insert({
     teacher_subject_id: teacherSubjectId,
     day_of_week: dayOfWeek,
@@ -60,6 +65,7 @@ async function addTemplate(formData: FormData) {
   if (!teacherSubjectId || slots.length === 0) return
 
   const supabase = await createClient()
+  await requireActionRole(supabase, '/schedule', SCHED_EDITORS)
   const { data: existing } = await supabase
     .from('lessons')
     .select('day_of_week, start_time')
@@ -98,6 +104,7 @@ async function deleteLesson(formData: FormData) {
   'use server'
   const id = formData.get('id') as string
   const supabase = await createClient()
+  await requireActionRole(supabase, '/schedule', SCHED_EDITORS)
   applied('/schedule', await supabase.from('lessons').delete().eq('id', id).select('id'))
   revalidatePath('/schedule')
   done('/schedule', 'fb.deleted')

@@ -59,7 +59,9 @@ with checks(n, name, ok) as (values
      to_regclass('public.message_pins') is not null and to_regclass('public.message_stars') is not null
       and exists(select 1 from information_schema.columns where table_name='messages' and column_name='forwarded')),
   (23, 'Группы: выход и участники без рекурсии (20261109000004)',
-     exists(select 1 from pg_proc where proname='is_channel_creator'))
+     exists(select 1 from pg_proc where proname='is_channel_creator')),
+  (24, 'Чаты: список одним запросом (20261109000005)',
+     exists(select 1 from pg_proc where proname='get_chat_overview'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;

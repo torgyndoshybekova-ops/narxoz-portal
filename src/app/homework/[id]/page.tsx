@@ -12,6 +12,7 @@ import { fmtDueShort, isOverdue, fmtSize } from '@/lib/homework'
 import { gradeStyle } from '@/lib/thesis'
 import { ArrowLeft, Download, FileText, Trash2 } from 'lucide-react'
 import { getI18n } from '@/lib/i18n/server'
+import { requireActionRole } from '@/lib/actionRole'
 
 async function submitAnswer(formData: FormData) {
   'use server'
@@ -20,8 +21,8 @@ async function submitAnswer(formData: FormData) {
   if (!homeworkId) return
 
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return
+  // сдавать ответ может только студент (точные права — в RLS)
+  const user = await requireActionRole(supabase, `/homework/${homeworkId}`, ['student'])
 
   await supabase
     .from('homework_submissions')
@@ -40,6 +41,7 @@ async function removeFile(formData: FormData) {
   const homeworkId = String(formData.get('homework_id') || '')
   if (!submissionId) return
   const supabase = await createClient()
+  await requireActionRole(supabase, `/homework/${homeworkId}`, ['student', 'teacher', 'admin'])
   // сначала узнаём путь файла: после обновления в строке уже null
   const { data: cur } = await supabase.from('homework_submissions').select('storage_path').eq('id', submissionId).maybeSingle()
   const { error } = await supabase
@@ -64,8 +66,8 @@ async function gradeSubmission(formData: FormData) {
   if (!Number.isFinite(grade) || grade < 0 || grade > 100) return
 
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return
+  // оценивает только преподаватель (своё задание) или админ — проверяем до базы
+  const user = await requireActionRole(supabase, `/homework/${homeworkId}`, ['teacher', 'admin'])
 
   const { data: sub, error: subErr } = await supabase
     .from('homework_submissions')

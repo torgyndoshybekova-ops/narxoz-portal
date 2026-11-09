@@ -52,17 +52,35 @@ export default async function GradesPage({
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
   if (!profile) redirect('/login')
 
-  // ===== СТУДЕНТ =====
-  if (profile.role === 'student') {
-    // оценки и итоговые — разом, а не по очереди
-    const [{ data: grades }, { data: finals }] = await Promise.all([
+  // ===== СТУДЕНТ / РОДИТЕЛЬ (родитель видит оценки своего ребёнка — RLS это разрешает) =====
+  if (profile.role === 'student' || profile.role === 'parent') {
+    const isParent = profile.role === 'parent'
+    const targetId: string | null = isParent ? profile.child_id : user.id
+    if (!targetId) {
+      return (
+        <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
+          <div className="p-5 sm:p-8 max-w-3xl space-y-6">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold">{t('grades.1')}</h1>
+            <div className="rounded-md border p-6 text-center text-sm text-gray-500" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
+              {t('grades.54')}
+            </div>
+          </div>
+        </AppShell>
+      )
+    }
+    // оценки, итоговые и группа ребёнка — разом, а не по очереди
+    const [{ data: grades }, { data: finals }, { data: child }] = await Promise.all([
       supabase
         .from('grades')
         .select('*, subjects(name), profiles!grades_teacher_id_fkey(full_name)')
-        .eq('student_id', user.id)
+        .eq('student_id', targetId)
         .order('lesson_date', { ascending: true }),
-      supabase.from('final_grades').select('value').eq('student_id', user.id).in('period_type', ['semester', 'year']),
+      supabase.from('final_grades').select('value').eq('student_id', targetId).in('period_type', ['semester', 'year']),
+      isParent
+        ? supabase.from('profiles').select('group_id').eq('id', targetId).maybeSingle()
+        : Promise.resolve({ data: { group_id: profile.group_id as string | null } }),
     ])
+    const targetGroup: string | null = child?.group_id ?? null
 
 
     const gradeCount = grades?.length || 0
@@ -98,7 +116,7 @@ export default async function GradesPage({
         <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
           <div className="p-5 sm:p-8 max-w-3xl space-y-6">
             <h1 className="font-display text-2xl sm:text-3xl font-bold">{t('grades.1')}</h1>
-            <StudentGrades supabase={supabase} userId={user.id} groupId={profile.group_id ?? null} grades={(grades || []) as GradeRow[]} subjectId={selectedSubjectId} />
+            <StudentGrades supabase={supabase} userId={targetId} groupId={targetGroup} grades={(grades || []) as GradeRow[]} subjectId={selectedSubjectId} />
           </div>
         </AppShell>
       )
@@ -177,7 +195,7 @@ export default async function GradesPage({
             </div>
           )}
 
-          <StudentGrades supabase={supabase} userId={user.id} groupId={profile.group_id ?? null} grades={(grades || []) as GradeRow[]} />
+          <StudentGrades supabase={supabase} userId={targetId} groupId={targetGroup} grades={(grades || []) as GradeRow[]} />
         </div>
       </AppShell>
     )
@@ -278,6 +296,8 @@ export default async function GradesPage({
   }
 
   // ===== АДМИН: статистика по колледжу =====
+  // остальные роли журнал оценок не видят (RLS всё равно отдал бы пустоту)
+  if (!['admin', 'deputy', 'director'].includes(profile.role)) redirect('/dashboard')
   const { data: allGrades } = await supabase
     .from('grades')
     .select('value, group_id, groups(name)')

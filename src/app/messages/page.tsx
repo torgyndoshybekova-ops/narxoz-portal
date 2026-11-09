@@ -27,9 +27,6 @@ const roleLabel = (t: TFn): Record<string, string> => ({
   canteen: t('role.canteen'),
 })
 
-type One<T> = T | T[] | null
-const first = <T,>(v: One<T>): T | null => (Array.isArray(v) ? v[0] ?? null : v)
-
 export default async function MessagesPage() {
   const { t } = await getI18n()
   const supabase = await createClient()
@@ -46,71 +43,46 @@ export default async function MessagesPage() {
     .eq('recipient_id', user.id)
     .is('delivered_at', null)
 
-  const { data: channels } = await supabase.from('channels').select('*').order('name')
+  // весь список чатов — одним запросом к базе (последнее сообщение и непрочитанные считает Postgres, с RLS)
+  type Row = {
+    kind: 'group' | 'dm'; id: string; name: string; sub: string | null; role: string | null; avatar_url: string | null; unread: number
+    last_content: string | null; last_at: string | null; last_sender: string | null; last_sender_name: string | null
+    last_delivered: string | null; last_read: string | null
+  }
+  const { data: rows } = await supabase.rpc('get_chat_overview')
+  const all = (rows || []) as Row[]
 
-  const groups: ChatItem[] = await Promise.all(
-    (channels || []).map(async (c) => {
-      const [{ data: readRow }, { data: lastMsg }] = await Promise.all([
-        supabase.from('channel_reads').select('last_read_at').eq('channel_id', c.id).eq('user_id', user.id).maybeSingle(),
-        supabase
-          .from('messages')
-          .select('content, created_at, sender_id, profiles(full_name)')
-          .eq('channel_id', c.id)
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-      ])
-      const { count } = await supabase
-        .from('messages')
-        .select('*', { count: 'exact', head: true })
-        .eq('channel_id', c.id)
-        .neq('sender_id', user.id)
-        .gt('created_at', readRow?.last_read_at || '1970-01-01')
-      const lm = lastMsg as unknown as { content: string; created_at: string; sender_id: string; profiles: One<{ full_name: string | null }> } | null
-      return {
-        kind: 'group' as const,
-        id: c.id,
-        name: c.name,
-        sub: channelLabel(t)[c.type] || c.type,
-        unread: count || 0,
-        last: lm ? { content: lm.content, created_at: lm.created_at, mine: lm.sender_id === user.id, sender: first(lm.profiles)?.full_name ?? null } : null,
-      }
-    }),
-  )
+  const groups: ChatItem[] = all
+    .filter((r) => r.kind === 'group')
+    .sort((x, y) => x.name.localeCompare(y.name))
+    .map((r) => ({
+      kind: 'group' as const,
+      id: r.id,
+      name: r.name,
+      sub: channelLabel(t)[r.sub || ''] || r.sub || '',
+      unread: r.unread || 0,
+      last: r.last_at ? { content: r.last_content || '', created_at: r.last_at, mine: r.last_sender === user.id, sender: r.last_sender_name } : null,
+    }))
 
-  const { data: contacts } = await supabase.rpc('get_dm_contacts')
-
-  const dms: ChatItem[] = await Promise.all(
-    ((contacts || []) as { id: string; full_name: string | null; email: string | null; role: string; avatar_url: string | null }[]).map(async (contact) => {
-      const [{ data: lastMsg }, { count }] = await Promise.all([
-        supabase
-          .from('direct_messages')
-          .select('content, created_at, sender_id, delivered_at, read_at')
-          .or(`and(sender_id.eq.${user.id},recipient_id.eq.${contact.id}),and(sender_id.eq.${contact.id},recipient_id.eq.${user.id})`)
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-        supabase.from('direct_messages').select('*', { count: 'exact', head: true }).eq('sender_id', contact.id).eq('recipient_id', user.id).is('read_at', null),
-      ])
-      return {
-        kind: 'dm' as const,
-        id: contact.id,
-        name: contact.full_name || contact.email || '—',
-        sub: roleLabel(t)[contact.role] || contact.role,
-        role: contact.role,
-        avatar_url: contact.avatar_url,
-        unread: count || 0,
-        last: lastMsg
-          ? {
-              content: lastMsg.content,
-              created_at: lastMsg.created_at,
-              mine: lastMsg.sender_id === user.id,
-              status: lastMsg.read_at ? ('read' as const) : lastMsg.delivered_at ? ('delivered' as const) : ('sent' as const),
-            }
-          : null,
-      }
-    }),
-  )
+  const dms: ChatItem[] = all
+    .filter((r) => r.kind === 'dm')
+    .map((r) => ({
+      kind: 'dm' as const,
+      id: r.id,
+      name: r.name,
+      sub: roleLabel(t)[r.role || ''] || r.role || '',
+      role: r.role || '',
+      avatar_url: r.avatar_url,
+      unread: r.unread || 0,
+      last: r.last_at
+        ? {
+            content: r.last_content || '',
+            created_at: r.last_at,
+            mine: r.last_sender === user.id,
+            status: r.last_read ? ('read' as const) : r.last_delivered ? ('delivered' as const) : ('sent' as const),
+          }
+        : null,
+    }))
 
   return (
     <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>

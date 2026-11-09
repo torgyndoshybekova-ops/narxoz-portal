@@ -44,27 +44,26 @@ export default async function ScheduleWeekPage() {
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
   if (!profile) redirect('/login')
 
-  const { data: allLessons } = await supabase
-    .from('lessons')
-    .select('*, teacher_subjects(*, subjects(name), groups(name), profiles!teacher_subjects_teacher_id_fkey(full_name))')
-    .order('day_of_week')
-    .order('start_time')
-
-  let lessons = (allLessons ?? []) as unknown as Lesson[]
-
   let parentGroupId: string | null = null
   if (profile.role === 'parent' && profile.child_id) {
     const { data: child } = await supabase.from('profiles').select('group_id').eq('id', profile.child_id).single()
     parentGroupId = child?.group_id ?? null
   }
 
-  if (profile.role === 'student') {
-    lessons = lessons.filter((l) => l.teacher_subjects && l.teacher_subjects.group_id === profile.group_id)
-  } else if (profile.role === 'teacher') {
-    lessons = lessons.filter((l) => l.teacher_subjects?.teacher_id === user.id)
-  } else if (profile.role === 'parent') {
-    lessons = lessons.filter((l) => l.teacher_subjects && l.teacher_subjects.group_id === parentGroupId)
-  }
+  // фильтруем в базе, а не в памяти: студенту и родителю — пары группы, преподавателю — свои; администрации — всё
+  const scope =
+    profile.role === 'student' ? { col: 'teacher_subjects.group_id', v: profile.group_id as string | null }
+    : profile.role === 'parent' ? { col: 'teacher_subjects.group_id', v: parentGroupId }
+    : profile.role === 'teacher' ? { col: 'teacher_subjects.teacher_id', v: user.id }
+    : null
+  let lessonsQuery = supabase
+    .from('lessons')
+    .select(`*, teacher_subjects${scope ? '!inner' : ''}(*, subjects(name), groups(name), profiles!teacher_subjects_teacher_id_fkey(full_name))`)
+    .order('day_of_week')
+    .order('start_time')
+  if (scope) lessonsQuery = lessonsQuery.eq(scope.col, scope.v ?? '00000000-0000-0000-0000-000000000000') // нет группы — нет пар
+  const { data: allLessons } = await lessonsQuery
+  const lessons = (allLessons ?? []) as unknown as Lesson[]
 
   const hasOther = lessons.some((l) => lessonNumber(l.start_time) === null)
 
