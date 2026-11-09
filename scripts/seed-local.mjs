@@ -3,7 +3,10 @@
 // Повторный запуск безопасен: существующие записи пропускаются.
 import { createClient } from '@supabase/supabase-js'
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+// скрипт работает с базой напрямую (127.0.0.1:54321): адрес из .env.lan может быть https://narxoz.local:8443
+// через Caddy, который запущен только вместе с lan-secure.sh, — тогда был бы «fetch failed»
+const envUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
+const url = process.env.SEED_URL || (envUrl && !envUrl.includes('supabase.co') ? 'http://127.0.0.1:54321' : envUrl)
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY
 if (!url || !key) {
   console.error('Нет NEXT_PUBLIC_SUPABASE_URL или SUPABASE_SERVICE_ROLE_KEY (файл .env.lan)')

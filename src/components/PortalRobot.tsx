@@ -5,11 +5,16 @@ import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { Sparkles } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
+import { greetNow } from '@/components/SplashIntro'
 
 // Робот-талисман портала (тот же, что на экране «Нет связи», только объёмный).
 //   mode="hide"   — главная: приходит, прячется за карточками, стесняется, если к нему подвести курсор
 //                   или нажать; потом осторожно выглядывает и иногда перебегает к другой карточке.
-//   mode="stroll" — профиль: просто гуляет вдоль низа экрана, иногда останавливается и машет.
+//   mode="stroll" — профиль: гуляет вдоль низа экрана, иногда останавливается и машет.
+//                   Интерактив: перетащить пальцем/мышкой (болтает ногами, падает и подпрыгивает),
+//                   три быстрых нажатия — щекотно, быстрая прокрутка — подпрыгивает, без дела ~25 с — засыпает
+//                   (любое касание будит). Держится над панелью Safari и не заходит под кнопки справа;
+//                   когда открыта клавиатура — прячется.
 //   ai=true       — роль с доступом к ИИ: по нажатию робот спрашивает «Нужна помощь?» и ведёт в /ai.
 //                   Прятки остаются: от курсора убегает дважды, на третий раз «сдаётся» — «Ты меня нашёл!» —
 //                   и стоит на месте, чтобы на него можно было нажать. Перебежал к другой карточке — игра заново.
@@ -17,8 +22,8 @@ import { useI18n } from '@/lib/i18n/client'
 // Не показывается, если анимации выключены кнопкой или в настройках системы.
 
 type Mode = 'hide' | 'stroll'
-type RState = 'wait' | 'enter' | 'walk' | 'peek' | 'shy' | 'wave' | 'pause'
-type Brain = { x: number; y: number; tx: number; ty: number; dir: 1 | -1; look: number; state: RState; after: RState; until: number; spot: Spot | null; spots: Spot[]; last: number; nextMove: number }
+type RState = 'wait' | 'enter' | 'walk' | 'peek' | 'shy' | 'wave' | 'pause' | 'cheer' | 'carry' | 'fall' | 'sleep'
+type Brain = { x: number; y: number; tx: number; ty: number; dir: 1 | -1; look: number; state: RState; after: RState; until: number; spot: Spot | null; spots: Spot[]; last: number; nextMove: number; vy: number; act: number; hopAt: number; wokeAt: number }
 type Spot = { x: number; y: number; hideX: number; dir: 1 | -1 }
 
 const W = 84 // ширина робота, px
@@ -156,8 +161,11 @@ export default function PortalRobot({ mode, ai = false }: { mode: Mode; ai?: boo
   const [bubble, setBubble] = useState<{ text: string; x: number; y: number } | null>(null)
   const st = useRef<Brain>({
     x: -W - 20, y: 0, tx: 0, ty: 0, dir: 1, look: 0, state: 'wait', after: 'peek',
-    until: 0, spot: null, spots: [], last: 0, nextMove: 0,
+    until: 0, spot: null, spots: [], last: 0, nextMove: 0, vy: 0, act: 0, hopAt: 0, wokeAt: 0,
   })
+  const taps = useRef<number[]>([]) // время последних нажатий — для «щекотки»
+  const drag = useRef<{ sx: number; sy: number; moved: boolean } | null>(null)
+  const justDragged = useRef(false)
 
   // показывать ли вообще (анимации включены)
   useEffect(() => {
@@ -244,10 +252,28 @@ export default function PortalRobot({ mode, ai = false }: { mode: Mode; ai?: boo
     let raf = 0
     let alive = true
     let px = -9999
+    let greeted = false
     let py = -9999
 
     const vw = () => window.innerWidth
-    const groundY = () => window.innerHeight - H - 6
+    // низ видимой области: на iPhone панель Safari перекрывает часть innerHeight — берём visualViewport
+    const groundY = () => {
+      const vv = window.visualViewport
+      const h = vv ? Math.min(window.innerHeight, vv.offsetTop + vv.height) : window.innerHeight
+      return h - H - (vw() < 640 ? 12 : 6)
+    }
+    // не останавливаться под плавающими кнопками справа (анимации/тема)
+    const blocked = (x: number) => {
+      const r = document.querySelector('.floating-tools')?.getBoundingClientRect()
+      return !!r && r.bottom > groundY() - 10 && x < r.right + 8 && x + W > r.left - 8
+    }
+    const strollX = () => {
+      for (let i = 0; i < 8; i++) {
+        const x = 12 + Math.random() * Math.max(10, vw() - W - 24)
+        if (!blocked(x)) return x
+      }
+      return 12
+    }
 
     const pickSpot = () => {
       s.spots = findSpots()
@@ -283,7 +309,7 @@ export default function PortalRobot({ mode, ai = false }: { mode: Mode; ai?: boo
     } else {
       s.x = -W - 10
       s.y = groundY()
-      goto(40 + Math.random() * (vw() - W - 80), groundY(), 'pause')
+      goto(strollX(), groundY(), 'pause')
     }
 
     let sr = el.parentElement?.getBoundingClientRect() ?? new DOMRect()
@@ -296,8 +322,41 @@ export default function PortalRobot({ mode, ai = false }: { mode: Mode; ai?: boo
     const onMove = (e: PointerEvent) => {
       px = e.clientX
       py = e.clientY
+      if (e.pointerType === 'mouse') activity()
     }
     window.addEventListener('pointermove', onMove, { passive: true })
+
+    // любое действие человека: будит спящего робота
+    const activity = () => {
+      const now = performance.now()
+      s.act = now
+      if (s.state === 'sleep') {
+        s.wokeAt = now
+        s.state = 'wave'
+        s.until = now + 1800
+        sayRef.current(['robo.wake1', 'robo.wake2'])
+      }
+    }
+    const onDown = () => activity()
+    window.addEventListener('pointerdown', onDown, { passive: true })
+    window.addEventListener('keydown', onDown)
+    // быстрая прокрутка — подпрыгивает
+    let lastScroll = window.scrollY
+    let lastScrollT = performance.now()
+    const onScrollHop = () => {
+      const now = performance.now()
+      const v = Math.abs(window.scrollY - lastScroll) / Math.max(16, now - lastScrollT)
+      lastScroll = window.scrollY
+      lastScrollT = now
+      activity()
+      if (mode === 'stroll' && v > 2.2 && now > s.hopAt && (s.state === 'pause' || s.state === 'walk')) {
+        s.hopAt = now + 4000
+        s.state = 'cheer'
+        s.until = now + 650
+      }
+    }
+    window.addEventListener('scroll', onScrollHop, { passive: true })
+    s.act = performance.now()
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame)
@@ -338,7 +397,39 @@ export default function PortalRobot({ mode, ai = false }: { mode: Mode; ai?: boo
         s.nextMove = now + 6000
       }
 
-      if (s.state === 'walk' || s.state === 'enter' || s.state === 'shy') {
+      if (mode === 'stroll') {
+        const g = groundY()
+        // открыта клавиатура (видимая область сильно меньше окна) — прячемся, чтобы не мешать
+        const vv = window.visualViewport
+        el.style.visibility = vv && vv.height < window.innerHeight * 0.72 && s.state !== 'carry' ? 'hidden' : ''
+        if (s.state === 'fall') {
+          // падение после того, как отпустили
+          s.vy += 2600 * dt
+          s.y += s.vy * dt
+          if (s.y >= g) {
+            s.y = g
+            s.vy = 0
+            s.state = 'cheer'
+            s.until = now + 900
+            sayRef.current(['robo.drop1', 'robo.drop2'])
+          }
+        } else if (s.state !== 'carry') {
+          // земля могла сдвинуться (панель Safari, поворот) — плавно встаём на неё
+          s.ty = g
+          if (s.state !== 'walk' && Math.abs(s.y - g) > 0.5) s.y += (g - s.y) * Math.min(1, dt * 8)
+          // ушёл за край (поворот экрана и т. п.) — возвращается
+          if (s.state === 'pause' && (s.x < 0 || s.x > vw() - W)) goto(Math.min(Math.max(12, s.x), vw() - W - 12), g, 'pause')
+          // без дела долго — засыпает
+          if (s.state === 'pause' && now - s.act > 25000) {
+            s.state = 'sleep'
+            sayRef.current(['robo.zzz'])
+          }
+        }
+      }
+
+      if (s.state === 'carry' || s.state === 'fall' || s.state === 'sleep') {
+        // позицию задаёт палец/падение; во сне стоит на месте
+      } else if (s.state === 'walk' || s.state === 'enter' || s.state === 'shy') {
         const dx = s.tx - s.x
         const dy = s.ty - s.y
         const dist = Math.hypot(dx, dy)
@@ -368,8 +459,21 @@ export default function PortalRobot({ mode, ai = false }: { mode: Mode; ai?: boo
           hinted.current = false
           goto(sp.x, sp.y, 'peek')
         }
+      } else if (mode === 'stroll' && s.state === 'cheer' && now > s.until) {
+        s.state = 'pause'
+        s.until = now + 1200
       } else if (mode === 'stroll' && (s.state === 'pause' || s.state === 'wave') && now > s.until) {
-        goto(20 + Math.random() * (vw() - W - 40), groundY(), Math.random() < 0.3 ? 'wave' : 'pause')
+        goto(strollX(), groundY(), Math.random() < 0.3 ? 'wave' : 'pause')
+      }
+      // первый раз дошёл — здоровается по времени суток (раз за визит)
+      if (mode === 'stroll' && s.state === 'pause' && !greeted) {
+        greeted = true
+        try {
+          if (!sessionStorage.getItem('robo-greet')) {
+            sessionStorage.setItem('robo-greet', '1')
+            setTimeout(() => sayRef.current([`splash.${greetNow()}`]), 400)
+          }
+        } catch {}
       }
 
       const walking = s.state === 'walk' || s.state === 'enter' || (s.state === 'shy' && Math.abs(s.tx - s.x) > 1)
@@ -402,9 +506,9 @@ export default function PortalRobot({ mode, ai = false }: { mode: Mode; ai?: boo
         }
         lastW = window.innerWidth
       } else {
-        s.y = groundY()
-        s.ty = groundY()
-        s.x = Math.min(s.x, vw() - W - 10)
+        // высоту подхватывает сам кадр (плавно); по ширине — не выходить за край
+        s.x = Math.min(Math.max(8, s.x), vw() - W - 8)
+        if (s.state === 'walk') s.tx = Math.min(Math.max(8, s.tx), vw() - W - 8)
       }
     }
     window.addEventListener('resize', onResize)
@@ -412,6 +516,9 @@ export default function PortalRobot({ mode, ai = false }: { mode: Mode; ai?: boo
       alive = false
       cancelAnimationFrame(raf)
       window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerdown', onDown)
+      window.removeEventListener('keydown', onDown)
+      window.removeEventListener('scroll', onScrollHop)
       window.removeEventListener('resize', onResize)
       window.removeEventListener('scroll', updSr, { capture: true })
       clearInterval(srTimer)
@@ -423,6 +530,20 @@ export default function PortalRobot({ mode, ai = false }: { mode: Mode; ai?: boo
   // нажали на робота
   function poke() {
     const s = st.current
+    const now = performance.now()
+    // только что разбудили этим же касанием (pointerdown) — само нажатие уже «потрачено» на пробуждение
+    if (s.state === 'sleep' || now - s.wokeAt < 400) return
+    // щекотка: три быстрых нажатия на гуляющего робота
+    taps.current = taps.current.filter((t0) => now - t0 < 1500)
+    taps.current.push(now)
+    if (mode === 'stroll' && taps.current.length >= 3 && (!ai || declined.current) && !helpOpen.current) {
+      taps.current = []
+      setBubble(null)
+      s.state = 'cheer'
+      s.until = now + 1500
+      say(['robo.tickle1', 'robo.tickle2', 'robo.tickle3'])
+      return
+    }
     if (ai && declined.current) {
       pokes.current++
       if (pokes.current >= 5) {
@@ -466,7 +587,52 @@ export default function PortalRobot({ mode, ai = false }: { mode: Mode; ai?: boo
       className={`robo robo-${mode}${away ? ' robo-away' : ''}`}
       style={{ position: mode === 'hide' ? 'absolute' : 'fixed', left: 0, top: 0, width: W, height: H, transform: `translate3d(${-W - 40}px, 0, 0)` }}
     >
-      <button type="button" className="robo-hit" onClick={poke} aria-label={ai ? t('robo.help_q') : t('robo.label')} aria-expanded={ai ? !!help : undefined}>
+      <button
+        type="button"
+        className="robo-hit"
+        onClick={() => {
+          if (justDragged.current) return void (justDragged.current = false) // это был перенос, а не нажатие
+          poke()
+        }}
+        onPointerDown={(e) => {
+          if (mode !== 'stroll') return
+          drag.current = { sx: e.clientX, sy: e.clientY, moved: false }
+          e.currentTarget.setPointerCapture(e.pointerId)
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current
+          if (!d) return
+          const s = st.current
+          if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 8) {
+            d.moved = true
+            s.state = 'carry'
+            closeHelp()
+            setBubble(null)
+          }
+          if (d.moved) {
+            s.x = Math.min(Math.max(0, e.clientX - W / 2), window.innerWidth - W)
+            s.y = Math.min(Math.max(56, e.clientY - H * 0.3), window.innerHeight - H)
+          }
+        }}
+        onPointerUp={() => {
+          const d = drag.current
+          drag.current = null
+          if (!d?.moved) return
+          justDragged.current = true
+          setTimeout(() => (justDragged.current = false), 400) // если click так и не пришёл
+          const s = st.current
+          s.state = 'fall'
+          s.vy = 0
+          s.act = performance.now()
+        }}
+        onPointerCancel={() => {
+          if (drag.current?.moved) {
+            st.current.state = 'fall'
+            st.current.vy = 0
+          }
+          drag.current = null
+        }}
+        aria-label={ai ? t('robo.help_q') : t('robo.label')} aria-expanded={ai ? !!help : undefined}>
         <span className="robo-3d">
           <RobotSvg />
         </span>

@@ -21,4 +21,12 @@ export const robo = {
   'robo.help_no': ['Нет, спасибо', 'Жоқ, рақмет', 'No, thanks'],
   'robo.help_bye': ['Хорошо! Я рядом 👋', 'Жарайды! Мен жаныңдамын 👋', 'Okay! I’m around 👋'],
   'robo.found': ['Ладно, нашёл! Нажми на меня 🙂', 'Жарайды, таптың! Маған бас 🙂', 'Okay, you found me! Tap me 🙂'],
+  'robo.tickle1': ['Хи-хи, щекотно! 😆', 'Хи-хи, қытық! 😆', 'Hee-hee, that tickles! 😆'],
+  'robo.tickle2': ['Ай-ай, хватит! 🤭', 'Ай-ай, жетер! 🤭', 'Hey, stop it! 🤭'],
+  'robo.tickle3': ['Ха-ха, я боюсь щекотки!', 'Ха-ха, мен қытықтан қорқамын!', 'Ha-ha, I’m ticklish!'],
+  'robo.drop1': ['Ух! Мягкая посадка 🛬', 'Уһ! Жұмсақ қону 🛬', 'Whoa! Soft landing 🛬'],
+  'robo.drop2': ['Ещё! Ещё! 🤩', 'Тағы! Тағы! 🤩', 'Again! Again! 🤩'],
+  'robo.zzz': ['Хр-р… 💤', 'Хр-р… 💤', 'Zzz… 💤'],
+  'robo.wake1': ['Ой! Я не спал! 😳', 'Ой! Мен ұйықтаған жоқпын! 😳', 'Oh! I wasn’t sleeping! 😳'],
+  'robo.wake2': ['А? Что? Я тут! 👀', 'А? Не? Мен осындамын! 👀', 'Huh? What? I’m here! 👀'],
 } as const satisfies Rows

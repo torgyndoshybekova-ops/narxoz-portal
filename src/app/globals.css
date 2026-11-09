@@ -1275,6 +1275,24 @@ html.intro-covered body > *:not(.intro-layer) { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .logo-hint { display: none; } }
 html[data-anim='off'] .logo-hint { display: none; }
 
+/* прогулка: перенос пальцем, падение, сон */
+.robo-stroll .robo-hit { touch-action: none; cursor: grab; }
+.robo[data-state='carry'] .robo-hit { cursor: grabbing; }
+.robo[data-state='carry'] .robo-leg-l, .robo[data-state='fall'] .robo-leg-l { animation: robo-dangle .35s ease-in-out infinite alternate; }
+.robo[data-state='carry'] .robo-leg-r, .robo[data-state='fall'] .robo-leg-r { animation: robo-dangle .35s ease-in-out infinite alternate-reverse; }
+@keyframes robo-dangle { from { transform: rotate(14deg); } to { transform: rotate(-14deg); } }
+.robo[data-state='carry'] .robo-arm-l, .robo[data-state='fall'] .robo-arm-l { transform: rotate(150deg); transition: transform .2s ease; }
+.robo[data-state='carry'] .robo-arm-r, .robo[data-state='fall'] .robo-arm-r { transform: rotate(-150deg); transition: transform .2s ease; }
+.robo[data-state='carry'] .robo-eyes-open, .robo[data-state='fall'] .robo-eyes-open { transform: scale(1.25); }
+.robo[data-state='carry'] .robo-blush, .robo[data-state='fall'] .robo-blush { opacity: .8; }
+.robo[data-state='carry'] .robo-shadow, .robo[data-state='fall'] .robo-shadow { opacity: 0; }
+.robo[data-state='sleep'] .robo-eyes-open { opacity: 0; }
+.robo[data-state='sleep'] .robo-eyes-shy { opacity: 1; }
+.robo[data-state='sleep'] .robo-torso { animation: robo-breathe 2.6s ease-in-out infinite; }
+.robo[data-state='sleep'] .robo-head { transform: rotate(-8deg) translateY(2px); transition: transform .6s ease; }
+.robo[data-state='sleep'] .robo-bulb { animation: none; opacity: .3; }
+@keyframes robo-breathe { 50% { transform: translateY(2px) scaleY(.97); } }
+
 /* реплика */
 .robo-bubble { position: fixed; z-index: 70; transform: translate(-50%, -100%); white-space: nowrap; pointer-events: none;
   padding: 6px 11px; border-radius: 14px; font-size: 12.5px; font-weight: 500; background: var(--color-surface); color: var(--color-ink);
