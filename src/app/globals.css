@@ -1647,3 +1647,13 @@ html[data-anim='off'] .help-pulse { animation: none; }
    иначе телефон тянет две тяжёлые анимации сразу и заставка подтормаживает */
 html[data-splash='play'] .portal-bg { visibility: hidden; }
 html[data-splash='play'] .portal-bg *, html.intro-open .portal-bg * { animation-play-state: paused !important; }
+
+/* Светлая тема, но выбран тёмный фон: подписи прямо на фоне (заголовки разделов, подвал) — светлые,
+   а внутри карточек всё как обычно. Раньше тёмный текст на тёмном фоне было не прочитать. */
+html[data-theme='light'][data-bg-tone='dark'] main { color: #F4F1EC; }
+html[data-theme='light'][data-bg-tone='dark'] main :is(.text-gray-400, .text-gray-500, .text-gray-600) { color: rgba(244, 241, 236, .72); }
+html[data-theme='light'][data-bg-tone='dark'] main :is([style*='color-surface'], [style*='--color-bg'], .bg-white, [class*='bg-white'], input, textarea, select) { color: var(--color-ink); }
+html[data-theme='light'][data-bg-tone='dark'] main :is([style*='color-surface'], [style*='--color-bg'], .bg-white, [class*='bg-white']) :is(.text-gray-400, .text-gray-500, .text-gray-600) { color: revert-layer; }
+/* и наоборот: тёмная тема на светлом фоне */
+html[data-theme='dark'][data-bg-tone='light'] main { color: #1C1B1A; }
+html[data-theme='dark'][data-bg-tone='light'] main :is([style*='color-surface'], [style*='--color-bg'], input, textarea, select) { color: var(--color-ink); }

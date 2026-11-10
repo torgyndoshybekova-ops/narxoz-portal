@@ -18,7 +18,6 @@ import {
   TrendingUp,
   BookOpen,
   UserCog,
-  CalendarDays,
 } from 'lucide-react'
 
 function StatCard({
@@ -113,7 +112,6 @@ function PraisesBlock({
   )
 }
 
-type PraiseRow = { id: string; kind: string; comment: string | null; created_at: string; profiles: { full_name: string | null; email: string | null } | { full_name: string | null; email: string | null }[] | null }
 
 export default async function DashboardPage() {
   const { t, lang } = await getI18n()
@@ -207,94 +205,8 @@ export default async function DashboardPage() {
     )
   }
 
-  // ===== РОДИТЕЛЬ =====
-  if (profile.role === 'parent') {
-    const { data: child } = await supabase
-      .from('profiles')
-      .select('*, groups!profiles_group_id_fkey(name)')
-      .eq('id', profile.child_id)
-      .maybeSingle()
-
-    const [{ data: grades }, insights, praiseRes] = await Promise.all([
-      supabase
-        .from('grades')
-        .select('*, subjects(name)')
-        .eq('student_id', profile.child_id)
-        .order('created_at', { ascending: false }),
-      profile.child_id ? studentInsights(supabase, profile.child_id, lang) : Promise.resolve([]),
-      profile.child_id
-        ? supabase
-            .from('praises')
-            .select('id, kind, comment, created_at, profiles!praises_sender_id_fkey(full_name, email)')
-            .eq('student_id', profile.child_id)
-            .order('created_at', { ascending: false })
-            .limit(3)
-        : Promise.resolve({ data: [] as PraiseRow[] }),
-    ])
-
-    const avg = grades?.length
-      ? Math.round(grades.reduce((sum, g) => sum + Number(g.value), 0) / grades.length)
-      : null
-
-    const childName = child?.full_name || child?.email || t('dash.your_child')
-
-    const praises = ((praiseRes.data ?? []) as unknown as PraiseRow[]).map((p) => {
-      const sender = Array.isArray(p.profiles) ? p.profiles[0] : p.profiles
-      return { id: p.id, kind: p.kind, comment: p.comment, created_at: p.created_at, senderName: sender?.full_name || sender?.email || '—' }
-    })
-
-    return (
-      <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
-        <div className="robot-stage relative z-10 p-5 sm:p-8 max-w-3xl space-y-6 sm:space-y-8">
-          <DashboardHero name={firstName} subtitle={t('dash.parent_sub', { child: childName }) + (child?.groups?.name ? t('dash.group_suffix', { g: child.groups.name }) : '')} />
-
-          <InsightList insights={insights} title={t('dash.attention_child', { name: childName })} />
-
-          <PraisesBlock praises={praises} t={t} />
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <StatCard icon={GraduationCap} label={t('dash.total_grades')} value={grades?.length || 0} />
-            <StatCard icon={TrendingUp} label={t('profile.avg')} value={avg ?? '—'} />
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="font-medium">{t('dash.recent_grades')}</h2>
-              <a href="/grades" className="text-sm font-medium" style={{ color: 'var(--color-primary)' }}>
-                {t('dash.all_grades')}
-              </a>
-            </div>
-            <div className="rounded-xl border overflow-hidden backdrop-blur-xl shadow-lg" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
-              {grades?.slice(0, 5).map((g) => (
-                <div
-                  key={g.id}
-                  className="flex items-center justify-between px-4 py-3 border-b last:border-0"
-                  style={{ borderColor: 'var(--color-border)' }}
-                >
-                  <span className="text-sm">{g.subjects?.name}</span>
-                  <GradeBadge value={Number(g.value)} size="sm" />
-                </div>
-              ))}
-              {(!grades || grades.length === 0) && (
-                <p className="px-4 py-6 text-center text-gray-400 text-sm">{t('dash.no_grades')}</p>
-              )}
-            </div>
-          </div>
-
-          <a
-            href="/schedule"
-            className="inline-flex items-center gap-2 text-white px-4 py-2.5 rounded-xl text-sm font-medium shadow-md transition-all hover:opacity-90"
-            style={{ background: 'var(--color-primary)' }}
-          >
-            <CalendarDays size={16} />
-            {t('dash.see_schedule')}
-          </a>
-          <PortalRobot mode="hide" ai={canUseAi(profile.role)} />
-        </div>
-        <CollegeFooter />
-      </AppShell>
-    )
-  }
+  // ===== РОДИТЕЛЬ: главная — страница «Мой ребёнок» =====
+  if (profile.role === 'parent') redirect('/child')
 
   // ===== ПРЕПОДАВАТЕЛЬ =====
   if (profile.role === 'teacher') {

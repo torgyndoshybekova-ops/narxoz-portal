@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import PortalBackground from './PortalBackground'
 import CustomBackground from './CustomBackground'
-import { applyAccent, effectiveAccent, PRESET_ACCENT, type BackgroundType, type BgSettings } from '@/lib/background'
+import { applyAccent, bgTone, effectiveAccent, PRESET_ACCENT, type BackgroundType, type BgSettings } from '@/lib/background'
 
 export type BgState = { type: BackgroundType; settings: BgSettings }
 
@@ -19,10 +19,17 @@ export default function GlobalBackground({ initial }: { initial: BgState }) {
 
   useEffect(() => {
     applyAccent(effectiveAccent(state.type, state.settings))
+    // тон фона — чтобы заголовки прямо на фоне оставались читаемыми и в светлой теме (см. globals.css)
+    const tone = bgTone(state.type, state.settings)
+    if (tone) document.documentElement.dataset.bgTone = tone
+    else delete document.documentElement.dataset.bgTone
   }, [state])
 
   // при выходе из аккаунта возвращаем исходные цвета портала
-  useEffect(() => () => applyAccent(null), [])
+  useEffect(() => () => {
+    applyAccent(null)
+    delete document.documentElement.dataset.bgTone
+  }, [])
 
   if (state.type === 'custom') return <CustomBackground settings={state.settings} />
   return <PortalBackground type={state.type} accent={PRESET_ACCENT[state.type]} />

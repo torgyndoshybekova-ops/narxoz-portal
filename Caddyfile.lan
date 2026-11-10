@@ -8,14 +8,22 @@
 # Портал
 https://{$LAN_HOST}:{$LAN_HTTPS_PORT} {
 	tls {$LAN_CERT} {$LAN_KEY}
-	reverse_proxy 127.0.0.1:{$LAN_APP_PORT} {
-		# адрес клиента ставим сами из соединения; присланные клиентом «чужие» заголовки отбрасываем
-		header_up -X-Vercel-Forwarded-For
-		header_up X-Real-IP {remote_host}
+	# API базы — на том же адресе и порту, что и сайт (путь /sb/...). Телефону не нужен второй порт
+	# со своим сертификатом: раньше Safari иногда не пускал запросы на :8443 («Load failed») —
+	# и ломались «в сети», уведомления, сохранение фона и всё, что браузер пишет в базу сам.
+	handle_path /sb/* {
+		reverse_proxy 127.0.0.1:54321
+	}
+	handle {
+		reverse_proxy 127.0.0.1:{$LAN_APP_PORT} {
+			# адрес клиента ставим сами из соединения; присланные клиентом «чужие» заголовки отбрасываем
+			header_up -X-Vercel-Forwarded-For
+			header_up X-Real-IP {remote_host}
+		}
 	}
 }
 
-# API базы (Supabase) — тот же сертификат, отдельный порт
+# API базы на отдельном порту — оставлен для старых ссылок (аватары, загруженные раньше)
 https://{$LAN_HOST}:{$LAN_SB_PORT} {
 	tls {$LAN_CERT} {$LAN_KEY}
 	reverse_proxy 127.0.0.1:54321

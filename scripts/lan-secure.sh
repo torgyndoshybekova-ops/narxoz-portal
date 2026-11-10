@@ -38,7 +38,8 @@ else
 fi
 
 # внешние адреса — HTTPS через Caddy; база изнутри остаётся на localhost
-sed -i '' "s#^NEXT_PUBLIC_SUPABASE_URL=.*#NEXT_PUBLIC_SUPABASE_URL=https://$HOST:$SB_PORT#" .env.lan
+# база — на том же адресе, что и сайт, по пути /sb (см. Caddyfile.lan)
+sed -i '' "s#^NEXT_PUBLIC_SUPABASE_URL=.*#NEXT_PUBLIC_SUPABASE_URL=https://$HOST:$HTTPS_PORT/sb#" .env.lan
 set -a; . ./.env.lan; set +a
 # по HTTPS cookie сессии должны быть с флагом Secure (флаг «без Secure» нужен только для HTTP-режима lan.sh)
 export NEXT_PUBLIC_INSECURE_COOKIES=false
@@ -53,7 +54,7 @@ else
   export NODE_EXTRA_CA_CERTS="$(pwd)/certs/lan.pem"
 fi
 
-STAMP="https-secure $HOST:$SB_PORT $(git rev-parse --short HEAD 2>/dev/null || echo nogit)"
+STAMP="https-secure $HOST:$HTTPS_PORT/sb $(git rev-parse --short HEAD 2>/dev/null || echo nogit)"
 if [ ! -f .next-lan/.lan-ip ] || [ "$(cat .next-lan/.lan-ip)" != "$STAMP" ]; then
   echo "Сборка для https://$HOST:$HTTPS_PORT ..."
   npm run build

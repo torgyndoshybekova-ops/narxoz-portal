@@ -61,6 +61,8 @@ const nextConfig: NextConfig = {
               hostname: lanSupabase.hostname,
               port: lanSupabase.port,
             },
+            // картинки, загруженные раньше по старому адресу базы (отдельный порт 8443)
+            { protocol: 'https' as const, hostname: lanSupabase.hostname, port: '8443' },
           ]
         : []),
     ],

@@ -132,6 +132,17 @@ export function effectiveAccent(type: BackgroundType, s: BgSettings): string | n
   return PRESET_ACCENT[type]
 }
 
+// Тон фона: тёмный, светлый или «как тема» (null) — для подписей, которые лежат прямо на фоне
+export function bgTone(type: BackgroundType, s: BgSettings): 'dark' | 'light' | null {
+  if (type === 'dark') return 'dark'
+  if (type === 'light') return 'light'
+  if (type !== 'custom') return null
+  const c = { ...DEFAULT_CUSTOM, ...s }
+  if (c.mode === 'image') return c.dim >= 40 ? 'dark' : null
+  const tone = c.mode === 'gradient' ? rgbToHex(mix(hexToRgb(c.color), hexToRgb(c.color2), 0.5)) : c.color
+  return isDarkColor(tone) || c.dim >= 50 ? 'dark' : 'light'
+}
+
 // Переключает светлую/тёмную тему интерфейса так же, как кнопка-луна, и сообщает кнопке
 export function setUiTheme(theme: 'light' | 'dark') {
   document.documentElement.dataset.theme = theme

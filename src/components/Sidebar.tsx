@@ -30,21 +30,12 @@ const baseNavItems = [
   { href: '/messages', label: 'nav.messages', icon: MessageSquare },
 ]
 
+// родитель: всё о ребёнке — на одной странице «Мой ребёнок»; подробные разделы открываются оттуда
 const parentNavItems = [
-  { href: '/dashboard', label: 'nav.dashboard', icon: LayoutDashboard },
+  { href: '/child', label: 'nav.child', icon: HeartHandshake },
   { href: '/schedule', label: 'nav.schedule', icon: CalendarDays },
-  { href: '/grades', label: 'nav.grades', icon: GraduationCap },
-  { href: '/attendance', label: 'nav.attendance', icon: ClipboardCheck },
-  { href: '/homework', label: 'nav.homework', icon: BookOpenCheck },
-  { href: '/grades/vsk', label: 'nav.vsk', icon: ListChecks },
-  { href: '/grades/finals', label: 'nav.finals', icon: Award },
-  { href: '/grades/history', label: 'nav.history', icon: HistoryIcon },
-  { href: '/praises', label: 'nav.praises', icon: Sparkles },
   { href: '/events', label: 'nav.events', icon: PartyPopper },
-  { href: '/coursework', label: 'nav.coursework', icon: BookText },
-  { href: '/thesis', label: 'nav.thesis', icon: FileText },
-  { href: '/library', label: 'nav.library', icon: BookMarked },
-  { href: '/ai', label: 'nav.ai', icon: Bot },
+  { href: '/contacts', label: 'nav.contacts', icon: Users },
   { href: '/messages', label: 'nav.messages', icon: MessageSquare },
 ]
 
