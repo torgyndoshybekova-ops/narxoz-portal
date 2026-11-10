@@ -1,6 +1,6 @@
 // Service worker портала: если страницу открывают без связи, показываем офлайн-страницу с роботом.
 // Обычные запросы не кешируются — портал всегда получает свежие данные.
-const CACHE = 'narxoz-offline-v1'
+const CACHE = 'narxoz-offline-v2'
 const OFFLINE = '/offline.html'
 
 self.addEventListener('install', (e) => {

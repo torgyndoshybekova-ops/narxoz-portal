@@ -68,7 +68,7 @@ export const health = {
   'hl.c_to': ['По', 'Дейін', 'To'],
   'hl.c_file': ['Фото или PDF справки', 'Анықтаманың суреті немесе PDF', 'Photo or PDF of the certificate'],
   'hl.c_send': ['Отправить на проверку', 'Тексеруге жіберу', 'Send for review'],
-  'hl.c_bad_dates': ['Проверьте даты: «по» не раньше «с», не больше 30 дней', 'Күндерді тексеріңіз: «дейін» «бастап»-тан ерте емес, 30 күннен аспайды', 'Check the dates: “to” not before “from”, at most 30 days'],
+  'hl.c_bad_dates': ['Проверьте даты: начало — не раньше чем 60 дней назад и не позже сегодня, конец — не раньше начала, всего не больше 30 дней', 'Күндерді тексеріңіз: басы — 60 күннен ерте емес және бүгіннен кеш емес, соңы — басынан ерте емес, барлығы 30 күннен аспайды', 'Check the dates: start no earlier than 60 days ago and not after today, end not before start, 30 days at most'],
   'hl.c_bad_file': ['Нужно фото (JPG, PNG, HEIC) или PDF до 10 МБ', 'JPG, PNG, HEIC суреті немесе 10 МБ-қа дейінгі PDF керек', 'A photo (JPG, PNG, HEIC) or a PDF up to 10 MB is needed'],
   'hl.c_mine': ['Мои справки', 'Менің анықтамаларым', 'My certificates'],
   'hl.c_child': ['Справки ребёнка', 'Баланың анықтамалары', 'Child’s certificates'],

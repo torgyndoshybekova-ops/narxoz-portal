@@ -590,6 +590,34 @@ html[data-theme='dark'] .ai-warn { --ai-c: #fb923c; --ai-bg: rgba(249, 115, 22, 
 .offline-robot .or-arm { animation: or-swing 2.4s ease-in-out infinite; transform-origin: 160px 152px; }
 .offline-robot .or-wifi { animation: or-wifi 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 .offline-screen { animation: or-in .45s ease both; }
+/* связь вернулась: вилка в розетку → «^^» и «Наконец-то починили!» → робот убегает, экран уезжает */
+.offline-robot .or-happy, .offline-robot .or-smile, .offline-robot .or-socket { opacity: 0; transition: opacity .25s ease; }
+.offline-screen.is-back .or-socket { opacity: 1; }
+.offline-screen.is-back .or-arm { animation: or-reach .45s cubic-bezier(.3,1.4,.5,1) both; }
+.offline-screen.is-back .or-plug { animation: or-plug-in .35s ease-in .3s both; }
+@keyframes or-reach { to { transform: rotate(-10deg); } }
+@keyframes or-plug-in { to { transform: translate(-1px, -24px); } }
+.offline-screen.is-back .or-blink, .offline-screen.is-back .or-mouth { opacity: 0; transition: opacity .15s ease .6s; }
+.offline-screen.is-back .or-happy, .offline-screen.is-back .or-smile { opacity: 1; transition: opacity .2s ease .65s; }
+.offline-screen.is-back .or-eyes { animation: none; }
+.offline-screen.is-back .or-bulb { animation: none; fill: #22C55E; transition: fill .2s ease .6s; }
+.offline-screen.is-back .or-wifi { animation: none; }
+.offline-screen.is-back .or-wifi path, .offline-screen.is-back .or-wifi circle { stroke: #22C55E; transition: stroke .2s ease .6s, fill .2s ease .6s; }
+.offline-screen.is-back .or-wifi circle { fill: #22C55E; }
+.offline-screen.is-back .or-wifi-x { opacity: 0; transition: opacity .2s ease .6s; }
+/* радостный прыжок и побег вправо — «в страницу» */
+.offline-screen.is-back .or-body { animation: or-hop .5s cubic-bezier(.3,1.6,.5,1) .75s 2 alternate, or-run .6s cubic-bezier(.6,0,.9,.5) 1.85s forwards; transform-origin: 120px 200px; }
+@keyframes or-hop { from { transform: none; } to { transform: translateY(-18px) scale(1.04, .97); } }
+@keyframes or-run { 0% { transform: rotate(0); } 25% { transform: translateX(-12px) rotate(-6deg); } 100% { transform: translateX(120vw) rotate(10deg); } }
+.offline-screen.is-back .or-shadow { animation: none; opacity: 0; transition: opacity .3s ease 1.9s; }
+.offline-screen.is-back { animation: or-reveal .55s ease 2.25s forwards; }
+@keyframes or-reveal { to { opacity: 0; transform: translateY(-24px); visibility: hidden; } }
+.offline-screen.is-back .offline-texts { opacity: 0; transition: opacity .25s ease; }
+.or-say { position: absolute; left: 50%; top: -6px; transform: translate(-50%, -100%); white-space: nowrap; padding: 8px 14px; border-radius: 16px;
+  background: #16A34A; color: #fff; font-weight: 700; font-size: 15px; box-shadow: 0 8px 24px rgba(22, 163, 74, .35);
+  animation: or-say-in .4s cubic-bezier(.3,1.6,.5,1) .7s both; }
+.or-say::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 12px; height: 12px; background: #16A34A; transform: translateX(-50%) rotate(45deg); border-radius: 2px; }
+@keyframes or-say-in { from { opacity: 0; transform: translate(-50%, -80%) scale(.6); } }
 .offline-back { animation: or-in .35s ease both; }
 .offline-dot { animation: or-dot 1.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
@@ -1648,12 +1676,13 @@ html[data-anim='off'] .help-pulse { animation: none; }
 html[data-splash='play'] .portal-bg { visibility: hidden; }
 html[data-splash='play'] .portal-bg *, html.intro-open .portal-bg * { animation-play-state: paused !important; }
 
-/* Светлая тема, но выбран тёмный фон: подписи прямо на фоне (заголовки разделов, подвал) — светлые,
-   а внутри карточек всё как обычно. Раньше тёмный текст на тёмном фоне было не прочитать. */
-html[data-theme='light'][data-bg-tone='dark'] main { color: #F4F1EC; }
+/* Светлая тема, но выбран тёмный фон: всё, что лежит прямо на фоне (заголовки, подвал, иконки соцсетей), — светлое,
+   а внутри карточек и полей всё как обычно. Меняем саму переменную --color-ink, потому что её используют напрямую
+   (например, подвал колледжа), а не только наследуемый цвет текста. */
+html[data-theme='light'][data-bg-tone='dark'] main { --color-ink: #F4F1EC; --color-border: rgba(244, 241, 236, .22); color: var(--color-ink); }
 html[data-theme='light'][data-bg-tone='dark'] main :is(.text-gray-400, .text-gray-500, .text-gray-600) { color: rgba(244, 241, 236, .72); }
-html[data-theme='light'][data-bg-tone='dark'] main :is([style*='color-surface'], [style*='--color-bg'], .bg-white, [class*='bg-white'], input, textarea, select) { color: var(--color-ink); }
-html[data-theme='light'][data-bg-tone='dark'] main :is([style*='color-surface'], [style*='--color-bg'], .bg-white, [class*='bg-white']) :is(.text-gray-400, .text-gray-500, .text-gray-600) { color: revert-layer; }
+html[data-theme='light'][data-bg-tone='dark'] main :is([style*='color-surface'], .bg-white, [class*='bg-white'], input, textarea, select) { --color-ink: #1C1B1A; --color-border: #E7E4DE; color: var(--color-ink); }
+html[data-theme='light'][data-bg-tone='dark'] main :is([style*='color-surface'], .bg-white, [class*='bg-white']) :is(.text-gray-400, .text-gray-500, .text-gray-600) { color: revert-layer; }
 /* и наоборот: тёмная тема на светлом фоне */
-html[data-theme='dark'][data-bg-tone='light'] main { color: #1C1B1A; }
-html[data-theme='dark'][data-bg-tone='light'] main :is([style*='color-surface'], [style*='--color-bg'], input, textarea, select) { color: var(--color-ink); }
+html[data-theme='dark'][data-bg-tone='light'] main { --color-ink: #1C1B1A; --color-border: rgba(28, 27, 26, .18); color: var(--color-ink); }
+html[data-theme='dark'][data-bg-tone='light'] main :is([style*='color-surface'], input, textarea, select) { --color-ink: #F1EEE9; --color-border: #2E2C29; color: var(--color-ink); }

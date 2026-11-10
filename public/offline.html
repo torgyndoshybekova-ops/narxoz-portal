@@ -34,6 +34,36 @@
 .offline-screen { animation: or-in .45s ease both; }
 .offline-back { animation: or-in .35s ease both; }
 .offline-dot { animation: or-dot 1.2s ease-in-out infinite; }
+  .robot-wrap{position:relative}
+  .offline-texts{display:flex;flex-direction:column;align-items:center}
+/* связь вернулась: вилка в розетку → «^^» и «Наконец-то починили!» → робот убегает, экран уезжает */
+.offline-robot .or-happy, .offline-robot .or-smile, .offline-robot .or-socket { opacity: 0; transition: opacity .25s ease; }
+.offline-screen.is-back .or-socket { opacity: 1; }
+.offline-screen.is-back .or-arm { animation: or-reach .45s cubic-bezier(.3,1.4,.5,1) both; }
+.offline-screen.is-back .or-plug { animation: or-plug-in .35s ease-in .3s both; }
+@keyframes or-reach { to { transform: rotate(-10deg); } }
+@keyframes or-plug-in { to { transform: translate(-1px, -24px); } }
+.offline-screen.is-back .or-blink, .offline-screen.is-back .or-mouth { opacity: 0; transition: opacity .15s ease .6s; }
+.offline-screen.is-back .or-happy, .offline-screen.is-back .or-smile { opacity: 1; transition: opacity .2s ease .65s; }
+.offline-screen.is-back .or-eyes { animation: none; }
+.offline-screen.is-back .or-bulb { animation: none; fill: #22C55E; transition: fill .2s ease .6s; }
+.offline-screen.is-back .or-wifi { animation: none; }
+.offline-screen.is-back .or-wifi path, .offline-screen.is-back .or-wifi circle { stroke: #22C55E; transition: stroke .2s ease .6s, fill .2s ease .6s; }
+.offline-screen.is-back .or-wifi circle { fill: #22C55E; }
+.offline-screen.is-back .or-wifi-x { opacity: 0; transition: opacity .2s ease .6s; }
+/* радостный прыжок и побег вправо — «в страницу» */
+.offline-screen.is-back .or-body { animation: or-hop .5s cubic-bezier(.3,1.6,.5,1) .75s 2 alternate, or-run .6s cubic-bezier(.6,0,.9,.5) 1.85s forwards; transform-origin: 120px 200px; }
+@keyframes or-hop { from { transform: none; } to { transform: translateY(-18px) scale(1.04, .97); } }
+@keyframes or-run { 0% { transform: rotate(0); } 25% { transform: translateX(-12px) rotate(-6deg); } 100% { transform: translateX(120vw) rotate(10deg); } }
+.offline-screen.is-back .or-shadow { animation: none; opacity: 0; transition: opacity .3s ease 1.9s; }
+.offline-screen.is-back { animation: or-reveal .55s ease 2.25s forwards; }
+@keyframes or-reveal { to { opacity: 0; transform: translateY(-24px); visibility: hidden; } }
+.offline-screen.is-back .offline-texts { opacity: 0; transition: opacity .25s ease; }
+.or-say { position: absolute; left: 50%; top: -6px; transform: translate(-50%, -100%); white-space: nowrap; padding: 8px 14px; border-radius: 16px;
+  background: #16A34A; color: #fff; font-weight: 700; font-size: 15px; box-shadow: 0 8px 24px rgba(22, 163, 74, .35);
+  animation: or-say-in .4s cubic-bezier(.3,1.6,.5,1) .7s both; }
+.or-say::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 12px; height: 12px; background: #16A34A; transform: translateX(-50%) rotate(45deg); border-radius: 2px; }
+@keyframes or-say-in { from { opacity: 0; transform: translate(-50%, -80%) scale(.6); } }
 @media (prefers-reduced-motion: reduce) {
   .offline-robot *, .offline-screen, .offline-back, .offline-dot { animation: none !important; }
 }
@@ -43,13 +73,12 @@
 <body>
 <div class="brand">NARXOZ <span style="color:#1C1B1A;font-weight:600">PORTAL</span></div>
 <main class="offline-screen">
+<div class="robot-wrap"><span class="or-say" id="say" hidden>Наконец-то починили! 🎉</span>
 <svg viewBox="0 0 240 240" width="220" height="220" aria-hidden="true" class="offline-robot">
       <ellipse cx="120" cy="222" rx="62" ry="8" class="or-shadow" />
       <g class="or-body">
-        
         <line x1="120" y1="44" x2="120" y2="22" stroke="#4B4A47" stroke-width="5" stroke-linecap="round" />
         <circle cx="120" cy="18" r="8" class="or-bulb" />
-        
         <rect x="58" y="44" width="124" height="92" rx="28" fill="#fff" stroke="#1C1B1A" stroke-width="5" />
         <rect x="74" y="62" width="92" height="56" rx="18" fill="#1C1B1A" />
         <g class="or-eyes">
@@ -58,16 +87,23 @@
             <circle cx="140" cy="90" r="9" fill="#C41230" />
           </g>
         </g>
-        <path d="M106 108 q14 -8 28 0" stroke="#C41230" stroke-width="4" fill="none" stroke-linecap="round" />
-        
+        <g class="or-happy" stroke="#22C55E" stroke-width="5" fill="none" stroke-linecap="round">
+          <path d="M91 94 q9 -12 18 0" />
+          <path d="M131 94 q9 -12 18 0" />
+        </g>
+        <path class="or-mouth" d="M106 108 q14 -8 28 0" stroke="#C41230" stroke-width="4" fill="none" stroke-linecap="round" />
+        <path class="or-smile" d="M104 104 q16 14 32 0" stroke="#22C55E" stroke-width="4" fill="none" stroke-linecap="round" />
         <rect x="46" y="76" width="14" height="30" rx="6" fill="#C41230" />
         <rect x="180" y="76" width="14" height="30" rx="6" fill="#C41230" />
-        
         <rect x="80" y="140" width="80" height="58" rx="18" fill="#fff" stroke="#1C1B1A" stroke-width="5" />
         <circle cx="120" cy="168" r="11" fill="none" stroke="#C41230" stroke-width="4" />
         <path d="M120 160 v7" stroke="#C41230" stroke-width="4" stroke-linecap="round" />
-        
         <path d="M80 152 q-22 6 -26 26" stroke="#1C1B1A" stroke-width="6" fill="none" stroke-linecap="round" />
+        <g class="or-socket">
+          <rect x="176" y="64" width="28" height="26" rx="6" fill="#fff" stroke="#1C1B1A" stroke-width="3.5" />
+          <rect x="185" y="73" width="3" height="8" rx="1" fill="#1C1B1A" />
+          <rect x="192" y="73" width="3" height="8" rx="1" fill="#1C1B1A" />
+        </g>
         <g class="or-arm">
           <path d="M160 152 q24 -4 30 -26" stroke="#1C1B1A" stroke-width="6" fill="none" stroke-linecap="round" />
           <g class="or-plug">
@@ -78,18 +114,20 @@
           </g>
         </g>
       </g>
-      
       <g class="or-wifi" transform="translate(18 18)">
         <path d="M2 18 a28 28 0 0 1 40 0" stroke="#C41230" stroke-width="4.5" fill="none" stroke-linecap="round" />
         <path d="M10 26 a17 17 0 0 1 24 0" stroke="#C41230" stroke-width="4.5" fill="none" stroke-linecap="round" />
         <circle cx="22" cy="34" r="3.5" fill="#C41230" />
-        <line x1="4" y1="40" x2="40" y2="4" stroke="#1C1B1A" stroke-width="4.5" stroke-linecap="round" />
+        <line class="or-wifi-x" x1="4" y1="40" x2="40" y2="4" stroke="#1C1B1A" stroke-width="4.5" stroke-linecap="round" />
       </g>
     </svg>
+</div>
+<div class="offline-texts">
 <h1 id="t">Нет связи с порталом</h1>
 <p id="d">Похоже, пропал интернет или сеть колледжа. Робот уже ищет провод — как только связь появится, страница откроется сама.</p>
 <button id="b" onclick="location.reload()">Попробовать снова</button>
 <small><span class="offline-dot"></span><span id="a">Проверяем связь каждые 5 секунд</span></small>
+</div>
 </main>
 <script>
   var L = (document.cookie.match(/(?:^|; )lang=([^;]+)/) || [])[1] || 'ru';
@@ -98,8 +136,19 @@
     en: ['No connection to the portal', 'The internet or the college network seems to be down. The robot is looking for the cable — the page will open by itself once you are back online.', 'Try again', 'Checking the connection every 5 seconds']
   }[L];
   if (T) { document.documentElement.lang = L; ['t','d','b','a'].forEach(function (id, i) { document.getElementById(id).textContent = T[i]; }); }
+  var SAY = { kk: 'Ақыры жөндеді! 🎉', en: 'Finally fixed! 🎉' }[L];
+  if (SAY) document.getElementById('say').textContent = SAY;
+  var done = false;
+  // связь вернулась: робот втыкает вилку, радуется и убегает — и открывается та страница, куда шёл человек
+  function fixed() {
+    if (done) return; done = true;
+    document.getElementById('say').hidden = false;
+    document.querySelector('main').classList.add('is-back');
+    var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(function () { location.reload(); }, calm ? 900 : 2600);
+  }
   function check() {
-    fetch('/api/health?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (r.ok) location.reload(); }).catch(function () {});
+    fetch('/api/health?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (r.ok) fixed(); }).catch(function () {});
   }
   setInterval(check, 5000);
   window.addEventListener('online', check);

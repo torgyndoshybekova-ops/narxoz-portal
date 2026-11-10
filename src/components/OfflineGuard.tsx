@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { RefreshCw, Wifi } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
 import OfflineRobot from './OfflineRobot'
 
@@ -37,8 +37,9 @@ export default function OfflineGuard() {
     } else if (ok && offRef.current) {
       offRef.current = false
       setOffline(false)
+      // робот втыкает вилку, радуется «Наконец-то починили!» и убегает — экран уезжает, под ним та же страница
       setBack(true)
-      setTimeout(() => setBack(false), 2600)
+      setTimeout(() => setBack(false), 2850)
     }
     return ok
   }, [])
@@ -83,16 +84,13 @@ export default function OfflineGuard() {
 
   if (!offline && !back) return null
 
-  if (back)
-    return (
-      <div className="offline-back fixed left-1/2 top-5 z-[120] -translate-x-1/2 rounded-full px-4 py-2 text-sm font-medium text-white shadow-lg" style={{ background: '#16a34a' }}>
-        <span className="inline-flex items-center gap-2"><Wifi size={16} /> {t('off.back')}</span>
-      </div>
-    )
-
   return (
-    <div className="offline-screen fixed inset-0 z-[120] flex flex-col items-center justify-center px-6 text-center" role="alertdialog" aria-live="assertive" style={{ background: '#FAF9F7', color: '#1C1B1A', colorScheme: 'light' }}>
-      <OfflineRobot />
+    <div className={`offline-screen${back ? ' is-back' : ''} fixed inset-0 z-[120] flex flex-col items-center justify-center px-6 text-center`} role="alertdialog" aria-live="assertive" style={{ background: '#FAF9F7', color: '#1C1B1A', colorScheme: 'light' }}>
+      <div className="relative">
+        {back && <span className="or-say">{t('off.fixed')}</span>}
+        <OfflineRobot />
+      </div>
+      <div className="offline-texts flex flex-col items-center">
       <h2 className="mt-4 text-2xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>{t('off.title')}</h2>
       <p className="mt-2 max-w-sm text-sm" style={{ color: '#6B6863' }}>{t('off.text')}</p>
       <button
@@ -107,6 +105,7 @@ export default function OfflineGuard() {
         <span className="offline-dot h-2 w-2 rounded-full" style={{ background: '#C41230' }} />
         {t('off.auto')}{tries > 0 ? ` · ${t('off.tries', { n: tries })}` : ''}
       </p>
+      </div>
     </div>
   )
 }

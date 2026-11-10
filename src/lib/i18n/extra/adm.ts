@@ -160,6 +160,7 @@ export const adm = {
   'off.retry': ['Попробовать снова', 'Қайта көру', 'Try again'],
   'off.auto': ['Проверяем связь каждые 5 секунд', 'Байланысты әр 5 секунд сайын тексереміз', 'Checking the connection every 5 seconds'],
   'off.tries': ['попыток: {n}', 'әрекеттер: {n}', 'attempts: {n}'],
+  'off.fixed': ['Наконец-то починили! 🎉', 'Ақыры жөндеді! 🎉', 'Finally fixed! 🎉'],
   'off.back': ['Связь восстановлена', 'Байланыс қалпына келді', 'Connection restored'],
   'role.deputy': ['Завуч', 'Оқу ісінің меңгерушісі', 'Deputy (academic)'],
   'nav.academic': ['Учебная часть', 'Оқу бөлімі', 'Academic office'],

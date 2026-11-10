@@ -16,18 +16,21 @@ export default function CertUpload({ studentId, isParent, certs }: { studentId: 
   const { t } = useI18n()
   const router = useRouter()
   const today = todayAlmaty()
+  const shift = (ymd: string, days: number) => new Date(new Date(ymd + 'T00:00:00Z').getTime() + days * 86400000).toISOString().slice(0, 10)
+  const minFrom = shift(today, -60)
   const [from, setFrom] = useState(today)
   const [to, setTo] = useState(today)
   const [note, setNote] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
+  const maxTo = (() => { const m = shift(from, 30); const lim = shift(today, 30); return m < lim ? m : lim })()
   const [err, setErr] = useState('')
   const input = useRef<HTMLInputElement>(null)
 
   async function send() {
     setErr('')
     const days = (new Date(to).getTime() - new Date(from).getTime()) / 86400000
-    if (!from || !to || days < 0 || days > 30) return setErr(t('hl.c_bad_dates'))
+    if (!from || !to || days < 0 || days > 30 || from < minFrom || from > today || to > shift(today, 30)) return setErr(t('hl.c_bad_dates'))
     // HEIC у iPhone иногда приходит без типа — определяем по расширению
     const type = file?.type || (file && /\.heic$/i.test(file.name) ? 'image/heic' : '')
     if (!file || !TYPES[type] || file.size > MAX) return setErr(t('hl.c_bad_file'))
@@ -73,13 +76,15 @@ export default function CertUpload({ studentId, isParent, certs }: { studentId: 
         <p className="mt-1 text-sm text-gray-500">{t('hl.c_sub')}</p>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <label className="text-sm font-medium">
+        {/* справка — за прошедшую болезнь, поэтому даты в прошлом нужны; пределы те же, что проверяет база:
+            начало — не раньше 60 дней назад и не позже сегодня, конец — не раньше начала и не дальше 30 дней от начала */}
+        <label className="min-w-0 text-sm font-medium">
           {t('hl.c_from')}
-          <input type="date" value={from} max={today} onChange={(e) => setFrom(e.target.value)} className={`${inputClass} mt-1`} style={inputStyle} />
+          <input type="date" value={from} min={minFrom} max={today} onChange={(e) => { setFrom(e.target.value); if (to < e.target.value) setTo(e.target.value) }} className={`${inputClass} mt-1 min-w-0 appearance-none`} style={inputStyle} />
         </label>
-        <label className="text-sm font-medium">
+        <label className="min-w-0 text-sm font-medium">
           {t('hl.c_to')}
-          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={`${inputClass} mt-1`} style={inputStyle} />
+          <input type="date" value={to} min={from} max={maxTo} onChange={(e) => setTo(e.target.value)} className={`${inputClass} mt-1 min-w-0 appearance-none`} style={inputStyle} />
         </label>
       </div>
       <label className="block text-sm font-medium">

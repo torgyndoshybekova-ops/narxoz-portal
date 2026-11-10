@@ -1,4 +1,5 @@
 // Робот «нет связи»: покачивается, моргает, смотрит по сторонам, антенна мигает, отключённый провод болтается.
+// Когда связь вернулась (класс .is-back у .offline-screen): втыкает вилку в розетку, радуется и убегает.
 export default function OfflineRobot({ size = 220 }: { size?: number }) {
   return (
     <svg viewBox="0 0 240 240" width={size} height={size} aria-hidden className="offline-robot">
@@ -16,7 +17,13 @@ export default function OfflineRobot({ size = 220 }: { size?: number }) {
             <circle cx="140" cy="90" r="9" fill="#C41230" />
           </g>
         </g>
-        <path d="M106 108 q14 -8 28 0" stroke="#C41230" strokeWidth="4" fill="none" strokeLinecap="round" />
+        {/* радостные глаза «^^» и улыбка — после починки */}
+        <g className="or-happy" stroke="#22C55E" strokeWidth="5" fill="none" strokeLinecap="round">
+          <path d="M91 94 q9 -12 18 0" />
+          <path d="M131 94 q9 -12 18 0" />
+        </g>
+        <path className="or-mouth" d="M106 108 q14 -8 28 0" stroke="#C41230" strokeWidth="4" fill="none" strokeLinecap="round" />
+        <path className="or-smile" d="M104 104 q16 14 32 0" stroke="#22C55E" strokeWidth="4" fill="none" strokeLinecap="round" />
         {/* уши */}
         <rect x="46" y="76" width="14" height="30" rx="6" fill="#C41230" />
         <rect x="180" y="76" width="14" height="30" rx="6" fill="#C41230" />
@@ -26,6 +33,12 @@ export default function OfflineRobot({ size = 220 }: { size?: number }) {
         <path d="M120 160 v7" stroke="#C41230" strokeWidth="4" strokeLinecap="round" />
         {/* руки: одна держит отключённый провод */}
         <path d="M80 152 q-22 6 -26 26" stroke="#1C1B1A" strokeWidth="6" fill="none" strokeLinecap="round" />
+        {/* розетка: появляется, когда связь вернулась */}
+        <g className="or-socket">
+          <rect x="176" y="64" width="28" height="26" rx="6" fill="#fff" stroke="#1C1B1A" strokeWidth="3.5" />
+          <rect x="185" y="73" width="3" height="8" rx="1" fill="#1C1B1A" />
+          <rect x="192" y="73" width="3" height="8" rx="1" fill="#1C1B1A" />
+        </g>
         <g className="or-arm">
           <path d="M160 152 q24 -4 30 -26" stroke="#1C1B1A" strokeWidth="6" fill="none" strokeLinecap="round" />
           <g className="or-plug">
@@ -41,7 +54,7 @@ export default function OfflineRobot({ size = 220 }: { size?: number }) {
         <path d="M2 18 a28 28 0 0 1 40 0" stroke="#C41230" strokeWidth="4.5" fill="none" strokeLinecap="round" />
         <path d="M10 26 a17 17 0 0 1 24 0" stroke="#C41230" strokeWidth="4.5" fill="none" strokeLinecap="round" />
         <circle cx="22" cy="34" r="3.5" fill="#C41230" />
-        <line x1="4" y1="40" x2="40" y2="4" stroke="#1C1B1A" strokeWidth="4.5" strokeLinecap="round" />
+        <line className="or-wifi-x" x1="4" y1="40" x2="40" y2="4" stroke="#1C1B1A" strokeWidth="4.5" strokeLinecap="round" />
       </g>
     </svg>
   )
