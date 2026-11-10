@@ -13,14 +13,14 @@ const CSS = `
 @keyframes msBar{0%{opacity:0;transform:scale(.8) translate3d(0,8px,0)}100%{opacity:1;transform:scale(1) translate3d(0,0,0)}}
 @keyframes msEmoji{0%{opacity:0;transform:scale(.3)}70%{transform:scale(1.2)}100%{opacity:1;transform:scale(1)}}
 @keyframes msCard{0%{opacity:0;transform:scale(.9) translate3d(0,-6px,0)}100%{opacity:1;transform:scale(1) translate3d(0,0,0)}}
-.ms-overlay{animation:msOverlay .18s ease both}
+.ms-overlay,.ms-spot{animation:msOverlay .18s ease both}
 .ms-bar{animation:msBar .24s cubic-bezier(.16,1,.3,1) both}
 .ms-emoji{animation:msEmoji .32s cubic-bezier(.16,1,.3,1) both}
 .ms-card{animation:msCard .24s cubic-bezier(.16,1,.3,1) .04s both}
 @keyframes msgFlash{0%,100%{box-shadow:0 0 0 0 transparent}25%,60%{box-shadow:0 0 0 4px color-mix(in srgb,var(--color-primary) 45%,transparent)}}
 .msg-flash .msg-press{animation:msgFlash 1.5s ease both}
 @media (hover:none){.msg-press{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}}
-@media (prefers-reduced-motion:reduce){.ms-overlay,.ms-bar,.ms-emoji,.ms-card{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.ms-spot,.ms-overlay,.ms-bar,.ms-emoji,.ms-card{animation:none!important}}
 `
 
 export function useLongPress<T>(onFire: (item: T, rect: DOMRect) => void, delay = 400) {
@@ -120,7 +120,11 @@ export default function MessageSheet({
   const openedAt = useRef(0)
 
   useEffect(() => {
-    if (open) openedAt.current = Date.now()
+    if (open) {
+      openedAt.current = Date.now()
+      // долгое нажатие на iPhone иногда начинает выделять текст страницы — снимаем выделение
+      try { window.getSelection()?.removeAllRanges() } catch {}
+    }
   }, [open])
 
   if (!mounted) return null
@@ -128,7 +132,8 @@ export default function MessageSheet({
   let content = null
   if (open && rect) {
     const vw = window.innerWidth
-    const vh = window.innerHeight
+    // видимая высота: на iPhone панель Safari и клавиатура съедают часть innerHeight
+    const vh = window.visualViewport ? Math.min(window.innerHeight, window.visualViewport.height) : window.innerHeight
     const barW = Math.min(332, vw - 24)
     const barH = 52
     const cardW = 236
@@ -149,11 +154,24 @@ export default function MessageSheet({
     const rowH = rows.length > 5 ? 42 : 46
     const cardH = rows.length * rowH + 8
 
-    const barAbove = rect.top > barH + 24
+    // как в WhatsApp: реакции — над сообщением, меню — под ним. Если места не хватает, реакции и меню
+    // идут одной стопкой (реакции сверху, меню снизу) там, где помещаются, — они никогда не налезают друг на друга
+    let barTop: number
+    let cardTop: number
+    if (rect.top - barH - 8 >= 12 && rect.bottom + 8 + cardH <= vh - 12) {
+      barTop = rect.top - barH - 8
+      cardTop = rect.bottom + 8
+    } else {
+      const stack = barH + 8 + cardH
+      const below = rect.bottom + 8
+      const above = rect.top - 8 - stack
+      const top = below + stack <= vh - 12 ? below : above >= 12 ? above : clamp(vh - stack - 12, 12, vh)
+      barTop = top
+      cardTop = top + barH + 8
+    }
+    const barAbove = barTop < rect.top
     const barLeft = clamp(mine ? rect.right - barW : rect.left, 12, vw - barW - 12)
-    const barTop = clamp(barAbove ? rect.top - barH - 8 : rect.bottom + 8, 12, vh - barH - 12)
     const cardLeft = clamp(mine ? rect.right - cardW : rect.left, 12, vw - cardW - 12)
-    const cardTop = clamp(barAbove ? rect.bottom + 8 : rect.bottom + barH + 16, 12, vh - cardH - 12)
 
     const panel = {
       background: 'var(--color-surface)',
@@ -166,10 +184,15 @@ export default function MessageSheet({
       <>
         <div
           className="ms-overlay fixed inset-0 z-[9998]"
-          style={{ background: 'rgba(0,0,0,0.5)', touchAction: 'none' }}
+          style={{ background: 'transparent', touchAction: 'none' }}
           onClick={() => {
             if (Date.now() - openedAt.current > 400) onClose()
           }}
+        />
+        {/* затемняем всё, кроме нажатого сообщения: оно остаётся ярким, как в WhatsApp */}
+        <div
+          className="ms-spot pointer-events-none fixed z-[9998] rounded-[18px]"
+          style={{ left: rect.left - 4, top: rect.top - 4, width: rect.width + 8, height: rect.height + 8, boxShadow: '0 0 0 200vmax rgba(0,0,0,0.45)' }}
         />
 
         <div

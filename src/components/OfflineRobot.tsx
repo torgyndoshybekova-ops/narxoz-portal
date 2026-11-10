@@ -33,12 +33,6 @@ export default function OfflineRobot({ size = 220 }: { size?: number }) {
         <path d="M120 160 v7" stroke="#C41230" strokeWidth="4" strokeLinecap="round" />
         {/* руки: одна держит отключённый провод */}
         <path d="M80 152 q-22 6 -26 26" stroke="#1C1B1A" strokeWidth="6" fill="none" strokeLinecap="round" />
-        {/* розетка: появляется, когда связь вернулась */}
-        <g className="or-socket">
-          <rect x="176" y="64" width="28" height="26" rx="6" fill="#fff" stroke="#1C1B1A" strokeWidth="3.5" />
-          <rect x="185" y="73" width="3" height="8" rx="1" fill="#1C1B1A" />
-          <rect x="192" y="73" width="3" height="8" rx="1" fill="#1C1B1A" />
-        </g>
         <g className="or-arm">
           <path d="M160 152 q24 -4 30 -26" stroke="#1C1B1A" strokeWidth="6" fill="none" strokeLinecap="round" />
           <g className="or-plug">
@@ -48,6 +42,15 @@ export default function OfflineRobot({ size = 220 }: { size?: number }) {
             <rect x="192" y="102" width="3" height="9" rx="1" fill="#4B4A47" />
           </g>
         </g>
+      </g>
+      {/* связь вернулась: розетка на стене справа и вилка, вставленная в неё (вне туловища — не качается вместе с ним) */}
+      <g className="or-connected">
+        <path d="M190 122 q-6 34 6 56 q10 20 -4 36" stroke="#8C877F" strokeWidth="4" fill="none" strokeLinecap="round" />
+        <rect x="203" y="111" width="10" height="3" rx="1" fill="#4B4A47" />
+        <rect x="203" y="119" width="10" height="3" rx="1" fill="#4B4A47" />
+        <rect x="186" y="107" width="19" height="19" rx="4" fill="#C41230" />
+        <rect x="209" y="96" width="24" height="42" rx="7" fill="#fff" stroke="#1C1B1A" strokeWidth="3.5" />
+        <circle cx="221" cy="104" r="2.5" className="or-led" />
       </g>
       {/* значок Wi-Fi с перечёркиванием */}
       <g className="or-wifi" transform="translate(18 18)">

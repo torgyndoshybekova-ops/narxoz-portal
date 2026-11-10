@@ -2,6 +2,8 @@ import type { Rows } from './types'
 
 // Чаты как в WhatsApp: пересылка, закрепы, избранное, данные сообщения, выбор нескольких
 export const chatx = {
+  'chat.del_you': ['Вы удалили это сообщение', 'Сіз бұл хабарламаны жойдыңыз', 'You deleted this message'],
+  'chat.del_other': ['Это сообщение удалено', 'Бұл хабарлама жойылды', 'This message was deleted'],
   'chat.more': ['Ещё действия', 'Басқа әрекеттер', 'More actions'],
   'chat.forward': ['Переслать', 'Жіберу', 'Forward'],
   'chat.forwarded': ['Пересланное', 'Қайта жіберілген', 'Forwarded'],

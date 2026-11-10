@@ -8,6 +8,8 @@ export function eventToken(id: string) {
 }
 
 /** Текст для превью и уведомлений: служебный токен убираем — остаётся «📅 Мероприятие». */
+// [[deleted]] — метка удалённого сообщения из get_chat_overview (заменяется переводом в списке чатов)
+export const DELETED_MARK = '[[deleted]]'
 export function messagePreview(content: string | null | undefined) {
   return (content || '').replace(/\s*\[\[event:[0-9a-f-]{36}\]\]/gi, '').trim()
 }

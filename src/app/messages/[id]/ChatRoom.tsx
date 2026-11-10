@@ -9,7 +9,7 @@ import { useEffect, useRef, useState, useCallback, useMemo } from 'react'
 import SignedFile from '@/components/SignedFile'
 import { chatFileType, CHAT_ACCEPT } from '@/lib/chatFiles'
 import { createClient } from '@/lib/supabase/client'
-import { Send, Trash2, CheckCheck, ChevronRight, Users, Paperclip, Reply, X, FileText, Download, ArrowLeft, Star, Pin, Forward, Check, MoreHorizontal } from 'lucide-react'
+import { Send, Trash2, CheckCheck, ChevronRight, Users, Paperclip, Reply, X, FileText, Download, ArrowLeft, Star, Pin, Forward, Check, MoreHorizontal, Ban } from 'lucide-react'
 import { notify } from '@/lib/notify'
 import { useChatExtras, PinnedBar, SelectBar, ForwardDialog, InfoDialog, StarredDialog, type FwdMsg } from '@/components/chat/ChatExtras'
 import Avatar from '@/components/Avatar'
@@ -41,6 +41,7 @@ type Message = {
   file_name?: string | null
   reactions?: Reaction[]
   pending?: boolean
+  deleted_at?: string | null
   forwarded?: boolean
 }
 
@@ -123,9 +124,13 @@ export default function ChatRoom({
   async function deleteSelected() {
     if (!selectedMsgs.length || !window.confirm(t('chat.del_many', { n: selectedMsgs.length }))) return
     const ids = selectedMsgs.map((m) => m.id)
-    const { error } = await supabase.from('messages').delete().in('id', ids).eq('sender_id', currentUserId)
-    if (error) return notifyError(t('msg.19') + dbMsg(error.message, t))
-    setMessages((prev) => prev.filter((m) => !ids.includes(m.id)))
+    // как в WhatsApp: вместо исчезновения — заглушка «Вы удалили это сообщение»
+    const mine = selectedMsgs.filter((m) => m.sender_id === currentUserId && !m.deleted_at).map((m) => m.id)
+    const res = await Promise.all(mine.map((id) => supabase.rpc('message_soft_delete', { p_kind: 'group', p_id: id })))
+    const failed = res.find((r) => r.error)
+    if (failed?.error) return notifyError(t('msg.19') + dbMsg(failed.error.message, t))
+    const at = new Date().toISOString()
+    setMessages((prev) => prev.map((m) => (mine.includes(m.id) ? { ...m, deleted_at: at, content: '', file_url: null, file_type: null, file_name: null, reactions: [] } : m)))
     setSelected(null)
   }
   
@@ -244,6 +249,14 @@ export default function ChatRoom({
             return [...prev, fullMsg]
           })
           markAsRead()
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'messages', filter: `channel_id=eq.${channelId}` },
+        (payload) => {
+          const m = payload.new as Message
+          setMessages((prev) => prev.map((old) => (old.id === m.id ? { ...old, ...m, profiles: old.profiles, reactions: m.deleted_at ? [] : old.reactions } : old)))
         }
       )
       .on(
@@ -449,16 +462,18 @@ export default function ChatRoom({
 
   async function deleteMessage(id: string) {
     if (!window.confirm(t('msg.del_confirm'))) return
-    const removed = messages.find((m) => m.id === id)
-    setMessages((prev) => prev.filter((m) => m.id !== id))
-    if (id.startsWith('temp-')) return
-    const { data: gone, error } = await supabase.from('messages').delete().eq('id', id).select('id')
-    if (error || !gone?.length) {
-      // не удалилось (нет прав или нет связи) — сообщение возвращается на своё место
-      if (removed) setMessages((prev) => (prev.some((m) => m.id === id) ? prev : [...prev, removed].sort((a, b) => a.created_at.localeCompare(b.created_at))))
-      notifyError(t('msg.19') + (error ? dbMsg(error.message, t) : t('dberr.no_rights')))
+    if (id.startsWith('temp-')) return setMessages((prev) => prev.filter((m) => m.id !== id))
+    const before = messages.find((m) => m.id === id)
+    // как в WhatsApp: сообщение остаётся заглушкой «Вы удалили это сообщение», у собеседника — «Это сообщение удалено»
+    const at = new Date().toISOString()
+    setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, deleted_at: at, content: '', file_url: null, file_type: null, file_name: null, reactions: [] } : m)))
+    const { error } = await supabase.rpc('message_soft_delete', { p_kind: 'group', p_id: id })
+    if (error) {
+      if (before) setMessages((prev) => prev.map((m) => (m.id === id ? before : m)))
+      notifyError(t('msg.19') + dbMsg(error.message, t))
     }
   }
+
 
   return (
     <div className="h-[calc(100dvh-3.5rem)] lg:h-dvh w-full flex flex-col max-w-2xl mx-auto relative overflow-hidden bg-[var(--color-bg)] text-[var(--color-text)]">
@@ -620,6 +635,13 @@ export default function ChatRoom({
                   )}
 
                   <div className={`flex items-center gap-1.5 relative ${mine ? 'flex-row-reverse' : ''}`}>
+                    {m.deleted_at ? (
+                      // удалённое сообщение — как в WhatsApp
+                      <div className={`flex items-center gap-1.5 rounded-[18px] border px-4 py-2.5 text-sm italic border-[var(--color-border)] bg-[var(--color-surface)] text-gray-500 ${mine ? 'rounded-br-[4px]' : 'rounded-bl-[4px]'}`}>
+                        <Ban size={14} className="shrink-0 opacity-70" />
+                        {mine ? t('chat.del_you') : t('chat.del_other')}
+                      </div>
+                    ) : (
                     <div
                       {...press.bind(m)}
                       className="msg-press px-3.5 py-2.5 text-sm relative break-words"
@@ -678,8 +700,9 @@ export default function ChatRoom({
                         {mine && <CheckCheck size={12} className="text-white/80" />}
                       </span>
                     </div>
+                    )}
 
-                    <div className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:hidden transition-opacity flex items-center gap-0.5 shrink-0">
+                    <div className={`${m.deleted_at ? 'hidden' : ''} opacity-0 group-hover:opacity-100 [@media(hover:none)]:hidden transition-opacity flex items-center gap-0.5 shrink-0`}>
                       {/* все действия: переслать, закрепить, избранное, инфо, выбрать (на телефоне — долгое нажатие) */}
                       {!m.id.startsWith('temp-') && !selected && (
                         <button
