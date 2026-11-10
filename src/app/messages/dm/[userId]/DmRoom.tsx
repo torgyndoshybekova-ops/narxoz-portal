@@ -3,13 +3,17 @@
 import { notifyError } from '@/lib/notify'
 import Link from 'next/link'
 import EventCard from '@/components/EventCard'
-import { parseEventMessage } from '@/lib/events'
+import { parseEventMessage, messagePreview } from '@/lib/events'
+import { parsePollMessage, pollToken } from '@/lib/polls'
+import PollCard from '@/components/chat/PollCard'
+import PollCreator from '@/components/chat/PollCreator'
+import ChatInput from '@/components/chat/ChatInput'
 
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react'
 import SignedFile from '@/components/SignedFile'
 import { chatFileType, CHAT_ACCEPT } from '@/lib/chatFiles'
 import { createClient } from '@/lib/supabase/client'
-import { Send, Trash2, ArrowLeft, Check, CheckCheck, Paperclip, Reply, X, FileText, Download, Star, Pin, Forward, MoreHorizontal, Ban } from 'lucide-react'
+import { Send, Trash2, ArrowLeft, Check, CheckCheck, Paperclip, Reply, X, FileText, Download, Star, Pin, Forward, MoreHorizontal, Ban, BarChart3 } from 'lucide-react'
 import { notify } from '@/lib/notify'
 import { useChatExtras, PinnedBar, SelectBar, ForwardDialog, InfoDialog, StarredDialog, type FwdMsg } from '@/components/chat/ChatExtras'
 import Avatar from '@/components/Avatar'
@@ -84,6 +88,7 @@ export default function DmRoom({
   const supabase = createClient()
   const [messages, setMessages] = useState<DirectMessage[]>(initialMessages)
   const [text, setText] = useState('')
+  const [showPoll, setShowPoll] = useState(false)
   const [contactIsTyping, setContactIsTyping] = useState(false)
 
   const [replyingTo, setReplyingTo] = useState<DirectMessage | null>(null)
@@ -312,19 +317,23 @@ export default function DmRoom({
     }
   }
 
-  async function sendMessage(e: React.FormEvent) {
-    e.preventDefault()
-    if (!text.trim() && !selectedFile) return
+  // override — готовый текст (например, токен опроса): поле ввода и вложение тогда не трогаем
+  async function sendMessage(e?: React.FormEvent, override?: string) {
+    e?.preventDefault()
+    if (override === undefined && !text.trim() && !selectedFile) return
+    if (uploading) return
 
     let fileData = null
-    if (selectedFile) {
+    if (override === undefined && selectedFile) {
       fileData = await uploadSelectedFile()
     }
 
-    const content = text
+    const content = override ?? text
     const replyTarget = replyingTo
-    setText('')
-    setSelectedFile(null)
+    if (override === undefined) {
+      setText('')
+      setSelectedFile(null)
+    }
     setReplyingTo(null)
 
     void typingChanRef.current?.send({ type: 'broadcast', event: 'stop', payload: { from: currentUserId } })
@@ -359,7 +368,20 @@ export default function DmRoom({
     if (error) {
       setMessages((prev) => prev.filter((m) => m.id !== tempId))
       notifyError(t('msg.17') + dbMsg(error.message, t))
+      return false
     }
+    return true
+  }
+
+  // опрос: сначала строка polls (права проверяет база), потом обычное сообщение с токеном
+  async function createPoll(question: string, options: string[], multi: boolean) {
+    const { data, error } = await supabase.from('polls')
+      .insert({ dm_peer: contactId, created_by: currentUserId, question, options, multi }).select('id').single()
+    if (error || !data) {
+      notifyError(t('msg.17') + dbMsg(error?.message, t))
+      return false
+    }
+    return (await sendMessage(undefined, pollToken(data.id, question))) === true
   }
 
   async function deleteMessage(id: string) {
@@ -395,7 +417,7 @@ export default function DmRoom({
           setSheet(null)
         }}
         onCopy={() => {
-          if (sheet?.msg.content) navigator.clipboard?.writeText(sheet.msg.content)
+          if (sheet?.msg.content) navigator.clipboard?.writeText(messagePreview(sheet.msg.content))
           setSheet(null)
         }}
         onDelete={() => {
@@ -530,7 +552,7 @@ export default function DmRoom({
                       {(replyTargetMsg || m.reply_to) && (
                         <div className={`mb-1.5 pl-2.5 border-l-2 text-xs rounded py-1 ${mine ? 'border-white/80 bg-black/20 text-white' : 'border-primary bg-white/10 text-gray-200'}`}>
                           <p className="truncate max-w-[200px] text-[11px] font-medium opacity-90">
-                            {replyTargetMsg?.content || m.reply_to?.content || t('msg.23')}
+                            {messagePreview(replyTargetMsg?.content || m.reply_to?.content) || t('msg.23')}
                           </p>
                         </div>
                       )}
@@ -554,6 +576,8 @@ export default function DmRoom({
                       )}
 
                       {(() => {
+                        const poll = parsePollMessage(m.content)
+                        if (poll) return <PollCard pollId={poll.id} mine={m.sender_id === currentUserId} currentUserId={currentUserId} />
                         const ev = parseEventMessage(m.content)
                         return ev ? (
                           <EventCard eventId={ev.id} userId={currentUserId} />
@@ -654,7 +678,7 @@ export default function DmRoom({
             <Reply size={14} className="text-primary shrink-0" />
             <div className="min-w-0">
               <p className="text-xs font-semibold text-red-400">{t('msg.38')}</p>
-              <p className="text-xs text-gray-300 truncate max-w-md">{replyingTo.content}</p>
+              <p className="text-xs text-gray-300 truncate max-w-md">{messagePreview(replyingTo.content)}</p>
             </div>
           </div>
           <button onClick={() => setReplyingTo(null)} className="text-gray-400 hover:text-white p-1">
@@ -676,7 +700,8 @@ export default function DmRoom({
       )}
 
       {/* Форма отправки сообщения */}
-      <form onSubmit={sendMessage} className="flex items-center gap-2 p-4 sm:p-5 shrink-0 relative z-10 bg-black/20 backdrop-blur-xl border-t border-white/10">
+      {showPoll && <PollCreator onClose={() => setShowPoll(false)} onCreate={createPoll} />}
+      <form onSubmit={sendMessage} className="flex items-end gap-2 p-4 sm:p-5 shrink-0 relative z-10 bg-black/20 backdrop-blur-xl border-t border-white/10">
         <input
           type="file"
           ref={fileInputRef}
@@ -706,12 +731,22 @@ export default function DmRoom({
         >
           <Paperclip size={18} />
         </button>
+        <button
+          type="button"
+          onClick={() => setShowPoll(true)}
+          className="-ml-2 w-10 h-10 rounded-full flex items-center justify-center text-gray-300 hover:text-white hover:bg-white/10 shrink-0 transition-colors"
+          title={t('poll.btn')}
+          aria-label={t('poll.btn')}
+        >
+          <BarChart3 size={18} />
+        </button>
 
-        <input
+        <ChatInput
           value={text}
-          onChange={(e) => handleTextChange(e.target.value)}
+          onChange={handleTextChange}
+          onSend={() => void sendMessage()}
           placeholder={selectedFile ? t('msg.33') : t('msg.39')}
-          className="flex-1 bg-black/40 border border-white/15 rounded-full px-4 py-2.5 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-primary transition-colors"
+          className="flex-1 min-w-0 bg-black/40 border border-white/15 rounded-[20px] px-4 py-2.5 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-primary transition-colors"
         />
         <button
           className="w-10 h-10 rounded-full flex items-center justify-center bg-primary text-white shrink-0 hover:bg-primary-dark transition-colors disabled:opacity-40"

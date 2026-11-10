@@ -1,9 +1,12 @@
-// Наполнение ЛОКАЛЬНОЙ базы Supabase демо-данными (запуск только против локального адреса).
-// Запуск: node --env-file=.env.lan scripts/seed-local.mjs
+// Наполнение ЛОКАЛЬНОЙ базы Supabase правдоподобными демо-данными (запуск только против локального адреса).
+// Запуск (лучше на чистой базе):
+//   supabase db reset && node --env-file=.env.lan scripts/seed-local.mjs
 // Повторный запуск безопасен: существующие записи пропускаются.
+// Все люди вымышленные: имена собираются из списков повторяемым «случайным» образом.
 import { createClient } from '@supabase/supabase-js'
+import { deflateSync } from 'node:zlib'
 
-// скрипт работает с базой напрямую (127.0.0.1:54321): адрес из .env.lan может быть https://narxoz.local:8443
+// скрипт работает с базой напрямую (127.0.0.1:54321): адрес из .env.lan может быть https://narxoz.local:4443/sb
 // через Caddy, который запущен только вместе с lan-secure.sh, — тогда был бы «fetch failed»
 const envUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
 const url = process.env.SEED_URL || (envUrl && !envUrl.includes('supabase.co') ? 'http://127.0.0.1:54321' : envUrl)
@@ -19,18 +22,37 @@ if (url.includes('supabase.co')) {
 
 const sb = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } })
 const PASSWORD = 'Demo12345'
+const SEED_START = new Date(Date.now() - 5000).toISOString()
+const DAY = 86400000
+const iso = (ms) => new Date(ms).toISOString()
+const ymd = (ms) => new Date(ms).toISOString().slice(0, 10)
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)))
+const log = (s) => console.log('· ' + s)
 
-const GROUPS = ['A-1', 'A-2', 'B-1']
-const SUBJECTS = ['Математика', 'Информатика', 'Базы данных', 'Веб-программирование', 'Английский язык', 'Физкультура']
+const GROUPS = ['A-1', 'A-2', 'B-1', 'B-2']
+const GROUP_SIZE = 18
+// у каждого преподавателя свой предмет и свой кабинет; perWeek — пар в неделю у каждой группы (итого 15 = 5 дней × 3 пары)
 const TEACHERS = [
-  { email: 'teacher1@demo.kz', name: 'Сауле Нурпеисова' },
-  { email: 'teacher2@demo.kz', name: 'Ержан Мусин' },
-  { email: 'teacher3@demo.kz', name: 'Динара Касымова' },
+  { email: 'teacher1@demo.kz', name: 'Сауле Нурпеисова', subject: 'Математика', room: '101', perWeek: 2 },
+  { email: 'teacher2@demo.kz', name: 'Ержан Мусин', subject: 'Информатика', room: '205', perWeek: 2 },
+  { email: 'teacher3@demo.kz', name: 'Динара Касымова', subject: 'Базы данных', room: '210', perWeek: 2 },
+  { email: 'teacher4@demo.kz', name: 'Арман Жакупов', subject: 'Веб-программирование', room: '211', perWeek: 2 },
+  { email: 'teacher5@demo.kz', name: 'Елена Ковалёва', subject: 'Английский язык', room: '305', perWeek: 2 },
+  { email: 'teacher6@demo.kz', name: 'Бауыржан Сейткали', subject: 'Физкультура', room: 'Спортзал', perWeek: 1 },
+  { email: 'teacher7@demo.kz', name: 'Гульмира Абдрахманова', subject: 'Казахский язык', room: '302', perWeek: 2 },
+  { email: 'teacher8@demo.kz', name: 'Олжас Тулегенов', subject: 'История Казахстана', room: '303', perWeek: 2 },
 ]
+const SUBJECTS = TEACHERS.map((t) => t.subject)
+// звонки — те же, что в src/lib/bells.ts (уроки по 45 минут, обед 10:30–11:15).
+// Предмет в слоте идёт «парой»: два урока подряд — 1–2, 3–4 (через обед), 5–6
+const BELLS = [['08:00', '08:45'], ['08:50', '09:35'], ['09:40', '10:25'], ['11:20', '12:05'], ['12:10', '12:55'], ['13:00', '13:45']]
+const PAIRS = [[BELLS[0], BELLS[1]], [BELLS[2], BELLS[3]], [BELLS[4], BELLS[5]]]
+// первые студенты групп — прежние демо-аккаунты student1…student12 (их почты не меняются)
 const STUDENTS = {
   'A-1': ['Аружан Серікова', 'Диас Қалиев', 'Мадина Тәжібаева', 'Тимур Ахметов'],
   'A-2': ['Нұрбек Әбенов', 'Айгерім Мұратова', 'Ерлан Оспанов', 'Дана Ермекова'],
   'B-1': ['Жансая Бекова', 'Әлихан Нұрғалиев', 'Камила Дәулетова', 'Руслан Сапаров'],
+  'B-2': [],
 }
 const OTHERS = [
   { email: 'admin@demo.kz', name: 'Администратор Портала', role: 'admin' },
@@ -46,18 +68,52 @@ const OTHERS = [
   { email: 'psychologist@demo.kz', name: 'Педагог-психолог', role: 'psychologist' },
   { email: 'social@demo.kz', name: 'Социальный педагог', role: 'social_ped' },
 ]
-const ROOMS = ['101', '102', '205', '210', '305', 'Спортзал']
-const BELLS = [['08:00', '08:45'], ['08:50', '09:35'], ['09:40', '10:25'], ['11:20', '12:05'], ['12:10', '12:55']]
+
+// словари для вымышленных имён
+const M_FIRST = ['Алихан', 'Нурсултан', 'Данияр', 'Ерасыл', 'Арсен', 'Темирлан', 'Санжар', 'Бекзат', 'Адиль', 'Максим', 'Артём', 'Дмитрий', 'Айбек', 'Ислам', 'Мирас', 'Асхат', 'Жандос', 'Рамазан', 'Кирилл', 'Ансар']
+const F_FIRST = ['Айым', 'Дильназ', 'Аяулым', 'Томирис', 'Асель', 'Жанель', 'Сабина', 'Алина', 'Мадина', 'Арина', 'Камила', 'Аида', 'Інжу', 'Балнур', 'Софья', 'Анель', 'Диана', 'Назерке', 'Ақбота', 'Виктория']
+const SURNAMES = [
+  ['Жумабаев', 'Жумабаева'], ['Сейтжанов', 'Сейтжанова'], ['Касымов', 'Касымова'], ['Нурланов', 'Нурланова'],
+  ['Абдуллаев', 'Абдуллаева'], ['Тлеубаев', 'Тлеубаева'], ['Иванов', 'Иванова'], ['Ким', 'Ким'], ['Смагулов', 'Смагулова'],
+  ['Байжанов', 'Байжанова'], ['Омаров', 'Омарова'], ['Кузнецов', 'Кузнецова'], ['Ержанов', 'Ержанова'],
+  ['Мухамеджанов', 'Мухамеджанова'], ['Есенов', 'Есенова'], ['Утегенов', 'Утегенова'], ['Попов', 'Попова'],
+  ['Сулейменов', 'Сулейменова'], ['Бектуров', 'Бектурова'], ['Кенжебаев', 'Кенжебаева'], ['Шайхин', 'Шайхина'], ['Пак', 'Пак'],
+]
 
 function die(where, error) {
   console.error(`Ошибка (${where}):`, error.message)
   process.exit(1)
 }
+// хорошо перемешивающий хэш строки: одинаковый вход — одинаковый результат при каждом запуске
 function hash(s) {
-  let h = 0
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0
-  return h
+  let h = 2166136261
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) }
+  h ^= h >>> 16; h = Math.imul(h, 2246822507); h ^= h >>> 13; h = Math.imul(h, 3266489909); h ^= h >>> 16
+  return h >>> 0
 }
+const chance = (s) => (hash(s) % 10000) / 10000 // 0…1
+function rng(seed) {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+const rand = rng(20261110)
+const pick = (arr) => arr[Math.floor(rand() * arr.length)]
+const usedNames = new Set(Object.values(STUDENTS).flat())
+function fakePerson() {
+  for (;;) {
+    const female = rand() < 0.5
+    const [m, f] = pick(SURNAMES)
+    const name = `${female ? pick(F_FIRST) : pick(M_FIRST)} ${female ? f : m}`
+    if (!usedNames.has(name)) { usedNames.add(name); return { name, femaleSurname: f } }
+  }
+}
+
 async function ensureUser(email, name, meta) {
   const { data: existing } = await sb.from('profile_private').select('id').eq('email', email).maybeSingle()
   if (existing) return existing.id
@@ -74,6 +130,15 @@ async function ensureByName(table, name, extra = {}) {
   if (error) die(table + ' ' + name, error)
   return data.id
 }
+async function bulk(table, rows, onConflict, label) {
+  for (let i = 0; i < rows.length; i += 500) {
+    const { error } = await sb.from(table).upsert(rows.slice(i, i + 500), { onConflict, ignoreDuplicates: true, defaultToNull: false })
+    if (error) die(label || table, error)
+  }
+}
+
+// текущий учебный год (с сентября)
+const yearNow = (() => { const d = new Date(); return d.getUTCMonth() >= 8 ? d.getUTCFullYear() : d.getUTCFullYear() - 1 })()
 
 // 1. группы и предметы
 const groupId = {}
@@ -85,6 +150,7 @@ for (const s of SUBJECTS) subjectId[s] = await ensureByName('subjects', s)
 const teacherIds = []
 for (const t of TEACHERS) teacherIds.push(await ensureUser(t.email, t.name, { role: 'teacher' }))
 for (const o of OTHERS) await ensureUser(o.email, o.name, { role: o.role })
+log('сотрудники готовы')
 
 const students = []
 let n = 0
@@ -95,76 +161,138 @@ for (const g of GROUPS) {
     students.push({ id, group: g, name })
   }
 }
+// остальные студенты: student13@demo.kz и дальше; у каждого третьего — родитель в портале
+const parents = []
+for (const g of GROUPS) {
+  while (students.filter((s) => s.group === g).length < GROUP_SIZE) {
+    n++
+    const p = fakePerson()
+    const id = await ensureUser(`student${n}@demo.kz`, p.name, { role: 'student', group_id: groupId[g] })
+    students.push({ id, group: g, name: p.name })
+    if (n % 3 === 0) parents.push({ child: id, name: `${pick(F_FIRST)} ${p.femaleSurname} (родитель)` })
+  }
+}
 await ensureUser('parent@demo.kz', 'Асель Серікова (родитель)', { role: 'parent', child_id: students[0].id })
-// student1 — староста группы A-1: может вызвать медсестру
-await sb.from('profiles').update({ is_group_monitor: true }).eq('id', students[0].id)
+for (const [i, p] of parents.entries()) await ensureUser(`parent${i + 2}@demo.kz`, p.name, { role: 'parent', child_id: p.child })
+log(`студентов: ${students.length}, родителей: ${parents.length + 1}`)
 
-// классный руководитель
+// «характер» студента: средний уровень, частота пропусков и тренд за семестр — от имени, поэтому повторяемо
+for (const s of students) {
+  const r = hash('lvl' + s.name) % 100
+  s.base = r < 15 ? 86 + (r % 10) : r < 75 ? 68 + (r % 16) : 52 + (r % 15)
+  s.miss = s.base >= 86 ? 0.02 : s.base >= 68 ? 0.05 : 0.12
+  s.trend = (hash('tr' + s.name) % 11) - 5
+}
+// student1 (ребёнок демо-родителя): хорошистка, но с «проседающим» предметом — есть о чём спросить
+Object.assign(students[0], { base: 82, miss: 0.04, trend: 3 })
+const subjAdj = (s, subject) => (s === students[0] && subject === 'Математика') ? -14 : (hash(s.name + subject) % 17) - 8
+
+// старосты: первый студент каждой группы может вызвать медсестру
+for (const g of GROUPS) {
+  const first = students.find((s) => s.group === g)
+  await sb.from('profiles').update({ is_group_monitor: true }).eq('id', first.id)
+}
+// классные руководители: teacher1…teacher4
 for (let i = 0; i < GROUPS.length; i++) {
   await sb.from('groups').update({ homeroom_teacher_id: teacherIds[i] }).eq('id', groupId[GROUPS[i]])
 }
 
-// 3. назначения и расписание
+// 3. назначения: каждый преподаватель ведёт свой предмет во всех группах
 const assigns = []
-for (let gi = 0; gi < GROUPS.length; gi++) {
-  for (let si = 0; si < 5; si++) {
-    const subject = SUBJECTS[(gi + si) % SUBJECTS.length]
-    const teacher = teacherIds[(gi + si) % teacherIds.length]
-    const g = GROUPS[gi]
+const assignOf = {} // assignOf[group][teacherIndex]
+for (const g of GROUPS) {
+  assignOf[g] = []
+  for (const [ti, t] of TEACHERS.entries()) {
     let { data: ts } = await sb.from('teacher_subjects').select('id')
-      .eq('teacher_id', teacher).eq('subject_id', subjectId[subject]).eq('group_id', groupId[g]).maybeSingle()
+      .eq('teacher_id', teacherIds[ti]).eq('subject_id', subjectId[t.subject]).eq('group_id', groupId[g]).maybeSingle()
     if (!ts) {
       const ins = await sb.from('teacher_subjects')
-        .insert({ teacher_id: teacher, subject_id: subjectId[subject], group_id: groupId[g] }).select('id').single()
+        .insert({ teacher_id: teacherIds[ti], subject_id: subjectId[t.subject], group_id: groupId[g] }).select('id').single()
       if (ins.error) die('teacher_subjects', ins.error)
       ts = ins.data
-      const day = si + 1
-      const bell = BELLS[(gi + si) % BELLS.length]
-      const les = await sb.from('lessons').insert({
-        teacher_subject_id: ts.id, day_of_week: day, start_time: bell[0], end_time: bell[1], room: ROOMS[(gi + si) % ROOMS.length],
-      })
-      if (les.error) die('lessons', les.error)
     }
-    assigns.push({ id: ts.id, teacher, subject: subjectId[subject], group: g })
+    const a = { id: ts.id, teacher: teacherIds[ti], subject: subjectId[t.subject], subjectName: t.subject, group: g, ti }
+    assigns.push(a)
+    assignOf[g][ti] = a
   }
 }
 
-// 4. оценки и посещаемость за последние 3 недели (только будни)
+// расписание на неделю без накладок: у преподавателя одна группа за раз, у группы предмет не дважды в день
+function buildTimetable() {
+  for (let attempt = 0; attempt < 2000; attempt++) {
+    const r = rng(1000 + attempt)
+    const left = GROUPS.map(() => TEACHERS.map((t) => t.perWeek))
+    const grid = GROUPS.map(() => [])
+    let ok = true
+    for (let slot = 0; slot < 15 && ok; slot++) {
+      const day = Math.floor(slot / 3)
+      const busy = new Set()
+      const order = GROUPS.map((_, i) => i).sort(() => r() - 0.5)
+      for (const g of order) {
+        const today = grid[g].slice(day * 3, slot)
+        const cand = TEACHERS.map((_, ti) => ti).filter((ti) => left[g][ti] > 0 && !busy.has(ti) && !today.includes(ti))
+        if (!cand.length) { ok = false; break }
+        const best = Math.max(...cand.map((ti) => left[g][ti]))
+        const top = cand.filter((ti) => left[g][ti] === best)
+        const ti = top[Math.floor(r() * top.length)]
+        grid[g][slot] = ti
+        left[g][ti]--
+        busy.add(ti)
+      }
+    }
+    if (ok) return grid
+  }
+  throw new Error('не удалось составить расписание')
+}
+const grid = buildTimetable()
+let lessonsSkipped = 0
+for (const [gi, g] of GROUPS.entries()) {
+  for (let slot = 0; slot < 15; slot++) {
+    const a = assignOf[g][grid[gi][slot]]
+    const day = Math.floor(slot / 3) + 1
+    for (const [start, end] of PAIRS[slot % 3]) {
+      const { data: ex } = await sb.from('lessons').select('id').eq('teacher_subject_id', a.id).eq('day_of_week', day).eq('start_time', start).maybeSingle()
+      if (ex) continue
+      const { error } = await sb.from('lessons').insert({ teacher_subject_id: a.id, day_of_week: day, start_time: start, end_time: end, room: TEACHERS[a.ti].room })
+      if (error) { if (error.code === '23P01') lessonsSkipped++; else die('lessons', error) }
+    }
+  }
+}
+log('расписание составлено' + (lessonsSkipped ? ` (пропущено из-за старых уроков: ${lessonsSkipped} — сделайте supabase db reset)` : ''))
+
+// 4. оценки и посещаемость с 1 сентября по вчерашний день — строго по расписанию
 const days = []
-for (let d = 21; d >= 1; d--) {
-  const dt = new Date(Date.now() - d * 86400000)
-  if (dt.getUTCDay() % 6 !== 0) days.push(dt.toISOString().slice(0, 10))
+for (let t = Date.parse(`${yearNow}-09-01T00:00:00Z`); t < Date.parse(ymd(Date.now()) + 'T00:00:00Z'); t += DAY) {
+  const wd = new Date(t).getUTCDay()
+  if (wd >= 1 && wd <= 5) days.push({ date: ymd(t), wd })
 }
 const att = []
 const grd = []
-for (const a of assigns) {
-  for (const s of students.filter((x) => x.group === a.group)) {
-    for (const day of days) {
-      const h = hash(`${s.id}${a.id}${day}`)
-      if (hash(`${a.id}${day}`) % 2 === 0) {
-        const r = h % 100
-        att.push({
-          student_id: s.id, subject_id: a.subject, group_id: groupId[a.group], teacher_id: a.teacher, lesson_date: day,
-          status: r < 85 ? 'present' : r < 92 ? 'late' : r < 97 ? 'absent' : 'excused',
-        })
-      }
-      if (hash(`d${s.id}${a.id}${day}`) % 3 === 0) {
-        grd.push({
-          student_id: s.id, subject_id: a.subject, teacher_id: a.teacher, group_id: groupId[a.group],
-          value: 50 + (hash(`g${s.id}${a.id}${day}`) % 49), lesson_date: day,
-        })
+for (const [di, { date, wd }] of days.entries()) {
+  const progress = days.length > 1 ? di / (days.length - 1) : 1 // 0 в начале семестра, 1 сейчас
+  for (const [gi, g] of GROUPS.entries()) {
+    for (let p = 0; p < 3; p++) {
+      const a = assignOf[g][grid[gi][(wd - 1) * 3 + p]]
+      for (const s of students.filter((x) => x.group === g)) {
+        const k = s.name + a.subjectName + date
+        const r = chance('a' + k)
+        const status = r < s.miss ? 'absent' : r < s.miss + 0.04 ? 'late' : 'present'
+        att.push({ student_id: s.id, subject_id: a.subject, group_id: groupId[g], teacher_id: a.teacher, lesson_date: date, status })
+        // оценку на паре получает примерно треть присутствующих
+        if (status !== 'absent' && chance('g' + k) < 0.33) {
+          const noise = (chance('n' + k) - 0.5) * 20
+          grd.push({
+            student_id: s.id, subject_id: a.subject, teacher_id: a.teacher, group_id: groupId[g], lesson_date: date,
+            value: clamp(s.base + subjAdj(s, a.subjectName) + s.trend * (progress - 0.5) * 2 + noise, 35, 100),
+          })
+        }
       }
     }
   }
 }
-for (let i = 0; i < att.length; i += 200) {
-  const { error } = await sb.from('attendance').upsert(att.slice(i, i + 200), { onConflict: 'student_id,subject_id,group_id,lesson_date', ignoreDuplicates: true })
-  if (error) die('attendance', error)
-}
-for (let i = 0; i < grd.length; i += 200) {
-  const { error } = await sb.from('grades').upsert(grd.slice(i, i + 200), { onConflict: 'student_id,subject_id,group_id,lesson_date', ignoreDuplicates: true })
-  if (error) die('grades', error)
-}
+await bulk('attendance', att, 'student_id,subject_id,group_id,lesson_date', 'attendance')
+await bulk('grades', grd, 'student_id,subject_id,group_id,lesson_date', 'grades')
+log(`посещаемость: ${att.length}, оценок: ${grd.length}`)
 
 // 5. автоуведомления от триггеров помечаем прочитанными, чтобы колокольчик не был забит
 // ВСК: СРС, СРОС (в командах) и контрольные для группы A-1; одна курсовая
@@ -224,7 +352,6 @@ for (const c of codes) {
 
 // 7. воспитательная работа: мероприятия с баллами и отметками, план кураторских часов, отчёт, карточка
 const { data: educator } = await sb.from('profiles').select('id').eq('email', 'educator@demo.kz').single()
-const DAY = 86400000
 const EVENTS = [
   { title: 'Посвящение в студенты', emoji: '🎉', daysAgo: 20, points: 5, share: 0.9, kind: 'culture' },
   { title: 'Субботник во дворе колледжа', emoji: '🌳', daysAgo: 12, points: 3, share: 0.5, kind: 'volunteer' },
@@ -297,11 +424,11 @@ for (const [g, ti, report] of HELD) {
   const t = TOPICS[ti]
   const { error } = await sb.from('curator_hours').upsert({
     topic_id: topicId[t.title], group_id: groupId[g], curator_id: teacherIds[GROUPS.indexOf(g)],
-    held_on: new Date(Date.now() - (t.daysAgo - 1) * DAY).toISOString().slice(0, 10), title: t.title, attended: 3, report,
+    held_on: new Date(Date.now() - (t.daysAgo - 1) * DAY).toISOString().slice(0, 10), title: t.title, attended: GROUP_SIZE - 2 - ti, report,
   }, { onConflict: 'topic_id,group_id', ignoreDuplicates: true })
   if (error && !/duplicate|ON CONFLICT/.test(error.message)) die('curator_hours', error)
 }
-const caseStudent = students.find((st) => st.group === 'B-1')
+const caseStudent = students.filter((st) => st.group === 'B-1').sort((a, b) => a.base - b.base)[0]
 const { data: exCase } = await sb.from('support_cases').select('id').eq('student_id', caseStudent.id).maybeSingle()
 if (!exCase) {
   const { data: c, error } = await sb.from('support_cases').insert({ student_id: caseStudent.id, opened_by: educator.id, reason: 'Пропуски по понедельникам, два несданных ДЗ.' }).select('id').single()
@@ -318,7 +445,8 @@ await sb.from('notifications').update({ is_read: true }).eq('is_read', false)
 async function once(table, check, rows, label) {
   const { count } = await check(sb.from(table).select('id', { count: 'exact', head: true }))
   if (count) return
-  const { error } = await sb.from(table).insert(rows)
+  // defaultToNull: false — пропущенные в части строк поля берут значение по умолчанию, а не null
+  const { error } = await sb.from(table).insert(rows, { defaultToNull: false })
   if (error) die(label || table, error)
 }
 const byEmail = async (email) => (await sb.from('profile_private').select('id').eq('email', email).maybeSingle()).data?.id
@@ -326,34 +454,70 @@ const nurseId = await byEmail('nurse@demo.kz')
 const socialId = await byEmail('social@demo.kz')
 const smmId = await byEmail('smm@demo.kz')
 const adminDemoId = await byEmail('admin@demo.kz')
-const iso = (ms) => new Date(ms).toISOString()
 
-// домашние задания: прошедшие (сданы/оценены/просрочены) и будущие
-const HW = ['Конспект параграфа и 5 вопросов', 'Практическая работа №3', 'Решить задачи 1–10', 'Подготовить доклад на 5 минут', 'Тест по пройденной теме']
-const hwIds = []
-for (const [i, a] of assigns.entries()) {
-  if (i % 2) continue // по одному-два задания на группу и предмет — не перегружаем
-  const due = Date.now() + ((i % 3) - 1) * 3 * DAY + 10 * 3600000 // −3 дня, сегодня, +3 дня
-  const title = HW[i % HW.length]
-  const { data: ex } = await sb.from('homework').select('id').eq('teacher_id', a.teacher).eq('subject_id', a.subject).eq('group_id', groupId[a.group]).eq('title', title).maybeSingle()
-  if (ex) { hwIds.push({ id: ex.id, a, due }); continue }
-  const { data, error } = await sb.from('homework').insert({
-    teacher_id: a.teacher, subject_id: a.subject, group_id: groupId[a.group], title,
-    description: 'Сдать в портале: текстом или файлом. Вопросы — в личные сообщения преподавателю.', due_at: iso(due),
-  }).select('id').single()
-  if (error) die('homework', error)
-  hwIds.push({ id: data.id, a, due })
+// домашние задания: по три на предмет и группу — давнее (всё оценено), недавнее (часть ждёт проверки) и будущее
+const HW = {
+  'Математика': ['Решить задачи №12–20 на производную', 'Контрольные вопросы по интегралам', 'Типовой расчёт: пределы функций'],
+  'Информатика': ['Реализовать две сортировки и сравнить время', 'Блок-схема и программа по своему варианту', 'Тест: системы счисления'],
+  'Базы данных': ['ER-диаграмма для библиотеки колледжа', '10 SQL-запросов с JOIN', 'Нормализация таблицы до 3НФ'],
+  'Веб-программирование': ['Вёрстка лендинга по макету', 'Форма регистрации с проверкой на JS', 'Адаптивная галерея на CSS Grid'],
+  'Английский язык': ['Essay: My future profession (150 words)', 'Vocabulary, Unit 5 + exercises', 'Presentation: an IT company I admire'],
+  'Физкультура': ['Реферат: режим дня студента-спортсмена', 'Комплекс утренней зарядки (видео до 1 минуты)', 'Подготовка к нормативу: челночный бег'],
+  'Казахский язык': ['Мәтінді оқып, сұрақтарға жауап беру', 'Эссе: «Менің колледжім»', 'Сөздік диктантқа дайындық'],
+  'История Казахстана': ['Конспект: Казахское ханство', 'Хронологическая таблица XVIII века', 'Доклад о выдающейся личности'],
 }
-for (const h of hwIds.filter((x) => x.due < Date.now())) {
-  for (const [k, s] of students.filter((x) => x.group === h.a.group).entries()) {
-    if (k === 3) continue // один студент не сдал — для «долгов»
-    const graded = k % 2 === 0
-    await sb.from('homework_submissions').upsert({
-      homework_id: h.id, student_id: s.id, answer_text: 'Готово, ответы во вложении.', status: graded ? 'graded' : 'submitted',
-      grade: graded ? 70 + ((hash(s.id + h.id) % 30)) : null, feedback: graded ? 'Хорошая работа, обратите внимание на оформление.' : null,
-      submitted_at: iso(h.due - DAY), graded_at: graded ? iso(h.due + 3600000) : null,
-    }, { onConflict: 'homework_id,student_id', ignoreDuplicates: true })
+const ANSWERS = ['Готово, файл во вложении.', 'Сделал(а) всё, кроме последнего пункта — не понял(а) условие.', 'Отправляю работу, проверьте, пожалуйста.', 'Выполнено.']
+const FEEDBACK = ['Хорошая работа, обратите внимание на оформление.', 'Отлично! Всё верно.', 'Есть ошибки в 2-м задании, разберём на паре.', 'Неплохо, но не хватает выводов.', 'Аккуратно и по делу 👍']
+const hwRows = []
+const hwMeta = []
+for (const a of assigns) {
+  const titles = HW[a.subjectName]
+  const shift = hash(a.group + a.subjectName) % 3 // чтобы сроки у групп не совпадали день в день
+  const plan = [-(16 + shift), -(3 + shift), 2 + shift]
+  for (const [k, offset] of plan.entries()) {
+    const title = titles[k]
+    const due = Date.parse(ymd(Date.now() + offset * DAY) + 'T18:00:00Z') // 23:00 по Алматы
+    const { data: ex } = await sb.from('homework').select('id').eq('teacher_id', a.teacher).eq('subject_id', a.subject).eq('group_id', groupId[a.group]).eq('title', title).maybeSingle()
+    if (ex) continue
+    hwRows.push({
+      teacher_id: a.teacher, subject_id: a.subject, group_id: groupId[a.group], title, due_at: iso(due),
+      description: 'Сдать в портале: текстом или файлом. Вопросы — в личные сообщения преподавателю.',
+      created_at: iso(due - 7 * DAY),
+    })
+    hwMeta.push({ a, due, k })
   }
+}
+if (hwRows.length) {
+  const { data: ins, error } = await sb.from('homework').insert(hwRows).select('id')
+  if (error) die('homework', error)
+  const subs = []
+  ins.forEach(({ id }, i) => {
+    const { a, due, k } = hwMeta[i]
+    for (const s of students.filter((x) => x.group === a.group)) {
+      const key = id + s.name
+      const willSubmit = chance('hs' + key) < (s.base >= 86 ? 0.97 : s.base >= 68 ? 0.88 : 0.62)
+      if (k === 2) {
+        // будущее задание: сильные сдают заранее
+        if (s.base >= 80 && chance('early' + key) < 0.35) {
+          subs.push({ homework_id: id, student_id: s.id, answer_text: ANSWERS[hash(key) % ANSWERS.length], status: 'submitted', submitted_at: iso(Date.now() - 3 * 3600000) })
+        }
+        continue
+      }
+      if (!willSubmit) continue
+      const graded = k === 0 || chance('gr' + key) < 0.6
+      const submittedAt = due - (1 + (hash('t' + key) % 3)) * DAY + (hash('h' + key) % 20) * 3600000
+      subs.push({
+        homework_id: id, student_id: s.id, answer_text: ANSWERS[hash(key) % ANSWERS.length],
+        status: graded ? 'graded' : 'submitted',
+        grade: graded ? clamp(s.base + subjAdj(s, a.subjectName) + (chance('v' + key) - 0.5) * 16, 40, 100) : null,
+        feedback: graded ? FEEDBACK[hash('f' + key) % FEEDBACK.length] : null,
+        submitted_at: iso(Math.min(submittedAt, Date.now() - 3600000)),
+        graded_at: graded ? iso(Math.min(due + 2 * DAY, Date.now() - 1800000)) : null,
+      })
+    }
+  })
+  await bulk('homework_submissions', subs, 'homework_id,student_id', 'homework_submissions')
+  log(`домашних заданий: ${hwRows.length}, сданных работ: ${subs.length}`)
 }
 
 // похвалы от кураторов
@@ -365,13 +529,12 @@ await once('praises', (q) => q, students.filter((_, i) => i % 2 === 0).map((s, i
 })), 'praises')
 
 // итоговые за 1 семестр (текущий учебный год)
-const yearNow = (() => { const d = new Date(); return d.getUTCMonth() >= 8 ? d.getUTCFullYear() : d.getUTCFullYear() - 1 })()
 {
   const { count } = await sb.from('final_grades').select('id', { count: 'exact', head: true }).eq('academic_year', yearNow)
   if (!count) {
     const rows = []
     for (const a of assigns) for (const s of students.filter((x) => x.group === a.group)) {
-      rows.push({ student_id: s.id, subject_id: a.subject, group_id: groupId[a.group], teacher_id: a.teacher, academic_year: yearNow, period_type: 'semester', period_number: 1, value: 60 + (hash(s.id + a.subject) % 40) })
+      rows.push({ student_id: s.id, subject_id: a.subject, group_id: groupId[a.group], teacher_id: a.teacher, academic_year: yearNow, period_type: 'semester', period_number: 1, value: clamp(s.base + subjAdj(s, a.subjectName) + 3, 50, 100) })
     }
     const { error } = await sb.from('final_grades').insert(rows)
     if (error) die('final_grades', error)
@@ -400,34 +563,50 @@ await once('books', (q) => q, [
   { title: 'English Grammar in Use', author: 'R. Murphy', category: 'textbook', total_copies: 6 },
 ], 'books')
 
-// чат группы A-1 и личная переписка куратора с родителем
+// общие чаты групп (ведёт классный руководитель) и личная переписка
+const CHAT = [
+  ['t', 'Доброе утро! Напоминаю: завтра первая пара в {room}, не опаздываем.'],
+  [1, 'Спасибо! А ноутбуки брать?'],
+  ['t', 'Да, у кого есть. Остальным выдадим в кабинете.'],
+  [0, 'Принято 👍 Напомню всем перед парой.'],
+  [2, 'А домашку по базам данных до какого числа?'],
+  ['t', 'Срок указан в портале, в разделе «Домашние задания». Загружайте туда, не в чат 🙂'],
+  [3, '🙏'],
+  [5, 'Кто-нибудь сфоткал расписание на следующую неделю?'],
+  [0, 'Оно в портале во вкладке «Расписание», там всегда актуальное.'],
+]
+for (const [gi, g] of GROUPS.entries()) {
+  const name = `${g} · общий чат`
+  const { data: exCh } = await sb.from('channels').select('id').eq('name', name).maybeSingle()
+  if (exCh) continue
+  const curator = teacherIds[gi]
+  const ins = await sb.from('channels').insert({ name, type: 'custom', group_id: groupId[g], created_by: curator, description: 'Объявления и вопросы группы' }).select('id').single()
+  if (ins.error) die('channels', ins.error)
+  const chId = ins.data.id
+  const grp = students.filter((s) => s.group === g)
+  await sb.from('channel_members').insert([curator, ...grp.map((s) => s.id)].map((user_id) => ({ channel_id: chId, user_id })))
+  const msgs = CHAT.slice(0, 6 + (gi % 4)).map(([who, text], i, arr) => ({
+    channel_id: chId, sender_id: who === 't' ? curator : grp[who].id,
+    content: text.replace('{room}', TEACHERS[gi].room), created_at: iso(Date.now() - (arr.length - i) * 17 * 60000 - gi * 3600000),
+  }))
+  const { error } = await sb.from('messages').insert(msgs)
+  if (error) die('messages', error)
+}
 {
-  const name = 'A-1 · общий чат'
-  let { data: ch } = await sb.from('channels').select('id').eq('name', name).maybeSingle()
-  if (!ch) {
-    const ins = await sb.from('channels').insert({ name, type: 'custom', group_id: groupId['A-1'], created_by: teacherIds[0], description: 'Объявления и вопросы группы' }).select('id').single()
-    if (ins.error) die('channels', ins.error)
-    ch = ins.data
-    const members = [teacherIds[0], ...students.filter((s) => s.group === 'A-1').map((s) => s.id)]
-    await sb.from('channel_members').insert(members.map((user_id) => ({ channel_id: ch.id, user_id })))
-    const a1 = students.filter((s) => s.group === 'A-1')
-    const msgs = [
-      [teacherIds[0], 'Доброе утро! Завтра пара по информатике в 205 кабинете.'],
-      [a1[1].id, 'Спасибо! А ноутбуки брать?'],
-      [teacherIds[0], 'Да, у кого есть. Остальным выдадим в кабинете.'],
-      [a1[0].id, 'Принято 👍 Напомню всем перед парой.'],
-    ]
-    for (const [i, [sender_id, content]] of msgs.entries()) {
-      await sb.from('messages').insert({ channel_id: ch.id, sender_id, content, created_at: iso(Date.now() - (msgs.length - i) * 600000) })
-    }
-  }
   const parentId = await byEmail('parent@demo.kz')
   const { count } = await sb.from('direct_messages').select('id', { count: 'exact', head: true }).eq('sender_id', parentId)
   if (!count && parentId) {
-    await sb.from('direct_messages').insert([
-      { sender_id: parentId, recipient_id: teacherIds[0], content: 'Здравствуйте! Как Аружан справляется с математикой?', created_at: iso(Date.now() - 2 * 3600000), read_at: iso(Date.now() - 3500000), delivered_at: iso(Date.now() - 3600000) },
-      { sender_id: teacherIds[0], recipient_id: parentId, content: 'Здравствуйте! Хорошо, на прошлой неделе получила 92 за контрольную. Есть одна несданная работа — напомните, пожалуйста 🙂', created_at: iso(Date.now() - 3000000) },
-    ])
+    const H = 3600000
+    const dms = [
+      { sender_id: parentId, recipient_id: teacherIds[0], content: 'Здравствуйте! Как Аружан справляется с математикой? Дома говорит, что всё нормально.', created_at: iso(Date.now() - 26 * H), read_at: iso(Date.now() - 25 * H), delivered_at: iso(Date.now() - 26 * H) },
+      { sender_id: teacherIds[0], recipient_id: parentId, content: 'Здравствуйте! По остальным предметам у неё хорошо, а по математике в последний месяц оценки ниже 70. Предлагаю ей прийти на консультацию в четверг после пар.', created_at: iso(Date.now() - 24 * H), read_at: iso(Date.now() - 23 * H), delivered_at: iso(Date.now() - 24 * H) },
+      { sender_id: parentId, recipient_id: teacherIds[0], content: 'Спасибо, что сказали! Обязательно придёт.', created_at: iso(Date.now() - 23 * H), read_at: iso(Date.now() - 22 * H), delivered_at: iso(Date.now() - 23 * H) },
+      { sender_id: students[1].id, recipient_id: teacherIds[1], content: 'Ержан Сабитович, можно сдать практическую завтра? Сегодня был у врача.', created_at: iso(Date.now() - 5 * H), read_at: iso(Date.now() - 4 * H), delivered_at: iso(Date.now() - 5 * H) },
+      { sender_id: teacherIds[1], recipient_id: students[1].id, content: 'Можно, до 18:00. Выздоравливай!', created_at: iso(Date.now() - 4 * H), delivered_at: iso(Date.now() - 4 * H) },
+      { sender_id: students[20].id, recipient_id: teacherIds[2], content: 'Здравствуйте! В задании про JOIN нужно использовать только наши таблицы или можно свои?', created_at: iso(Date.now() - 2 * H), delivered_at: iso(Date.now() - 2 * H) },
+    ]
+    const { error } = await sb.from('direct_messages').insert(dms)
+    if (error) die('direct_messages', error)
   }
 }
 
@@ -455,8 +634,171 @@ if (socialId) {
   ], 'social_benefits')
   await once('social_support', (q) => q, [{ student_id: students[5].id, kind: 'meals', note: 'Бесплатное питание на семестр', created_by: socialId }], 'social_support')
 }
+// 10. Больше жизни для показа: анонсы, вызовы медсестры, справки, обращения к психологу
+const psychId = await byEmail('psychologist@demo.kz')
+const educatorId = await byEmail('educator@demo.kz')
+const directorId = await byEmail('director@demo.kz')
+const weakest = [...students].sort((a, b) => a.base - b.base)
+
+// анонсы: ещё несколько опубликованных и один на проверке у SMM
+if (smmId) {
+  const ANN = [
+    { author_id: educatorId, title: 'Осенний кубок по мини-футболу', emoji: '⚽', audience: 'students', status: 'published', daysAgo: 3,
+      body: 'Собираем команды от групп до пятницы: 6 игроков + запасной. Заявки — куратору или заместителю по воспитательной работе.' },
+    { author_id: directorId, title: 'Родительское собрание 3 курса', emoji: '👨‍👩‍👧', audience: 'parents', status: 'published', daysAgo: 6,
+      body: 'В четверг в 18:30 в актовом зале. Обсудим практику, итоговую аттестацию и трудоустройство выпускников.' },
+    { author_id: teacherIds[3], title: 'Хакатон «Цифровой колледж»', emoji: '💻', audience: 'students', status: 'pending', daysAgo: 0,
+      body: 'Команды по 3–4 человека, 24 часа, призы от партнёров. Темы: сервисы для студентов и преподавателей.' },
+  ]
+  for (const a of ANN) {
+    const { data: ex } = await sb.from('announcements').select('id').eq('title', a.title).maybeSingle()
+    if (ex || !a.author_id) continue
+    const at = Date.now() - a.daysAgo * DAY
+    const pub = a.status === 'published'
+    const { error } = await sb.from('announcements').insert({
+      author_id: a.author_id, title: a.title, emoji: a.emoji, audience: a.audience, status: a.status, body: a.body, created_at: iso(at - 3600000),
+      reviewed_by: pub ? smmId : null, reviewed_at: pub ? iso(at) : null, published_at: pub ? iso(at) : null,
+    })
+    if (error) die('announcements', error)
+  }
+}
+
+// вызовы медсестры за последние недели (все закрыты — новый можно создать вживую на защите)
+if (nurseId) {
+  const { count } = await sb.from('help_calls').select('id', { count: 'exact', head: true })
+  if ((count || 0) < 3) {
+    const CALLS = [
+      { by: teacherIds[5], room: 'Спортзал', kind: 'injury', note: 'Подвернул ногу на разминке', outcome: 'Наложила эластичный бинт, лёд. Сообщили родителям.', daysAgo: 4 },
+      { by: students.find((s) => s.group === 'A-2').id, group: 'A-2', room: '305', kind: 'allergy', note: 'Сыпь и чешутся глаза', outcome: 'Дала антигистаминное, отпустила домой с сопровождением.', daysAgo: 9 },
+      { by: teacherIds[0], room: '101', kind: 'other', note: 'Сильно идёт кровь из носа', outcome: 'Остановили кровотечение, через 20 минут вернулся на пару.', daysAgo: 15 },
+    ]
+    const rows = CALLS.map((c) => {
+      const t = Date.now() - c.daysAgo * DAY - 4 * 3600000
+      return { created_by: c.by, group_id: c.group ? groupId[c.group] : null, room: c.room, kind: c.kind, note: c.note, status: 'closed', accepted_by: nurseId, outcome: c.outcome,
+        created_at: iso(t), accepted_at: iso(t + 60000), arrived_at: iso(t + 240000), closed_at: iso(t + 1500000) }
+    })
+    const { error } = await sb.from('help_calls').insert(rows)
+    if (error) die('help_calls', error)
+  }
+}
+
+// медицинские справки: картинка-заглушка «справка» (PNG рисуем сами, без библиотек)
+function certPng(w = 480, h = 640) {
+  const crcT = Array.from({ length: 256 }, (_, k) => { let c = k; for (let j = 0; j < 8; j++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0 })
+  const crc = (b) => { let c = 0xffffffff; for (const x of b) c = crcT[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0 }
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4); len.writeUInt32BE(data.length)
+    const td = Buffer.concat([Buffer.from(type), data]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td))
+    return Buffer.concat([len, td, c])
+  }
+  const raw = Buffer.alloc((w * 3 + 1) * h)
+  for (let y = 0; y < h; y++) {
+    raw[y * (w * 3 + 1)] = 0
+    for (let x = 0; x < w; x++) {
+      let c = [250, 250, 246] // бумага
+      if (y < 70) c = [214, 230, 245] // шапка бланка
+      else if (y > 110 && y < 470 && x > 40 && x < w - 40 && (y - 110) % 34 < 2) c = [190, 190, 190] // строки
+      const dx = x - 360, dy = y - 545, r = Math.sqrt(dx * dx + dy * dy)
+      if (r > 44 && r < 52) c = [70, 110, 200] // печать
+      if (y > 560 && y < 563 && x > 50 && x < 220) c = [60, 60, 60] // подпись
+      raw.set(c, y * (w * 3 + 1) + 1 + x * 3)
+    }
+  }
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))])
+}
+if (nurseId) {
+  const { count } = await sb.from('med_certificates').select('id', { count: 'exact', head: true })
+  if (!count) {
+    const png = certPng()
+    const CERTS = [
+      { s: weakest[0], status: 'approved', note: 'ОРВИ', ago: 12 },
+      { s: weakest[3], status: 'approved', note: null, ago: 20 },
+      { s: weakest[6], status: 'rejected', note: 'Справка из поликлиники', ago: 6, review: 'Фото нечитаемое, загрузите, пожалуйста, ещё раз.' },
+      { s: weakest[1], status: 'pending', note: 'Болел 3 дня', ago: 0 },
+      { s: students[0], status: 'pending', note: null, ago: 0, byParent: true },
+    ]
+    const parentDemo = await byEmail('parent@demo.kz')
+    for (const [k, c] of CERTS.entries()) {
+      // период справки — вокруг реального пропуска студента, чтобы одобрение было видно в посещаемости
+      const { data: miss } = await sb.from('attendance').select('lesson_date').eq('student_id', c.s.id).eq('status', 'absent')
+        .lte('lesson_date', ymd(Date.now() - c.ago * DAY)).order('lesson_date', { ascending: false }).limit(1)
+      const center = miss?.[0]?.lesson_date ? Date.parse(miss[0].lesson_date + 'T00:00:00Z') : Date.now() - (c.ago + 2) * DAY
+      const from = ymd(center - DAY), to = ymd(Math.min(center + DAY, Date.now() - DAY))
+      const path = `${c.s.id}/demo-spravka-${k + 1}.png`
+      const up = await sb.storage.from('medical').upload(path, png, { contentType: 'image/png', upsert: true })
+      if (up.error) die('storage medical', up.error)
+      const reviewed = c.status !== 'pending'
+      let excused = 0
+      if (c.status === 'approved') {
+        const { data: upd } = await sb.from('attendance').update({ status: 'excused' }).eq('student_id', c.s.id).eq('status', 'absent')
+          .gte('lesson_date', from).lte('lesson_date', to).select('id')
+        excused = upd?.length || 0
+      }
+      const created = Date.now() - c.ago * DAY - 5 * 3600000
+      const { error } = await sb.from('med_certificates').insert({
+        student_id: c.s.id, uploaded_by: c.byParent && parentDemo ? parentDemo : c.s.id, date_from: from, date_to: to,
+        storage_path: path, file_name: `spravka_${k + 1}.png`, note: c.note, status: c.status, excused_count: excused,
+        reviewed_by: reviewed ? nurseId : null, reviewed_at: reviewed ? iso(created + 3 * 3600000) : null, review_note: c.review || null,
+        created_at: iso(created),
+      })
+      if (error) die('med_certificates', error)
+    }
+    log('справки: 2 одобрены, 1 отклонена, 2 ждут проверки')
+  }
+}
+
+// обращения к психологу (часть анонимные — психолог видит их без имени)
+if (psychId) {
+  const { count } = await sb.from('psych_requests').select('id', { count: 'exact', head: true })
+  if (!count) {
+    const H = 3600000
+    const REQ = [
+      { s: weakest[2], topic: 'stress', message: 'Перед контрольными не могу уснуть, всё время тревожно.', anonymous: true, status: 'new', ago: 5 * H },
+      { s: students[7], topic: 'study', message: 'Не успеваю совмещать учёбу и подработку.', preferred: 'После 13:00', anonymous: false, status: 'scheduled', ago: 30 * H,
+        slot_at: iso(Date.parse(ymd(Date.now() + 2 * DAY) + 'T09:00:00Z')), place: 'Кабинет 108' },
+      { s: students[30], topic: 'relations', message: 'Конфликт в группе, не знаю, как себя вести.', anonymous: false, status: 'done', ago: 10 * DAY },
+      { s: students[45], topic: 'family', message: null, anonymous: true, status: 'new', ago: 26 * H },
+    ]
+    for (const r of REQ) {
+      const { data, error } = await sb.from('psych_requests').insert({
+        student_id: r.s.id, topic: r.topic, message: r.message, preferred: r.preferred || null, anonymous: r.anonymous, status: r.status,
+        slot_at: r.slot_at || null, place: r.place || null, created_at: iso(Date.now() - r.ago), updated_at: iso(Date.now() - r.ago + H),
+      }).select('id').single()
+      if (error) die('psych_requests', error)
+      if (r.status === 'done') {
+        await sb.from('psych_notes').insert({ request_id: data.id, author_id: psychId, note: 'Провели беседу, разобрали ситуацию. Договорились о повторной встрече через 2 недели.' })
+      }
+    }
+  }
+}
+
+// уведомления: триггеры создали тысячи (по одному на каждую оценку) — убираем их и оставляем несколько живых для показа
+await sb.from('notifications').delete().gte('created_at', SEED_START)
+{
+  const parentId = await byEmail('parent@demo.kz')
+  const s1 = students[0]
+  const DEMO_N = [
+    { user_id: s1.id, title: 'Новая оценка', message: 'Информатика: 91', link: '/grades', ago: 2 },
+    { user_id: s1.id, title: 'Домашнее задание проверено', message: 'Базы данных: 88 — «Отлично! Всё верно.»', link: '/homework', ago: 20 },
+    parentId && { user_id: parentId, title: 'Новая оценка у ребёнка', message: 'Математика: 64', link: '/child', ago: 50 },
+    parentId && { user_id: parentId, title: 'Новое сообщение', message: 'Сауле Нурпеисова ответила вам', link: '/messages', ago: 24 * 60 },
+    { user_id: teacherIds[0], title: 'Сданы работы', message: '5 новых работ ждут проверки', link: '/homework', ago: 35 },
+    nurseId && { user_id: nurseId, title: 'Новая справка на проверку', message: 'Две справки ждут проверки', link: '/nurse/certs', ago: 15 },
+  ].filter(Boolean)
+  await sb.from('notifications').insert(DEMO_N.map(({ ago, ...x }) => ({ ...x, created_at: iso(Date.now() - ago * 60000) })))
+}
+// очередь Telegram: если к демо-аккаунту привязан бот — не рассылаем ему тысячи «оценок»
+await sb.from('telegram_outbox').delete().gte('created_at', SEED_START)
+
 void adminDemoId
 
-console.log(`Готово. Студентов: ${students.length}, оценок: ${grd.length}, отметок посещаемости: ${att.length}.`)
-console.log(`Входы (пароль у всех ${PASSWORD}): admin@demo.kz, director@demo.kz, deputy@demo.kz, educator@demo.kz, registrar@demo.kz, canteen@demo.kz, smm@demo.kz, nurse@demo.kz, psychologist@demo.kz, social@demo.kz, teacher1@demo.kz, student1@demo.kz, parent@demo.kz, guard@demo.kz, library@demo.kz`)
+
+console.log(`Готово. Групп: ${GROUPS.length}, студентов: ${students.length}, преподавателей: ${TEACHERS.length}, родителей: ${parents.length + 1}.`)
+console.log(`Оценок: ${grd.length}, отметок посещаемости: ${att.length} (с 1 сентября по вчера, по расписанию).`)
+console.log(`Пароль у всех: ${PASSWORD}`)
+console.log('Сотрудники: admin, director, deputy, educator, registrar, canteen, smm, nurse, psychologist, social, guard, library @demo.kz')
+console.log(`Преподаватели: teacher1…teacher${TEACHERS.length}@demo.kz (teacher1–4 — классные руководители ${GROUPS.join(', ')})`)
+console.log(`Студенты: student1…student${n}@demo.kz (первый в каждой группе — староста)`)
+console.log(`Родители: parent@demo.kz (ребёнок — student1), parent2…parent${parents.length + 1}@demo.kz`)
 console.log('Коды приглашения: DEMO-STUDENT-A1, DEMO-TEACHER')

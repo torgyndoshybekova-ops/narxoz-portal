@@ -174,7 +174,7 @@ export async function forwardMessages(supabase: SupabaseClient, me: string, msgs
 // ---------- общие стили панелей ----------
 const panel = { background: 'var(--color-surface)', color: 'var(--color-ink)', border: '1px solid var(--color-border)' }
 
-function Modal({ title, onClose, children, footer }: { title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode }) {
+export function Modal({ title, onClose, children, footer }: { title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode }) {
   const { t } = useI18n()
   const mounted = useIsClient()
   useEffect(() => {

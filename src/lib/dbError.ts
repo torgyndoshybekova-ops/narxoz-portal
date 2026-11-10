@@ -5,6 +5,10 @@ import type { TFn } from '@/lib/i18n/dict'
 const RULES: { re: RegExp; key: Parameters<TFn>[0]; vars?: (m: RegExpMatchArray) => Record<string, string> }[] = [
   { re: /Конец урока должен быть позже начала/, key: 'dberr.lesson_end' },
   { re: /Вызвать медсестру могут/, key: 'hl.not_allowed' },
+  { re: /Можно выбрать только один вариант/, key: 'poll.err_one' },
+  { re: /Опрос закрыт/, key: 'poll.err_closed' },
+  { re: /Варианты ответа не должны повторяться/, key: 'poll.err_dup' },
+  { re: /Слишком много опросов/, key: 'poll.err_many' },
   { re: /уже есть активный вызов/, key: 'hl.err_active' },
   { re: /Слишком много вызовов/, key: 'hl.err_many' },
   { re: /Этот шаг уже выполнен/, key: 'hl.err_step' },

@@ -3,13 +3,17 @@
 import { notifyError } from '@/lib/notify'
 import Link from 'next/link'
 import EventCard from '@/components/EventCard'
-import { parseEventMessage } from '@/lib/events'
+import { parseEventMessage, messagePreview } from '@/lib/events'
+import { parsePollMessage, pollToken } from '@/lib/polls'
+import PollCard from '@/components/chat/PollCard'
+import PollCreator from '@/components/chat/PollCreator'
+import ChatInput from '@/components/chat/ChatInput'
 
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react'
 import SignedFile from '@/components/SignedFile'
 import { chatFileType, CHAT_ACCEPT } from '@/lib/chatFiles'
 import { createClient } from '@/lib/supabase/client'
-import { Send, Trash2, CheckCheck, ChevronRight, Users, Paperclip, Reply, X, FileText, Download, ArrowLeft, Star, Pin, Forward, Check, MoreHorizontal, Ban } from 'lucide-react'
+import { Send, Trash2, CheckCheck, ChevronRight, Users, Paperclip, Reply, X, FileText, Download, ArrowLeft, Star, Pin, Forward, Check, MoreHorizontal, Ban, BarChart3 } from 'lucide-react'
 import { notify } from '@/lib/notify'
 import { useChatExtras, PinnedBar, SelectBar, ForwardDialog, InfoDialog, StarredDialog, type FwdMsg } from '@/components/chat/ChatExtras'
 import Avatar from '@/components/Avatar'
@@ -113,6 +117,7 @@ export default function ChatRoom({
   const [forwardMsgs, setForwardMsgs] = useState<FwdMsg[] | null>(null)
   const [infoMsg, setInfoMsg] = useState<Message | null>(null)
   const [showStarred, setShowStarred] = useState(false)
+  const [showPoll, setShowPoll] = useState(false)
   const press = useLongPress<Message>((msg, rect) => {
     if (!msg.id.startsWith('temp-') && !selected) setSheet({ msg, rect })
   })
@@ -287,8 +292,8 @@ export default function ChatRoom({
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, typingUser])
 
-  function handleInputChange(e: React.ChangeEvent<HTMLInputElement>) {
-    setText(e.target.value)
+  function handleInputChange(value: string) {
+    setText(value)
 
     const now = Date.now()
     if (now - lastTypingSentRef.current > 1500) {
@@ -400,19 +405,23 @@ export default function ChatRoom({
     }
   }
 
-  async function sendMessage(e: React.FormEvent) {
-    e.preventDefault()
-    if (!text.trim() && !selectedFile) return
+  // override — готовый текст (например, токен опроса): поле ввода и вложение тогда не трогаем
+  async function sendMessage(e?: React.FormEvent, override?: string) {
+    e?.preventDefault()
+    if (override === undefined && !text.trim() && !selectedFile) return
+    if (uploading) return
 
     let fileData = null
-    if (selectedFile) {
+    if (override === undefined && selectedFile) {
       fileData = await uploadSelectedFile()
     }
 
-    const content = text
+    const content = override ?? text
     const replyTarget = replyingTo
-    setText('')
-    setSelectedFile(null)
+    if (override === undefined) {
+      setText('')
+      setSelectedFile(null)
+    }
     setReplyingTo(null)
 
     const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -452,12 +461,24 @@ export default function ChatRoom({
     if (error || !insertedMsg) {
       setMessages((prev) => prev.filter((m) => m.id !== tempId))
       notifyError(t('msg.17') + (dbMsg(error?.message, t) || t('msg.18')))
-      return
+      return false
     }
 
     setMessages((prev) =>
       prev.map((m) => (m.id === tempId ? { ...insertedMsg, pending: false } : m))
     )
+    return true
+  }
+
+  // опрос: сначала строка polls (права проверяет база), потом обычное сообщение с токеном
+  async function createPoll(question: string, options: string[], multi: boolean) {
+    const { data, error } = await supabase.from('polls')
+      .insert({ channel_id: channelId, created_by: currentUserId, question, options, multi }).select('id').single()
+    if (error || !data) {
+      notifyError(t('msg.17') + dbMsg(error?.message, t))
+      return false
+    }
+    return (await sendMessage(undefined, pollToken(data.id, question))) === true
   }
 
   async function deleteMessage(id: string) {
@@ -493,7 +514,7 @@ export default function ChatRoom({
           setSheet(null)
         }}
         onCopy={() => {
-          if (sheet?.msg.content) navigator.clipboard?.writeText(sheet.msg.content)
+          if (sheet?.msg.content) navigator.clipboard?.writeText(messagePreview(sheet.msg.content))
           setSheet(null)
         }}
         onDelete={() => {
@@ -661,7 +682,7 @@ export default function ChatRoom({
                             {replyTargetMsg?.profiles?.full_name || m.reply_to?.sender_name || t('msg.16')}
                           </p>
                           <p className="truncate max-w-[180px] text-[11px] opacity-90">
-                            {replyTargetMsg?.content || m.reply_to?.content || t('msg.23')}
+                            {messagePreview(replyTargetMsg?.content || m.reply_to?.content) || t('msg.23')}
                           </p>
                         </div>
                       )}
@@ -685,6 +706,8 @@ export default function ChatRoom({
                       )}
 
                       {(() => {
+                        const poll = parsePollMessage(m.content)
+                        if (poll) return <PollCard pollId={poll.id} mine={mine} currentUserId={currentUserId} />
                         const ev = parseEventMessage(m.content)
                         return ev ? (
                           <div className="pb-4"><EventCard eventId={ev.id} userId={currentUserId} /></div>
@@ -784,7 +807,7 @@ export default function ChatRoom({
             <Reply size={14} className="text-primary shrink-0" />
             <div className="min-w-0">
               <p className="text-xs font-semibold text-red-500">{t('msg.reply_to', { name: replyingTo.profiles?.full_name || t('msg.30') })}</p>
-              <p className="text-xs opacity-80 truncate max-w-xs sm:max-w-md">{replyingTo.content}</p>
+              <p className="text-xs opacity-80 truncate max-w-xs sm:max-w-md">{messagePreview(replyingTo.content)}</p>
             </div>
           </div>
           <button onClick={() => setReplyingTo(null)} className="text-gray-400 hover:text-[var(--color-text)] p-1">
@@ -807,7 +830,8 @@ export default function ChatRoom({
       )}
 
       {/* Input Form */}
-      <form onSubmit={sendMessage} className="flex items-center gap-2 p-3 sm:p-4 shrink-0 relative z-10 bg-[var(--color-bg)]/90 backdrop-blur-md border-t border-[var(--color-border)]">
+      {showPoll && <PollCreator onClose={() => setShowPoll(false)} onCreate={createPoll} />}
+      <form onSubmit={sendMessage} className="flex items-end gap-2 p-3 sm:p-4 shrink-0 relative z-10 bg-[var(--color-bg)]/90 backdrop-blur-md border-t border-[var(--color-border)]">
         <input
           type="file"
           ref={fileInputRef}
@@ -837,12 +861,22 @@ export default function ChatRoom({
         >
           <Paperclip size={18} />
         </button>
+        <button
+          type="button"
+          onClick={() => setShowPoll(true)}
+          className="-ml-2 w-10 h-10 rounded-full flex items-center justify-center text-gray-400 hover:text-[var(--color-text)] hover:bg-black/5 dark:hover:bg-white/10 shrink-0 transition-colors"
+          title={t('poll.btn')}
+          aria-label={t('poll.btn')}
+        >
+          <BarChart3 size={18} />
+        </button>
 
-        <input
+        <ChatInput
           value={text}
           onChange={handleInputChange}
+          onSend={() => void sendMessage()}
           placeholder={selectedFile ? t('msg.33') : t('msg.34')}
-          className="flex-1 border rounded-full px-4 py-2.5 text-base sm:text-sm bg-[var(--color-surface)] text-[var(--color-text)] placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary"
+          className="flex-1 min-w-0 border rounded-[20px] px-4 py-2.5 text-base sm:text-sm bg-[var(--color-surface)] text-[var(--color-text)] placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary"
           style={{ borderColor: 'var(--color-border)' }}
         />
         <button

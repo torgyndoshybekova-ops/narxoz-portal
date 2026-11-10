@@ -68,7 +68,10 @@ with checks(n, name, ok) as (values
   (26, 'Одна реакция на сообщение (20261109000007)',
      exists(select 1 from pg_trigger where tgname='dm_reaction_replace')),
   (27, 'Удаление сообщения как в WhatsApp (20261110000001)',
-     exists(select 1 from pg_proc where proname='message_soft_delete'))
+     exists(select 1 from pg_proc where proname='message_soft_delete')),
+  (28, 'Опросы в чатах (20261110000002)',
+     exists(select 1 from pg_tables where tablename='polls')
+     and exists(select 1 from pg_proc where proname='poll_vote'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;

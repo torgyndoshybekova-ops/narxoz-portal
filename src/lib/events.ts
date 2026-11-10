@@ -11,7 +11,8 @@ export function eventToken(id: string) {
 // [[deleted]] — метка удалённого сообщения из get_chat_overview (заменяется переводом в списке чатов)
 export const DELETED_MARK = '[[deleted]]'
 export function messagePreview(content: string | null | undefined) {
-  return (content || '').replace(/\s*\[\[event:[0-9a-f-]{36}\]\]/gi, '').trim()
+  // [[poll:…]] — опрос в чате (src/lib/polls.ts): в превью остаётся «📊 Вопрос»
+  return (content || '').replace(/\s*\[\[(event|poll):[0-9a-f-]{36}\]\]/gi, '').trim()
 }
 
 export function parseEventMessage(content: string | null | undefined) {

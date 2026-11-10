@@ -1,0 +1,30 @@
+import type { Rows } from './types'
+
+// Опросы в чатах и поле ввода сообщения
+export const poll = {
+  'poll.btn': ['Опрос', 'Сауалнама', 'Poll'],
+  'poll.new': ['Новый опрос', 'Жаңа сауалнама', 'New poll'],
+  'poll.question': ['Вопрос', 'Сұрақ', 'Question'],
+  'poll.question_ph': ['Задайте вопрос', 'Сұрақ қойыңыз', 'Ask a question'],
+  'poll.options': ['Варианты', 'Нұсқалар', 'Options'],
+  'poll.option_ph': ['Вариант {n}', '{n}-нұсқа', 'Option {n}'],
+  'poll.add': ['Добавить вариант', 'Нұсқа қосу', 'Add option'],
+  'poll.multi': ['Разрешить несколько ответов', 'Бірнеше жауапқа рұқсат беру', 'Allow multiple answers'],
+  'poll.send': ['Отправить опрос', 'Сауалнаманы жіберу', 'Send poll'],
+  'poll.hint_one': ['Выберите один вариант', 'Бір нұсқаны таңдаңыз', 'Select one'],
+  'poll.hint_many': ['Выберите один или несколько', 'Бір немесе бірнешеуін таңдаңыз', 'Select one or more'],
+  'poll.votes': ['{n} голос(ов)', '{n} дауыс', '{n} vote(s)'],
+  'poll.view': ['Посмотреть голоса', 'Дауыстарды көру', 'View votes'],
+  'poll.close': ['Закрыть опрос', 'Сауалнаманы жабу', 'End poll'],
+  'poll.close_q': ['Закрыть опрос? Голосовать больше будет нельзя.', 'Сауалнаманы жабу керек пе? Енді дауыс беруге болмайды.', 'End this poll? No one will be able to vote.'],
+  'poll.closed': ['Опрос закрыт', 'Сауалнама жабық', 'Poll ended'],
+  'poll.unavailable': ['Опрос недоступен в этом чате', 'Бұл чатта сауалнама қолжетімсіз', 'Poll not available in this chat'],
+  'poll.no_votes': ['Пока никто не голосовал', 'Әзірге ешкім дауыс бермеді', 'No votes yet'],
+  'poll.need2': ['Нужно минимум 2 разных варианта', 'Кемінде 2 түрлі нұсқа керек', 'At least 2 different options are needed'],
+  'poll.err_one': ['Можно выбрать только один вариант', 'Тек бір нұсқаны таңдауға болады', 'Only one option can be selected'],
+  'poll.err_closed': ['Опрос закрыт', 'Сауалнама жабық', 'The poll has ended'],
+  'poll.err_dup': ['Варианты ответа не должны повторяться', 'Жауап нұсқалары қайталанбауы керек', 'Options must not repeat'],
+  'poll.err_many': ['Слишком много опросов. Подождите немного.', 'Сауалнама тым көп. Біраз күтіңіз.', 'Too many polls. Please wait.'],
+  'poll.you': ['Вы', 'Сіз', 'You'],
+  'msg.enter_hint': ['Enter — отправить, Shift+Enter — новая строка', 'Enter — жіберу, Shift+Enter — жаңа жол', 'Enter to send, Shift+Enter for a new line'],
+} as const satisfies Rows

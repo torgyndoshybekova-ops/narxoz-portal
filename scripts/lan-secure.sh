@@ -54,8 +54,11 @@ else
   export NODE_EXTRA_CA_CERTS="$(pwd)/certs/lan.pem"
 fi
 
-STAMP="https-secure $HOST:$HTTPS_PORT/sb $(git rev-parse --short HEAD 2>/dev/null || echo nogit)"
-if [ ! -f .next-lan/.lan-ip ] || [ "$(cat .next-lan/.lan-ip)" != "$STAMP" ]; then
+# отпечаток версии: коммит + незакоммиченные правки и новые файлы — иначе изменения без коммита не попадали в сборку
+CHANGES="$( { git diff HEAD -- src public next.config.ts package.json 2>/dev/null; git ls-files -o --exclude-standard -z -- src public 2>/dev/null | xargs -0 cat 2>/dev/null; } | shasum | cut -c1-10)"
+STAMP="https-secure $HOST:$HTTPS_PORT/sb $(git rev-parse --short HEAD 2>/dev/null || echo nogit) $CHANGES"
+# FORCE_BUILD=1 — пересобрать в любом случае
+if [ -n "${FORCE_BUILD:-}" ] || [ ! -f .next-lan/.lan-ip ] || [ "$(cat .next-lan/.lan-ip)" != "$STAMP" ]; then
   echo "Сборка для https://$HOST:$HTTPS_PORT ..."
   npm run build
   echo "$STAMP" > .next-lan/.lan-ip
