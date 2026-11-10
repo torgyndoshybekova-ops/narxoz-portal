@@ -313,6 +313,150 @@ if (!exCase) {
 }
 await sb.from('notifications').update({ is_read: true }).eq('is_read', false)
 
+// 9. Остальные разделы — чтобы на показе ни одна страница не была пустой.
+//    Каждый блок добавляется один раз: при повторном запуске пропускается.
+async function once(table, check, rows, label) {
+  const { count } = await check(sb.from(table).select('id', { count: 'exact', head: true }))
+  if (count) return
+  const { error } = await sb.from(table).insert(rows)
+  if (error) die(label || table, error)
+}
+const byEmail = async (email) => (await sb.from('profile_private').select('id').eq('email', email).maybeSingle()).data?.id
+const nurseId = await byEmail('nurse@demo.kz')
+const socialId = await byEmail('social@demo.kz')
+const smmId = await byEmail('smm@demo.kz')
+const adminDemoId = await byEmail('admin@demo.kz')
+const iso = (ms) => new Date(ms).toISOString()
+
+// домашние задания: прошедшие (сданы/оценены/просрочены) и будущие
+const HW = ['Конспект параграфа и 5 вопросов', 'Практическая работа №3', 'Решить задачи 1–10', 'Подготовить доклад на 5 минут', 'Тест по пройденной теме']
+const hwIds = []
+for (const [i, a] of assigns.entries()) {
+  if (i % 2) continue // по одному-два задания на группу и предмет — не перегружаем
+  const due = Date.now() + ((i % 3) - 1) * 3 * DAY + 10 * 3600000 // −3 дня, сегодня, +3 дня
+  const title = HW[i % HW.length]
+  const { data: ex } = await sb.from('homework').select('id').eq('teacher_id', a.teacher).eq('subject_id', a.subject).eq('group_id', groupId[a.group]).eq('title', title).maybeSingle()
+  if (ex) { hwIds.push({ id: ex.id, a, due }); continue }
+  const { data, error } = await sb.from('homework').insert({
+    teacher_id: a.teacher, subject_id: a.subject, group_id: groupId[a.group], title,
+    description: 'Сдать в портале: текстом или файлом. Вопросы — в личные сообщения преподавателю.', due_at: iso(due),
+  }).select('id').single()
+  if (error) die('homework', error)
+  hwIds.push({ id: data.id, a, due })
+}
+for (const h of hwIds.filter((x) => x.due < Date.now())) {
+  for (const [k, s] of students.filter((x) => x.group === h.a.group).entries()) {
+    if (k === 3) continue // один студент не сдал — для «долгов»
+    const graded = k % 2 === 0
+    await sb.from('homework_submissions').upsert({
+      homework_id: h.id, student_id: s.id, answer_text: 'Готово, ответы во вложении.', status: graded ? 'graded' : 'submitted',
+      grade: graded ? 70 + ((hash(s.id + h.id) % 30)) : null, feedback: graded ? 'Хорошая работа, обратите внимание на оформление.' : null,
+      submitted_at: iso(h.due - DAY), graded_at: graded ? iso(h.due + 3600000) : null,
+    }, { onConflict: 'homework_id,student_id', ignoreDuplicates: true })
+  }
+}
+
+// похвалы от кураторов
+const KINDS = ['great_week', 'excellent_work', 'keep_it_up', 'visible_progress', 'team_player', 'perfect_focus']
+await once('praises', (q) => q, students.filter((_, i) => i % 2 === 0).map((s, i) => ({
+  student_id: s.id, sender_id: teacherIds[GROUPS.indexOf(s.group)], kind: KINDS[i % KINDS.length],
+  comment: ['Отлично выступил(а) на паре!', 'Помог(ла) одногруппникам с заданием', 'Заметный рост за месяц', null][i % 4],
+  created_at: iso(Date.now() - (i + 1) * DAY),
+})), 'praises')
+
+// итоговые за 1 семестр (текущий учебный год)
+const yearNow = (() => { const d = new Date(); return d.getUTCMonth() >= 8 ? d.getUTCFullYear() : d.getUTCFullYear() - 1 })()
+{
+  const { count } = await sb.from('final_grades').select('id', { count: 'exact', head: true }).eq('academic_year', yearNow)
+  if (!count) {
+    const rows = []
+    for (const a of assigns) for (const s of students.filter((x) => x.group === a.group)) {
+      rows.push({ student_id: s.id, subject_id: a.subject, group_id: groupId[a.group], teacher_id: a.teacher, academic_year: yearNow, period_type: 'semester', period_number: 1, value: 60 + (hash(s.id + a.subject) % 40) })
+    }
+    const { error } = await sb.from('final_grades').insert(rows)
+    if (error) die('final_grades', error)
+  }
+}
+
+// столовая: меню
+await once('canteen_items', (q) => q, [
+  { name: 'Капучино', category: 'coffee', price: 700, portion: '300 мл', emoji: '☕', status: 'in_stock', on_menu: true, popular: true, sort: 1 },
+  { name: 'Американо', category: 'coffee', price: 550, portion: '300 мл', emoji: '☕', status: 'in_stock', on_menu: true, sort: 2 },
+  { name: 'Самса с говядиной', category: 'bakery', price: 350, emoji: '🥟', status: 'low', on_menu: true, popular: true, sort: 3 },
+  { name: 'Плов', category: 'hot', price: 1200, portion: '300 г', emoji: '🍛', status: 'in_stock', on_menu: true, popular: true, sort: 4 },
+  { name: 'Борщ', category: 'soup', price: 800, portion: '250 мл', emoji: '🍲', status: 'in_stock', on_menu: true, sort: 5 },
+  { name: 'Салат «Цезарь»', category: 'salad', price: 900, emoji: '🥗', status: 'in_stock', on_menu: true, sort: 6 },
+  { name: 'Чизкейк', category: 'dessert', price: 650, emoji: '🍰', status: 'out', on_menu: true, sort: 7 },
+  { name: 'Морс', category: 'drinks', price: 300, portion: '0,3 л', emoji: '🧃', status: 'in_stock', on_menu: true, sort: 8 },
+], 'canteen_items')
+
+// библиотека: фонд
+await once('books', (q) => q, [
+  { title: 'Мастер и Маргарита', author: 'М. Булгаков', category: 'fiction', total_copies: 4 },
+  { title: 'Абай жолы', author: 'М. Әуезов', category: 'fiction', total_copies: 3 },
+  { title: 'Алгебра и начала анализа, 10 класс', author: 'А. Абылкасымова', category: 'textbook', total_copies: 10 },
+  { title: 'Базы данных: учебное пособие', author: 'В. Голицына', category: 'academic', total_copies: 5 },
+  { title: 'Изучаем Python', author: 'М. Лутц', category: 'academic', total_copies: 2 },
+  { title: 'English Grammar in Use', author: 'R. Murphy', category: 'textbook', total_copies: 6 },
+], 'books')
+
+// чат группы A-1 и личная переписка куратора с родителем
+{
+  const name = 'A-1 · общий чат'
+  let { data: ch } = await sb.from('channels').select('id').eq('name', name).maybeSingle()
+  if (!ch) {
+    const ins = await sb.from('channels').insert({ name, type: 'custom', group_id: groupId['A-1'], created_by: teacherIds[0], description: 'Объявления и вопросы группы' }).select('id').single()
+    if (ins.error) die('channels', ins.error)
+    ch = ins.data
+    const members = [teacherIds[0], ...students.filter((s) => s.group === 'A-1').map((s) => s.id)]
+    await sb.from('channel_members').insert(members.map((user_id) => ({ channel_id: ch.id, user_id })))
+    const a1 = students.filter((s) => s.group === 'A-1')
+    const msgs = [
+      [teacherIds[0], 'Доброе утро! Завтра пара по информатике в 205 кабинете.'],
+      [a1[1].id, 'Спасибо! А ноутбуки брать?'],
+      [teacherIds[0], 'Да, у кого есть. Остальным выдадим в кабинете.'],
+      [a1[0].id, 'Принято 👍 Напомню всем перед парой.'],
+    ]
+    for (const [i, [sender_id, content]] of msgs.entries()) {
+      await sb.from('messages').insert({ channel_id: ch.id, sender_id, content, created_at: iso(Date.now() - (msgs.length - i) * 600000) })
+    }
+  }
+  const parentId = await byEmail('parent@demo.kz')
+  const { count } = await sb.from('direct_messages').select('id', { count: 'exact', head: true }).eq('sender_id', parentId)
+  if (!count && parentId) {
+    await sb.from('direct_messages').insert([
+      { sender_id: parentId, recipient_id: teacherIds[0], content: 'Здравствуйте! Как Аружан справляется с математикой?', created_at: iso(Date.now() - 2 * 3600000), read_at: iso(Date.now() - 3500000), delivered_at: iso(Date.now() - 3600000) },
+      { sender_id: teacherIds[0], recipient_id: parentId, content: 'Здравствуйте! Хорошо, на прошлой неделе получила 92 за контрольную. Есть одна несданная работа — напомните, пожалуйста 🙂', created_at: iso(Date.now() - 3000000) },
+    ])
+  }
+}
+
+// анонс SMM (опубликован)
+if (smmId) {
+  await once('announcements', (q) => q, [{
+    author_id: smmId, title: 'День открытых дверей в субботу', emoji: '🎓', audience: 'all', status: 'published',
+    body: 'Ждём абитуриентов и родителей в 11:00 в актовом зале: экскурсия по колледжу, мастер-классы и ответы на вопросы.',
+    reviewed_by: smmId, reviewed_at: iso(Date.now() - DAY), published_at: iso(Date.now() - DAY),
+  }], 'announcements')
+}
+
+// медпункт: закрытый вызов вчера (для истории и сводки), соцпедагог: льготная категория и помощь
+if (nurseId) {
+  await once('help_calls', (q) => q, [{
+    created_by: teacherIds[1], room: '205', kind: 'pain', note: 'Студентке плохо, кружится голова', status: 'closed',
+    accepted_by: nurseId, created_at: iso(Date.now() - DAY - 3600000), accepted_at: iso(Date.now() - DAY - 3540000),
+    arrived_at: iso(Date.now() - DAY - 3300000), closed_at: iso(Date.now() - DAY - 2400000), outcome: 'Измерила давление, дала воды, через 15 минут вернулась на пару',
+  }], 'help_calls')
+}
+if (socialId) {
+  await once('social_benefits', (q) => q, [
+    { student_id: students[5].id, category: 'large_family', doc_until: new Date(Date.now() + 200 * DAY).toISOString().slice(0, 10), created_by: socialId },
+    { student_id: students[9].id, category: 'low_income', doc_until: new Date(Date.now() - 10 * DAY).toISOString().slice(0, 10), note: 'Нужно обновить справку', created_by: socialId },
+  ], 'social_benefits')
+  await once('social_support', (q) => q, [{ student_id: students[5].id, kind: 'meals', note: 'Бесплатное питание на семестр', created_by: socialId }], 'social_support')
+}
+void adminDemoId
+
 console.log(`Готово. Студентов: ${students.length}, оценок: ${grd.length}, отметок посещаемости: ${att.length}.`)
 console.log(`Входы (пароль у всех ${PASSWORD}): admin@demo.kz, director@demo.kz, deputy@demo.kz, educator@demo.kz, registrar@demo.kz, canteen@demo.kz, smm@demo.kz, nurse@demo.kz, psychologist@demo.kz, social@demo.kz, teacher1@demo.kz, student1@demo.kz, parent@demo.kz, guard@demo.kz, library@demo.kz`)
 console.log('Коды приглашения: DEMO-STUDENT-A1, DEMO-TEACHER')
