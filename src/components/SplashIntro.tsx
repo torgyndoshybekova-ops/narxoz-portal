@@ -153,7 +153,7 @@ export default function SplashIntro() {
           {/* внешняя обёртка — финальное растяжение, внутренняя — прыжки «желе» */}
           <div className="nx-sp-n-out">
             <div className="nx-sp-n">
-              <svg viewBox="0 0 192 200">
+              <svg viewBox="0 0 192 200" preserveAspectRatio="none">
                 {/* тёмная «толщина» снизу — объём и контраст на красном */}
                 <path className="nx-sp-depth" d="M0 200V0h60l72 118V0h60v200h-60L60 82v118z" transform="translate(0 11)" />
                 <path d="M0 200V0h60l72 118V0h60v200h-60L60 82v118z" fill="#fff" />
@@ -162,7 +162,7 @@ export default function SplashIntro() {
           </div>
           <div className="nx-sp-c-out">
             <div className="nx-sp-c">
-              <svg viewBox="0 0 182 200">
+              <svg viewBox="0 0 182 200" preserveAspectRatio="none">
                 <path className="nx-sp-depth-stroke" d="M155.9 53A73 73 0 1 0 155.9 147" fill="none" strokeWidth="54" transform="translate(0 11)" />
                 <path d="M155.9 53A73 73 0 1 0 155.9 147" fill="none" stroke="#fff" strokeWidth="54" />
               </svg>

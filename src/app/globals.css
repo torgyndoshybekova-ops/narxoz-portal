@@ -1547,8 +1547,10 @@ html[data-splash='skip'] .nx-splash, html[data-splash='done'] .nx-splash { displ
 
 .nx-sp-stage { --h: min(30vw, 180px); position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; }
 .nx-sp-logo { display: flex; align-items: flex-end; gap: calc(var(--h) * .07); height: var(--h); }
-.nx-sp-n-out, .nx-sp-n { width: calc(var(--h) * .96); height: var(--h); }
-.nx-sp-c-out, .nx-sp-c { width: calc(var(--h) * .91); height: var(--h); }
+.nx-sp-n-out, .nx-sp-n { width: calc(var(--h) * 1.04); height: var(--h); }
+/* круглая C при той же высоте выглядит меньше N — даём ей «оптический выступ» ~5% (вверх и вниз поровну) */
+.nx-sp-c-out, .nx-sp-c { width: calc(var(--h) * .99); height: calc(var(--h) * 1.05); }
+.nx-sp-c-out { margin-bottom: calc(var(--h) * -.025); }
 .nx-sp-n svg, .nx-sp-c svg { display: block; width: 100%; height: 100%; overflow: visible; }
 /* контраст: тёмно-бордовая «толщина» под белыми буквами */
 .nx-sp-depth { fill: #7A0A1C; }
