@@ -1,8 +1,10 @@
 'use client'
 
 import { useI18n } from '@/lib/i18n/client'
+import FeedbackButton from '@/components/FeedbackButton'
 
 export default function GlobalError({
+  error,
   reset,
 }: {
   error: Error & { digest?: string }
@@ -27,6 +29,8 @@ export default function GlobalError({
           {t('err.home')}
         </a>
       </div>
+      {/* сразу сообщить об ошибке: код ошибки приложится к обращению */}
+      <FeedbackButton variant="button" context={error.digest ? `error ${error.digest}` : 'error page'} />
     </main>
   )
 }

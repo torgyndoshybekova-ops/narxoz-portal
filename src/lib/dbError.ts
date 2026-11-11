@@ -5,6 +5,8 @@ import type { TFn } from '@/lib/i18n/dict'
 const RULES: { re: RegExp; key: Parameters<TFn>[0]; vars?: (m: RegExpMatchArray) => Record<string, string> }[] = [
   { re: /Конец урока должен быть позже начала/, key: 'dberr.lesson_end' },
   { re: /Вызвать медсестру могут/, key: 'hl.not_allowed' },
+  { re: /Подтвердите действие кодом/, key: 'su.need' },
+  { re: /Слишком много обращений за час/, key: 'rp.limit' },
   { re: /Можно выбрать только один вариант/, key: 'poll.err_one' },
   { re: /Опрос закрыт/, key: 'poll.err_closed' },
   { re: /Варианты ответа не должны повторяться/, key: 'poll.err_dup' },

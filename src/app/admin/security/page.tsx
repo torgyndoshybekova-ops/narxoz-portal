@@ -7,6 +7,7 @@ import { cardStyle, inputClass, inputStyle } from '@/components/adminStyles'
 import { PageIntro, ROLE_TONE } from '@/components/adminUi'
 import { ShieldCheck, ShieldOff, Lock, Search, RotateCcw } from 'lucide-react'
 import { getI18n } from '@/lib/i18n/server'
+import StepUpForm from '@/components/StepUpForm'
 
 type Row = { id: string; full_name: string | null; email: string | null; role: string; by_role: boolean; forced: boolean; enabled: boolean }
 
@@ -32,6 +33,9 @@ async function removeFactors(formData: FormData) {
   const id = String(formData.get('id') || '')
   const mode = formData.get('mode') === 'reset' ? 'reset' : 'off'
   const supabase = await createClient()
+  // второй фактор удаляется сервисным ключом, поэтому свежий код проверяем здесь явно (через базу)
+  const { error: stepUp } = await supabase.rpc('require_recent_mfa')
+  if (stepUp) failed(BACK, stepUp.message)
   const { data: rows } = await supabase.rpc('admin_mfa_users', { p_search: null })
   const row = ((rows || []) as Row[]).find((r) => r.id === id)
   if (!row) failed(BACK, 'fb.mfa_no_user')
@@ -120,22 +124,22 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
                     <Lock size={13} /> {t('mfa.adm_locked')}
                   </span>
                 ) : (
-                  <form action={setForced}>
+                  <StepUpForm action={setForced} skipIf={{ field: 'forced', values: ['1'] }}>
                     <input type="hidden" name="id" value={r.id} />
                     <input type="hidden" name="forced" value={r.forced ? '0' : '1'} />
                     <button className={btn} style={r.forced ? { borderColor: 'var(--color-border)' } : { borderColor: 'var(--color-primary)', color: 'var(--color-primary)' }}>
                       {r.forced ? t('mfa.adm_make_optional') : t('mfa.adm_make_required')}
                     </button>
-                  </form>
+                  </StepUpForm>
                 )}
                 {r.enabled && (
-                  <form action={removeFactors}>
+                  <StepUpForm action={removeFactors}>
                     <input type="hidden" name="id" value={r.id} />
                     <input type="hidden" name="mode" value={r.by_role ? 'reset' : 'off'} />
                     <button className={btn} style={{ borderColor: 'var(--color-border)' }} title={r.by_role ? t('mfa.reset_hint') : undefined}>
                       {r.by_role ? <><RotateCcw size={13} /> {t('mfa.adm_reset')}</> : <><ShieldOff size={13} /> {t('mfa.adm_disable')}</>}
                     </button>
-                  </form>
+                  </StepUpForm>
                 )}
               </div>
             </div>

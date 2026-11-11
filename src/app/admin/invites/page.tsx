@@ -8,6 +8,8 @@ import { nowMs } from '@/lib/now'
 import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
 import { generateInviteCode, inviteExpiryISO } from '@/lib/inviteCode'
 import CopyCodeButton from '@/components/CopyCodeButton'
+import StepUpForm from '@/components/StepUpForm'
+import { dbMsg } from '@/lib/dbError'
 import { PageIntro, Empty, ROLE_TONE, anim, stagger, one, type One } from '@/components/adminUi'
 import { fmtDateTime } from '@/lib/guardTime'
 import { KeyRound, Plus } from 'lucide-react'
@@ -106,7 +108,7 @@ export default async function InvitesPage({ searchParams }: { searchParams: Prom
     <div className="max-w-3xl">
       {sp.err && (
         <p className="ai-bad ai-tone mb-4 rounded-xl border px-4 py-3 text-sm">
-          {sp.err === 'need_group' ? t('adm.inv_need_group') : sp.err === 'registrar_role' ? t('reg.only_students') : /role_check/.test(sp.err) ? t('adm.inv_role_db') : sp.err}
+          {sp.err === 'need_group' ? t('adm.inv_need_group') : sp.err === 'registrar_role' ? t('reg.only_students') : /role_check/.test(sp.err) ? t('adm.inv_role_db') : dbMsg(sp.err, t)}
         </p>
       )}
       <PageIntro
@@ -115,8 +117,10 @@ export default async function InvitesPage({ searchParams }: { searchParams: Prom
         hint={t('adm.49', { activeCount, usedCount })}
       />
 
-      <form
+      {/* код на «сильную» роль — только после повторного ввода кода из приложения (проверяет и база) */}
+      <StepUpForm
         action={createInvite}
+        skipIf={{ field: 'role', values: ['student', 'parent'] }}
         className="admin-rise mb-6 space-y-3 rounded-xl border p-4 sm:p-5"
         style={{ ...cardStyle, ...anim(80) }}
       >
@@ -162,7 +166,7 @@ export default async function InvitesPage({ searchParams }: { searchParams: Prom
         <p className="text-xs text-gray-500">
           {t('adm.54')}
         </p>
-      </form>
+      </StepUpForm>
 
       <div className="admin-rise mb-4 flex gap-2 overflow-x-auto pb-1" style={anim(140)}>
         {FILTERS(t).map((f) => {

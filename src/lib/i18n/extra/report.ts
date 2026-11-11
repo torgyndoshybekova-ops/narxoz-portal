@@ -1,0 +1,46 @@
+import type { Rows } from './types'
+
+// Повторное подтверждение кодом (важные действия) и «Сообщить о проблеме»
+export const report = {
+  // подтверждение кодом
+  'su.title': ['Подтвердите действие', 'Әрекетті растаңыз', 'Confirm this action'],
+  'su.hint': ['Это важное действие. Введите 6-значный код из приложения-аутентификатора.', 'Бұл маңызды әрекет. Аутентификатор қосымшасындағы 6 таңбалы кодты енгізіңіз.', 'This is an important action. Enter the 6-digit code from your authenticator app.'],
+  'su.confirm': ['Подтвердить', 'Растау', 'Confirm'],
+  'su.wrong': ['Неверный код, попробуйте ещё раз', 'Код қате, қайталап көріңіз', 'Wrong code, try again'],
+  'su.need': ['Подтвердите действие кодом из приложения-аутентификатора', 'Әрекетті аутентификатор қосымшасындағы кодпен растаңыз', 'Confirm the action with a code from your authenticator app'],
+  'su.no_factor': ['Сначала включите двухфакторную защиту в профиле', 'Алдымен профильде екі факторлы қорғауды қосыңыз', 'Turn on two-factor protection in your profile first'],
+
+  // обращения
+  'rp.btn': ['Сообщить о проблеме', 'Мәселе туралы хабарлау', 'Report a problem'],
+  'rp.title': ['Сообщить о проблеме', 'Мәселе туралы хабарлау', 'Report a problem'],
+  'rp.k_bug': ['Ошибка', 'Қате', 'Bug'],
+  'rp.k_idea': ['Идея', 'Идея', 'Idea'],
+  'rp.k_other': ['Другое', 'Басқа', 'Other'],
+  'rp.what': ['Что случилось?', 'Не болды?', 'What happened?'],
+  'rp.what_ph': ['Например: нажимаю «Сохранить» в профиле — ничего не происходит', 'Мысалы: профильде «Сақтау» басамын — ештеңе болмайды', 'E.g. I press “Save” in my profile and nothing happens'],
+  'rp.shot': ['Прикрепить скриншот', 'Скриншот тіркеу', 'Attach a screenshot'],
+  'rp.shot_hint': ['По желанию. До 5 МБ. Проверьте, что на нём нет лишних личных данных.', 'Қалауыңыз бойынша. 5 МБ дейін. Онда артық жеке деректер жоқ екенін тексеріңіз.', 'Optional. Up to 5 MB. Make sure it has no extra personal data.'],
+  'rp.shot_big': ['Картинка больше 5 МБ', 'Сурет 5 МБ-тан үлкен', 'Image is larger than 5 MB'],
+  'rp.auto': ['Автоматически приложим: страницу, вашу роль, браузер и время.', 'Автоматты түрде тіркейміз: бетті, рөліңізді, браузер мен уақытты.', 'We’ll attach automatically: the page, your role, browser and time.'],
+  'rp.send': ['Отправить', 'Жіберу', 'Send'],
+  'rp.sent': ['Спасибо! Обращение отправлено — мы сообщим, когда разберёмся', 'Рақмет! Өтініш жіберілді — шешкенде хабарлаймыз', 'Thanks! Report sent — we’ll let you know when it’s handled'],
+  'rp.mine': ['Мои обращения', 'Менің өтініштерім', 'My reports'],
+  'rp.mine_sub': ['Статус каждого обращения. Когда его решат, придёт уведомление.', 'Әр өтініштің мәртебесі. Шешілгенде хабарлама келеді.', 'Status of each report. You’ll get a notification when it’s handled.'],
+  'rp.empty': ['Обращений пока нет', 'Әзірге өтініш жоқ', 'No reports yet'],
+  'rp.s_new': ['Новое', 'Жаңа', 'New'],
+  'rp.s_in_progress': ['В работе', 'Жұмыста', 'In progress'],
+  'rp.s_fixed': ['Решено', 'Шешілді', 'Fixed'],
+  'rp.s_rejected': ['Отклонено', 'Қабылданбады', 'Declined'],
+  'rp.answer': ['Ответ', 'Жауап', 'Reply'],
+  'rp.limit': ['Слишком много обращений за час. Подождите немного.', 'Бір сағатта өтініш тым көп. Біраз күтіңіз.', 'Too many reports this hour. Please wait.'],
+  'rp.adm_tab': ['Обращения', 'Өтініштер', 'Reports'],
+  'rp.adm_title': ['Обращения пользователей', 'Пайдаланушылардың өтініштері', 'User reports'],
+  'rp.adm_hint': ['Новых: {n}. Отметьте «Решено» — автор получит уведомление.', 'Жаңасы: {n}. «Шешілді» деп белгілеңіз — автор хабарлама алады.', 'New: {n}. Mark “Fixed” and the author will be notified.'],
+  'rp.adm_all': ['Все', 'Барлығы', 'All'],
+  'rp.adm_note_ph': ['Ответ автору (по желанию)', 'Авторға жауап (қалауыңыз бойынша)', 'Reply to the author (optional)'],
+  'rp.adm_save': ['Сохранить', 'Сақтау', 'Save'],
+  'rp.adm_from': ['От', 'Кімнен', 'From'],
+  'rp.adm_page': ['Страница', 'Бет', 'Page'],
+  'rp.adm_device': ['Устройство', 'Құрылғы', 'Device'],
+  'rp.adm_shot': ['Скриншот', 'Скриншот', 'Screenshot'],
+} as const satisfies Rows

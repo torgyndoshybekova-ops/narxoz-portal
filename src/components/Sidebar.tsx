@@ -8,6 +8,7 @@ import Avatar from './Avatar'
 import NotificationBell from './NotificationBell'
 import SidebarBackground from './SidebarBackground'
 import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School, HeartHandshake, IdCard, Inbox, ShieldCheck, Trophy, LifeBuoy, NotebookPen, UtensilsCrossed, ChefHat, ShoppingBag, ListChecks, BookText, Megaphone, Siren, HeartPulse, FileHeart, Brain, HandHeart, Activity } from 'lucide-react'
+import FeedbackButton from '@/components/FeedbackButton'
 
 type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar' | 'canteen' | 'smm' | 'nurse' | 'psychologist' | 'social_ped'
 
@@ -238,6 +239,7 @@ export default function Sidebar({
             <p className="text-xs text-gray-500">{t(`role.${role}` as I18nKey)}</p>
           </div>
         </a>
+        <FeedbackButton />
         <form action="/api/auth/signout" method="post">
           <button
             type="submit"

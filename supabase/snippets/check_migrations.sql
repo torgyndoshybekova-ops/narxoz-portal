@@ -71,7 +71,11 @@ with checks(n, name, ok) as (values
      exists(select 1 from pg_proc where proname='message_soft_delete')),
   (28, 'Опросы в чатах (20261110000002)',
      exists(select 1 from pg_tables where tablename='polls')
-     and exists(select 1 from pg_proc where proname='poll_vote'))
+     and exists(select 1 from pg_proc where proname='poll_vote')),
+  (29, 'Подтверждение кодом для важных действий (20261111000001)',
+     exists(select 1 from pg_proc where proname='require_recent_mfa')),
+  (30, 'Сообщить о проблеме (20261111000002)',
+     exists(select 1 from pg_tables where tablename='feedback_reports'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;

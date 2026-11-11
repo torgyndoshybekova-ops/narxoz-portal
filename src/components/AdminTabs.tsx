@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useI18n } from '@/lib/i18n/client'
 import { useEffect, useRef, useState } from 'react'
-import { LayoutDashboard, Layers, BookOpen, KeyRound, UserCog, CalendarDays, Inbox, ScrollText, ShieldCheck } from 'lucide-react'
+import { LayoutDashboard, Layers, BookOpen, KeyRound, UserCog, CalendarDays, Inbox, ScrollText, ShieldCheck, Bug } from 'lucide-react'
 import type { TFn } from '@/lib/i18n/dict'
 
 const tabs = (t: TFn) => [
@@ -17,6 +17,7 @@ const tabs = (t: TFn) => [
   { href: '/admin/requests', label: t('adm.90'), icon: Inbox },
   { href: '/admin/log', label: t('grades.20'), icon: ScrollText },
   { href: '/admin/security', label: t('mfa.adm_tab'), icon: ShieldCheck },
+  { href: '/admin/feedback', label: t('rp.adm_tab'), icon: Bug },
 ]
 
 const ROLE_TABS: Record<string, string[]> = {
