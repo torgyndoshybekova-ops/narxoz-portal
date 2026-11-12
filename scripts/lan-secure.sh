@@ -75,11 +75,24 @@ if [ -n "${TELEGRAM_BOT_TOKEN:-}" ]; then
 fi
 trap 'kill $APP_PID $BOT_PID 2>/dev/null' EXIT
 
+# ждём, пока портал и база реально отвечают — раньше адрес печатался сразу, и первые секунды
+# страница «грузилась и не заходила»
+printf "Запускаю портал"
+for i in $(seq 1 60); do
+  if curl -s -o /dev/null -m 2 "http://127.0.0.1:$APP_PORT/login"; then break; fi
+  printf "."
+  sleep 1
+done
+echo ""
+if ! curl -s -o /dev/null -m 3 "http://127.0.0.1:54321/auth/v1/health"; then
+  echo "⚠️  База Supabase не отвечает — вход работать не будет. Проверьте Docker и выполните: supabase start"
+fi
+
 export LAN_HOST="$HOST" LAN_HTTPS_PORT="$HTTPS_PORT" LAN_SB_PORT="$SB_PORT" \
        LAN_APP_PORT="$APP_PORT" LAN_CERT="$(pwd)/certs/lan.pem" LAN_KEY="$(pwd)/certs/lan-key.pem"
 
 echo ""
-echo "Портал (HTTPS): https://$HOST:$HTTPS_PORT"
+echo "✅ Готово. Портал (HTTPS): https://$HOST:$HTTPS_PORT"
 [ "$HOST" = "$IP" ] && echo "Совет: постоянный адрес без IP — LAN_HOST=$(scutil --get LocalHostName 2>/dev/null || echo narxoz).local ./scripts/lan-secure.sh"
 if [ "$MODE" = mkcert ]; then
   echo "Сертификат от вашего центра mkcert: на Mac предупреждений нет."
