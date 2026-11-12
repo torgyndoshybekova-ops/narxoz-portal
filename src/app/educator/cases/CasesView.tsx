@@ -93,12 +93,13 @@ export default function CasesView({ cases, students, suggestions, isTeacher, noG
         <section className="ai-in rounded-2xl border p-4" style={surface}>
           <h2 className="mb-1 flex items-center gap-2 font-semibold"><AlertTriangle size={17} style={{ color: '#dc2626' }} /> {t('edu.cs_suggest')}</h2>
           <p className="mb-3 text-xs text-gray-500">{t('edu.cs_suggest_hint')}</p>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {suggestions.map((s) => (
-              <div key={s.id} className="flex items-center gap-3 rounded-xl border px-3 py-2" style={{ borderColor: 'var(--color-border)' }}>
+              <div key={s.id} className="flex min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5" style={{ borderColor: 'var(--color-border)' }}>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold">{s.name || '—'} <span className="text-xs font-normal text-gray-500">· {s.group || '—'}</span></p>
-                  <p className="truncate text-[11px] text-gray-500">{riskReason(s)}</p>
+                  {/* причина — в 2 строки, без обрезки посередине (на телефоне длинная строка растягивала страницу) */}
+                  <p className="line-clamp-2 text-[11px] leading-snug text-gray-500">{riskReason(s)}</p>
                 </div>
                 <button disabled={busy} onClick={() => create(s.id, t('edu.cs_auto_reason', { why: riskReason(s) }))}
                   className="shrink-0 rounded-full border px-3 py-1 text-xs font-medium" style={{ borderColor: 'var(--color-border)' }}>{t('edu.cs_open_short')}</button>
