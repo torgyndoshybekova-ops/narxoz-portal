@@ -48,3 +48,6 @@ certs/
 # резервные копии базы (содержат личные данные — никогда в git)
 /backups/
 scripts/.seed_extra.tmp
+
+# временный дамп переводов (scripts/i18n-dump.mts)
+scripts/.i18n.tmp.json

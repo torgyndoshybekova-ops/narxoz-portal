@@ -119,7 +119,7 @@ export const edu = {
   'edu.k_note': ['Заметка', 'Жазба', 'Note'],
   'edu.ph_talk': ['О чём говорили, что договорились', 'Не туралы сөйлестіңіздер, не келістіңіздер', 'What you talked about and agreed'],
   'edu.ph_parents': ['Звонок или встреча с родителями: итог', 'Ата-анамен қоңырау немесе кездесу: нәтижесі', 'Call or meeting with parents: outcome'],
-  'edu.ph_psychologist': ['Направление к психологу, рекомендации', 'Психологке жолдама, ұсынымдар', 'Referral to the psychologist, recommendations'],
+  'edu.ph_psychologist': ['Направление к психологу, рекомендации', 'Психологқа жолдама, ұсынымдар', 'Referral to the psychologist, recommendations'],
   'edu.ph_plan': ['Что сделать и к какому сроку', 'Не істеу керек және қашанға дейін', 'What to do and by when'],
   'edu.ph_note': ['Заметка', 'Жазба', 'Note'],
   'edu.cv_date': ['Дата', 'Күні', 'Date'],

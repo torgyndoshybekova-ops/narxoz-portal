@@ -27,7 +27,7 @@ export const mfa = {
   'mfa.lost': ['Потеряли телефон? Обратитесь к администратору портала — он сбросит второй фактор.', 'Телефонды жоғалттыңыз ба? Портал әкімшісіне хабарласыңыз — ол екінші факторды тастайды.', 'Lost your phone? Ask the portal administrator to reset your second factor.'],
   'mfa.card_title': ['Двухфакторная защита', 'Екі факторлы қорғау', 'Two-factor protection'],
   'mfa.card_on': ['Включена: при входе нужен код из приложения.', 'Қосулы: кіргенде қосымшадағы код керек.', 'On: sign-in requires a code from the app.'],
-  'mfa.card_off': ['Выключена. Включите, чтобы аккаунт не открыли даже с вашим паролем.', 'Өшірулі. Аккаунтты құпиясөзіңізбен де ашпауы үшін қосыңыз.', 'Off. Turn it on so no one can open your account even with your password.'],
+  'mfa.card_off': ['Выключена. Включите, чтобы аккаунт не открыли даже с вашим паролем.', 'Өшірулі. Құпиясөзіңізді білген адам да аккаунтты аша алмауы үшін қосыңыз.', 'Off. Turn it on so no one can open your account even with your password.'],
   'mfa.card_required': ['Обязательна для вашего аккаунта.', 'Сіздің аккаунтыңыз үшін міндетті.', 'Required for your account.'],
   'mfa.enable': ['Включить', 'Қосу', 'Turn on'],
   'mfa.disable': ['Выключить', 'Өшіру', 'Turn off'],

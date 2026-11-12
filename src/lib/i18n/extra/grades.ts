@@ -103,7 +103,7 @@ export const grades = {
   'grades.96': ['Все ✓', 'Бәрі ✓', 'All ✓'],
   'grades.97': ['Добавить дату', 'Күн қосу', 'Add date'],
   'grades.98': ['В группе пока нет студентов', 'Топта әзірге студенттер жоқ', 'There are no students in the group yet'],
-  'grades.99': ['· Клик по ячейке переключает статус, «Все ✓» отмечает весь класс присутствующим, ✨ — отправить похвалу', '· Ұяшықты басу күйді ауыстырады, «Бәрі ✓» бүкіл сыныпты қатысты деп белгілейді, ✨ — мақтау жіберу', '· Click a cell to switch the status, “All ✓” marks the whole class present, ✨ sends a praise'],
+  'grades.99': ['· Клик по ячейке переключает статус, «Все ✓» отмечает всю группу присутствующей, ✨ — отправить похвалу', '· Ұяшықты басу күйді ауыстырады, «Бәрі ✓» бүкіл топты қатысты деп белгілейді, ✨ — мақтау жіберу', '· Click a cell to switch the status, “All ✓” marks the whole group present, ✨ sends a praise'],
   'grades.year_label': ['{y} учебный год', '{y} оқу жылы', '{y} academic year'],
   'grades.lesson_on': ['Урок {date}', 'Сабақ {date}', 'Lesson {date}'],
   'grades.present_of': ['Был {n} из {total}', '{total} ішінен {n} қатысты', 'Present {n} of {total}'],
@@ -120,6 +120,6 @@ export const grades = {
   'gr2.attendance': ['Посещаемость', 'Қатысу', 'Attendance'],
   'gr2.finals': ['Итоговые', 'Қорытынды', 'Final grades'],
   'gr2.lessons': ['Оценки по урокам', 'Сабақтар бойынша бағалар', 'Grades by lesson'],
-  'gr2.vsk': ['ВСК, СРС и СРОС по дисциплине', 'Пән бойынша ВСК, СӨЖ және СОӨЖ', 'Assessments for this subject'],
+  'gr2.vsk': ['ВСК, СРС и СРОС по дисциплине', 'Пән бойынша АБ, СӨЖ және СОӨЖ', 'Assessments for this subject'],
   'gr2.none': ['—', '—', '—'],
 } as const satisfies Rows
