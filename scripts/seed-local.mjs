@@ -823,6 +823,39 @@ if (techId) {
   }
 }
 
+// 12. Сторис (живут 24 часа — для защиты перезапустите сид в тот же день)
+{
+  const { count } = await sb.from('stories').select('id', { count: 'exact', head: true })
+  if (!count) {
+    const { data: cinema } = await sb.from('events').select('id').eq('title', 'Кино-вечер на английском').maybeSingle()
+    const H = 3600000
+    const STORIES = [
+      { author_id: educatorId, kind: 'text', bg: 'violet', caption: 'Через 3 дня — кино-вечер на английском 🎬 Записывайтесь, мест 30!', event_id: cinema?.id ?? null, ago: 5 * H },
+      { author_id: smmId, kind: 'text', bg: 'sunset', caption: 'Субботник прошёл отлично — спасибо всем, кто пришёл! 🌳', ago: 3 * H },
+      { author_id: smmId, kind: 'text', bg: 'ocean', caption: 'В субботу день открытых дверей. Приводите друзей! 🎓', ago: 1 * H },
+      { author_id: educatorId, kind: 'text', bg: 'forest', caption: 'Турнир по волейболу: A-1 в финале 🏐🔥', ago: 0.3 * H },
+    ].filter((x) => x.author_id)
+    const { data: rows, error } = await sb.from('stories').insert(STORIES.map(({ ago, ...x }) => ({
+      ...x, created_at: iso(Date.now() - ago), expires_at: iso(Date.now() - ago + 24 * H),
+    }))).select('id, author_id')
+    if (error) die('stories', error)
+    // часть студентов уже посмотрела и отреагировала — автору есть что показать в «Кто посмотрел»
+    const views = []
+    const reacts = []
+    const EMO = ['❤️', '🔥', '👏', '🎉']
+    for (const [i, st] of (rows || []).entries()) {
+      for (const [k, s2] of students.slice(0, 30).entries()) {
+        if ((k + i) % 3 === 0) continue
+        views.push({ story_id: st.id, viewer_id: s2.id, viewed_at: iso(Date.now() - (k + 1) * 60000) })
+        if ((k + i) % 4 === 0) reacts.push({ story_id: st.id, user_id: s2.id, emoji: EMO[(k + i) % EMO.length] })
+      }
+    }
+    if (views.length) await bulk('story_views', views, 'story_id,viewer_id', 'story_views')
+    if (reacts.length) await bulk('story_reactions', reacts, 'story_id,user_id', 'story_reactions')
+    log(`сторис: ${rows?.length ?? 0}, просмотров: ${views.length}, реакций: ${reacts.length}`)
+  }
+}
+
 // уведомления: триггеры создали тысячи (по одному на каждую оценку) — убираем их и оставляем несколько живых для показа
 await sb.from('notifications').delete().gte('created_at', SEED_START)
 {

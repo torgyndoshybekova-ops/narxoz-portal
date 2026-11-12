@@ -9,6 +9,7 @@ import PresenceBoot from './PresenceBoot'
 import ActionToast from './ActionToast'
 import StreakCelebration from './StreakCelebration'
 import TechNoticeBanner from './TechNoticeBanner'
+import StoryViewerHost from './stories/StoryViewerHost'
 
 type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar' | 'canteen' | 'smm' | 'nurse' | 'psychologist' | 'social_ped' | 'tech'
 
@@ -64,6 +65,8 @@ export default function AppShell({
         <div className="page-enter">{children}</div>
         <Suspense fallback={null}><ActionToast /></Suspense>
         <StreakCelebration />
+        {/* просмотр сторис — открывается из ленты «Мероприятий» и по кольцу у аватара */}
+        <StoryViewerHost />
       </main>
     </div>
   )

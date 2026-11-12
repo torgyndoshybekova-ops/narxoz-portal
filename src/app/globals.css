@@ -1694,3 +1694,7 @@ html[data-theme='light'][data-bg-tone='dark'] main :is([style*='color-surface'],
 /* и наоборот: тёмная тема на светлом фоне */
 html[data-theme='dark'][data-bg-tone='light'] main { --color-ink: #1C1B1A; --color-border: rgba(28, 27, 26, .18); color: var(--color-ink); }
 html[data-theme='dark'][data-bg-tone='light'] main :is([style*='color-surface'], input, textarea, select) { --color-ink: #F1EEE9; --color-border: #2E2C29; color: var(--color-ink); }
+
+/* сторис: всплывающая реакция */
+@keyframes st-burst { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.4); } 30% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -110%) scale(1); } }
+.st-burst { animation: st-burst .9s ease-out forwards; }

@@ -6,6 +6,7 @@ const RULES: { re: RegExp; key: Parameters<TFn>[0]; vars?: (m: RegExpMatchArray)
   { re: /Конец урока должен быть позже начала/, key: 'dberr.lesson_end' },
   { re: /Вызвать медсестру могут/, key: 'hl.not_allowed' },
   { re: /Подтвердите действие кодом/, key: 'su.need' },
+  { re: /Слишком много сторис за час/, key: 'st.limit' },
   { re: /Вызвать техника могут/, key: 'tc.err_allowed' },
   { re: /уже 3 открытые заявки/, key: 'tc.err_open' },
   { re: /Слишком много заявок/, key: 'tc.err_many' },

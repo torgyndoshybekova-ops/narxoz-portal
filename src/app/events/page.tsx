@@ -19,6 +19,7 @@ import EventCreateForm, { type PostableCommunity } from '@/components/EventCreat
 import { FollowButton, CommunityCreateForm, EditorsManager } from '@/components/CommunityComponents'
 import { fmtEventDate, type EventRow } from '@/lib/events'
 import { getI18n } from '@/lib/i18n/server'
+import StoriesBar from '@/components/stories/StoriesBar'
 
 type Community = { id: string; name: string; description: string | null; emoji: string; color: string; created_by: string }
 type Person = { id: string; full_name: string | null; email: string | null }
@@ -263,6 +264,8 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
 
         {inFeed && (
           <>
+            {/* сторис организаторов и сообществ (24 часа) */}
+            <StoriesBar me={user.id} canPost={isMod || profile.role === 'smm' || postable.length > 0} communities={postable} />
             {/* фильтр по типам */}
             <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
               <Link href="/events" className="ev-kind-chip shrink-0" data-on={!kindFilter} style={{ ['--k' as string]: 'var(--color-primary)' }}>{t('ev2.all_kinds')}</Link>

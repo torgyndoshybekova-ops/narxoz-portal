@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import OnlineDot from './OnlineDot'
+import StoryRing from './stories/StoryRing'
 
 const roleColors: Record<string, { bg: string; text: string }> = {
   admin: { bg: '#1C1B1A', text: '#fff' },
@@ -34,6 +35,8 @@ export default function Avatar({
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       {base}
+      {/* кольцо, если у человека есть сторис (нажатие открывает их) */}
+      <StoryRing userId={userId} size={size} />
       <OnlineDot userId={userId} size={size} />
     </div>
   )
