@@ -1532,7 +1532,9 @@ html[data-anim='off'] .stc-fill { transform: scaleY(1.15); }
 .pwa-step { width: 20px; height: 20px; flex-shrink: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; background: var(--color-primary); }
 /* телефон: без «резиновой» оттяжки страницы вниз (она тянула весь портал и прятала панель браузера).
    Обновлять — кнопкой браузера; данные и так обновляются сами (Realtime). */
-html, body { overscroll-behavior-y: none; }
+/* только html: у body из-за overflow-x: hidden свой «скроллер», и none на нём запрещал передавать
+   прокрутку колёсиком/тачпадом странице — страница не листалась вовсе */
+html { overscroll-behavior-y: none; }
 
 /* ===== Заставка NC (SplashIntro) =====
    Когда: самый первый заход — полная; первый заход за день — короткая с приветствием по времени суток;
