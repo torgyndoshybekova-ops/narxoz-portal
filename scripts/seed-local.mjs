@@ -5,6 +5,8 @@
 // Все люди вымышленные: имена собираются из списков повторяемым «случайным» образом.
 import { createClient } from '@supabase/supabase-js'
 import { deflateSync } from 'node:zlib'
+import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 
 // скрипт работает с базой напрямую (127.0.0.1:54321): адрес из .env.lan может быть https://narxoz.local:4443/sb
 // через Caddy, который запущен только вместе с lan-secure.sh, — тогда был бы «fetch failed»
@@ -856,6 +858,27 @@ if (techId) {
   }
 }
 
+// 13. Постоянная 2FA для демо-аккаунтов с обязательным вторым фактором (ТОЛЬКО локальная база).
+//     Один и тот же секрет у всех: добавьте его один раз в Google Authenticator — коды подходят и после supabase db reset.
+//     Секрет пишем прямо в auth.mfa_factors через psql внутри контейнера базы (API так не умеет).
+const DEMO_TOTP = 'NARXOZDEMOPORTALSECRETKEYABCDEFG'
+{
+  const MFA_ROLES = ['admin', 'director', 'deputy', 'educator', 'registrar', 'nurse', 'psychologist', 'social_ped']
+  const emails = OTHERS.filter((o) => MFA_ROLES.includes(o.role)).map((o) => o.email)
+  try {
+    const pid = (readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8').match(/^project_id\s*=\s*"([^"]+)"/m) || [])[1] || 'narxoz-portal'
+    const sql = `insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at)
+      select gen_random_uuid(), u.id, 'Narxoz demo', 'totp', 'verified', '${DEMO_TOTP}', now(), now()
+      from auth.users u
+      where u.email in (${emails.map((e) => `'${e}'`).join(', ')})
+        and not exists (select 1 from auth.mfa_factors f where f.user_id = u.id);`
+    execFileSync('docker', ['exec', '-i', `supabase_db_${pid}`, 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q'], { input: sql, stdio: ['pipe', 'pipe', 'pipe'] })
+    log(`2FA демо: постоянный ключ для ${emails.length} аккаунтов`)
+  } catch (e) {
+    console.warn('⚠️  Постоянную 2FA для демо-аккаунтов настроить не удалось (нужен запущенный Docker):', String(e.message || e).split('\n')[0])
+  }
+}
+
 // уведомления: триггеры создали тысячи (по одному на каждую оценку) — убираем их и оставляем несколько живых для показа
 await sb.from('notifications').delete().gte('created_at', SEED_START)
 {
@@ -885,3 +908,4 @@ console.log(`Преподаватели: teacher1…teacher${TEACHERS.length}@de
 console.log(`Студенты: student1…student${n}@demo.kz (первый в каждой группе — староста)`)
 console.log(`Родители: parent@demo.kz (ребёнок — student1), parent2…parent${parents.length + 1}@demo.kz`)
 console.log('Коды приглашения: DEMO-STUDENT-A1, DEMO-TEACHER')
+console.log(`2FA демо-аккаунтов (admin, director, deputy, educator, registrar, nurse, psychologist, social): ключ ${DEMO_TOTP} — см. ACCESS.local.md`)
