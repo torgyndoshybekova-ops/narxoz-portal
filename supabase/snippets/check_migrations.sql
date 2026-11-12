@@ -81,7 +81,13 @@ with checks(n, name, ok) as (values
      and exists(select 1 from pg_proc where proname='tech_summary')),
   (32, 'Сторис в «Мероприятиях» (20261112000002)',
      exists(select 1 from pg_tables where tablename='stories')
-     and exists(select 1 from pg_tables where tablename='story_reactions'))
+     and exists(select 1 from pg_tables where tablename='story_reactions')),
+  (33, 'Тревога: пожар, землетрясение, эвакуация (20261112000003)',
+     exists(select 1 from pg_tables where tablename='emergency_alerts')
+     and exists(select 1 from pg_proc where proname='alert_start')),
+  (34, 'Автотревога о землетрясении + обновление тревоги (20261112000004)',
+     exists(select 1 from pg_proc where proname='quake_tick')
+     and exists(select 1 from pg_proc where proname='alert_update'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;

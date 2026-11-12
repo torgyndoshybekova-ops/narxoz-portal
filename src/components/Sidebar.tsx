@@ -7,7 +7,7 @@ import LogoButton from './LogoButton'
 import Avatar from './Avatar'
 import NotificationBell from './NotificationBell'
 import SidebarBackground from './SidebarBackground'
-import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School, HeartHandshake, IdCard, Inbox, ShieldCheck, Trophy, LifeBuoy, NotebookPen, UtensilsCrossed, ChefHat, ShoppingBag, ListChecks, BookText, Megaphone, Siren, HeartPulse, FileHeart, Brain, HandHeart, Activity, Wrench, Building2 } from 'lucide-react'
+import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School, HeartHandshake, IdCard, Inbox, ShieldCheck, Trophy, LifeBuoy, NotebookPen, UtensilsCrossed, ChefHat, ShoppingBag, ListChecks, BookText, Megaphone, Siren, HeartPulse, FileHeart, Brain, HandHeart, Activity, Wrench, Building2, ShieldAlert } from 'lucide-react'
 import FeedbackButton from '@/components/FeedbackButton'
 
 type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar' | 'canteen' | 'smm' | 'nurse' | 'psychologist' | 'social_ped' | 'tech'
@@ -180,6 +180,11 @@ export default function Sidebar({
   if (role === 'director' || role === 'deputy') navItems.push({ href: '/tech/summary', label: 'nav.tech_summary', icon: Wrench })
   if (role === 'director' || role === 'deputy' || role === 'educator' || role === 'admin') {
     navItems.push({ href: '/health/summary', label: 'nav.health_summary', icon: Activity })
+  }
+  // «Безопасность»: тревога, отметки и памятки — у всех
+  {
+    const at = navItems.findIndex((i) => i.href === '/contacts')
+    navItems.splice(at < 0 ? navItems.length : at, 0, { href: '/alert', label: 'nav.alert', icon: ShieldAlert })
   }
   if (role !== 'canteen') {
     const at = navItems.findIndex((i) => i.href === '/contacts')

@@ -10,6 +10,7 @@ import ActionToast from './ActionToast'
 import StreakCelebration from './StreakCelebration'
 import TechNoticeBanner from './TechNoticeBanner'
 import StoryViewerHost from './stories/StoryViewerHost'
+import AlertOverlay from './AlertOverlay'
 
 type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar' | 'canteen' | 'smm' | 'nurse' | 'psychologist' | 'social_ped' | 'tech'
 
@@ -67,6 +68,8 @@ export default function AppShell({
         <StreakCelebration />
         {/* просмотр сторис — открывается из ленты «Мероприятий» и по кольцу у аватара */}
         <StoryViewerHost />
+        {/* тревога (пожар, землетрясение…) — экран поверх всего у всех пользователей */}
+        <AlertOverlay role={role} />
       </main>
     </div>
   )
