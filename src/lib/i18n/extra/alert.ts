@@ -97,6 +97,8 @@ export const alertTexts = {
   'al.update_title': ['Обновить тревогу (всем придёт новое уведомление)', 'Дабылды жаңарту (барлығына жаңа хабарлама келеді)', 'Update the alert (everyone gets a new notification)'],
   'al.update_send': ['Обновить и уведомить всех', 'Жаңартып, барлығына хабарлау', 'Update and notify everyone'],
   'al.cancel': ['Отмена', 'Болдырмау', 'Cancel'],
+  'al.mute': ['Выключить звук', 'Дыбысты өшіру', 'Mute siren'],
+  'al.unmute': ['🔊 Включить сигнал', '🔊 Дабыл дыбысын қосу', '🔊 Turn on siren'],
   'al.err_busy': ['Уже идёт тревога. Обновите её или сначала дайте отбой', 'Дабыл жүріп жатыр. Оны жаңартыңыз немесе алдымен тоқтатыңыз', 'An alert is already active. Update it or give the all clear first'],
 
   // автотревога о землетрясении

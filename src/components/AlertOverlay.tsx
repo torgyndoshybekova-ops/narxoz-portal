@@ -5,13 +5,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
-import { ShieldCheck, LifeBuoy, ChevronDown, Phone, Loader2 } from 'lucide-react'
+import { ShieldCheck, LifeBuoy, ChevronDown, Phone, Loader2, VolumeX, Volume2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/client'
 import { notifyError } from '@/lib/notify'
 import { dbMsg } from '@/lib/dbError'
 import type { Key } from '@/lib/i18n/dict'
-import { ALERT_EMOJI, ALERT_TIPS, EMERGENCY_NUMBERS, alertColor, playSiren, type CheckinStatus, type EmergencyAlert } from '@/lib/emergency'
+import { ALERT_EMOJI, ALERT_TIPS, EMERGENCY_NUMBERS, alertColor, playSiren, primeAlertAudio, sirenBlocked, startSiren, stopSiren, type CheckinStatus, type EmergencyAlert } from '@/lib/emergency'
 
 const COLS = 'id, kind, message, place, drill, status, created_at, resolved_at, resolved_note, source, updated_at'
 
@@ -25,6 +25,9 @@ export default function AlertOverlay({ role }: { role: string }) {
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [mounted, setMounted] = useState(false)
+  // землетрясение: сирена играет, пока не нажмут «Выключить звук» (или «Я в безопасности»)
+  const [loud, setLoud] = useState(false)
+  const [blocked, setBlocked] = useState(false)
   const shownFor = useRef<string | null>(null)
   const current = useRef<EmergencyAlert | null>(null)
   const isParent = role === 'parent'
@@ -54,6 +57,7 @@ export default function AlertOverlay({ role }: { role: string }) {
   }, [])
 
   useEffect(() => {
+    primeAlertAudio()
     const id = requestAnimationFrame(() => {
       setMounted(true)
       void load()
@@ -76,10 +80,35 @@ export default function AlertOverlay({ role }: { role: string }) {
     const key = alert ? `${alert.id}:${alert.updated_at ?? ''}` : null
     if (!alert || shownFor.current === key) return
     shownFor.current = key
-    const id = requestAnimationFrame(() => setMinimized(false))
-    playSiren(alert.drill ? 2 : 4)
+    const quake = alert.kind === 'earthquake'
+    const id = requestAnimationFrame(() => {
+      setMinimized(false)
+      setLoud(quake)
+      // браузер не дал звук (на странице ещё ни разу не нажимали) — покажем кнопку «Включить сигнал»
+      setBlocked(quake && sirenBlocked())
+    })
+    if (quake) startSiren(alert.drill ? 'medium' : 'high')
+    else playSiren(alert.drill ? 2 : 4)
     return () => cancelAnimationFrame(id)
   }, [alert])
+
+  // тревога закончилась или компонент ушёл со страницы — сирену выключаем
+  useEffect(() => {
+    if (!alert) stopSiren()
+  }, [alert])
+  useEffect(() => () => stopSiren(), [])
+
+  function mute() {
+    stopSiren()
+    setLoud(false)
+    setBlocked(false)
+  }
+  function unmute() {
+    if (!alert) return
+    startSiren(alert.drill ? 'medium' : 'high')
+    setBlocked(sirenBlocked())
+    setLoud(true)
+  }
 
   async function checkin(status: CheckinStatus) {
     if (!alert) return
@@ -95,6 +124,7 @@ export default function AlertOverlay({ role }: { role: string }) {
     if (error) return notifyError(dbMsg(error.message, t))
     setMine(status)
     setHelpOpen(false)
+    if (status === 'safe') mute()
     if (status === 'safe') setMinimized(true)
   }
 
@@ -121,6 +151,12 @@ export default function AlertOverlay({ role }: { role: string }) {
         className="al-bar no-print fixed inset-x-0 top-0 z-[10002] flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white" style={{ background: color }} role="alert">
         <span className="al-emoji !text-base" data-kind={alert.kind}>{ALERT_EMOJI[alert.kind]}</span> {alert.drill ? t('al.drill') : t('al.alarm')}: {kindLabel(alert.kind)}
         {mine === 'safe' && <span className="rounded-full bg-white/25 px-2 py-0.5 text-xs">✅</span>}
+        {loud && !blocked && (
+          <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); mute() }} onKeyDown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); mute() } }}
+            className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs font-bold" style={{ color }}>
+            <VolumeX size={12} /> {t('al.mute')}
+          </span>
+        )}
         <span className="text-xs underline opacity-90">{t('al.open')}</span>
       </button>,
       document.body,
@@ -135,6 +171,16 @@ export default function AlertOverlay({ role }: { role: string }) {
       <div className="al-body relative mx-auto flex min-h-full w-full max-w-lg flex-col gap-4 px-5 py-6">
         <div className="flex items-center justify-between gap-3">
           <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold tracking-wider">{alert.drill ? t('al.drill') : t('al.alarm')}</span>
+          {loud && !blocked && (
+            <button type="button" onClick={mute} className="al-rise inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-bold shadow-lg" style={{ color: color }}>
+              <VolumeX size={16} /> {t('al.mute')}
+            </button>
+          )}
+          {loud && blocked && (
+            <button type="button" onClick={unmute} className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-4 py-2 text-sm font-bold">
+              <Volume2 size={16} /> {t('al.unmute')}
+            </button>
+          )}
           {mine && (
             <button type="button" onClick={() => setMinimized(true)} className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-xs font-medium hover:bg-white/25">
               <ChevronDown size={14} /> {t('al.minimize')}
