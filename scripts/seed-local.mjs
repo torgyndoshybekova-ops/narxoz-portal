@@ -67,6 +67,7 @@ const OTHERS = [
   { email: 'nurse@demo.kz', name: 'Медсестра колледжа', role: 'nurse' },
   { email: 'psychologist@demo.kz', name: 'Педагог-психолог', role: 'psychologist' },
   { email: 'social@demo.kz', name: 'Социальный педагог', role: 'social_ped' },
+  { email: 'tech@demo.kz', name: 'Нурлан Ахметов (IT)', role: 'tech' },
 ]
 
 // словари для вымышленных имён
@@ -773,6 +774,55 @@ if (psychId) {
   }
 }
 
+// 11. IT-техник: кабинеты с техникой, несколько заявок (с оценками) и одно объявление о сбое
+const techId = await byEmail('tech@demo.kz')
+if (techId) {
+  const { count } = await sb.from('equipment').select('id', { count: 'exact', head: true })
+  if (!count) {
+    const ROOMS = [...new Set([...TEACHERS.map((x) => x.room), 'Актовый зал'])]
+    const { error: re } = await sb.from('rooms').upsert(ROOMS.map((name) => ({ name, building: name === 'Спортзал' || name === 'Актовый зал' ? 'Корпус А' : name.startsWith('3') ? 'Корпус Б' : 'Корпус А' })), { onConflict: 'name', ignoreDuplicates: true })
+    if (re) die('rooms', re)
+    const { data: rs } = await sb.from('rooms').select('id, name')
+    const roomId = Object.fromEntries((rs || []).map((r) => [r.name, r.id]))
+    const EQ = []
+    for (const name of ROOMS) {
+      if (name === 'Спортзал') { EQ.push({ room_id: roomId[name], kind: 'audio', name: 'Колонка JBL PartyBox', status: 'ok' }); continue }
+      EQ.push({ room_id: roomId[name], kind: 'projector', name: name === '205' ? 'Epson EB-X41' : 'BenQ MS560', inv_number: `PR-${name}`, status: name === '205' ? 'repair' : 'ok' })
+      EQ.push({ room_id: roomId[name], kind: 'pc', name: 'ПК преподавателя (Lenovo)', inv_number: `PC-${name}`, status: 'ok' })
+      if (name === '205' || name === '210' || name === '211') EQ.push({ room_id: roomId[name], kind: 'network', name: 'Wi-Fi точка TP-Link', status: name === '211' ? 'broken' : 'ok' })
+    }
+    EQ.push({ room_id: roomId['101'], kind: 'printer', name: 'HP LaserJet M211', inv_number: 'PRN-101', status: 'ok' })
+    const { error: ee } = await sb.from('equipment').insert(EQ)
+    if (ee) die('equipment', ee)
+    const H = 3600000
+    const TICKETS = [
+      { by: teacherIds[1], room: '205', kind: 'projector', urgent: true, note: 'Нет изображения, лампа мигает', status: 'fixed', ago: 6 * DAY, fix: 25, outcome: 'Заменил лампу проектора', rating: 1 },
+      { by: teacherIds[3], room: '211', kind: 'network', urgent: false, note: 'Wi-Fi пропадает каждые 10 минут', status: 'cannot_fix', ago: 3 * DAY, fix: 90, outcome: 'Точка доступа неисправна — заказали новую', rating: -1, rnote: 'Неделю без нормального интернета' },
+      { by: teacherIds[0], room: '101', kind: 'printer', urgent: false, note: 'Замялась бумага', status: 'fixed', ago: 2 * DAY, fix: 15, outcome: 'Достал бумагу, почистил ролик', rating: 1 },
+      { by: students.find((x) => x.group === 'A-2').id, group: 'A-2', room: '305', kind: 'audio', urgent: false, note: 'Не работают колонки', status: 'fixed', ago: DAY, fix: 20, outcome: 'Отошёл кабель', rating: null },
+      { by: teacherIds[4], room: '305', kind: 'pc', urgent: true, note: 'Компьютер не включается, через 10 минут пара', status: 'new', ago: 0.2 * H, fix: null },
+    ]
+    const rows = TICKETS.map((x) => {
+      const at = Date.now() - x.ago
+      const closed = x.status === 'fixed' || x.status === 'cannot_fix'
+      return {
+        created_by: x.by, group_id: x.group ? groupId[x.group] : null, room: x.room, kind: x.kind, urgent: x.urgent, note: x.note, status: x.status,
+        accepted_by: closed ? techId : null, accepted_at: closed ? iso(at + 4 * 60000) : null, arrived_at: closed ? iso(at + 9 * 60000) : null,
+        closed_at: closed ? iso(at + x.fix * 60000) : null, outcome: x.outcome || null,
+        rating: x.rating ?? null, rating_note: x.rnote || null, rated_at: x.rating ? iso(at + (x.fix + 30) * 60000) : null, created_at: iso(at),
+      }
+    })
+    const { error: te } = await sb.from('tech_tickets').insert(rows)
+    if (te) die('tech_tickets', te)
+    const { error: ne } = await sb.from('tech_notices').insert({
+      title: 'Wi-Fi в кабинете 211 работает с перебоями', area: 'Корпус А, 2 этаж', severity: 'warning',
+      body: 'Ждём новую точку доступа. Пока подключайтесь к сети в коридоре.', created_by: techId,
+    })
+    if (ne) die('tech_notices', ne)
+    log('IT: кабинеты, техника, 5 заявок и объявление о сбое')
+  }
+}
+
 // уведомления: триггеры создали тысячи (по одному на каждую оценку) — убираем их и оставляем несколько живых для показа
 await sb.from('notifications').delete().gte('created_at', SEED_START)
 {
@@ -797,7 +847,7 @@ void adminDemoId
 console.log(`Готово. Групп: ${GROUPS.length}, студентов: ${students.length}, преподавателей: ${TEACHERS.length}, родителей: ${parents.length + 1}.`)
 console.log(`Оценок: ${grd.length}, отметок посещаемости: ${att.length} (с 1 сентября по вчера, по расписанию).`)
 console.log(`Пароль у всех: ${PASSWORD}`)
-console.log('Сотрудники: admin, director, deputy, educator, registrar, canteen, smm, nurse, psychologist, social, guard, library @demo.kz')
+console.log('Сотрудники: admin, director, deputy, educator, registrar, canteen, smm, nurse, psychologist, social, tech, guard, library @demo.kz')
 console.log(`Преподаватели: teacher1…teacher${TEACHERS.length}@demo.kz (teacher1–4 — классные руководители ${GROUPS.join(', ')})`)
 console.log(`Студенты: student1…student${n}@demo.kz (первый в каждой группе — староста)`)
 console.log(`Родители: parent@demo.kz (ребёнок — student1), parent2…parent${parents.length + 1}@demo.kz`)

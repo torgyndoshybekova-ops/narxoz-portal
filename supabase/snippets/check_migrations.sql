@@ -75,7 +75,10 @@ with checks(n, name, ok) as (values
   (29, 'Подтверждение кодом для важных действий (20261111000001)',
      exists(select 1 from pg_proc where proname='require_recent_mfa')),
   (30, 'Сообщить о проблеме (20261111000002)',
-     exists(select 1 from pg_tables where tablename='feedback_reports'))
+     exists(select 1 from pg_tables where tablename='feedback_reports')),
+  (31, 'IT-техник: заявки, кабинеты, объявления (20261112000001)',
+     exists(select 1 from pg_tables where tablename='tech_tickets')
+     and exists(select 1 from pg_proc where proname='tech_summary'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;

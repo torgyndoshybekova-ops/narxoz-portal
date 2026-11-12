@@ -83,7 +83,7 @@ export default function MfaView({ required, next, optional }: { required: boolea
   return (
     <>
     {locks && <LockLoader locks={locks.s} caption={locks.c} settledFirst />}
-    <div className="relative z-10 flex min-h-screen items-center justify-center p-5">
+    <div className="relative z-10 flex min-h-dvh items-center justify-center p-5">
       <div className="w-full max-w-sm space-y-5">
         <Logo />
         <div className="space-y-4 rounded-xl border p-5 sm:p-6" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>

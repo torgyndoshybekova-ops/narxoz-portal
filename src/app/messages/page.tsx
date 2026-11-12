@@ -28,6 +28,7 @@ const roleLabel = (t: TFn): Record<string, string> => ({
   nurse: t('role.nurse'),
   psychologist: t('role.psychologist'),
   social_ped: t('role.social_ped'),
+  tech: t('role.tech'),
 })
 
 export default async function MessagesPage() {

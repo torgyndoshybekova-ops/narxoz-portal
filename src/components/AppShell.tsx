@@ -8,8 +8,9 @@ import { useI18n } from '@/lib/i18n/client'
 import PresenceBoot from './PresenceBoot'
 import ActionToast from './ActionToast'
 import StreakCelebration from './StreakCelebration'
+import TechNoticeBanner from './TechNoticeBanner'
 
-type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar' | 'canteen' | 'smm' | 'nurse' | 'psychologist' | 'social_ped'
+type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar' | 'canteen' | 'smm' | 'nurse' | 'psychologist' | 'social_ped' | 'tech'
 
 export default function AppShell({
   children,
@@ -26,7 +27,7 @@ export default function AppShell({
   const [open, setOpen] = useState(false)
 
   return (
-    <div className="min-h-screen flex relative">
+    <div className="min-h-dvh flex relative">
       <PresenceBoot />
       <div
         className="lg:hidden fixed top-0 left-0 right-0 z-30 flex items-center justify-between px-4 h-14 border-b no-print"
@@ -58,6 +59,8 @@ export default function AppShell({
       </div>
 
       <main className="flex-1 overflow-y-auto pt-14 lg:pt-0 relative z-10">
+        {/* «известная проблема» от IT-техника — у всех сверху */}
+        <TechNoticeBanner />
         <div className="page-enter">{children}</div>
         <Suspense fallback={null}><ActionToast /></Suspense>
         <StreakCelebration />

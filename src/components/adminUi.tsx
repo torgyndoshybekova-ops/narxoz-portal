@@ -42,6 +42,7 @@ export const ROLE_TONE = (t: TFn): Record<string, { label: string; bg: string; f
   nurse: { label: t('role.nurse'), bg: 'var(--tint-red)', fg: '#B91C1C' },
   psychologist: { label: t('role.psychologist'), bg: 'var(--tint-blue)', fg: '#0E7490' },
   social_ped: { label: t('role.social_ped'), bg: 'var(--tint-green)', fg: '#15803D' },
+  tech: { label: t('role.tech'), bg: 'var(--tint-blue)', fg: '#2563EB' },
 })
 
 export function PageIntro({

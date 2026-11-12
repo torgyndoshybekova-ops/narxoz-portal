@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import AppShell from '@/components/AppShell'
 import { getI18n } from '@/lib/i18n/server'
-import { HeartPulse, Siren, Brain, HandHeart, ChevronRight } from 'lucide-react'
+import { HeartPulse, Siren, Brain, HandHeart, ChevronRight, Wrench } from 'lucide-react'
 import CertUpload from './CertUpload'
 import { fmtDate, surface, type Benefit, type Cert, type SupportKind } from '@/lib/health'
 
@@ -55,6 +55,13 @@ export default async function HealthPage() {
             <Link href="/help" className={card} style={{ ...surface, borderColor: '#FCA5A5' }}>
               <Siren size={20} className="shrink-0 text-red-600" />
               <span className="flex-1 text-sm font-medium">{t('hl.h_help_card')}</span>
+              <ChevronRight size={16} className="text-gray-400" />
+            </Link>
+          )}
+          {!isParent && profile.is_group_monitor && (
+            <Link href="/tech/call" className={card} style={{ ...surface, borderColor: '#93C5FD' }}>
+              <Wrench size={20} className="shrink-0" style={{ color: '#2563EB' }} />
+              <span className="flex-1 text-sm font-medium">{t('tc.h_card')}</span>
               <ChevronRight size={16} className="text-gray-400" />
             </Link>
           )}

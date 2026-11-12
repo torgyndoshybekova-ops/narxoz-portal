@@ -7,10 +7,10 @@ import LogoButton from './LogoButton'
 import Avatar from './Avatar'
 import NotificationBell from './NotificationBell'
 import SidebarBackground from './SidebarBackground'
-import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School, HeartHandshake, IdCard, Inbox, ShieldCheck, Trophy, LifeBuoy, NotebookPen, UtensilsCrossed, ChefHat, ShoppingBag, ListChecks, BookText, Megaphone, Siren, HeartPulse, FileHeart, Brain, HandHeart, Activity } from 'lucide-react'
+import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School, HeartHandshake, IdCard, Inbox, ShieldCheck, Trophy, LifeBuoy, NotebookPen, UtensilsCrossed, ChefHat, ShoppingBag, ListChecks, BookText, Megaphone, Siren, HeartPulse, FileHeart, Brain, HandHeart, Activity, Wrench, Building2 } from 'lucide-react'
 import FeedbackButton from '@/components/FeedbackButton'
 
-type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar' | 'canteen' | 'smm' | 'nurse' | 'psychologist' | 'social_ped'
+type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar' | 'canteen' | 'smm' | 'nurse' | 'psychologist' | 'social_ped' | 'tech'
 
 const baseNavItems = [
   { href: '/dashboard', label: 'nav.dashboard', icon: LayoutDashboard },
@@ -101,6 +101,15 @@ const psychNavItems = [
   { href: '/contacts', label: 'nav.contacts', icon: Users },
   { href: '/messages', label: 'nav.messages', icon: MessageSquare },
 ]
+// IT-техник: заявки, кабинеты и техника, объявления о сбоях, сводка
+const techNavItems = [
+  { href: '/tech', label: 'nav.tech', icon: Wrench },
+  { href: '/tech/rooms', label: 'nav.tech_rooms', icon: Building2 },
+  { href: '/tech/notices', label: 'nav.tech_notices', icon: Megaphone },
+  { href: '/tech/summary', label: 'nav.tech_summary', icon: BarChart3 },
+  { href: '/contacts', label: 'nav.contacts', icon: Users },
+  { href: '/messages', label: 'nav.messages', icon: MessageSquare },
+]
 const socialNavItems = [
   { href: '/social', label: 'nav.social', icon: HandHeart },
   { href: '/contacts', label: 'nav.contacts', icon: Users },
@@ -154,6 +163,7 @@ export default function Sidebar({
     role === 'nurse' ? [...nurseNavItems] :
     role === 'psychologist' ? [...psychNavItems] :
     role === 'social_ped' ? [...socialNavItems] :
+    role === 'tech' ? [...techNavItems] :
     [...baseNavItems]
 
   if (role === 'teacher') {
@@ -166,6 +176,8 @@ export default function Sidebar({
     navItems.splice(at < 0 ? navItems.length : at, 0, { href: '/health', label: 'nav.health', icon: HeartPulse })
   }
   if (role === 'teacher') navItems.splice(3, 0, { href: '/help', label: 'nav.help', icon: Siren })
+  if (role === 'teacher') navItems.splice(4, 0, { href: '/tech/call', label: 'nav.tech_call', icon: Wrench })
+  if (role === 'director' || role === 'deputy') navItems.push({ href: '/tech/summary', label: 'nav.tech_summary', icon: Wrench })
   if (role === 'director' || role === 'deputy' || role === 'educator' || role === 'admin') {
     navItems.push({ href: '/health/summary', label: 'nav.health_summary', icon: Activity })
   }
@@ -179,6 +191,7 @@ export default function Sidebar({
     navItems.push({ href: '/admin', label: 'nav.admin', icon: Settings })
     navItems.push({ href: '/guard/keys', label: 'nav.keys', icon: Key })
     navItems.push({ href: '/nurse/calls', label: 'nav.nurse_calls', icon: Siren })
+    navItems.push({ href: '/tech', label: 'nav.tech', icon: Wrench })
   }
 
   const activeHref = navItems

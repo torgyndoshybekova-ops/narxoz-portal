@@ -12,7 +12,7 @@ export default function GlobalError({
 }) {
   const { t } = useI18n()
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 px-4 text-center">
       <h1 className="text-2xl font-semibold">{t('err.title')}</h1>
       <p className="max-w-md text-sm opacity-70">
         {t('err.text')}
