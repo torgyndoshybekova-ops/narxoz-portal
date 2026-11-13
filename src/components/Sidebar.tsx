@@ -7,7 +7,7 @@ import LogoButton from './LogoButton'
 import Avatar from './Avatar'
 import NotificationBell from './NotificationBell'
 import SidebarBackground from './SidebarBackground'
-import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School, HeartHandshake, IdCard, Inbox, ShieldCheck, Trophy, LifeBuoy, NotebookPen, UtensilsCrossed, ChefHat, ShoppingBag, ListChecks, BookText, Megaphone, Siren, HeartPulse, FileHeart, Brain, HandHeart, Activity, Wrench, Building2, ShieldAlert, NotebookTabs } from 'lucide-react'
+import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School, HeartHandshake, IdCard, Inbox, ShieldCheck, Trophy, LifeBuoy, NotebookPen, UtensilsCrossed, ChefHat, ShoppingBag, ListChecks, BookText, Megaphone, Siren, HeartPulse, FileHeart, Brain, HandHeart, Activity, Wrench, Building2, ShieldAlert, NotebookTabs, Briefcase, BadgeCheck } from 'lucide-react'
 import FeedbackButton from '@/components/FeedbackButton'
 
 type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar' | 'canteen' | 'smm' | 'nurse' | 'psychologist' | 'social_ped' | 'tech'
@@ -21,6 +21,8 @@ const baseNavItems = [
   { href: '/grades/vsk', label: 'nav.vsk', icon: ListChecks },
   { href: '/grades/finals', label: 'nav.finals', icon: Award },
   { href: '/grades/record', label: 'nav.record', icon: NotebookTabs },
+  { href: '/practice', label: 'nav.practice', icon: Briefcase },
+  { href: '/portfolio', label: 'nav.portfolio', icon: BadgeCheck },
   { href: '/grades/history', label: 'nav.history', icon: HistoryIcon },
   { href: '/praises', label: 'nav.praises', icon: Sparkles },
   { href: '/events', label: 'nav.events', icon: PartyPopper },
@@ -36,6 +38,8 @@ const baseNavItems = [
 const parentNavItems = [
   { href: '/child', label: 'nav.child', icon: HeartHandshake },
   { href: '/grades/record', label: 'nav.record', icon: NotebookTabs },
+  { href: '/practice', label: 'nav.practice', icon: Briefcase },
+  { href: '/portfolio', label: 'nav.portfolio', icon: BadgeCheck },
   { href: '/schedule', label: 'nav.schedule', icon: CalendarDays },
   { href: '/events', label: 'nav.events', icon: PartyPopper },
   { href: '/contacts', label: 'nav.contacts', icon: Users },
@@ -53,6 +57,7 @@ const directorNavItems = [
   { href: '/director', label: 'nav.director', icon: BarChart3 },
   { href: '/deputy/control', label: 'nav.control', icon: ShieldCheck },
   { href: '/grades/record', label: 'nav.record', icon: NotebookTabs },
+  { href: '/portfolio', label: 'nav.portfolio', icon: BadgeCheck },
   { href: '/educator/activity', label: 'nav.edu_activity', icon: Trophy },
   { href: '/events', label: 'nav.events', icon: PartyPopper },
   { href: '/contacts', label: 'nav.contacts', icon: Users },
@@ -69,6 +74,8 @@ const deputyNavItems = [
   { href: '/grades/vsk', label: 'nav.vsk', icon: ListChecks },
   { href: '/grades/finals', label: 'nav.finals', icon: Award },
   { href: '/grades/record', label: 'nav.record', icon: NotebookTabs },
+  { href: '/practice', label: 'nav.practice', icon: Briefcase },
+  { href: '/portfolio', label: 'nav.portfolio', icon: BadgeCheck },
   { href: '/coursework', label: 'nav.coursework', icon: BookText },
   { href: '/events', label: 'nav.events', icon: PartyPopper },
   { href: '/contacts', label: 'nav.contacts', icon: Users },
@@ -78,6 +85,7 @@ const deputyNavItems = [
 const educatorNavItems = [
   { href: '/director', label: 'nav.director', icon: BarChart3 },
   { href: '/educator/activity', label: 'nav.edu_activity', icon: Trophy },
+  { href: '/portfolio', label: 'nav.portfolio', icon: BadgeCheck },
   { href: '/educator/cases', label: 'nav.edu_cases', icon: LifeBuoy },
   { href: '/educator/curator', label: 'nav.edu_curator', icon: NotebookPen },
   { href: '/events', label: 'nav.events', icon: PartyPopper },

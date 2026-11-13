@@ -113,7 +113,13 @@ with checks(n, name, ok) as (values
   (41, '2FA на весь API: проверка перед каждым запросом, добровольная 2FA (20261113000007)',
      exists(select 1 from pg_proc where proname='api_gate')
      and exists(select 1 from pg_db_role_setting s join pg_roles r on r.oid = s.setrole
-                where r.rolname = 'authenticator' and array_to_string(s.setconfig, ',') like '%db_pre_request=public.api_gate%'))
+                where r.rolname = 'authenticator' and array_to_string(s.setconfig, ',') like '%db_pre_request=public.api_gate%')),
+  (42, 'Портфолио выпускника: достижения и сводка (20261113000008)',
+     to_regclass('public.portfolio_items') is not null
+     and exists(select 1 from pg_proc where proname='portfolio_summary')),
+  (43, 'Дневник практики: план, записи, итог (20261113000009)',
+     to_regclass('public.practices') is not null and to_regclass('public.practice_entries') is not null
+     and exists(select 1 from pg_proc where proname='practice_can_manage'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;
