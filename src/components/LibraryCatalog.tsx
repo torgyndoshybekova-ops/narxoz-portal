@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { safeHttpUrl } from '@/lib/safePath'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Search, Plus, X, FileText, Camera, Lock, BookOpenCheck, Clock3, Hourglass, SearchX } from 'lucide-react'
@@ -144,8 +145,8 @@ export default function LibraryCatalog({ books, myLoans, requestAction, cancelAc
                       <span className={book.available === 0 ? 'text-red-600' : low ? 'text-amber-600' : 'text-emerald-600'}>
                         {book.available === 0 ? t('lib.none_free') : t('lib.avail', { a: book.available, b: book.total_copies })}
                       </span>
-                      {book.pdf_url && (
-                        <a href={book.pdf_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-blue-600 hover:underline">
+                      {safeHttpUrl(book.pdf_url) && (
+                        <a href={safeHttpUrl(book.pdf_url)!} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-blue-600 hover:underline">
                           <FileText size={12} /> PDF
                         </a>
                       )}

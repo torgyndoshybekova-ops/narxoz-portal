@@ -23,8 +23,10 @@ export async function POST(request: Request) {
   } catch {
     return fail(t('lg.busy'), 503)
   }
-  // считаются только неудачные попытки (неверный код): группа за одним Wi-Fi регистрируется спокойно
-  if (ip && st.ip_count >= 15) return fail(t('regapi.many'), 429)
+  // считаются только неудачные попытки (неверный код): группа за одним Wi-Fi регистрируется спокойно.
+  // Если адрес неизвестен (lan.sh без Caddy), все попытки попадают в одну общую «корзину» с запасом побольше —
+  // перебор кодов приглашения всё равно ограничен.
+  if (st.ip_count >= (ip ? 15 : 40)) return fail(t('regapi.many'), 429)
   let body: Record<string, unknown>
   try {
     body = await request.json()
@@ -39,7 +41,7 @@ export async function POST(request: Request) {
 
   if (!email || !password || !fullName || !inviteCode) return fail(t('regapi.fill'))
   // невидимая проверка «не бот» — до проверки кода приглашения
-  if (!verifyHuman(body.human as HumanProof).ok || (await botIdBlocked())) return fail(t('lg.bot'), 403)
+  if (!(await verifyHuman(body.human as HumanProof)).ok || (await botIdBlocked())) return fail(t('lg.bot'), 403)
   if (!EMAIL_RE.test(email)) return fail(t('regapi.email'))
   if (password.length < MIN_PASSWORD_LENGTH) {
     return fail(t('regapi.pass', { n: MIN_PASSWORD_LENGTH }))
@@ -87,8 +89,11 @@ export async function POST(request: Request) {
   if (createError || !userData.user) {
     // Откат: освобождаем код
     await supabase.from('invite_codes').update({ used_at: null }).eq('id', invite.id)
-    const exists = /already|registered|exists/i.test(createError?.message || '')
-    return fail(exists ? t('regapi.exists') : t('regapi.create'), exists ? 409 : 400)
+    // Занята ли почта, не сообщаем (иначе с одним кодом можно проверять чужие адреса) — общий ответ,
+    // и такая попытка считается неудачной (лимит выше).
+    await logAttempt('register', 'ip', ip, false)
+    if (!/already|registered|exists/i.test(createError?.message || '')) console.error('[register]', createError?.message)
+    return fail(t('regapi.create_or_exists'))
   }
 
   // Подстраховка: Supabase записывает app_metadata уже после создания строки, поэтому

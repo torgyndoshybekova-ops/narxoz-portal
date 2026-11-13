@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient as createAnon } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { clientIp, emailKey, loginBegin, loginFinish, logAttempt, LOGIN_MAX } from '@/lib/authGuard'
 
 const MIN = 8
@@ -16,6 +17,14 @@ export async function POST(request: Request) {
   const current = typeof body.current === 'string' ? body.current.slice(0, 200) : ''
   const next = typeof body.next === 'string' ? body.next.slice(0, 200) : ''
   if (!current || next.length < MIN) return NextResponse.json({ error: 'bad' }, { status: 400 })
+
+  // у кого включена 2FA — нужен свежий код (не старше 5 минут): украденная открытая сессия
+  // плюс подсмотренный пароль ещё не дают сменить пароль
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+  if (aal?.nextLevel === 'aal2') {
+    const { error: stepUp } = await supabase.rpc('require_recent_mfa')
+    if (stepUp) return NextResponse.json({ error: 'step_up' }, { status: 403 })
+  }
 
   const ip = clientIp(request)
   const key = emailKey(user.email)
@@ -42,7 +51,9 @@ export async function POST(request: Request) {
   if (id !== null) await loginFinish(id, true)
   else await logAttempt('login', key, ip, true)
 
-  const { error } = await supabase.auth.updateUser({ password: next })
+  // меняем сервисным ключом: текущий пароль и код уже проверены выше. Так смена работает и при
+  // включённом в Supabase «Secure password change», который закрывает смену пароля напрямую из браузера.
+  const { error } = await createAdminClient().auth.admin.updateUserById(user.id, { password: next })
   if (error) return NextResponse.json({ error: 'update', message: error.message }, { status: 400 })
   // пароль сменили — выходим на всех остальных устройствах (текущая сессия остаётся)
   await supabase.auth.signOut({ scope: 'others' }).catch(() => {})

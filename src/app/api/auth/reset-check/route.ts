@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   }
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: 'bad' }, { status: 400 })
   // невидимая проверка «не бот»: боты не засыпают почту письмами
-  if (!verifyHuman(human).ok || (await botIdBlocked())) return NextResponse.json({ error: 'bot' }, { status: 403 })
+  if (!(await verifyHuman(human)).ok || (await botIdBlocked())) return NextResponse.json({ error: 'bot' }, { status: 403 })
   const ip = clientIp(request)
   const key = emailKey(email)
   // проверка лимита и запись попытки — одной операцией в базе (параллельные запросы не проскочат)
@@ -36,8 +36,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'rate' }, { status: 429 })
   }
 
-  // адрес страницы смены пароля — того сайта, с которого пришёл запрос (Supabase сверяет его со своим списком)
-  const origin = request.headers.get('origin') || new URL(request.url).origin
+  // адрес страницы смены пароля: заголовку Origin верим, только если это наш же сайт
+  // (адрес запроса или NEXT_PUBLIC_SITE_URL); Supabase дополнительно сверяет его со списком Redirect URLs
+  const own = new URL(request.url).origin
+  const site = (() => { try { return process.env.NEXT_PUBLIC_SITE_URL ? new URL(process.env.NEXT_PUBLIC_SITE_URL).origin : null } catch { return null } })()
+  const sent = request.headers.get('origin')
+  const origin = sent && (sent === own || sent === site) ? sent : site || own
   const anon = createAnon(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     auth: { persistSession: false, autoRefreshToken: false },
   })

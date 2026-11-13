@@ -151,8 +151,14 @@ ${note ? `Пожелание преподавателя: ${note}\n` : ''}Вер�
       .update({ steps, mistakes, score, done, updated_at: new Date().toISOString(), ...(done ? { finished_at: new Date().toISOString() } : {}) })
       .eq('id', l.id)
       .is('done', false)
+      .eq('current', l.current)
+      .eq('updated_at', l.updated_at) // параллельные ответы: засчитывается только первый
       .select('*')
-      .single()
+      .maybeSingle()
+    if (!data) {
+      const { data: fresh } = await admin.from('ai_lessons').select('*').eq('id', l.id).single()
+      return Response.json({ lesson: publicLesson((fresh ?? l) as LessonRow) })
+    }
     // урок по заданию пройден — сообщаем преподавателю
     if (done && l.assignment_id) {
       const [{ data: a }, { data: me }] = await Promise.all([
@@ -174,7 +180,7 @@ ${note ? `Пожелание преподавателя: ${note}\n` : ''}Вер�
   if (action === 'next') {
     if (l.done || !cur || cur.picked === null || l.current >= l.plan.length - 1) return Response.json({ lesson: publicLesson(l) })
     if (l.steps.length > l.current + 1) {
-      const { data } = await admin.from('ai_lessons').update({ current: l.current + 1, updated_at: new Date().toISOString() }).eq('id', l.id).select('*').single()
+      const { data } = await admin.from('ai_lessons').update({ current: l.current + 1, updated_at: new Date().toISOString() }).eq('id', l.id).eq('current', l.current).select('*').maybeSingle()
       return Response.json({ lesson: publicLesson((data ?? l) as LessonRow) })
     }
     if (!aiConfigured()) return Response.json({ error: 'no_key' }, { status: 503 })
@@ -209,8 +215,15 @@ ${note ? `Пожелание преподавателя: ${note}\n` : ''}Вер�
     try {
       const step = await genStep(lang, l, l.current, true, null)
       const steps = l.steps.map((s, i) => (i === l.current ? step : s))
-      const { data } = await admin.from('ai_lessons').update({ steps, updated_at: new Date().toISOString() }).eq('id', l.id).select('*').single()
-      return Response.json({ lesson: publicLesson((data ?? l) as LessonRow) })
+      // как у answer/next: перезаписываем, только если урок всё ещё на этом шаге и вопрос без ответа
+      const { data } = await admin.from('ai_lessons').update({ steps, updated_at: new Date().toISOString() })
+        .eq('id', l.id).eq('current', l.current).eq('updated_at', l.updated_at)
+        .select('*').maybeSingle()
+      if (!data) {
+        const { data: fresh } = await admin.from('ai_lessons').select('*').eq('id', l.id).single()
+        return Response.json({ lesson: publicLesson((fresh ?? l) as LessonRow) })
+      }
+      return Response.json({ lesson: publicLesson(data as LessonRow) })
     } catch (e) {
       return fail(e)
     }

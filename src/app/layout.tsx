@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import "./globals.css";
 import FloatingTools from "@/components/FloatingTools";
 import OfflineGuard from "@/components/OfflineGuard";
@@ -31,6 +31,8 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const cookieStore = await cookies();
+  // nonce из proxy.ts — без него строгий CSP не даст выполнить встроенный скрипт ниже
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   const theme = cookieStore.get("theme")?.value === "dark" ? "dark" : "light";
   const lang = await getLang();
 
@@ -56,7 +58,7 @@ export default async function RootLayout({
       </head>
       <body className="font-sans antialiased">
         {/* после перезагрузки — сразу вверх страницы: Safari возвращал старую прокрутку, и страница «уезжала» вниз */}
-        <script dangerouslySetInnerHTML={{ __html: "try{if('scrollRestoration' in history)history.scrollRestoration='manual'}catch(e){};try{if(localStorage.getItem('portal-anim')==='off')document.documentElement.dataset.anim='off'}catch(e){};try{var d=document.documentElement,ls=localStorage,ss=sessionStorage,day=new Date(Date.now()+18e6).toISOString().slice(0,10),md=day.slice(5),occ=(md>='12-25'||md<='01-02')?'newyear':(md>='03-21'&&md<='03-23')?'nauryz':md==='09-01'?'sept1':md==='12-16'?'indep':'',h=(new Date().getUTCHours()+5)%24,tod=h<5?'night':h<12?'morning':h<18?'day':'evening',k='',v=['push','dodge','slam'][Math.floor(Math.random()*3)],g=occ||tod,o='';if(d.dataset.anim==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches){}else if(ss.getItem('nx-splash-next')){k='short'}else if(!ls.getItem('nx-splash-seen')){k='full';v='push';g='welcome';o=occ}else if(occ&&ls.getItem('nx-splash-occ')!==occ+day.slice(0,4)){k='full';o=occ}else if(ls.getItem('nx-splash-day')!==day){k='short'}ss.removeItem('nx-splash-next');if(k){d.dataset.splash='play';d.dataset.splashKind=k;d.dataset.splashVar=v;d.dataset.splashGreet=g;if(o)d.dataset.splashOcc=o;ls.setItem('nx-splash-seen','1');ls.setItem('nx-splash-day',day);if(o)ls.setItem('nx-splash-occ',o+day.slice(0,4))}else d.dataset.splash='skip'}catch(e){document.documentElement.dataset.splash='skip'};window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__pwa=e})" }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: "try{if('scrollRestoration' in history)history.scrollRestoration='manual'}catch(e){};try{if(localStorage.getItem('portal-anim')==='off')document.documentElement.dataset.anim='off'}catch(e){};try{var d=document.documentElement,ls=localStorage,ss=sessionStorage,day=new Date(Date.now()+18e6).toISOString().slice(0,10),md=day.slice(5),occ=(md>='12-25'||md<='01-02')?'newyear':(md>='03-21'&&md<='03-23')?'nauryz':md==='09-01'?'sept1':md==='12-16'?'indep':'',h=(new Date().getUTCHours()+5)%24,tod=h<5?'night':h<12?'morning':h<18?'day':'evening',k='',v=['push','dodge','slam'][Math.floor(Math.random()*3)],g=occ||tod,o='';if(d.dataset.anim==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches){}else if(ss.getItem('nx-splash-next')){k='short'}else if(!ls.getItem('nx-splash-seen')){k='full';v='push';g='welcome';o=occ}else if(occ&&ls.getItem('nx-splash-occ')!==occ+day.slice(0,4)){k='full';o=occ}else if(ls.getItem('nx-splash-day')!==day){k='short'}ss.removeItem('nx-splash-next');if(k){d.dataset.splash='play';d.dataset.splashKind=k;d.dataset.splashVar=v;d.dataset.splashGreet=g;if(o)d.dataset.splashOcc=o;ls.setItem('nx-splash-seen','1');ls.setItem('nx-splash-day',day);if(o)ls.setItem('nx-splash-occ',o+day.slice(0,4))}else d.dataset.splash='skip'}catch(e){document.documentElement.dataset.splash='skip'};window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__pwa=e})" }} />
         <LangProvider lang={lang}>
           {/* заставка NC: когда и какую показать, решил скрипт выше (первый заход, раз в день, праздник) */}
           <SplashIntro />

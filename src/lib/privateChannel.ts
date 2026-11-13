@@ -5,9 +5,9 @@ import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js'
 type Cfg = { broadcast?: { self?: boolean }; presence?: { key?: string } }
 
 // Закрытый канал Realtime (пускают только по правилам в realtime.messages, миграция 000014).
-// Если база ответила «нет прав» — значит, правила в этой базе ещё не применены (например, локальная
-// база без `supabase migration up`). Тогда переходим на открытый канал, чтобы «в сети» и «печатает»
-// не пропадали совсем, и пишем подсказку в консоль. Сетевые сбои на открытый канал не переводят.
+// На открытый канал не переходим никогда: иначе «в сети» и «печатает» мог бы слушать посторонний.
+// Если база ответила «нет прав» — правила в этой базе не применены (`supabase migration up`):
+// пишем подсказку в консоль, а «в сети»/«печатает» просто не работают, пока миграцию не применят.
 export function privateChannel(
   supabase: SupabaseClient,
   topic: string,
@@ -16,24 +16,19 @@ export function privateChannel(
   onReady?: (ch: RealtimeChannel) => void,
 ) {
   let ch: RealtimeChannel
-  let fell = false
   let closed = false
-  const open = (isPrivate: boolean) => {
-    const c = bind(supabase.channel(topic, { config: { ...config, private: isPrivate } }))
+  const open = () => {
+    const c = bind(supabase.channel(topic, { config: { ...config, private: true } }))
     ch = c
     c.subscribe((status, err) => {
       if (closed || c !== ch) return
       if (status === 'SUBSCRIBED') onReady?.(c)
-      else if (status === 'CHANNEL_ERROR' && isPrivate && !fell && /unauthori|permission|denied/i.test(err?.message || '')) {
-        fell = true
-        console.warn(`[realtime] нет правил для закрытого канала «${topic}» — примените миграцию 000014. Пока работает открытый канал.`)
-        void supabase.removeChannel(c).then(() => {
-          if (!closed) open(false)
-        })
+      else if (status === 'CHANNEL_ERROR' && /unauthori|permission|denied/i.test(err?.message || '')) {
+        console.warn(`[realtime] нет доступа к закрытому каналу «${topic}» — примените миграцию 000014 (supabase migration up).`)
       }
     })
   }
-  open(true)
+  open()
   return {
     get: () => ch,
     remove: () => {

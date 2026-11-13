@@ -10,10 +10,14 @@ import { useI18n } from '@/lib/i18n/client'
 import { notifyError } from '@/lib/notify'
 import { Modal } from '@/components/chat/ChatExtras'
 
-export default function StepUpForm({ action, skipIf, className, style, children }: {
+export default function StepUpForm({ action, skipIf, skipWithoutFactor, validate, className, style, children }: {
   action: (fd: FormData) => void | Promise<void>
   // не спрашивать код, если поле формы имеет одно из этих значений (например, роль «студент»)
   skipIf?: { field: string; values: string[] }
+  // у пользователя нет 2FA (например, студент) — отправлять без кода (сервер проверит сам)
+  skipWithoutFactor?: boolean
+  // проверка полей до запроса кода: false — форму не отправляем
+  validate?: () => boolean
   className?: string
   style?: React.CSSProperties
   children: React.ReactNode
@@ -40,7 +44,7 @@ export default function StepUpForm({ action, skipIf, className, style, children 
     if (totp && Date.now() / 1000 - totp.timestamp < 240) return go()
     const { data: f } = await sb.auth.mfa.listFactors()
     const verified = (f?.totp ?? []).find((x) => x.status === 'verified')
-    if (!verified) return notifyError(t('su.no_factor'))
+    if (!verified) return skipWithoutFactor ? go() : notifyError(t('su.no_factor'))
     setCode('')
     setErr(null)
     setFactorId(verified.id)
@@ -50,6 +54,10 @@ export default function StepUpForm({ action, skipIf, className, style, children 
     if (pass.current) {
       pass.current = false
       return // подтверждено — пусть форма уходит на сервер
+    }
+    if (validate && !validate()) {
+      e.preventDefault()
+      return
     }
     if (skipIf) {
       const v = String(new FormData(e.currentTarget).get(skipIf.field) ?? '')

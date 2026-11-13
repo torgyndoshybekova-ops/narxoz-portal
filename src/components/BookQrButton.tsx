@@ -35,9 +35,11 @@ export default function BookQrButton({ bookId, title, author }: { bookId: string
     const esc = (v: string) => v.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string)
     w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(title)}</title>
       <style>body{font-family:system-ui,sans-serif;text-align:center;margin:24px}svg{width:240px;height:240px}h1{font-size:16px;margin:8px 0 2px}p{font-size:12px;color:#555;margin:0}</style>
-      ${svg}<h1>${esc(title)}</h1><p>${esc(author || '')}</p><p style="margin-top:6px;font-size:10px;color:#999">Narxoz Library</p>
-      <script>window.onload=()=>{window.print()}</script>`)
+      ${svg}<h1>${esc(title)}</h1><p>${esc(author || '')}</p><p style="margin-top:6px;font-size:10px;color:#999">Narxoz Library</p>`)
     w.document.close()
+    // печать вызываем отсюда: встроенный <script> в новом окне строгий CSP не выполнит
+    w.focus()
+    setTimeout(() => w.print(), 150)
   }
 
   return (

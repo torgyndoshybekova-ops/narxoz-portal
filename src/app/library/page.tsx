@@ -1,5 +1,6 @@
 import { requireActionRole } from '@/lib/actionRole'
 import { done, failed } from '@/lib/feedback'
+import { safeHttpUrl } from '@/lib/safePath'
 import { redirect } from 'next/navigation'
 import { nowMs } from '@/lib/now'
 import { revalidatePath } from 'next/cache'
@@ -438,7 +439,7 @@ export default async function LibraryPage() {
                         <span>{b.author || t('ev.69')}</span>
                         <span className="lib-tag" style={{ fontSize: 10 }}>{CATEGORY_LABEL[b.category] ? t(CATEGORY_LABEL[b.category]) : b.category}</span>
                         {b.isbn && <span className="inline-flex items-center gap-0.5"><Hash size={11} />{b.isbn}</span>}
-                        {b.pdf_url && <a href={b.pdf_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-bold text-blue-600 hover:underline"><FileText size={11} /> PDF</a>}
+                        {safeHttpUrl(b.pdf_url) && <a href={safeHttpUrl(b.pdf_url)!} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-bold text-blue-600 hover:underline"><FileText size={11} /> PDF</a>}
                       </div>
                     </div>
                   </div>

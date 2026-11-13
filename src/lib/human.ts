@@ -1,4 +1,5 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 // Невидимая защита от ботов на входе, регистрации и восстановлении пароля — без капчи.
 // Три проверки, человек ничего не замечает:
@@ -12,23 +13,39 @@ export const HUMAN_BITS = 14 // ≈16 тыс. попыток в среднем �
 const MIN_MS = 1200 // быстрее человек форму не заполнит
 const TTL_MS = 15 * 60_000 // задачка действует 15 минут
 
-// секрет подписи: отдельная переменная или производная от серверного ключа (в браузер не попадает)
-const SECRET = process.env.HUMAN_SECRET || createHash('sha256').update('narxoz-human:' + (process.env.SUPABASE_SERVICE_ROLE_KEY || 'dev')).digest('hex')
-const sign = (s: string) => createHmac('sha256', SECRET).update(s).digest('hex')
+// секрет подписи: отдельная переменная или производная от серверного ключа (в браузер не попадает).
+// Без них в продакшене не работаем: известный всем запасной секрет позволил бы подделывать задачки.
+let secret: string | null = null
+function getSecret() {
+  if (secret) return secret
+  const base = process.env.HUMAN_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!base && process.env.NODE_ENV === 'production') throw new Error('HUMAN_SECRET или SUPABASE_SERVICE_ROLE_KEY не задан')
+  secret = process.env.HUMAN_SECRET || createHash('sha256').update('narxoz-human:' + (base || 'dev-only')).digest('hex')
+  return secret
+}
+const sign = (s: string) => createHmac('sha256', getSecret()).update(s).digest('hex')
 
 export function issueChallenge() {
   const payload = `${randomBytes(12).toString('hex')}.${Date.now()}.${HUMAN_BITS}`
   return { token: `${payload}.${sign(payload)}`, bits: HUMAN_BITS }
 }
 
-// одна задачка — одна отправка (в пределах копии сервера; базу лимитов это не заменяет)
+// одна задачка — одна отправка. Быстрая проверка в памяти + общая таблица в базе (human_used),
+// чтобы решённую задачку нельзя было отправить ещё раз на другую копию сервера (Vercel).
 const used = new Map<string, number>()
-function markUsed(salt: string): boolean {
+async function markUsed(salt: string, ts: number): Promise<boolean> {
   const now = Date.now()
   if (used.size > 5000) for (const [k, exp] of used) if (exp < now) used.delete(k)
   if (used.has(salt)) return false
   used.set(salt, now + TTL_MS)
-  return true
+  const { data, error } = await createAdminClient().rpc('human_mark_used', { p_salt: salt, p_expires: new Date(ts + TTL_MS).toISOString() })
+  if (error) {
+    // миграция ещё не применена — остаётся проверка в памяти; любой другой сбой — не пускаем
+    if (/PGRST202|Could not find the function|does not exist/i.test(`${error.code} ${error.message}`)) return true
+    console.error('human_mark_used', error.message)
+    return false
+  }
+  return data === true
 }
 
 function zeroBits(hex: string) {
@@ -44,7 +61,7 @@ function zeroBits(hex: string) {
 export type HumanProof = { token?: unknown; nonce?: unknown; hp?: unknown }
 export type HumanResult = { ok: true } | { ok: false; reason: 'honeypot' | 'missing' | 'signature' | 'expired' | 'too_fast' | 'work' | 'replay' }
 
-export function verifyHuman(p: HumanProof | null | undefined): HumanResult {
+export async function verifyHuman(p: HumanProof | null | undefined): Promise<HumanResult> {
   if (!p || typeof p !== 'object') return { ok: false, reason: 'missing' }
   if (typeof p.hp === 'string' && p.hp.trim() !== '') return { ok: false, reason: 'honeypot' }
   if (typeof p.token !== 'string' || typeof p.nonce !== 'string' || p.nonce.length > 32) return { ok: false, reason: 'missing' }
@@ -59,7 +76,7 @@ export function verifyHuman(p: HumanProof | null | undefined): HumanResult {
   if (age < MIN_MS) return { ok: false, reason: 'too_fast' }
   const hash = createHash('sha256').update(`${salt}:${p.nonce}`).digest('hex')
   if (zeroBits(hash) < Number(bits)) return { ok: false, reason: 'work' }
-  if (!markUsed(salt)) return { ok: false, reason: 'replay' }
+  if (!/^[0-9a-f]{24}$/.test(salt) || !(await markUsed(salt, Number(ts)))) return { ok: false, reason: 'replay' }
   return { ok: true }
 }
 

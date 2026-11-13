@@ -12,3 +12,15 @@ export function safeInternalPath(p: string | null | undefined, fallback = '/dash
     return fallback
   }
 }
+
+// Внешняя ссылка: только http(s). Старые записи в базе могли сохранить «javascript:» или «data:» —
+// такую ссылку не показываем вовсе.
+export function safeHttpUrl(u: string | null | undefined): string | null {
+  if (!u || typeof u !== 'string' || u.length > 4000) return null
+  try {
+    const p = new URL(u)
+    return p.protocol === 'https:' || p.protocol === 'http:' ? p.href : null
+  } catch {
+    return null
+  }
+}

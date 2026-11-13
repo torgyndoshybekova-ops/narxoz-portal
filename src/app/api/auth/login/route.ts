@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   const password = typeof body.password === 'string' ? body.password.slice(0, 200) : ''
   if (!email || !password) return NextResponse.json({ error: 'bad' }, { status: 400 })
   // невидимая проверка «не бот» — до любых обращений к базе и паролю
-  if (!verifyHuman(body.human).ok || (await botIdBlocked())) return NextResponse.json({ error: 'bot' }, { status: 403 })
+  if (!(await verifyHuman(body.human)).ok || (await botIdBlocked())) return NextResponse.json({ error: 'bot' }, { status: 403 })
 
   const ip = clientIp(request)
   const key = emailKey(email)

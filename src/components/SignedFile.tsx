@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { safeHttpUrl } from '@/lib/safePath'
 
 // Вложения чатов лежат в закрытом бакете: по сохранённой ссылке получаем временную подписанную.
 // Старые сообщения хранят «публичный» адрес — путь к файлу извлекаем из него.
@@ -18,7 +19,7 @@ export default function SignedFile({ url, download, children }: { url: string; d
   const path = chatPath(url)
   const key = path ? `${path}|${download ?? ''}` : ''
   const [src, setSrc] = useState<string | null>(() => {
-    if (!path) return url
+    if (!path) return safeHttpUrl(url)
     const hit = cache.get(key)
     return hit && hit.exp > Date.now() ? hit.url : null
   })
@@ -34,6 +35,7 @@ export default function SignedFile({ url, download, children }: { url: string; d
     return () => { alive = false }
   }, [path, key, download, src])
 
+  if (!path && !src) return null
   if (!src) return <div className="mb-2 h-10 w-40 animate-pulse rounded-lg bg-black/10" />
   return <>{children(src)}</>
 }

@@ -7,6 +7,7 @@ import { inputClass, inputStyle, buttonClass, buttonStyle } from '@/components/a
 import { UserRound, KeyRound, Check } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
 import { dbMsg } from '@/lib/dbError'
+import StepUpForm from '@/components/StepUpForm'
 
 export default function AccountSettingsForm({ userId, initialName }: { userId: string; initialName: string }) {
   const { t } = useI18n()
@@ -48,36 +49,42 @@ export default function AccountSettingsForm({ userId, initialName }: { userId: s
     setTimeout(() => setNameSaved(false), 2000)
   }
 
-  async function savePassword(e: React.FormEvent) {
-    e.preventDefault()
+  // проверка полей — до запроса кода 2FA
+  function checkPassword() {
     setPasswordError(null)
     setPasswordSaved(false)
 
     if (!currentPassword) {
       setPasswordError(t('profile.err_pw_current'))
-      return
+      return false
     }
     if (newPassword.length < 8) {
       setPasswordError(t('profile.err_pw_short'))
-      return
+      return false
     }
     if (newPassword !== confirmPassword) {
       setPasswordError(t('profile.err_pw_mismatch'))
-      return
+      return false
     }
 
     if (newPassword === currentPassword) {
       setPasswordError(t('profile.err_pw_same'))
-      return
+      return false
     }
+    return true
+  }
 
+  // у кого включена 2FA, сначала вводит свежий код (StepUpForm), сервер это тоже проверяет
+  async function savePassword() {
+    if (!checkPassword()) return
     setPasswordSaving(true)
     // текущий пароль проверяет сервер — с тем же лимитом попыток, что и при входе
     const res = await fetch('/api/auth/change-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ current: currentPassword, next: newPassword }) }).catch(() => null)
     const data = (await res?.json().catch(() => ({}))) as { error?: string; message?: string } | undefined
     setPasswordSaving(false)
     if (!res || !res.ok) {
-      if (res?.status === 401) setPasswordError(t('profile.err_pw_current_wrong'))
+      if (data?.error === 'step_up') setPasswordError(t('su.need'))
+      else if (res?.status === 401) setPasswordError(t('profile.err_pw_current_wrong'))
       else if (res?.status === 423) setPasswordError(t('lg.locked_pw'))
       else if (res?.status === 503 || res?.status === 429) setPasswordError(t('lg.busy'))
       else setPasswordError(t('profile.err_pw_change') + (data?.message ? dbMsg(data.message, t) : ''))
@@ -112,8 +119,10 @@ export default function AccountSettingsForm({ userId, initialName }: { userId: s
         </button>
       </form>
 
-      <form
-        onSubmit={savePassword}
+      <StepUpForm
+        action={savePassword}
+        validate={checkPassword}
+        skipWithoutFactor
         className="rounded-md border p-5 space-y-3"
         style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
       >
@@ -154,7 +163,7 @@ export default function AccountSettingsForm({ userId, initialName }: { userId: s
           {passwordSaved ? <Check size={14} /> : null}
           {passwordSaving ? t('profile.saving') : passwordSaved ? t('profile.saved') : t('profile.password_change')}
         </button>
-      </form>
+      </StepUpForm>
     </div>
   )
 }

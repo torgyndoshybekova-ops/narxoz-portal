@@ -90,7 +90,11 @@ with checks(n, name, ok) as (values
      and exists(select 1 from pg_proc where proname='alert_update')),
   (35, 'Фильтр имён: мат и служебные имена (20261113000001)',
      exists(select 1 from pg_tables where tablename='banned_words')
-     and exists(select 1 from pg_trigger where tgname='profiles_name_guard'))
+     and exists(select 1 from pg_trigger where tgname='profiles_name_guard')),
+  (36, 'Аудит: регистрация только по коду, задачки «не бот» в базе, ссылки проверены (20261113000002)',
+     exists(select 1 from pg_trigger where tgname='require_invite_role')
+     and exists(select 1 from pg_proc where proname='human_mark_used')
+     and exists(select 1 from pg_constraint where conname='books_pdf_url_http' and convalidated))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;
