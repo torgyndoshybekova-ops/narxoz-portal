@@ -101,11 +101,12 @@ export default async function AiPage({ searchParams }: { searchParams: Promise<{
     <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
       <AiChat
         configured={aiConfigured()}
+        userId={user.id}
         role={profile.role}
         firstName={name.split(/\s+/)[1] || name.split(/\s+/)[0] || ''}
         data={data}
         openAssignment={sp.a ?? null}
-        initialTab={sp.tab === 'assign' ? 'assign' : sp.a ? (profile.role === 'teacher' || profile.role === 'admin' ? 'assign' : 'lesson') : null}
+        initialTab={sp.tab === 'assign' && (profile.role === 'teacher' || profile.role === 'admin') ? 'assign' : sp.a ? (profile.role === 'teacher' || profile.role === 'admin' ? 'assign' : 'lesson') : null}
       />
     </AppShell>
   )

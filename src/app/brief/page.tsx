@@ -102,7 +102,7 @@ export default async function BriefPage() {
     : { data: null }
 
   // ===== Отстающие студенты =====
-  const insights = await teacherInsights(supabase, user.id)
+  const insights = await teacherInsights(supabase, user.id, lang)
 
   // ===== Непрочитанные сообщения =====
   const { data: channels } = await supabase.from('channels').select('id')

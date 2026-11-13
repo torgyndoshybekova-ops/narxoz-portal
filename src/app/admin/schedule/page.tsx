@@ -1,4 +1,4 @@
-import { done } from '@/lib/feedback'
+import { done, applied } from '@/lib/feedback'
 import { adminOnly } from '@/lib/adminOnly'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
@@ -41,7 +41,7 @@ async function deleteLesson(formData: FormData) {
   await requireAdmin(['deputy'])
   const id = formData.get('id') as string
   const supabase = await createClient()
-  await supabase.from('lessons').delete().eq('id', id)
+  applied('/admin/schedule', await supabase.from('lessons').delete().eq('id', id).select('id'))
   revalidatePath('/admin/schedule')
   done('/admin/schedule', 'fb.deleted')
 }

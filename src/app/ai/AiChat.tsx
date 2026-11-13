@@ -27,7 +27,8 @@ type Brief = {
   toGrade: number
   subjects: string[]
 }
-const STORE = 'ai-chat-v1'
+// история чата во вкладке — своя у каждого пользователя (на общем компьютере не увидишь чужую)
+const storeKey = (uid: string) => `ai-chat-v2:${uid}`
 const grad = 'linear-gradient(135deg, var(--color-primary), #8E0C22)'
 const surface = { borderColor: 'var(--color-border)', background: 'var(--color-surface)' }
 
@@ -48,7 +49,9 @@ export default function AiChat({
   data,
   openAssignment,
   initialTab,
+  userId,
 }: {
+  userId: string
   configured: boolean
   role: string
   firstName: string
@@ -72,7 +75,7 @@ export default function AiChat({
 
   useEffect(() => {
     try {
-      const raw = sessionStorage.getItem(STORE)
+      const raw = sessionStorage.getItem(storeKey(userId))
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (raw) setMsgs(JSON.parse(raw))
     } catch {}
@@ -91,14 +94,15 @@ export default function AiChat({
       .then((j) => j && setBrief(j))
       .catch(() => {})
     return () => clearInterval(iv)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- загрузка один раз при открытии; пользователь на странице не меняется
   }, [])
   useEffect(() => {
     if (!loaded.current) return
     try {
-      sessionStorage.setItem(STORE, JSON.stringify(msgs.slice(-30)))
+      sessionStorage.setItem(storeKey(userId), JSON.stringify(msgs.slice(-30)))
     } catch {}
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [msgs])
+  }, [msgs, userId])
 
   const suggestions: Key[] =
     role === 'student' ? ['ai.s_weak', 'ai.s_deadlines', 'ai.s_tomorrow', 'ai.s_explain'] : ['ai.s_t_explain', 'ai.s_t_task', 'ai.s_t_plan']

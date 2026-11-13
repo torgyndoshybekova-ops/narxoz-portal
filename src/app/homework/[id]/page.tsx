@@ -64,6 +64,7 @@ async function gradeSubmission(formData: FormData) {
   const alsoJournal = formData.get('also_journal') === 'on'
   if (!submissionId) return
 
+  if (gradeRaw === '') return // пустое поле — не ноль
   const grade = Math.round(Number(gradeRaw))
   if (!Number.isFinite(grade) || grade < 0 || grade > 100) return
 
@@ -257,6 +258,7 @@ export default async function HomeworkDetailPage({ params }: { params: Promise<{
                         <input
                           type="number"
                           name="grade"
+                          required
                           min={0}
                           max={100}
                           defaultValue={sub.grade ?? ''}

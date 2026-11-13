@@ -1,3 +1,4 @@
+import { publicDbMessage } from '@/lib/dbError'
 import { createClient } from '@/lib/supabase/server'
 import { getI18n } from '@/lib/i18n/server'
 import { logAiError, MAX_OUT, aiReason, aiConfigured, aiText, LANG_NAME } from '@/lib/ai'
@@ -19,7 +20,7 @@ export async function POST(req: Request) {
   const days = [7, 30, 90].includes(Number(b?.days)) ? Number(b.days) : 30
 
   const { error: limitErr } = await supabase.from('ai_requests').insert({ user_id: user.id, kind: 'report' })
-  if (limitErr) return Response.json({ error: 'limit', message: limitErr.message }, { status: 429 })
+  if (limitErr) return Response.json({ error: 'limit', message: publicDbMessage(limitErr.message) }, { status: 429 })
 
   const { data: ov, error } = await supabase.rpc('director_overview', { p_days: days })
   if (error || !ov) return Response.json({ error: 'ai_failed' }, { status: 500 })

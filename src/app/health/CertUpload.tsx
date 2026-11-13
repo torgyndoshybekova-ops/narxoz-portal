@@ -30,7 +30,7 @@ export default function CertUpload({ studentId, isParent, certs }: { studentId: 
   async function send() {
     setErr('')
     const days = (new Date(to).getTime() - new Date(from).getTime()) / 86400000
-    if (!from || !to || days < 0 || days > 30 || from < minFrom || from > today || to > shift(today, 30)) return setErr(t('hl.c_bad_dates'))
+    if (!from || !to || !Number.isFinite(days) || days < 0 || days > 30 || from < minFrom || from > today || to > shift(today, 30)) return setErr(t('hl.c_bad_dates'))
     // HEIC у iPhone иногда приходит без типа — определяем по расширению
     const type = file?.type || (file && /\.heic$/i.test(file.name) ? 'image/heic' : '')
     if (!file || !TYPES[type] || file.size > MAX) return setErr(t('hl.c_bad_file'))
@@ -59,11 +59,24 @@ export default function CertUpload({ studentId, isParent, certs }: { studentId: 
     router.refresh()
   }
 
+  const removing = useRef(false)
   async function remove(c: Cert) {
+    if (removing.current) return // защита от двойного нажатия
+    removing.current = true
+    try {
+      await doRemove(c)
+    } finally {
+      removing.current = false
+    }
+  }
+  async function doRemove(c: Cert) {
     const sb = createClient()
     const { data } = await sb.from('med_certificates').select('storage_path').eq('id', c.id).maybeSingle()
     // сначала файл (пока запись есть — политика хранилища его разрешает), потом запись
-    if (data?.storage_path) await sb.storage.from('medical').remove([data.storage_path])
+    if (data?.storage_path) {
+      const { error: fileErr } = await sb.storage.from('medical').remove([data.storage_path])
+      if (fileErr) return setErr(dbMsg(fileErr.message, t))
+    }
     const { error } = await sb.from('med_certificates').delete().eq('id', c.id)
     if (error) return setErr(dbMsg(error.message, t))
     router.refresh()

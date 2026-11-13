@@ -1,3 +1,4 @@
+import { publicDbMessage } from '@/lib/dbError'
 import { randomInt } from 'node:crypto'
 import { createClient } from '@/lib/supabase/server'
 import { aiRoleAllowed } from '@/lib/aiRoles'
@@ -84,7 +85,7 @@ export async function POST(req: Request) {
 
   const limit = async () => {
     const { error } = await supabase.from('ai_requests').insert({ user_id: user.id, kind: 'lesson' })
-    return error ? Response.json({ error: 'limit', message: error.message }, { status: 429 }) : null
+    return error ? Response.json({ error: 'limit', message: publicDbMessage(error.message) }, { status: 429 }) : null
   }
 
   // ---------- новый урок (свой или по заданию) ----------
@@ -142,7 +143,8 @@ ${note ? `Пожелание преподавателя: ${note}\n` : ''}Вер�
 
   // ---------- ответ на вопрос (без нейросети) ----------
   if (action === 'answer') {
-    const choice = Math.round(Number(b?.choice))
+    // только настоящее число: null/«»/false не превращаются в вариант 0
+    const choice = typeof b?.choice === 'number' ? Math.round(b.choice) : -1
     if (l.done || !cur || cur.picked !== null || !(choice >= 0 && choice < cur.options.length))
       return Response.json({ lesson: publicLesson(l) })
     const ok = choice === cur.correct
@@ -217,7 +219,8 @@ ${note ? `Пожелание преподавателя: ${note}\n` : ''}Вер�
     const lim = await limit()
     if (lim) return lim
     try {
-      const step = await genStep(lang, l, l.current, true, null)
+      const note = l.assignment_id ? (await admin.from('ai_assignments').select('note').eq('id', l.assignment_id).maybeSingle()).data?.note ?? null : null
+      const step = await genStep(lang, l, l.current, true, note)
       const steps = l.steps.map((s, i) => (i === l.current ? step : s))
       // как у answer/next: перезаписываем, только если урок всё ещё на этом шаге и вопрос без ответа
       const { data } = await admin.from('ai_lessons').update({ steps, updated_at: new Date().toISOString() })

@@ -102,7 +102,7 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
       <div className="space-y-2">
         {rows.map((r) => {
           const p = Array.isArray(r.profiles) ? r.profiles[0] : r.profiles
-          const a = ACTION(t)[r.action]
+          const a = ACTION(t)[r.action] ?? { label: r.action, color: '#6b7280' }
           return (
             <div key={r.id} className="rounded-lg border px-4 py-3 text-sm" style={cardStyle}>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">

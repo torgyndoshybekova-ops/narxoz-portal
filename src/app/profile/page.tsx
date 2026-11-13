@@ -1,3 +1,4 @@
+import { requireActionRole } from '@/lib/actionRole'
 import { done, failed } from '@/lib/feedback'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
@@ -26,8 +27,7 @@ import { Languages } from 'lucide-react'
 async function inviteParent() {
   'use server'
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return
+  const user = await requireActionRole(supabase, '/profile', ['student'])
 
   const { error } = await supabase.from('invite_codes').insert({
     code: generateInviteCode(),

@@ -25,14 +25,17 @@ export default async function ChannelPage({
 
   if (!profile) redirect('/login')
 
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) redirect('/messages')
   const { data: channel } = await supabase.from('channels').select('*').eq('id', id).single()
   if (!channel) redirect('/messages')
 
-  const { data: messages } = await supabase
+  const { data: latest } = await supabase
     .from('messages')
     .select('*, profiles(full_name)')
     .eq('channel_id', id)
-    .order('created_at', { ascending: true })
+    .order('created_at', { ascending: false })
+    .limit(300)
+  const messages = (latest ?? []).reverse() // последние 300, от старых к новым
 
   let members: { id: string; full_name: string | null; email: string; role: string; avatar_url: string | null }[] = []
   let admins: string[] = []

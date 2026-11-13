@@ -1,3 +1,4 @@
+import { publicDbMessage } from '@/lib/dbError'
 import { createClient } from '@/lib/supabase/server'
 import { getI18n } from '@/lib/i18n/server'
 import { aiRoleAllowed } from '@/lib/aiRoles'
@@ -44,7 +45,7 @@ export async function POST(req: Request) {
   if (!messages.length || messages[messages.length - 1].role !== 'user') return Response.json({ error: 'bad_request' }, { status: 400 })
 
   const { error: limitErr } = await supabase.from('ai_requests').insert({ user_id: user.id, kind: 'chat' })
-  if (limitErr) return Response.json({ error: 'limit', message: limitErr.message }, { status: 429 })
+  if (limitErr) return Response.json({ error: 'limit', message: publicDbMessage(limitErr.message) }, { status: 429 })
 
   const { lang } = await getI18n()
   const ctx = await buildAiContext(supabase, user.id)

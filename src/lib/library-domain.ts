@@ -156,6 +156,8 @@ export class LibraryService {
 
     addToQueue(titleId: string, reader: Reader): void {
         const queue = this.waitQueues.get(titleId) || [];
+        // один читатель — одно место в очереди
+        if (queue.some((q) => q.reader.id === reader.id)) return;
         queue.push(new QueueItem(reader));
         this.waitQueues.set(titleId, queue);
     }

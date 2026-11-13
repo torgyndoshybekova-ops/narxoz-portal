@@ -31,7 +31,7 @@ export default async function ContactsPage() {
   const realEmail = new Map(((privateRows || []) as { id: string; email: string }[]).map((r) => [r.id, r.email]))
   const people = ((peopleRaw || []) as (Person & Record<string, unknown>)[]).map((p) => ({
     ...p,
-    email: realEmail.get(p.id) ?? (p.email.includes('***@') ? '' : p.email),
+    email: realEmail.get(p.id) ?? (p.email?.includes('***@') ? '' : p.email ?? ''),
   }))
 
   const { data: dmContacts } = await supabase.rpc('get_dm_contacts')

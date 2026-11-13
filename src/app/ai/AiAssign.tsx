@@ -1,4 +1,5 @@
 'use client'
+import { notifyError } from '@/lib/notify'
 
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -76,7 +77,8 @@ export default function AiAssign({ data, openAssignment, onAskChat }: { data: Ai
 
   async function remove(id: string) {
     if (!window.confirm(t('ai.as_del_confirm'))) return
-    await fetch(`/api/ai/assignments?id=${id}`, { method: 'DELETE' })
+    const res = await fetch(`/api/ai/assignments?id=${id}`, { method: 'DELETE' }).catch(() => null)
+    if (!res?.ok) notifyError(t('fb.not_applied'))
     router.refresh()
   }
 
@@ -85,8 +87,11 @@ export default function AiAssign({ data, openAssignment, onAskChat }: { data: Ai
     setViewBusy(r.id)
     try {
       const res = await fetch(`/api/ai/lesson?id=${r.lesson.id}`)
-      const j = await res.json()
-      if (res.ok) setViewing({ name: r.name, lesson: j.lesson })
+      const j = await res.json().catch(() => null)
+      if (res.ok && j?.lesson) setViewing({ name: r.name, lesson: j.lesson })
+      else notifyError(t('fb.error'))
+    } catch {
+      notifyError(t('fb.error'))
     } finally {
       setViewBusy(null)
     }

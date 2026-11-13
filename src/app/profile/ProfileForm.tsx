@@ -35,11 +35,17 @@ export default function ProfileForm({
       setError(t('profile.err_file_big'))
       return
     }
+    // только картинки; расширение берём из типа файла, а не из имени
+    const EXT: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' }
+    if (!EXT[file.type]) {
+      setError(t('profile.err_file_type'))
+      return
+    }
 
     setError(null)
     setUploading(true)
 
-    const ext = file.name.split('.').pop()
+    const ext = EXT[file.type]
     const path = `${userId}/avatar.${ext}`
 
     const { error: uploadError } = await supabase.storage

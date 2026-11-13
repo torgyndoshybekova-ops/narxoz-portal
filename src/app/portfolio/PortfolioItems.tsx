@@ -58,8 +58,6 @@ export default function PortfolioItems({ items, urls, canEdit, canVerify, studen
       const path = `${studentId}/${crypto.randomUUID()}.${ext}`
       const { error } = await supabase.storage.from('portfolio').upload(path, draft.file, { contentType: draft.file.type })
       if (error) { setBusy(false); return fail(error.message) }
-      // старый файл больше не нужен
-      if (file_path) await supabase.storage.from('portfolio').remove([file_path])
       file_path = path
     }
     const row = {
@@ -70,7 +68,13 @@ export default function PortfolioItems({ items, urls, canEdit, canVerify, studen
       ? await supabase.from('portfolio_items').update(row).eq('id', draft.id)
       : await supabase.from('portfolio_items').insert(row)
     setBusy(false)
-    if (error) return fail(error.message)
+    if (error) {
+      // запись не сохранилась — убираем только что загруженный файл, старый остаётся
+      if (draft.file && file_path) await supabase.storage.from('portfolio').remove([file_path])
+      return fail(error.message)
+    }
+    // запись сохранилась — старый файл больше не нужен
+    if (draft.file && draft.file_path && draft.file_path !== file_path) await supabase.storage.from('portfolio').remove([draft.file_path])
     setDraft(null)
     notify(t('pf.save'))
     router.refresh()

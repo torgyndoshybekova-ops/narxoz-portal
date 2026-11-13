@@ -57,12 +57,16 @@ export default function OrdersBoard({ initial }: { initial: BoardOrder[] }) {
   async function set(id: string, status: OrderStatus) {
     setErr('')
     const prev = orders
+    const was = orders.find((x) => x.id === id)?.status
     setOrders((xs) => xs.map((x) => (x.id === id ? { ...x, status } : x)))
     const supabase = createClient()
-    const { error } = await supabase.from('canteen_orders').update({ status }).eq('id', id)
-    if (error) {
+    // условие по прежнему статусу: если студент успел отменить заказ, ничего не перезапишем
+    let q = supabase.from('canteen_orders').update({ status }).eq('id', id)
+    if (was) q = q.eq('status', was)
+    const { data, error } = await q.select('id')
+    if (error || !data?.length) {
       setOrders(prev)
-      setErr(dbMsg(error.message, t))
+      setErr(error ? dbMsg(error.message, t) : t('fb.not_applied'))
     }
   }
 

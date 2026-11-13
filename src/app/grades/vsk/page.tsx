@@ -19,7 +19,9 @@ export default async function VskPage({ searchParams }: { searchParams: Promise<
   const term = currentTerm()
   const year = Number(sp.y) || term.year
   const sem = (sp.sem === '1' || sp.sem === '2' ? Number(sp.sem) : term.sem) as 1 | 2
-  const { data: settings } = await supabase.from('grading_settings').select('w_current, w_srs, w_sros, w_vsk, w_admission, w_exam, pass_min').eq('id', 1).maybeSingle()
+  const { data: settingsRow } = await supabase.from('grading_settings').select('w_current, w_srs, w_sros, w_vsk, w_admission, w_exam, pass_min').eq('id', 1).maybeSingle()
+  // строки настроек может не быть (новая база) — берём значения по умолчанию из миграции
+  const settings: GradingSettings = settingsRow ?? { w_current: 30, w_srs: 20, w_sros: 20, w_vsk: 30, w_admission: 60, w_exam: 40, pass_min: 50 }
   const shell = (children: React.ReactNode) => (
     <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>{children}</AppShell>
   )
@@ -33,7 +35,7 @@ export default async function VskPage({ searchParams }: { searchParams: Promise<
       .map((r) => ({ key: `${r.subject_id}:${r.group_id}`, subject_id: r.subject_id, group_id: r.group_id, subject: one(r.subjects)?.name ?? '?', has_exam: one(r.subjects)?.has_exam ?? true, group: one(r.groups)?.name ?? '?' }))
       .sort((a, b) => a.group.localeCompare(b.group) || a.subject.localeCompare(b.subject))
     const cur = list.find((x) => x.key === sp.ts) ?? list[0]
-    if (!cur) return shell(<TeacherVsk options={[]} current={null} year={year} sem={sem} assessments={[]} scores={[]} report={[]} settings={settings as GradingSettings} canSettings={profile.role !== 'teacher'} />)
+    if (!cur) return shell(<TeacherVsk options={[]} current={null} year={year} sem={sem} assessments={[]} scores={[]} report={[]} settings={settings} canSettings={profile.role !== 'teacher'} />)
     const [{ data: asm }, { data: rep }] = await Promise.all([
       supabase.from('assessments').select(ASM_COLS).eq('subject_id', cur.subject_id).eq('group_id', cur.group_id).eq('academic_year', year).eq('semester', sem).order('vsk').order('kind').order('created_at'),
       supabase.rpc('vsk_report', { p_subject: cur.subject_id, p_group: cur.group_id, p_year: year, p_sem: sem }),
@@ -42,7 +44,7 @@ export default async function VskPage({ searchParams }: { searchParams: Promise<
     const { data: sc } = ids.length ? await supabase.from('assessment_scores').select('assessment_id, student_id, value, team, comment').in('assessment_id', ids) : { data: [] }
     return shell(
       <TeacherVsk options={list} current={cur} year={year} sem={sem} assessments={(asm || []) as Assessment[]} scores={(sc || []) as Score[]}
-        report={(rep || []) as ReportRow[]} settings={settings as GradingSettings} canSettings={profile.role !== 'teacher'} />,
+        report={(rep || []) as ReportRow[]} settings={settings} canSettings={profile.role !== 'teacher'} />,
     )
   }
 
@@ -69,5 +71,5 @@ export default async function VskPage({ searchParams }: { searchParams: Promise<
       works: ((asm || []) as Assessment[]).filter((a) => a.subject_id === r.subject_id).map((a) => ({ ...a, score: ((sc || []) as Score[]).find((s) => s.assessment_id === a.id) ?? null })),
     })).sort((a, b) => a.subject.localeCompare(b.subject))
   }
-  return shell(<StudentVsk subjects={subjects} year={year} sem={sem} settings={settings as GradingSettings} childName={profile.role === 'parent' ? st?.full_name ?? null : null} />)
+  return shell(<StudentVsk subjects={subjects} year={year} sem={sem} settings={settings} childName={profile.role === 'parent' ? st?.full_name ?? null : null} />)
 }

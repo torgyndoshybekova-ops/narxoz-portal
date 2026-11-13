@@ -106,7 +106,8 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
               <div className="mb-6 overflow-hidden rounded-xl border" style={cardStyle}>
                 {subjectIds.map((sid, i) => {
                   const st = bySubject.get(sid)!
-                  const pct = Math.round((st.present / st.total) * 100)
+                  // как на «Оценках» и «Моём ребёнке»: опоздал или по уважительной — тоже не прогул
+                  const pct = Math.round(((st.present + st.late + st.excused) / st.total) * 100)
                   const tone = pct >= 90 ? '#15803D' : pct >= 75 ? '#B45309' : '#C41230'
                   return (
                     <div

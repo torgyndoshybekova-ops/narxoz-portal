@@ -34,7 +34,10 @@ export async function DELETE(req: Request) {
   if (!user) return Response.json({ error: 'unauthorized' }, { status: 401 })
   const id = new URL(req.url).searchParams.get('id')
   if (!id) return Response.json({ error: 'bad_request' }, { status: 400 })
-  const { error } = await supabase.from('ai_assignments').delete().eq('id', id)
+  const { data: me } = await supabase.from('profiles').select('role').eq('id', user.id).single()
+  if (!me || !['teacher', 'admin'].includes(me.role)) return Response.json({ error: 'forbidden' }, { status: 403 })
+  const { data, error } = await supabase.from('ai_assignments').delete().eq('id', id).select('id')
   if (error) return Response.json({ error: 'db', message: publicDbMessage(error.message) }, { status: 400 })
+  if (!data?.length) return Response.json({ error: 'not_found' }, { status: 404 }) // чужое или уже удалено
   return Response.json({ ok: true })
 }

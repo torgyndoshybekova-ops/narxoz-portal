@@ -122,7 +122,10 @@ with checks(n, name, ok) as (values
      and exists(select 1 from pg_proc where proname='practice_can_manage')),
   (44, 'Аудит №4: охрана практики и файлов портфолио (20261113000010)',
      exists(select 1 from pg_trigger where tgname='practices_guard')
-     and exists(select 1 from pg_proc where proname='try_uuid'))
+     and exists(select 1 from pg_proc where proname='try_uuid')),
+  (45, 'Аудит №5: книги, столовая, приглашения родителей (20261113000011)',
+     exists(select 1 from pg_proc where proname='book_taken_counts')
+     and exists(select 1 from pg_trigger where tgname='invite_parent_limit'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;

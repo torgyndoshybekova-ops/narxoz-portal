@@ -84,7 +84,8 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
   const past = events.filter((e) => !upcoming.includes(e)).reverse()
 
   // сводка по мероприятиям (места, очередь, пришли, оценка) — одним запросом
-  const ids = events.map((e) => e.id).slice(0, 200)
+  // самые новые/будущие первыми: при >200 событий без статистики останутся старые, а не предстоящие
+  const ids = [...events].sort((a, b) => b.starts_at.localeCompare(a.starts_at)).map((e) => e.id).slice(0, 200)
   type Stat = { event_id: string; going: number; waitlist: number; checkins: number; rating: number | null; ratings: number }
   const [{ data: statRows }, { data: myGoingRows }, { data: myRatingRows }, { data: mates }] = await Promise.all([
     ids.length ? supabase.rpc('event_stats', { p_ids: ids }) : Promise.resolve({ data: [] }),

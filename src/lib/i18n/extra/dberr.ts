@@ -2,6 +2,11 @@ import type { Rows } from './types'
 
 // Тексты ошибок, которые приходят из триггеров БД (на русском) — показываем на языке интерфейса
 export const dberr = {
+  'reset.err_mfa': ['У вас включена 2FA: войдите с паролем и кодом и смените пароль в профиле. Если пароль забыт — администратор может сбросить 2FA.', 'Сізде 2FA қосулы: құпиясөз бен кодпен кіріп, құпиясөзді профильде ауыстырыңыз. Құпиясөз ұмытылса — әкімші 2FA-ны тастай алады.', 'You have 2FA on: sign in with your password and code and change the password in your profile. If you forgot it, an administrator can reset 2FA.'],
+  'dberr.parent_code': ['Код для родителя уже создан — передайте его или дождитесь, пока он истечёт', 'Ата-анаға арналған код жасалған — соны беріңіз немесе мерзімі біткенін күтіңіз', 'A parent code already exists — share it or wait until it expires'],
+  'dberr.parent_two': ['К студенту уже привязаны два родителя', 'Студентке екі ата-ана тіркелген', 'Two parents are already linked to this student'],
+  'dberr.order_closed': ['Заказ уже закрыт — обновите список', 'Тапсырыс жабылған — тізімді жаңартыңыз', 'The order is already closed — refresh the list'],
+  'profile.err_file_type': ['Нужна картинка: PNG, JPG, WEBP или GIF', 'Сурет керек: PNG, JPG, WEBP немесе GIF', 'An image is needed: PNG, JPG, WEBP or GIF'],
   'dberr.generic': ['Не удалось выполнить действие. Попробуйте ещё раз или сообщите о проблеме.', 'Әрекетті орындау мүмкін болмады. Қайталап көріңіз немесе мәселе туралы хабарлаңыз.', 'The action could not be completed. Try again or report a problem.'],
   'dberr.lesson_end': ['Конец урока должен быть позже начала', 'Сабақтың аяқталуы басталуынан кейін болуы керек', 'The lesson must end after it starts'],
   'dberr.assign_missing': ['Назначение преподавателя не найдено', 'Оқытушы тағайындауы табылмады', 'Teacher assignment not found'],

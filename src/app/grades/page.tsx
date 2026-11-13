@@ -97,15 +97,14 @@ export default async function GradesPage({
     const honors = honorsStatus(honorsBase)
     const byMonth: Record<string, number[]> = {}
     for (const g of grades || []) {
-      const d = new Date(g.lesson_date)
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+      const key = String(g.lesson_date).slice(0, 7) // «ГГГГ-ММ» прямо из даты, без часового пояса сервера
       ;(byMonth[key] ||= []).push(Number(g.value))
     }
     const monthRows = Object.entries(byMonth)
       .sort(([a], [b]) => a.localeCompare(b))
       .slice(-8)
       .map(([key, v]) => ({
-        label: new Date(`${key}-01`).toLocaleDateString(LOCALES[lang], { month: 'short' }),
+        label: new Date(`${key}-15T12:00:00+05:00`).toLocaleDateString(LOCALES[lang], { month: 'short', timeZone: 'Asia/Almaty' }),
         gpa: averageGpa(v)!,
       }))
     const avgScore = gradeCount

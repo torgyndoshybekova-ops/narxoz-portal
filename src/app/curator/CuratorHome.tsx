@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/client'
 import { fmtDM } from '@/lib/i18n/units'
 import { dbMsg } from '@/lib/dbError'
+import { notifyError } from '@/lib/notify'
 import { inputClass, inputStyle } from '@/components/adminStyles'
 
 type Hour = { id: string; topic_id: string | null; group_id: string; held_on: string; title: string; attended: number | null; report: string | null }
@@ -38,7 +39,7 @@ function ReportForm({ groupId, topic, onDone }: { groupId: string; topic: Topic 
     const { data: { user } } = await supabase.auth.getUser()
     const { error } = await supabase.from('curator_hours').insert({
       group_id: groupId, topic_id: topic?.id ?? null, curator_id: user?.id, held_on: date,
-      title: title.trim().slice(0, 200), attended: attended === '' ? null : Math.max(0, Math.min(100, Number(attended) || 0)), report: report.trim().slice(0, 2000) || null,
+      title: title.trim().slice(0, 200), attended: attended === '' || !Number.isFinite(Number(attended)) ? null : Math.max(0, Math.min(100, Math.round(Number(attended)))), report: report.trim().slice(0, 2000) || null,
     })
     setBusy(false)
     if (error) return setErr(/curator_hours_topic_group|23505/.test(error.message + error.code) ? t('edu.cu_dup') : dbMsg(error.message, t))
@@ -67,7 +68,8 @@ export default function CuratorHome({ groups, topics }: { groups: GroupData[]; t
 
   async function delHour(id: string) {
     const supabase = createClient()
-    await supabase.from('curator_hours').delete().eq('id', id)
+    const { data, error } = await supabase.from('curator_hours').delete().eq('id', id).select('id')
+    if (error || !data?.length) notifyError(error ? dbMsg(error.message, t) : t('fb.not_applied'))
     router.refresh()
   }
 

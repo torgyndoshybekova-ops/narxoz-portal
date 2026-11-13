@@ -18,7 +18,6 @@ import { getI18n } from '@/lib/i18n/server'
 import { almatyToday } from '@/lib/dates'
 
 
-const RESERVED_STATUSES = ['approved', 'issued', 'active', 'borrowed', 'taken']
 const ACTIVE_LOAN_STATUSES = ['requested', 'approved', 'issued', 'active', 'borrowed', 'taken']
 
 async function requestBook(formData: FormData) {
@@ -31,6 +30,8 @@ async function requestBook(formData: FormData) {
   if (!user) return
 
   const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
+  // брать книги могут студенты и преподаватели (как и показывает страница)
+  if (!profile || !['student', 'teacher'].includes(profile.role)) failed('/library', 'dberr.no_rights')
   const userRole = profile?.role || 'student'
   const policy = userRole === 'teacher' ? new ExtendedReaderPolicy() : new StandardReaderPolicy()
   const maxAllowed = policy.getMaxBooks()
@@ -67,13 +68,11 @@ async function requestBook(formData: FormData) {
   const { data: book } = await supabase.from('books').select('total_copies').eq('id', bookId).single()
   if (!book) return
 
-  const { count: reservedCount } = await supabase
-    .from('book_loans')
-    .select('id', { count: 'exact', head: true })
-    .eq('book_id', bookId)
-    .in('status', RESERVED_STATUSES)
+  // чужие выдачи студенту не видны (RLS) — сколько занято, считает база
+  const { data: taken } = await supabase.rpc('book_taken_counts')
+  const reservedCount = (taken ?? []).find((r: { book_id: string; taken: number }) => r.book_id === bookId)?.taken ?? 0
 
-  if ((book.total_copies - (reservedCount || 0)) <= 0) failed('/library', 'fb.lib_no_copies')
+  if ((book.total_copies - reservedCount) <= 0) failed('/library', 'fb.lib_no_copies')
 
   const { error: reqErr } = await supabase.from('book_loans').insert({
     book_id: bookId,
@@ -142,8 +141,11 @@ async function addBook(formData: FormData) {
 
   if (!title) failed('/library', isbn ? 'fb.lib_isbn_not_found' : 'fb.lib_need_title')
 
-  const { data: booksList } = await supabase.from('books').select('id, title, total_copies')
-  const existingBook = booksList?.find((b) => b.title.trim().toLowerCase() === title.toLowerCase())
+  const { data: booksList } = await supabase.from('books').select('id, title, author, total_copies, isbn')
+  // та же книга — то же название и автор (или тот же ISBN), а не просто совпавшее название
+  const norm = (x: string | null | undefined) => (x ?? '').trim().toLowerCase()
+  const existingBook = booksList?.find((b) =>
+    (isbn && b.isbn && b.isbn === isbn) || (norm(b.title) === norm(title) && norm(b.author) === norm(author)))
 
   if (existingBook) {
     const { error } = await supabase
@@ -271,11 +273,12 @@ export default async function LibraryPage() {
 
   const [booksRes, reservedRes] = await Promise.all([
     supabase.from('books').select('id, title, author, category, total_copies, cover_url, isbn, pdf_url').order('title'),
-    supabase.from('book_loans').select('book_id, status').in('status', RESERVED_STATUSES),
+    supabase.rpc('book_taken_counts'),
   ])
   const books = booksRes.data ?? []
+  // занятые экземпляры по всем читателям (сама таблица выдач показывает студенту только его записи)
   const reservedCount = new Map<string, number>()
-  for (const l of reservedRes.data ?? []) reservedCount.set(l.book_id, (reservedCount.get(l.book_id) ?? 0) + 1)
+  for (const l of (reservedRes.data ?? []) as { book_id: string; taken: number }[]) reservedCount.set(l.book_id, l.taken)
   const catalog = books.map((b) => ({ ...b, available: Math.max(0, b.total_copies - (reservedCount.get(b.id) ?? 0)) }))
   const freeTotal = catalog.reduce((s, b) => s + b.available, 0)
 

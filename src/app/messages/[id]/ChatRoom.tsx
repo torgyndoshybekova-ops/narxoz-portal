@@ -418,6 +418,8 @@ export default function ChatRoom({
     let fileData = null
     if (override === undefined && selectedFile) {
       fileData = await uploadSelectedFile()
+      // файл не загрузился, а текста нет — пустое сообщение не отправляем (ошибку уже показали)
+      if (!fileData && !text.trim()) return
     }
 
     const content = override ?? text

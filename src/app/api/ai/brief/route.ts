@@ -1,3 +1,4 @@
+import { aiRoleAllowed } from '@/lib/aiRoles'
 import { createClient } from '@/lib/supabase/server'
 import { loadAiData } from '@/lib/aiContext'
 
@@ -8,6 +9,7 @@ export async function GET() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return Response.json({ error: 'unauthorized' }, { status: 401 })
+  if (!(await aiRoleAllowed(supabase, user.id))) return Response.json({ error: 'forbidden' }, { status: 403 })
   const d = await loadAiData(supabase, user.id)
   if (!d) return Response.json({ error: 'not_found' }, { status: 404 })
 

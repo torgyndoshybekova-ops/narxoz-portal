@@ -61,7 +61,8 @@ export default function ResetPasswordPage() {
     setLoading(false)
 
     if (error) {
-      setError(t('reset.err_link'))
+      // у кого включена 2FA, Supabase требует код (уровень aal2) — это не «просроченная ссылка»
+      setError(/aal|mfa|factor/i.test(`${error.code ?? ''} ${error.message}`) ? t('reset.err_mfa') : t('reset.err_link'))
       return
     }
     setDone(true)

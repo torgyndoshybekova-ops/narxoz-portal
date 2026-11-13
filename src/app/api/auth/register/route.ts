@@ -99,7 +99,7 @@ export async function POST(request: Request) {
   // Подстраховка: Supabase записывает app_metadata уже после создания строки, поэтому
   // проставляем роль, группу и ребёнка в профиль явно (ключ service_role, проверенный код приглашения).
   const staff = !['student', 'parent'].includes(invite.role)
-  await supabase
+  const { error: profErr } = await supabase
     .from('profiles')
     .update({
       role: invite.role,
@@ -108,8 +108,13 @@ export async function POST(request: Request) {
       ...(staff ? { email } : {}),
     })
     .eq('id', userData.user.id)
+  // роль всё равно ставит триггер по app_metadata, но сбой не должен пройти незаметно
+  if (profErr) console.error('[register] profile', profErr.message)
 
-  await supabase.from('invite_codes').update({ used_by: userData.user.id }).eq('id', invite.id)
+  // код помечаем использованным обязательно: иначе через 10 минут он снова стал бы «свободным»
+  let { error: useErr } = await supabase.from('invite_codes').update({ used_by: userData.user.id }).eq('id', invite.id)
+  if (useErr) ({ error: useErr } = await supabase.from('invite_codes').update({ used_by: userData.user.id }).eq('id', invite.id))
+  if (useErr) console.error('[register] invite', useErr.message)
 
   return NextResponse.json({ success: true })
 }

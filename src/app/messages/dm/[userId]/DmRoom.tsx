@@ -132,10 +132,19 @@ export default function DmRoom({
   // «печатает» — через закрытый broadcast-канал без записи в базу; войти в него могут только эти двое
   const typingChanRef = useRef<RealtimeChannel | null>(null)
 
+  // id сообщений этого диалога — реакции запрашиваем только к ним, а не ко всем доступным
+  const msgIdsRef = useRef<string[]>([])
+  useEffect(() => {
+    msgIdsRef.current = messages.filter((m) => !m.id.startsWith('temp-')).map((m) => m.id).slice(-300)
+  }, [messages])
+
   const fetchReactions = useCallback(async () => {
+    const ids = msgIdsRef.current
+    if (!ids.length) return
     const { data } = await supabase
       .from('direct_message_reactions')
       .select('message_id, user_id, emoji')
+      .in('message_id', ids)
 
     if (!data) return
 
@@ -226,7 +235,9 @@ export default function DmRoom({
 
           setMessages((prev) => {
             if (prev.some((existing) => existing.id === m.id)) return prev
-            const filtered = prev.filter((item) => !item.id.startsWith('temp-') || item.content !== m.content)
+            // убираем одно своё временное сообщение с тем же текстом (чужое с таким же текстом не трогаем)
+            const idx = m.sender_id === currentUserId ? prev.findIndex((item) => item.id.startsWith('temp-') && item.content === m.content) : -1
+            const filtered = idx >= 0 ? prev.filter((_, i) => i !== idx) : prev
             return [...filtered, m]
           })
           if (m.recipient_id === currentUserId) markAsReadAndDelivered()
@@ -326,6 +337,8 @@ export default function DmRoom({
     let fileData = null
     if (override === undefined && selectedFile) {
       fileData = await uploadSelectedFile()
+      // файл не загрузился, а текста нет — пустое сообщение не отправляем (ошибку уже показали)
+      if (!fileData && !text.trim()) return
     }
 
     const content = override ?? text
@@ -355,7 +368,7 @@ export default function DmRoom({
     }
     setMessages((prev) => [...prev, optimisticMsg])
 
-    const { error } = await supabase.from('direct_messages').insert({
+    const { data: saved, error } = await supabase.from('direct_messages').insert({
       sender_id: currentUserId,
       recipient_id: contactId,
       content,
@@ -363,12 +376,17 @@ export default function DmRoom({
       file_url: fileData?.url || null,
       file_type: fileData?.type || null,
       file_name: fileData?.name || null,
-    })
+    }).select('*').single()
 
     if (error) {
       setMessages((prev) => prev.filter((m) => m.id !== tempId))
       notifyError(t('msg.17') + dbMsg(error.message, t))
       return false
+    }
+    // база подтвердила: временное сообщение заменяем настоящим (если realtime его ещё не принёс)
+    if (saved) {
+      const real = saved as DirectMessage
+      setMessages((prev) => prev.some((m) => m.id === real.id) ? prev.filter((m) => m.id !== tempId) : prev.map((m) => (m.id === tempId ? { ...m, ...real, pending: false } : m)))
     }
     return true
   }
@@ -623,7 +641,7 @@ export default function DmRoom({
                     )}
                   </div>
 
-                  {m.reactions && m.reactions.length > 0 && (
+                  {!m.deleted_at && m.reactions && m.reactions.length > 0 && (
                     <div className="flex flex-wrap gap-1 mt-1">
                       {m.reactions.map((r) => (
                         <button

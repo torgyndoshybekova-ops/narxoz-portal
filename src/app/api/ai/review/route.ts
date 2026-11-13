@@ -1,3 +1,4 @@
+import { publicDbMessage } from '@/lib/dbError'
 import { randomBytes } from 'node:crypto'
 import { createClient } from '@/lib/supabase/server'
 import { getI18n } from '@/lib/i18n/server'
@@ -21,7 +22,8 @@ export async function POST(req: Request) {
   if (!user) return Response.json({ error: 'unauthorized' }, { status: 401 })
   if (!aiConfigured()) return Response.json({ error: 'no_key' }, { status: 503 })
 
-  const { submission_id } = await req.json().catch(() => ({}))
+  const body = await req.json().catch(() => null)
+  const submission_id = body && typeof body === 'object' ? (body as { submission_id?: unknown }).submission_id : undefined
   if (typeof submission_id !== 'string') return Response.json({ error: 'bad_request' }, { status: 400 })
 
   const { data: sub } = await supabase
@@ -39,7 +41,7 @@ export async function POST(req: Request) {
   if (!sub.answer_text?.trim()) return Response.json({ error: 'no_text' }, { status: 422 })
 
   const { error: limitErr } = await supabase.from('ai_requests').insert({ user_id: user.id, kind: 'review' })
-  if (limitErr) return Response.json({ error: 'limit', message: limitErr.message }, { status: 429 })
+  if (limitErr) return Response.json({ error: 'limit', message: publicDbMessage(limitErr.message) }, { status: 429 })
 
   const { lang } = await getI18n()
   // случайная метка: студент не знает её заранее и не может «закрыть» блок со своим ответом

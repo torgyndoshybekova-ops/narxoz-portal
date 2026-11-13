@@ -163,7 +163,7 @@ export default function MfaView({ required, next, optional }: { required: boolea
             {optional ? (
               <a href={safeNext(next)} className="text-gray-500 hover:underline">{t('mfa.cancel')}</a>
             ) : (
-              <form action="/api/auth/signout" method="post">
+              <form action="/api/auth/signout" method="post" onSubmit={() => { try { sessionStorage.clear() } catch {} }}>
                 <button type="submit" className="inline-flex items-center gap-1.5 text-gray-500 hover:underline">
                   <LogOut size={14} /> {t('mfa.signout')}
                 </button>

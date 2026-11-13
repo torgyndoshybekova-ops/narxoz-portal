@@ -228,9 +228,9 @@ export default function TeacherVsk({ options, current, year, sem, assessments, s
                 <div className="flex flex-wrap gap-2">
                   {teams.map((tm) => (
                     <form key={tm} className="flex items-center gap-1.5 rounded-xl border px-2 py-1 text-sm" style={{ borderColor: 'var(--color-border)' }}
-                      onSubmit={(e) => { e.preventDefault(); const v = Number(new FormData(e.currentTarget).get('v')); if (v >= 0 && v <= 100) teamGrade(a, tm, Math.round(v)) }}>
+                      onSubmit={(e) => { e.preventDefault(); const raw = String(new FormData(e.currentTarget).get('v') ?? '').trim(); const v = Number(raw); if (raw !== '' && v >= 0 && v <= 100) teamGrade(a, tm, Math.round(v)) }}>
                       <span>{t('vs.team_n', { n: tm })} <span className="text-xs text-gray-500">({sc.filter((x) => x.assessment_id === a.id && x.team === tm).length})</span></span>
-                      <input name="v" type="number" min={0} max={100} className={cell} style={inputStyle} />
+                      <input name="v" type="number" required min={0} max={100} className={cell} style={inputStyle} />
                       <button className="rounded-md px-2 py-1 text-xs font-semibold text-white" style={{ background: KIND_COLOR.sros }}>OK</button>
                     </form>
                   ))}

@@ -123,10 +123,10 @@ export default async function PracticePage({ params, searchParams }: { params: P
 
         {target && (
           <>
-            <Diary practiceId={id} entries={(entries ?? []) as Entry[]} sessions={(sessions ?? []) as Session[]}
+            <Diary key={`d-${target}`} practiceId={id} entries={(entries ?? []) as Entry[]} sessions={(sessions ?? []) as Session[]}
               canWrite={isStudent && !resOf[target] && today >= p.starts_on} canNote={canManage} locked={!!resOf[target]}
               startsOn={p.starts_on} endsOn={p.ends_on} today={today} locale={locale} />
-            <ResultBox practiceId={id} studentId={target} result={resOf[target] ?? null} resultType={p.result_type} canManage={canManage} />
+            <ResultBox key={`r-${target}`} practiceId={id} studentId={target} result={resOf[target] ?? null} resultType={p.result_type} canManage={canManage} />
 
             {/* подписи — только в печатной версии; руководитель от предприятия аккаунта не имеет */}
             <div className="mt-8 hidden grid-cols-3 gap-6 text-xs print:grid">

@@ -270,7 +270,7 @@ export default function Sidebar({
           </div>
         </a>
         <FeedbackButton />
-        <form action="/api/auth/signout" method="post">
+        <form action="/api/auth/signout" method="post" onSubmit={() => { try { sessionStorage.clear() } catch {} }}>
           <button
             type="submit"
             className="flex items-center gap-2 text-sm text-gray-500 hover:text-red-600 transition-colors px-1"
