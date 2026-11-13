@@ -120,7 +120,7 @@ async function staffToday(ctx, dayShift = 0) {
   return (
     `<b>${tr(L, dayShift ? 'tomorrow' : 'today')}, ${DAYS[L][wd]}</b> · ${tr(L, 'college')}\n` +
     tr(L, 'lessons_count', { n: lessons || 0 }) + '\n' +
-    (ev?.length ? `\n${tr(L, 'events_head')}\n` + ev.map((e) => `• ${fmtHm(e.starts_at)} ${e.emoji || '🎉'} ${esc(e.title)}${e.location ? ` · ${esc(e.location)}` : ''}`).join('\n') : `\n${tr(L, 'no_events_day')}`)
+    (ev?.length ? `\n${tr(L, 'events_head')}\n` + ev.map((e) => `• ${fmtHm(e.starts_at)} ${esc(e.emoji || '🎉')} ${esc(e.title)}${e.location ? ` · ${esc(e.location)}` : ''}`).join('\n') : `\n${tr(L, 'no_events_day')}`)
   )
 }
 
@@ -255,7 +255,7 @@ async function cmdEvents(ctx) {
     ev
       .map((e, i) => {
         const st = g.has(e.id) ? '\n   ' + tr(L, g.get(e.id).waitlist ? 'ev_wait' : 'ev_going') : ''
-        return `${i + 1}. ${e.emoji || '🎉'} <b>${esc(e.title)}</b>\n   ${fmtDue(e.starts_at, L)}${e.location ? ` · ${esc(e.location)}` : ''}${st}`
+        return `${i + 1}. ${esc(e.emoji || '🎉')} <b>${esc(e.title)}</b>\n   ${fmtDue(e.starts_at, L)}${e.location ? ` · ${esc(e.location)}` : ''}${st}`
       })
       .join('\n')
   const rows = ev.map((e, i) => [g.has(e.id) ? { text: `${i + 1}. ${tr(L, 'ev_cancel_btn')}`, callback_data: `ev-:${e.id}` } : { text: `${i + 1}. ${tr(L, 'ev_go_btn')}`, callback_data: `ev+:${e.id}` }])

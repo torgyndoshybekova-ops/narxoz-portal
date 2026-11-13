@@ -95,6 +95,8 @@ export default function PortfolioItems({ items, urls, canEdit, canVerify, studen
 
   const input = 'w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2'
   const inputStyle = { background: 'var(--color-surface)', borderColor: 'var(--color-border)' }
+  // имя сайта для ссылки; кривой адрес (например, «https://[») не должен ронять страницу
+  const host = (u: string) => { try { return new URL(u).hostname } catch { return u.slice(0, 40) } }
   const fmt = (d: string) => new Date(d + 'T12:00:00+05:00').toLocaleDateString(undefined, { month: 'short', year: 'numeric' })
 
   return (
@@ -167,7 +169,7 @@ export default function PortfolioItems({ items, urls, canEdit, canVerify, studen
                     <a href={urls[it.file_path]} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1" style={{ color: 'var(--color-primary)' }}><Paperclip size={12} /> {t('pf.open_file')}</a>
                   )}
                   {it.url && (
-                    <a href={it.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1" style={{ color: 'var(--color-primary)' }}><Link2 size={12} /> {new URL(it.url).hostname}</a>
+                    <a href={it.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1" style={{ color: 'var(--color-primary)' }}><Link2 size={12} /> {host(it.url)}</a>
                   )}
                 </div>
               </div>

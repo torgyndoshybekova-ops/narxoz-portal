@@ -53,7 +53,8 @@ export async function GET(req: Request) {
   const { t } = await getI18n()
   const url = new URL(req.url)
   const assignmentId = url.searchParams.get('a') || ''
-  const year = Number(url.searchParams.get('y')) || currentAcademicYear()
+  const yRaw = Number(url.searchParams.get('y'))
+  const year = Number.isInteger(yRaw) && yRaw >= 2000 && yRaw <= 2100 ? yRaw : currentAcademicYear()
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()

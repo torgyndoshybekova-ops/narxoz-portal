@@ -119,7 +119,10 @@ with checks(n, name, ok) as (values
      and exists(select 1 from pg_proc where proname='portfolio_summary')),
   (43, 'Дневник практики: план, записи, итог (20261113000009)',
      to_regclass('public.practices') is not null and to_regclass('public.practice_entries') is not null
-     and exists(select 1 from pg_proc where proname='practice_can_manage'))
+     and exists(select 1 from pg_proc where proname='practice_can_manage')),
+  (44, 'Аудит №4: охрана практики и файлов портфолио (20261113000010)',
+     exists(select 1 from pg_trigger where tgname='practices_guard')
+     and exists(select 1 from pg_proc where proname='try_uuid'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;
