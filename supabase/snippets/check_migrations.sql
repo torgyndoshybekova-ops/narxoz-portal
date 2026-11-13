@@ -87,7 +87,10 @@ with checks(n, name, ok) as (values
      and exists(select 1 from pg_proc where proname='alert_start')),
   (34, 'Автотревога о землетрясении + обновление тревоги (20261112000004)',
      exists(select 1 from pg_proc where proname='quake_tick')
-     and exists(select 1 from pg_proc where proname='alert_update'))
+     and exists(select 1 from pg_proc where proname='alert_update')),
+  (35, 'Фильтр имён: мат и служебные имена (20261113000001)',
+     exists(select 1 from pg_tables where tablename='banned_words')
+     and exists(select 1 from pg_trigger where tgname='profiles_name_guard'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;

@@ -48,6 +48,10 @@ export async function POST(request: Request) {
 
   const supabase = createAdminClient()
 
+  // мат, служебные имена («Администратор»), цифры и значки — та же проверка, что в триггере БД
+  const { data: nameIssue } = await supabase.rpc('name_problem', { p_name: fullName, p_reserved: true })
+  if (nameIssue) return fail(t(`nm.v_${nameIssue as 'bad' | 'chars' | 'reserved'}`))
+
   // Атомарно занимаем код: условный UPDATE сработает только для одного запроса
   const nowISO = new Date().toISOString()
   const { data: invite, error: claimError } = await supabase

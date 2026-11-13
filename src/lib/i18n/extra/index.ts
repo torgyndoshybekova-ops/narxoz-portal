@@ -28,9 +28,10 @@ import { report } from './report'
 import { tech } from './tech'
 import { story } from './story'
 import { alertTexts } from './alert'
+import { names } from './names'
 
 // Все дополнительные строки: ключ -> [ru, kk, en]. Новые разделы подключаются здесь.
-export const EXTRA = { ...alertTexts, ...story, ...tech, ...report, ...poll, ...child, ...health, ...splash, ...chatx, ...upd, ...robo, ...mfa, ...tg, ...ev2, ...vk, ...lg, ...co, ...cn, ...edu, ...ai, ...auth, ...prof, ...dberr, ...log, ...th, ...ev, ...msg, ...adm, ...sched, ...grades } as const
+export const EXTRA = { ...names, ...alertTexts, ...story, ...tech, ...report, ...poll, ...child, ...health, ...splash, ...chatx, ...upd, ...robo, ...mfa, ...tg, ...ev2, ...vk, ...lg, ...co, ...cn, ...edu, ...ai, ...auth, ...prof, ...dberr, ...log, ...th, ...ev, ...msg, ...adm, ...sched, ...grades } as const
 export type ExtraKey = keyof typeof EXTRA
 
 const pick = (i: 0 | 1 | 2) =>

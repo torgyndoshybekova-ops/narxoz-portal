@@ -5,7 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { done, failed } from '@/lib/feedback'
 import { cardStyle, inputClass, inputStyle } from '@/components/adminStyles'
 import { PageIntro, ROLE_TONE } from '@/components/adminUi'
-import { ShieldCheck, ShieldOff, Lock, Search, RotateCcw } from 'lucide-react'
+import { ShieldCheck, ShieldOff, Lock, Search, RotateCcw, Ban, X, Plus } from 'lucide-react'
 import { getI18n } from '@/lib/i18n/server'
 import StepUpForm from '@/components/StepUpForm'
 
@@ -65,12 +65,42 @@ async function removeFactors(formData: FormData) {
   done(BACK, mode === 'reset' ? 'fb.mfa_reset' : 'fb.mfa_off', `u-${id}`)
 }
 
-export default async function SecurityPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+// фильтр имён: список слов хранится в БД (banned_words), проверяет триггер profiles_name_guard
+const KINDS = ['root', 'word', 'reserved'] as const
+
+async function addWord(formData: FormData) {
+  'use server'
+  await adminOnly()
+  const word = String(formData.get('word') || '').trim().toLowerCase().replace(/ё/g, 'е')
+  const kind = String(formData.get('kind') || 'root')
+  if (word.length < 2 || word.length > 40 || !(KINDS as readonly string[]).includes(kind)) failed(BACK + '#names', 'fb.nm_word_bad')
+  const supabase = await createClient()
+  const { error } = await supabase.from('banned_words').upsert({ word, kind })
+  if (error) failed(BACK + '#names', error.message)
+  revalidatePath(BACK)
+  done(BACK + '#names', 'fb.saved', 'names')
+}
+
+async function removeWord(formData: FormData) {
+  'use server'
+  await adminOnly()
+  const supabase = await createClient()
+  const { error } = await supabase.from('banned_words').delete().eq('word', String(formData.get('word') || ''))
+  if (error) failed(BACK + '#names', error.message)
+  revalidatePath(BACK)
+  done(BACK + '#names', 'fb.deleted', 'names')
+}
+
+export default async function SecurityPage({ searchParams }: { searchParams: Promise<{ q?: string; nt?: string }> }) {
   await adminOnly()
   const { t } = await getI18n()
-  const { q = '' } = await searchParams
+  const { q = '', nt = '' } = await searchParams
   const supabase = await createClient()
   const { data, error } = await supabase.rpc('admin_mfa_users', { p_search: q.trim().slice(0, 60) || null })
+  const { data: words } = await supabase.from('banned_words').select('word, kind').order('word')
+  const testName = nt.trim().slice(0, 100)
+  // проверяем как обычного пользователя (служебные имена тоже считаются)
+  const { data: verdict } = testName ? await supabase.rpc('name_problem', { p_name: testName, p_reserved: true }) : { data: null }
   const needle = q.trim().toLowerCase()
   const rows = ((data || []) as Row[]).filter(
     (r) => !needle || (r.full_name || '').toLowerCase().includes(needle) || (r.email || '').toLowerCase().includes(needle),
@@ -147,6 +177,53 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
         })}
       </div>
       <p className="text-xs text-gray-500">{t('mfa.adm_note')}</p>
+
+      <details id="names" className="rounded-xl border p-4" style={cardStyle}>
+        <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold">
+          <Ban size={16} style={{ color: 'var(--color-primary)' }} /> {t('nm.title')}
+          <span className="ml-auto text-xs font-normal text-gray-500">{t('nm.count', { n: words?.length ?? 0 })}</span>
+        </summary>
+        <p className="mt-2 text-xs text-gray-500">{t('nm.hint')}</p>
+
+        <form className="mt-3 flex gap-2" action={BACK + '#names'}>
+          <input name="nt" defaultValue={testName} placeholder={t('nm.test_ph')} className={`${inputClass} min-w-0 flex-1`} style={inputStyle} maxLength={100} />
+          <button className="rounded-md border px-4 text-sm font-medium" style={{ borderColor: 'var(--color-border)' }}>{t('nm.test')}</button>
+        </form>
+        {testName && (
+          <p className="mt-2 rounded-md px-3 py-2 text-sm" style={verdict ? { background: 'var(--tint-red)', color: 'var(--color-primary)' } : { background: 'var(--tint-green)', color: '#15803D' }}>
+            «{testName}» — {verdict ? t(`nm.v_${verdict as 'bad' | 'chars' | 'reserved'}`) : t('nm.v_ok')}
+          </p>
+        )}
+
+        <form action={addWord} className="mt-4 flex flex-wrap gap-2">
+          <input name="word" required minLength={2} maxLength={40} placeholder={t('nm.word_ph')} className={`${inputClass} min-w-0 flex-1`} style={inputStyle} />
+          <select name="kind" className={inputClass} style={{ ...inputStyle, width: 'auto' }} defaultValue="root">
+            {KINDS.map((k) => <option key={k} value={k}>{t(`nm.k_${k}`)}</option>)}
+          </select>
+          <button className="inline-flex items-center gap-1.5 rounded-md px-4 text-sm font-medium text-white" style={{ background: 'var(--color-primary)' }}>
+            <Plus size={14} /> {t('nm.add')}
+          </button>
+        </form>
+
+        {KINDS.map((k) => {
+          const list = (words || []).filter((w) => w.kind === k)
+          if (!list.length) return null
+          return (
+            <div key={k} className="mt-4">
+              <p className="mb-1.5 text-xs font-medium text-gray-500">{t(`nm.k_${k}`)}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {list.map((w) => (
+                  <form key={w.word} action={removeWord} className="inline-flex items-center gap-1 rounded-full border py-0.5 pl-2.5 pr-1 text-xs" style={{ borderColor: 'var(--color-border)' }}>
+                    <input type="hidden" name="word" value={w.word} />
+                    {w.word}
+                    <button className="rounded-full p-0.5 text-gray-400 hover:text-red-600" aria-label={t('nm.remove')} title={t('nm.remove')}><X size={12} /></button>
+                  </form>
+                ))}
+              </div>
+            </div>
+          )
+        })}
+      </details>
     </div>
   )
 }
