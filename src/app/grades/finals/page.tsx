@@ -1,5 +1,5 @@
 import { currentAcademicYear } from '@/lib/thesis'
-import { done } from '@/lib/feedback'
+import { done, failed } from '@/lib/feedback'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
@@ -99,12 +99,13 @@ async function saveFinals(formData: FormData) {
   }
 
   if (upserts.length) {
-    await supabase
+    const { error } = await supabase
       .from('final_grades')
       .upsert(upserts, { onConflict: 'student_id,subject_id,group_id,academic_year,period_type,period_number' })
+    if (error) failed('/grades/finals', error.message)
   }
   if (deletes.length) {
-    await supabase
+    const { error } = await supabase
       .from('final_grades')
       .delete()
       .eq('subject_id', ts.subject_id)
@@ -113,6 +114,7 @@ async function saveFinals(formData: FormData) {
       .eq('period_type', ptype)
       .eq('period_number', pnum)
       .in('student_id', deletes)
+    if (error) failed('/grades/finals', error.message)
   }
 
   revalidatePath('/grades/finals')

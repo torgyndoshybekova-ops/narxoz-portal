@@ -7,6 +7,19 @@ const RULES: { re: RegExp; key: Parameters<TFn>[0]; vars?: (m: RegExpMatchArray)
   { re: /Вызвать медсестру могут/, key: 'hl.not_allowed' },
   { re: /Подтвердите действие кодом/, key: 'su.need' },
   { re: /Имя содержит недопустимые слова/, key: 'nm.v_bad' },
+  { re: /Нет итоговой оценки за этот семестр/, key: 'rc.e_nofinal' },
+  { re: /Направление выдаёт преподаватель/, key: 'rc.e_perm' },
+  { re: /Долга нет/, key: 'rc.e_nodebt' },
+  { re: /Дата пересдачи уже прошла/, key: 'rc.e_past' },
+  { re: /Попытки пересдачи исчерпаны/, key: 'rc.no_attempts' },
+  { re: /Направление на эту пересдачу уже выдано/, key: 'rc.e_dup' },
+  { re: /Экзаменатором может быть только/, key: 'rc.e_examiner' },
+  { re: /Результат ставит экзаменатор/, key: 'rc.e_perm2' },
+  { re: /Пересдача уже закрыта/, key: 'rc.e_closed' },
+  { re: /Оценка — от 0 до 100/, key: 'rc.e_range' },
+  { re: /Отменить может тот, кто выдал/, key: 'rc.e_cancel' },
+  { re: /Отработку принимает преподаватель/, key: 'rc.e_mk_perm' },
+  { re: /Отработать можно только пропуск/, key: 'rc.e_mk_status' },
   { re: /Имя похоже на служебное/, key: 'nm.v_reserved' },
   { re: /Имя может содержать только буквы/, key: 'nm.v_chars' },
   { re: /Слишком много сторис за час/, key: 'st.limit' },
@@ -110,5 +123,9 @@ export function dbMsg(msg: string | null | undefined, t: TFn): string {
     const m = msg.match(r.re)
     if (m) return t(r.key, r.vars ? r.vars(m) : undefined)
   }
+  // технические тексты PostgreSQL/PostgREST пользователю не показываем (в них имена таблиц, колонок,
+  // ограничений) — только общий ответ; русские сообщения наших триггеров выше уже переведены или понятны как есть
+  if (/row-level security|permission denied|42501/i.test(msg)) return t('dberr.no_rights')
+  if (/violates|relation |column |constraint|syntax error|PGRST|JWT|function .*does not exist|duplicate key|null value|invalid input|out of range|operator does not exist|deadlock|lock timeout|could not/i.test(msg)) return t('dberr.generic')
   return msg
 }

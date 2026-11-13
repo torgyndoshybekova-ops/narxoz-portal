@@ -7,7 +7,7 @@ import LogoButton from './LogoButton'
 import Avatar from './Avatar'
 import NotificationBell from './NotificationBell'
 import SidebarBackground from './SidebarBackground'
-import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School, HeartHandshake, IdCard, Inbox, ShieldCheck, Trophy, LifeBuoy, NotebookPen, UtensilsCrossed, ChefHat, ShoppingBag, ListChecks, BookText, Megaphone, Siren, HeartPulse, FileHeart, Brain, HandHeart, Activity, Wrench, Building2, ShieldAlert } from 'lucide-react'
+import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School, HeartHandshake, IdCard, Inbox, ShieldCheck, Trophy, LifeBuoy, NotebookPen, UtensilsCrossed, ChefHat, ShoppingBag, ListChecks, BookText, Megaphone, Siren, HeartPulse, FileHeart, Brain, HandHeart, Activity, Wrench, Building2, ShieldAlert, NotebookTabs } from 'lucide-react'
 import FeedbackButton from '@/components/FeedbackButton'
 
 type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar' | 'canteen' | 'smm' | 'nurse' | 'psychologist' | 'social_ped' | 'tech'
@@ -20,6 +20,7 @@ const baseNavItems = [
   { href: '/homework', label: 'nav.homework', icon: BookOpenCheck },
   { href: '/grades/vsk', label: 'nav.vsk', icon: ListChecks },
   { href: '/grades/finals', label: 'nav.finals', icon: Award },
+  { href: '/grades/record', label: 'nav.record', icon: NotebookTabs },
   { href: '/grades/history', label: 'nav.history', icon: HistoryIcon },
   { href: '/praises', label: 'nav.praises', icon: Sparkles },
   { href: '/events', label: 'nav.events', icon: PartyPopper },
@@ -34,6 +35,7 @@ const baseNavItems = [
 // родитель: всё о ребёнке — на одной странице «Мой ребёнок»; подробные разделы открываются оттуда
 const parentNavItems = [
   { href: '/child', label: 'nav.child', icon: HeartHandshake },
+  { href: '/grades/record', label: 'nav.record', icon: NotebookTabs },
   { href: '/schedule', label: 'nav.schedule', icon: CalendarDays },
   { href: '/events', label: 'nav.events', icon: PartyPopper },
   { href: '/contacts', label: 'nav.contacts', icon: Users },
@@ -50,6 +52,7 @@ const guardNavItems = [
 const directorNavItems = [
   { href: '/director', label: 'nav.director', icon: BarChart3 },
   { href: '/deputy/control', label: 'nav.control', icon: ShieldCheck },
+  { href: '/grades/record', label: 'nav.record', icon: NotebookTabs },
   { href: '/educator/activity', label: 'nav.edu_activity', icon: Trophy },
   { href: '/events', label: 'nav.events', icon: PartyPopper },
   { href: '/contacts', label: 'nav.contacts', icon: Users },
@@ -65,6 +68,7 @@ const deputyNavItems = [
   { href: '/attendance', label: 'nav.attendance', icon: ClipboardCheck },
   { href: '/grades/vsk', label: 'nav.vsk', icon: ListChecks },
   { href: '/grades/finals', label: 'nav.finals', icon: Award },
+  { href: '/grades/record', label: 'nav.record', icon: NotebookTabs },
   { href: '/coursework', label: 'nav.coursework', icon: BookText },
   { href: '/events', label: 'nav.events', icon: PartyPopper },
   { href: '/contacts', label: 'nav.contacts', icon: Users },

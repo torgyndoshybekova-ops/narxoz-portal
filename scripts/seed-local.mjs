@@ -544,6 +544,62 @@ await once('praises', (q) => q, students.filter((_, i) => i % 2 === 0).map((s, i
   }
 }
 
+// зачётка: прошлый учебный год (оба семестра + экзамен) — немного долгов, одна сданная и одна назначенная пересдача
+{
+  const prev = yearNow - 1
+  const { count } = await sb.from('final_grades').select('id', { count: 'exact', head: true }).eq('academic_year', prev)
+  if (!count) {
+    const rows = []
+    for (const a of assigns) for (const s of students.filter((x) => x.group === a.group)) for (const sem of [1, 2]) {
+      let v = clamp(s.base + subjAdj(s, a.subjectName) + (hash(`fg${prev}${sem}${s.name}${a.subjectName}`) % 11) - 6, 30, 100)
+      if (v >= 48 && v < 50) v = 50 // долгов немного — как в жизни
+      const b = { student_id: s.id, subject_id: a.subject, group_id: groupId[a.group], teacher_id: a.teacher, academic_year: prev, period_number: sem }
+      rows.push({ ...b, period_type: 'semester', value: v })
+      rows.push({ ...b, period_type: 'exam', value: clamp(v + (hash(`ex${sem}${s.name}${a.subjectName}`) % 11) - 5, 25, 100) })
+    }
+    await bulk('final_grades', rows, 'student_id,subject_id,group_id,academic_year,period_type,period_number', 'final_grades прошлый год')
+    const debts = rows.filter((r) => r.period_type === 'semester' && r.value < 50)
+    const key = (r) => ({ student_id: r.student_id, subject_id: r.subject_id, group_id: r.group_id, academic_year: prev, semester: r.period_number })
+    if (debts[0]) {
+      // сдал с первой попытки: в зачётке новая оценка, исходная — в истории пересдачи
+      const r = debts[0]
+      const { error } = await sb.from('retakes').insert({ ...key(r), attempt: 1, original_value: r.value, status: 'passed', result_value: 63,
+        scheduled_at: iso(Date.now() - 30 * DAY), room: '210', examiner_id: r.teacher_id, issued_by: r.teacher_id, closed_by: r.teacher_id, closed_at: iso(Date.now() - 30 * DAY) })
+      if (error) die('retakes', error)
+      await sb.from('final_grades').update({ value: 63 }).match({ student_id: r.student_id, subject_id: r.subject_id, academic_year: prev, period_type: 'semester', period_number: r.period_number })
+    }
+    if (debts[1]) {
+      // первая попытка не сдана, вторая назначена через 3 дня
+      const r = debts[1]
+      const at = new Date(Date.now() + 3 * DAY); at.setUTCHours(9, 0, 0, 0) // 14:00 по Алматы
+      const { error } = await sb.from('retakes').insert([
+        { ...key(r), attempt: 1, original_value: r.value, status: 'failed', result_value: 42, scheduled_at: iso(Date.now() - 20 * DAY), room: '210',
+          examiner_id: r.teacher_id, issued_by: r.teacher_id, closed_by: r.teacher_id, closed_at: iso(Date.now() - 20 * DAY) },
+        { ...key(r), attempt: 2, original_value: r.value, status: 'assigned', scheduled_at: at.toISOString(), room: '210', examiner_id: r.teacher_id, issued_by: r.teacher_id },
+      ])
+      if (error) die('retakes', error)
+    }
+    log(`зачётка: прошлый учебный год, долгов ${debts.length}`)
+  }
+}
+
+// отработки: часть пропусков за последний месяц уже отработана (принял преподаватель предмета)
+{
+  const { count } = await sb.from('attendance').select('id', { count: 'exact', head: true }).not('made_up_at', 'is', null)
+  if (!count) {
+    const { data: abs } = await sb.from('attendance').select('id, teacher_id, lesson_date').eq('status', 'absent').gte('lesson_date', ymd(Date.now() - 30 * DAY)).order('lesson_date').limit(400)
+    const NOTES = ['Реферат по теме занятия', 'Устный опрос по пропущенной теме', 'Решил(а) задачи из конспекта', null]
+    let k = 0
+    for (const [i, a] of (abs ?? []).entries()) {
+      if (i % 3 !== 0) continue
+      const { error } = await sb.from('attendance').update({ made_up_at: iso(Date.parse(a.lesson_date) + 3 * DAY), made_up_by: a.teacher_id, makeup_note: NOTES[i % NOTES.length] }).eq('id', a.id)
+      if (error) die('отработки', error)
+      k++
+    }
+    log(`отработки: отмечено ${k}`)
+  }
+}
+
 // столовая: меню
 await once('canteen_items', (q) => q, [
   { name: 'Капучино', category: 'coffee', price: 700, portion: '300 мл', emoji: '☕', status: 'in_stock', on_menu: true, popular: true, sort: 1 },

@@ -1,3 +1,4 @@
+import { safeHttpUrl } from '@/lib/safePath'
 // Обложка книги. Если картинки нет — рисуем «настоящий» переплёт: цвет из названия,
 // корешок, тиснение и золотая полоска. Чистый компонент — работает и на сервере, и в браузере.
 
@@ -27,12 +28,13 @@ export default function BookCover({ title, author, coverUrl, size = 'md', classN
 }) {
   const s = SIZE[size]
   const [a, b] = clothOf(title)
+  const src = safeHttpUrl(coverUrl)
   return (
     <div className={`lib-cover relative shrink-0 overflow-hidden rounded-[3px_6px_6px_3px] ${s.box} ${className}`} aria-hidden="true"
       style={{ background: `linear-gradient(135deg, ${a}, ${b})` }}>
-      {coverUrl ? (
+      {src ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={coverUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+        <img src={src} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
       ) : (
         <div className={`absolute inset-0 flex flex-col justify-between pl-[18%] ${s.pad}`}>
           <span className="lib-cover-rule" />

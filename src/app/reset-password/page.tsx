@@ -6,6 +6,8 @@ import { createClient } from '@/lib/supabase/client'
 import Logo from '@/components/Logo'
 import PasswordHelper from '@/components/PasswordHelper'
 import { useI18n } from '@/lib/i18n/client'
+import Link from 'next/link'
+import { passwordProblem } from '@/lib/password'
 
 export default function ResetPasswordPage() {
   const { t } = useI18n()
@@ -18,6 +20,8 @@ export default function ResetPasswordPage() {
   const [error, setError] = useState<string | null>(null)
   const [sessionReady, setSessionReady] = useState(false)
   const [savedOk, setSavedOk] = useState(true)
+  // ссылка из письма не сработала (истекла, уже использована, открыта без токена)
+  const [noLink, setNoLink] = useState(false)
 
   useEffect(() => {
     // Слушаем событие восстановления пароля от Supabase
@@ -31,16 +35,19 @@ export default function ResetPasswordPage() {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) setSessionReady(true)
     })
+    // токен из ссылки разбирается за доли секунды; если за 3 с сессии нет — ссылка недействительна
+    const timer = setTimeout(() => setNoLink(true), 3000)
 
-    return () => subscription.unsubscribe()
+    return () => { subscription.unsubscribe(); clearTimeout(timer) }
   }, [supabase])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
 
-    if (password.length < 8) {
-      setError(t('reset.err_short'))
+    const pw = passwordProblem(password)
+    if (pw) {
+      setError(pw === 'short' ? t('reset.err_short') : t('pw.weak'))
       return
     }
     if (password !== confirm) {
@@ -79,6 +86,15 @@ export default function ResetPasswordPage() {
           <div className="text-sm rounded-md px-3 py-3" style={{ background: 'var(--tint-green)', color: '#15803D' }}>
             {t('reset.done')}
           </div>
+        ) : !sessionReady ? (
+          noLink ? (
+            <div className="space-y-3 text-sm">
+              <p className="rounded-md border border-red-200 bg-red-50 px-3 py-3 text-red-700">{t('reset.no_link')}</p>
+              <Link href="/forgot-password" className="inline-block font-medium" style={{ color: 'var(--color-primary)' }}>{t('reset.request_new')}</Link>
+            </div>
+          ) : (
+            <div className="h-24 animate-pulse rounded-md" style={{ background: 'var(--color-bg)' }} />
+          )
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (

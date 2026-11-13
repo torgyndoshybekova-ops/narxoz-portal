@@ -172,6 +172,7 @@ export const vk = {
   'fb.lib_copies_added': ['Такая книга уже есть — добавлены экземпляры', 'Бұл кітап бар — даналар қосылды', 'Book already exists — copies added'],
   'fb.lib_isbn_not_found': ['По ISBN книга не найдена (или нет интернета). Введите название вручную.', 'ISBN бойынша кітап табылмады (немесе интернет жоқ). Атауын қолмен енгізіңіз.', 'No book found by ISBN (or no internet). Enter the title manually.'],
   'fb.lib_need_title': ['Укажите название книги или ISBN.', 'Кітап атауын немесе ISBN көрсетіңіз.', 'Enter a title or ISBN.'],
+  'fb.lib_bad_url': ['Ссылка на PDF должна начинаться с http:// или https://', 'PDF сілтемесі http:// немесе https:// деп басталуы керек', 'The PDF link must start with http:// or https://'],
   'fb.lib_overdue': ['Сначала верните просроченную книгу.', 'Алдымен мерзімі өткен кітапты қайтарыңыз.', 'Return your overdue book first.'],
   'fb.lib_already': ['Эта книга уже у вас или заявка уже отправлена.', 'Бұл кітап сізде немесе өтінім жіберілген.', 'You already have this book or a pending request.'],
   'fb.lib_limit': ['Достигнут лимит книг на руках.', 'Қолдағы кітап лимитіне жеттіңіз.', 'You have reached your book limit.'],

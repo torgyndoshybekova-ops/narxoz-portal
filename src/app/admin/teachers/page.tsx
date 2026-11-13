@@ -1,4 +1,4 @@
-import { done } from '@/lib/feedback'
+import { done, failed, applied } from '@/lib/feedback'
 import { adminOnly } from '@/lib/adminOnly'
 import { createClient } from '@/lib/supabase/server'
 import { requireAdmin } from '@/lib/auth'
@@ -18,7 +18,8 @@ async function addAssignment(formData: FormData) {
   if (!teacherId || !subjectId || !groupId) return
 
   const supabase = await createClient()
-  await supabase.from('teacher_subjects').insert({ teacher_id: teacherId, subject_id: subjectId, group_id: groupId })
+  const { error } = await supabase.from('teacher_subjects').insert({ teacher_id: teacherId, subject_id: subjectId, group_id: groupId })
+  if (error) failed('/admin/teachers', error.message)
   revalidatePath('/admin/teachers')
   done('/admin/teachers', 'fb.added')
 }
@@ -28,7 +29,7 @@ async function deleteAssignment(formData: FormData) {
   await requireAdmin(['deputy'])
   const id = formData.get('id') as string
   const supabase = await createClient()
-  await supabase.from('teacher_subjects').delete().eq('id', id)
+  applied('/admin/teachers', await supabase.from('teacher_subjects').delete().eq('id', id).select('id'))
   revalidatePath('/admin/teachers')
   done('/admin/teachers', 'fb.deleted')
 }

@@ -50,7 +50,7 @@ export async function POST(request: Request) {
   if (error) {
     const m = `${error.message} ${error.code ?? ''}`.toLowerCase()
     if (error.status === 429 || m.includes('rate limit') || m.includes('over_email_send_rate_limit')) return NextResponse.json({ error: 'rate' }, { status: 429 })
-    if (m.includes('not authorized')) return NextResponse.json({ error: 'unauth' }, { status: 400 })
+    // «not authorized» (почта Supabase по умолчанию шлёт только своей команде) — тоже общий ответ, подробности в лог
     // подробности — только в лог сервера; пользователю одинаковый нейтральный ответ
     console.error('[reset]', error.status, error.message.slice(0, 200))
     return NextResponse.json({ error: 'fail' }, { status: 502 })

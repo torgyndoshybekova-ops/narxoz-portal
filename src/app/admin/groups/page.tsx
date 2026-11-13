@@ -1,4 +1,4 @@
-import { done } from '@/lib/feedback'
+import { done, failed, applied } from '@/lib/feedback'
 import { adminOnly } from '@/lib/adminOnly'
 import { createClient } from '@/lib/supabase/server'
 import { requireAdmin } from '@/lib/auth'
@@ -18,7 +18,8 @@ async function addGroup(formData: FormData) {
   const name = formData.get('name') as string
   if (!name) return
   const supabase = await createClient()
-  await supabase.from('groups').insert({ name })
+  const { error } = await supabase.from('groups').insert({ name: name.trim().slice(0, 50) })
+  if (error) failed('/admin/groups', error.message)
   revalidatePath('/admin/groups')
   done('/admin/groups', 'fb.added')
 }
@@ -30,10 +31,13 @@ async function changeStudentGroup(formData: FormData) {
   const groupId = formData.get('group_id') as string
   if (!studentId) return
   const supabase = await createClient()
-  await supabase
+  // только студенты: группу преподавателя или сотрудника так не поменять
+  applied('/admin/groups', await supabase
     .from('profiles')
     .update({ group_id: groupId || null })
     .eq('id', studentId)
+    .eq('role', 'student')
+    .select('id'))
   revalidatePath('/admin/groups')
   done('/admin/groups', 'fb.saved')
 }
@@ -46,13 +50,9 @@ async function setMonitor(formData: FormData) {
   const makeMonitor = formData.get('make_monitor') === '1'
   const supabase = await createClient()
 
-  if (makeMonitor) {
-    // сначала снимаем старосту с остальных в этой группе, затем назначаем нового
-    await supabase.from('profiles').update({ is_group_monitor: false }).eq('group_id', groupId).eq('is_group_monitor', true)
-    await supabase.from('profiles').update({ is_group_monitor: true }).eq('id', studentId)
-  } else {
-    await supabase.from('profiles').update({ is_group_monitor: false }).eq('id', studentId)
-  }
+  // одним запросом в базе: прежний староста снимается, новый назначается (set_group_monitor)
+  const { error } = await supabase.rpc('set_group_monitor', { p_group: groupId, p_student: studentId, p_on: makeMonitor })
+  if (error) failed('/admin/groups', error.message)
   revalidatePath('/admin/groups')
   done('/admin/groups', 'fb.saved')
 }
@@ -64,10 +64,11 @@ async function setHomeroomTeacher(formData: FormData) {
   const teacherId = formData.get('teacher_id') as string
   if (!groupId) return
   const supabase = await createClient()
-  await supabase
+  applied('/admin/groups', await supabase
     .from('groups')
     .update({ homeroom_teacher_id: teacherId || null })
     .eq('id', groupId)
+    .select('id'))
   revalidatePath('/admin/groups')
   done('/admin/groups', 'fb.saved')
 }

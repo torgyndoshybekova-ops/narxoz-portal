@@ -3,9 +3,9 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { getI18n } from '@/lib/i18n/server'
 import { attemptState, clientIp, logAttempt, type AttemptState } from '@/lib/authGuard'
 import { verifyHuman, botIdBlocked, type HumanProof } from '@/lib/human'
+import { passwordProblem, MIN_PASSWORD } from '@/lib/password'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const MIN_PASSWORD_LENGTH = 8
 
 function fail(error: string, status = 400) {
   return NextResponse.json({ error }, { status })
@@ -43,9 +43,9 @@ export async function POST(request: Request) {
   // невидимая проверка «не бот» — до проверки кода приглашения
   if (!(await verifyHuman(body.human as HumanProof)).ok || (await botIdBlocked())) return fail(t('lg.bot'), 403)
   if (!EMAIL_RE.test(email)) return fail(t('regapi.email'))
-  if (password.length < MIN_PASSWORD_LENGTH) {
-    return fail(t('regapi.pass', { n: MIN_PASSWORD_LENGTH }))
-  }
+  const pw = passwordProblem(password)
+  if (pw === 'short') return fail(t('regapi.pass', { n: MIN_PASSWORD }))
+  if (pw === 'weak') return fail(t('pw.weak'))
   if (fullName.length < 2 || fullName.length > 100) return fail(t('regapi.name'))
 
   const supabase = createAdminClient()

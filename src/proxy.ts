@@ -48,7 +48,10 @@ export async function proxy(request: NextRequest) {
   reqHeaders.set('x-nonce', nonce)
   reqHeaders.set('Content-Security-Policy', csp)
   const next = () => NextResponse.next({ request: { headers: reqHeaders } })
+  const withCsp = <T extends NextResponse>(res: T) => { res.headers.set('Content-Security-Policy', csp); return res }
   let supabaseResponse = next()
+  const path = request.nextUrl.pathname
+  const free = /^\/(mfa|login|register|forgot-password|reset-password|offline|api\/auth|api\/health)(\/|$)/.test(path)
 
   try {
     const supabase = createServerClient(
@@ -93,12 +96,10 @@ export async function proxy(request: NextRequest) {
     }
 
     // ---- двухфакторная защита ----
-    const path = request.nextUrl.pathname
-    const free = /^\/(mfa|login|register|forgot-password|reset-password|offline|api\/auth|api\/health)(\/|$)/.test(path)
     if (user && !free) {
       try {
         const { data: aal, error: aalErr } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
-        if (aalErr || !aal) return unavailable(path)
+        if (aalErr || !aal) return withCsp(unavailable(path))
         if (aal.currentLevel !== 'aal2') {
           // нужен ли код: второй фактор уже настроен — да; иначе спрашиваем базу, обязателен ли он для роли
           // (ответ «не обязателен» запоминаем на 5 минут в подписанной cookie)
@@ -107,7 +108,7 @@ export async function proxy(request: NextRequest) {
             const { data: req, error: reqErr } = await supabase.rpc('mfa_my_required')
             if (reqErr) {
               // функции нет (миграция не применена) — 2FA по ролям ещё не включена; любой другой сбой — не пускаем
-              if (!/PGRST202|Could not find the function/i.test(`${reqErr.code} ${reqErr.message}`)) return unavailable(path)
+              if (!/PGRST202|Could not find the function/i.test(`${reqErr.code} ${reqErr.message}`)) return withCsp(unavailable(path))
             } else {
               need = req === true
             }
@@ -124,13 +125,13 @@ export async function proxy(request: NextRequest) {
             const res = NextResponse.redirect(url)
             // обновлённые cookie сессии переносим в ответ-перенаправление
             supabaseResponse.cookies.getAll().forEach((c) => res.cookies.set(c))
-            return res
+            return withCsp(res)
           }
         }
       } catch (err) {
         // проверка 2FA не должна молча пропускать запрос (fail-closed)
         console.error('mfa check error:', err)
-        return unavailable(path)
+        return withCsp(unavailable(path))
       }
     }
 
@@ -160,9 +161,14 @@ export async function proxy(request: NextRequest) {
       }
     }
   } catch (err) {
-    // сбой до проверки 2FA (например, создание клиента): страница сама проверит вход на сервере,
-    // а данные в базе закрыты RLS и mfa_gate — поэтому здесь запрос пропускаем
     console.error('middleware error:', err)
+    // сбой до проверки 2FA: если человек вошёл (есть cookie сессии) — не пропускаем (fail-closed),
+    // иначе это страница для гостя, её проверит сама страница
+    if (!free && request.cookies.getAll().some((c) => /^sb-.+-auth-token/.test(c.name))) {
+      const res = unavailable(path)
+      res.headers.set('Content-Security-Policy', csp)
+      return res
+    }
   }
 
   supabaseResponse.headers.set('Content-Security-Policy', csp)

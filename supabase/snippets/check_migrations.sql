@@ -94,7 +94,15 @@ with checks(n, name, ok) as (values
   (36, 'Аудит: регистрация только по коду, задачки «не бот» в базе, ссылки проверены (20261113000002)',
      exists(select 1 from pg_trigger where tgname='require_invite_role')
      and exists(select 1 from pg_proc where proname='human_mark_used')
-     and exists(select 1 from pg_constraint where conname='books_pdf_url_http' and convalidated))
+     and exists(select 1 from pg_constraint where conname='books_pdf_url_http' and convalidated)),
+  (37, 'Зачётка: пересдачи и отработки (20261113000003)',
+     exists(select 1 from pg_tables where tablename='retakes')
+     and exists(select 1 from pg_proc where proname='academic_debts')
+     and exists(select 1 from information_schema.columns where table_name='attendance' and column_name='made_up_at')),
+  (38, '2FA и для функций (my_role без кода — mfa_pending), хранилище, староста (20261113000004)',
+     exists(select 1 from pg_proc where proname='set_group_monitor')
+     and exists(select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='mfa_gate')
+     and pg_get_functiondef('public.my_role()'::regprocedure) like '%mfa_pending%')
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;

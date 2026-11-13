@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { downloadCsv } from '@/lib/csv'
 import Link from 'next/link'
 import { ClipboardX, Award, Users, Clock, Download, CheckCircle2, ShieldCheck } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
@@ -19,17 +20,6 @@ type Tab = 'empty' | 'finals' | 'load' | 'windows'
 const surface = { borderColor: 'var(--color-border)', background: 'var(--color-surface)' }
 const RED = 'var(--color-primary)'
 const DAY: Key[] = ['sc.today', 'ctl.d1', 'ctl.d2', 'ctl.d3', 'ctl.d4', 'ctl.d5', 'ctl.d6']
-
-// выгрузка в CSV (Excel открывает его сразу; BOM — чтобы кириллица читалась правильно)
-function downloadCsv(name: string, rows: (string | number)[][]) {
-  const csv = rows.map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n')
-  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob)
-  a.download = name
-  a.click()
-  URL.revokeObjectURL(a.href)
-}
 
 export default function ControlView({ data, error }: { data: Control | null; error: string | null }) {
   const { t } = useI18n()

@@ -14,9 +14,9 @@ import { getI18n } from '@/lib/i18n/server'
 async function startShift() {
   'use server'
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return
-  await supabase.from('shifts').insert({ guard_id: user.id })
+  const user = await requireActionRole(supabase, '/guard/shift', ['guard', 'admin'])
+  const { error } = await supabase.from('shifts').insert({ guard_id: user.id })
+  if (error) failed('/guard/shift', error.message)
   revalidatePath('/guard/shift')
   done('/guard/shift', 'fb.shift_started')
 }

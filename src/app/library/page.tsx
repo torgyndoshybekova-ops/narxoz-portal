@@ -108,13 +108,18 @@ async function cancelLoan(formData: FormData) {
 
 async function addBook(formData: FormData) {
   'use server'
+  // сначала права — до любых внешних запросов
+  const supabase = await createClient()
+  await requireActionRole(supabase, '/library', ['library', 'admin'])
   let title = String(formData.get('title') || '').trim().slice(0, 200)
   let author = String(formData.get('author') || '').trim().slice(0, 200)
   const rawCategory = String(formData.get('category') || 'fiction')
   const category = (CATEGORIES as readonly string[]).includes(rawCategory) ? rawCategory : 'fiction'
   const totalCopies = Math.min(500, Math.max(1, Math.round(Number(formData.get('total_copies')) || 1)))
   const isbn = String(formData.get('isbn') || '').trim().replace(/[- ]/g, '').slice(0, 20)
-  const pdfUrl = String(formData.get('pdf_url') || '').trim()
+  const rawPdf = String(formData.get('pdf_url') || '').trim()
+  const pdfUrl = rawPdf ? safeHttpUrl(rawPdf) : null
+  if (rawPdf && !pdfUrl) failed('/library', 'fb.lib_bad_url')
   let coverUrl = ''
 
   // данные по ISBN подтягиваются из Open Library, если есть интернет; без него — не ждём дольше 4 секунд
@@ -127,7 +132,7 @@ async function addBook(formData: FormData) {
         if (bookData) {
           if (!title && bookData.title) title = bookData.title.slice(0, 200)
           if (!author && bookData.authors?.length) author = bookData.authors.map((a) => a.name).join(', ').slice(0, 200)
-          if (bookData.cover?.medium) coverUrl = bookData.cover.medium
+          if (bookData.cover?.medium) coverUrl = safeHttpUrl(bookData.cover.medium) ?? ''
         }
       }
     } catch {
@@ -137,8 +142,6 @@ async function addBook(formData: FormData) {
 
   if (!title) failed('/library', isbn ? 'fb.lib_isbn_not_found' : 'fb.lib_need_title')
 
-  const supabase = await createClient()
-  await requireActionRole(supabase, '/library', ['library', 'admin'])
   const { data: booksList } = await supabase.from('books').select('id, title, total_copies')
   const existingBook = booksList?.find((b) => b.title.trim().toLowerCase() === title.toLowerCase())
 

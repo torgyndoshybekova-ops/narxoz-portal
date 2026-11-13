@@ -4,6 +4,15 @@
 set -e
 cd "$(dirname "$0")/.."
 
+# Этот режим — без шифрования (HTTP): пароли и cookie сессии в общей Wi-Fi можно перехватить.
+# Для показа и пилота — ./scripts/lan-secure.sh (HTTPS через Caddy). Здесь — только по явному согласию.
+if [ "${ALLOW_HTTP:-0}" != "1" ]; then
+  echo "⚠️  lan.sh запускает портал БЕЗ шифрования (HTTP): в общей сети пароли и сессии можно перехватить."
+  echo "    Безопасный вариант: LAN_HOST=narxoz.local ./scripts/lan-secure.sh"
+  read -r -p "    Всё равно запустить по HTTP (только для проверки на своём компьютере)? [y/N] " ans
+  case "$ans" in y|Y|д|Д) ;; *) echo "Отменено."; exit 1 ;; esac
+fi
+
 IP="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || true)"
 if [ -z "$IP" ]; then
   echo "Нет адреса в сети. Подключите компьютер к Wi-Fi или к сети колледжа и повторите."

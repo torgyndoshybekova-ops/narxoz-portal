@@ -2,6 +2,7 @@ import type { Rows } from './types'
 
 // Тексты ошибок, которые приходят из триггеров БД (на русском) — показываем на языке интерфейса
 export const dberr = {
+  'dberr.generic': ['Не удалось выполнить действие. Попробуйте ещё раз или сообщите о проблеме.', 'Әрекетті орындау мүмкін болмады. Қайталап көріңіз немесе мәселе туралы хабарлаңыз.', 'The action could not be completed. Try again or report a problem.'],
   'dberr.lesson_end': ['Конец урока должен быть позже начала', 'Сабақтың аяқталуы басталуынан кейін болуы керек', 'The lesson must end after it starts'],
   'dberr.assign_missing': ['Назначение преподавателя не найдено', 'Оқытушы тағайындауы табылмады', 'Teacher assignment not found'],
   'dberr.teacher_busy': ['У преподавателя уже есть урок в это время (с {time})', 'Оқытушының бұл уақытта сабағы бар ({time} бастап)', 'The teacher already has a lesson at this time (from {time})'],

@@ -25,12 +25,13 @@ async function submitAnswer(formData: FormData) {
   // сдавать ответ может только студент (точные права — в RLS)
   const user = await requireActionRole(supabase, `/homework/${homeworkId}`, ['student'])
 
-  await supabase
+  const { error } = await supabase
     .from('homework_submissions')
     .upsert(
       { homework_id: homeworkId, student_id: user.id, answer_text: text || null, submitted_at: new Date().toISOString() },
       { onConflict: 'homework_id,student_id' }
     )
+  if (error) failed(`/homework/${homeworkId}`, error.message)
 
   revalidatePath(`/homework/${homeworkId}`)
   done(`/homework/${homeworkId}`, 'fb.answer_sent')
@@ -83,7 +84,7 @@ async function gradeSubmission(formData: FormData) {
     // предмет и группу берём из задания самой сдачи, а не из формы
     const { data: hw } = await supabase.from('homework').select('subject_id, group_id, due_at').eq('id', sub.homework_id).single()
     if (hw) {
-      await supabase.from('grades').upsert(
+      const { error: gErr } = await supabase.from('grades').upsert(
         {
           student_id: sub.student_id,
           subject_id: hw.subject_id,
@@ -95,6 +96,8 @@ async function gradeSubmission(formData: FormData) {
         },
         { onConflict: 'student_id,subject_id,group_id,lesson_date' }
       )
+      // оценка за работу уже сохранена; в журнал не попала — сообщаем, а не показываем «успех»
+      if (gErr) failed(`/homework/${homeworkId}`, gErr.message)
     }
   }
 

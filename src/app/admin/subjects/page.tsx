@@ -1,4 +1,4 @@
-import { done } from '@/lib/feedback'
+import { done, failed } from '@/lib/feedback'
 import { adminOnly } from '@/lib/adminOnly'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
@@ -15,7 +15,8 @@ async function addSubject(formData: FormData) {
   const name = formData.get('name') as string
   if (!name) return
   const supabase = await createClient()
-  await supabase.from('subjects').insert({ name })
+  const { error } = await supabase.from('subjects').insert({ name: name.trim().slice(0, 150) })
+  if (error) failed('/admin/subjects', error.message)
   revalidatePath('/admin/subjects')
   done('/admin/subjects', 'fb.added')
 }

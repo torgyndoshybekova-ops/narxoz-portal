@@ -3,6 +3,8 @@
 # Нужен Caddy: brew install caddy
 set -e
 cd "$(dirname "$0")/.."
+# файлы с ключами — только для владельца
+chmod 600 .env.local .env.lan ACCESS.local.md certs/*-key.pem 2>/dev/null || true
 
 if ! command -v caddy >/dev/null 2>&1; then
   echo "Нет Caddy. Установите: brew install caddy"

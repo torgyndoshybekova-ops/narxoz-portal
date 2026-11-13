@@ -9,6 +9,8 @@ import { FileText, ChevronRight } from 'lucide-react'
 import { getI18n } from '@/lib/i18n/server'
 import AfterCollegeLink from '@/components/AfterCollegeLink'
 import { isNonAcademic } from '@/lib/academicRoles'
+import { requireActionRole } from '@/lib/actionRole'
+import { failed } from '@/lib/feedback'
 
 async function submitThesis(formData: FormData) {
   'use server'
@@ -17,15 +19,15 @@ async function submitThesis(formData: FormData) {
   const supervisorId = String(formData.get('supervisor_id') || '')
   if (!title || !supervisorId) return
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return
-  await supabase.from('theses').insert({
+  const user = await requireActionRole(supabase, '/thesis', ['student'])
+  const { error } = await supabase.from('theses').insert({
     student_id: user.id,
     supervisor_id: supervisorId,
     title,
     description: description || null,
     academic_year: currentAcademicYear(),
   })
+  if (error) failed('/thesis', error.message)
   redirect('/thesis')
 }
 

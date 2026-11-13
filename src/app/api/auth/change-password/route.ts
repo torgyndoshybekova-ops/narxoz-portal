@@ -2,9 +2,9 @@ import { NextResponse } from 'next/server'
 import { createClient as createAnon } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { passwordProblem } from '@/lib/password'
 import { clientIp, emailKey, loginBegin, loginFinish, logAttempt, LOGIN_MAX } from '@/lib/authGuard'
 
-const MIN = 8
 
 // Смена пароля: текущий пароль проверяется на сервере с тем же счётчиком, что и вход.
 // Подбирать текущий пароль из открытой сессии нельзя — после 10 ошибок аккаунт закрыт на 15 минут.
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   try { body = await request.json() } catch { return NextResponse.json({ error: 'bad' }, { status: 400 }) }
   const current = typeof body.current === 'string' ? body.current.slice(0, 200) : ''
   const next = typeof body.next === 'string' ? body.next.slice(0, 200) : ''
-  if (!current || next.length < MIN) return NextResponse.json({ error: 'bad' }, { status: 400 })
+  if (!current || passwordProblem(next)) return NextResponse.json({ error: passwordProblem(next) === 'weak' ? 'weak' : 'bad' }, { status: 400 })
 
   // у кого включена 2FA — нужен свежий код (не старше 5 минут): украденная открытая сессия
   // плюс подсмотренный пароль ещё не дают сменить пароль

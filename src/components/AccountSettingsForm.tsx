@@ -8,6 +8,7 @@ import { UserRound, KeyRound, Check } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
 import { dbMsg } from '@/lib/dbError'
 import StepUpForm from '@/components/StepUpForm'
+import { passwordProblem } from '@/lib/password'
 
 export default function AccountSettingsForm({ userId, initialName }: { userId: string; initialName: string }) {
   const { t } = useI18n()
@@ -58,8 +59,9 @@ export default function AccountSettingsForm({ userId, initialName }: { userId: s
       setPasswordError(t('profile.err_pw_current'))
       return false
     }
-    if (newPassword.length < 8) {
-      setPasswordError(t('profile.err_pw_short'))
+    const pw = passwordProblem(newPassword)
+    if (pw) {
+      setPasswordError(pw === 'short' ? t('profile.err_pw_short') : t('pw.weak'))
       return false
     }
     if (newPassword !== confirmPassword) {
@@ -84,6 +86,7 @@ export default function AccountSettingsForm({ userId, initialName }: { userId: s
     setPasswordSaving(false)
     if (!res || !res.ok) {
       if (data?.error === 'step_up') setPasswordError(t('su.need'))
+      else if (data?.error === 'weak') setPasswordError(t('pw.weak'))
       else if (res?.status === 401) setPasswordError(t('profile.err_pw_current_wrong'))
       else if (res?.status === 423) setPasswordError(t('lg.locked_pw'))
       else if (res?.status === 503 || res?.status === 429) setPasswordError(t('lg.busy'))

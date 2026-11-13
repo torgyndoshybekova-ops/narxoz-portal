@@ -12,6 +12,9 @@
 set -e
 umask 077 # новые файлы и папки — только для владельца
 cd "$(dirname "$0")/.."
+# старые копии и файлы с секретами — тоже только для владельца (раньше могли быть 644)
+chmod -R go-rwx backups 2>/dev/null || true
+chmod 600 .env.local .env.lan ACCESS.local.md 2>/dev/null || true
 
 TARGET="${1:-local}"
 STAMP="$(date +%Y-%m-%d_%H-%M)"

@@ -25,6 +25,9 @@ export default async function DmPage({
 
   if (!profile) redirect('/login')
 
+  // в фильтр .or(...) попадает только настоящий UUID
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) redirect('/messages')
+
   const { data: contact } = await supabase
     .from('profiles')
     .select('id, full_name, email, role')

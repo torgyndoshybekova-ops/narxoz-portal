@@ -7,11 +7,11 @@ const H = { 'Cache-Control': 'no-store' }
 
 export async function GET(req: Request) {
   if (new URL(req.url).searchParams.get('db') !== '1') return Response.json({ ok: true, t: Date.now() }, { headers: H })
-  const t0 = Date.now()
   try {
     const { error } = await createAdminClient().from('grading_settings').select('id').limit(1)
     if (error) throw error
-    return Response.json({ ok: true, db: true, ms: Date.now() - t0 }, { headers: H })
+    // только да/нет — без времени ответа и подробностей
+    return Response.json({ ok: true, db: true }, { headers: H })
   } catch {
     return Response.json({ ok: false, db: false }, { status: 503, headers: H })
   }

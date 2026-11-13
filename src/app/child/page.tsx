@@ -356,7 +356,7 @@ export default async function ChildPage() {
 
         {/* итоговые */}
         {finBySubj.size > 0 && (
-          <Card icon={Award} title={t('ch.finals')} href="/grades/finals" more={t('ch.finals_all')}>
+          <Card icon={Award} title={t('ch.finals')} href="/grades/record" more={t('rc.open_book')}>
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs text-gray-500">
