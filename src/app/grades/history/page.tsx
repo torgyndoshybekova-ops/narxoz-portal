@@ -18,6 +18,7 @@ type HistoryRow = {
   old_value: number | null
   new_value: number | null
   action: string
+  reason?: string | null
   changed_by: string | null
   changed_at: string
 }
@@ -211,6 +212,11 @@ export default async function GradeHistoryPage({ searchParams }: { searchParams:
                   </div>
                   <Change r={r} />
                 </div>
+                {r.reason && (
+                  <p className="mb-1.5 rounded-md px-2.5 py-1.5 text-xs" style={{ background: 'var(--tint-amber)', color: '#92400E' }}>
+                    {t('gk.reason_label')}: {r.reason}
+                  </p>
+                )}
                 <div className="text-xs text-gray-500">
                   {r.changed_by ? people.get(r.changed_by) || '—' : '—'} · {fmtDateTime(r.changed_at, lang)}
                 </div>

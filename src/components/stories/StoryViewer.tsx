@@ -25,6 +25,12 @@ type Story = {
   event: { title: string } | null
   url?: string | null
 }
+// первая непросмотренная сторис автора (свои не в счёт); всё просмотрено — с начала
+function firstUnseen(g: Story[], uid: string | null, seen: Set<string>) {
+  const i = g.findIndex((x) => x.author_id !== uid && !seen.has(x.id))
+  return i < 0 ? 0 : i
+}
+
 type Viewer = { viewer_id: string; viewed_at: string; name: string; avatar: string | null; emoji: string | null }
 
 export default function StoryViewer({ authors, start, onClose }: { authors: string[]; start: string; onClose: () => void }) {
@@ -41,6 +47,8 @@ export default function StoryViewer({ authors, start, onClose }: { authors: stri
   const [burst, setBurst] = useState<string | null>(null)
   const [viewers, setViewers] = useState<Viewer[] | null>(null)
   const elapsed = useRef(0)
+  // что я уже смотрел — чтобы открывать автора с первой непросмотренной сторис (как в Instagram)
+  const seenIds = useRef(new Set<string>())
   // «сейчас» для подписи «N мин назад» (вне рендера — правило чистоты React)
   const [now] = useState(() => Date.now())
 
@@ -62,14 +70,23 @@ export default function StoryViewer({ authors, start, onClose }: { authors: stri
       const { data: signed } = paths.length ? await sb.storage.from('stories').createSignedUrls(paths, 3600) : { data: [] }
       const urlOf = new Map((signed || []).map((x) => [x.path, x.signedUrl]))
       const byAuthor = authors.map((a) => rows.filter((r) => r.author_id === a).map((r) => ({ ...r, url: r.media_path ? urlOf.get(r.media_path) ?? null : null }))).filter((g) => g.length)
-      const { data: rs } = rows.length ? await sb.from('story_reactions').select('story_id, emoji').eq('user_id', user.id).in('story_id', rows.map((r) => r.id)) : { data: [] }
+      const ids = rows.map((r) => r.id)
+      const [{ data: rs }, { data: vs }] = ids.length
+        ? await Promise.all([
+            sb.from('story_reactions').select('story_id, emoji').eq('user_id', user.id).in('story_id', ids),
+            sb.from('story_views').select('story_id').eq('viewer_id', user.id).in('story_id', ids),
+          ])
+        : [{ data: [] }, { data: [] }]
       if (!alive) return
       if (!byAuthor.length) return onClose()
       setMe(user.id)
       setMyRole((prof?.role as string) || '')
       setMine(Object.fromEntries((rs || []).map((r) => [r.story_id as string, r.emoji as string])))
+      seenIds.current = new Set((vs || []).map((v) => v.story_id as string))
       setGroups(byAuthor)
-      setAi(Math.max(0, byAuthor.findIndex((g) => g[0].author_id === start)))
+      const startAi = Math.max(0, byAuthor.findIndex((g) => g[0].author_id === start))
+      setAi(startAi)
+      setSi(firstUnseen(byAuthor[startAi], user.id, seenIds.current))
     })()
     return () => {
       alive = false
@@ -86,9 +103,9 @@ export default function StoryViewer({ authors, start, onClose }: { authors: stri
     setProgress(0)
     setViewers(null)
     if (si + 1 < groups[ai].length) setSi(si + 1)
-    else if (ai + 1 < groups.length) { setAi(ai + 1); setSi(0) }
+    else if (ai + 1 < groups.length) { setAi(ai + 1); setSi(firstUnseen(groups[ai + 1], me, seenIds.current)) }
     else onClose()
-  }, [groups, ai, si, onClose])
+  }, [groups, ai, si, onClose, me])
   const prev = useCallback(() => {
     if (!groups) return
     elapsed.current = 0
@@ -101,8 +118,13 @@ export default function StoryViewer({ authors, start, onClose }: { authors: stri
   // отметка «посмотрел» (свои не считаем)
   useEffect(() => {
     if (!story || !me || story.author_id === me) return
+    seenIds.current.add(story.id)
     markStorySeen(story.id)
     void sb.from('story_views').upsert({ story_id: story.id, viewer_id: me }, { onConflict: 'story_id,viewer_id', ignoreDuplicates: true })
+      .then(({ error }) => {
+        // не записалось — перечитываем, чтобы кольцо честно показывало «не просмотрено»
+        if (error) { console.warn('[stories] просмотр не сохранён:', error.message); reloadStories() }
+      })
   }, [story, me, sb])
 
   // таймер автоперехода (на паузе, пока держат палец или открыт список просмотров)

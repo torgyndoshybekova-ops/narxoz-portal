@@ -92,6 +92,7 @@ async function gradeSubmission(formData: FormData) {
           teacher_id: user.id,
           // дата срока по Алматы (due_at хранится в UTC)
           lesson_date: new Date(hw.due_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Almaty' }),
+          kind: 'srs',
           value: grade,
         },
         { onConflict: 'student_id,subject_id,group_id,lesson_date' }

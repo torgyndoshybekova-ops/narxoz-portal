@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import AppShell from '@/components/AppShell'
 import GradeBadge from '@/components/GradeBadge'
 import GradesGrid from '@/components/GradesGrid'
+import GradeKindsLegend from '@/components/GradeKindsLegend'
 import StudentGrades, { type GradeRow } from './StudentGrades'
 import { averageGpa, honorsStatus, HONORS_SHARE } from '@/lib/gpa'
 import { Trophy, AlertTriangle, GraduationCap, BarChart3 } from 'lucide-react'
@@ -238,6 +239,10 @@ export default async function GradesPage({
       .eq('group_id', activeAssignment.group_id)
       .order('lesson_date', { ascending: true })
 
+    // дни недели, когда у группы этот предмет (журнал подсказывает, база проверяет)
+    const { data: lessonRows } = await supabase.from('lessons').select('day_of_week').eq('teacher_subject_id', activeAssignment.id)
+    const lessonDays = [...new Set((lessonRows ?? []).map((l) => l.day_of_week as number))]
+
     const groupAvg = grades?.length
       ? Math.round(grades.reduce((sum, g) => sum + Number(g.value), 0) / grades.length)
       : null
@@ -289,7 +294,9 @@ export default async function GradesPage({
             initialGrades={grades || []}
             subjectId={activeAssignment.subject_id}
             groupId={activeAssignment.group_id}
+            lessonDays={lessonDays}
           />
+          <GradeKindsLegend rules />
         </div>
       </AppShell>
     )

@@ -263,6 +263,19 @@ for (const [gi, g] of GROUPS.entries()) {
 }
 log('расписание составлено' + (lessonsSkipped ? ` (пропущено из-за старых уроков: ${lessonsSkipped} — сделайте supabase db reset)` : ''))
 
+// тип оценки за урок — один на всю группу в этот день (как колонка в журнале)
+const LAB_SUBJECTS = ['Информатика', 'Базы данных', 'Веб-программирование']
+function lessonKind(subject, date) {
+  const r = chance('kd' + subject + date)
+  const md = date.slice(5)
+  if ((md >= '10-24' && md <= '10-31') || (md >= '12-18' && md <= '12-28')) return r < 0.5 ? 'midterm' : 'current' // рубежный контроль в конце ВСК
+  if (LAB_SUBJECTS.includes(subject) && r < 0.3) return 'lab'
+  if (r < 0.15) return 'practical'
+  if (r < 0.22) return 'control'
+  if (r < 0.32) return 'oral'
+  return 'current'
+}
+
 // 4. оценки и посещаемость с 1 сентября по вчерашний день — строго по расписанию
 const days = []
 for (let t = Date.parse(`${yearNow}-09-01T00:00:00Z`); t < Date.parse(ymd(Date.now()) + 'T00:00:00Z'); t += DAY) {
@@ -287,6 +300,7 @@ for (const [di, { date, wd }] of days.entries()) {
           grd.push({
             student_id: s.id, subject_id: a.subject, teacher_id: a.teacher, group_id: groupId[g], lesson_date: date,
             value: clamp(s.base + subjAdj(s, a.subjectName) + s.trend * (progress - 0.5) * 2 + noise, 35, 100),
+            kind: lessonKind(a.subjectName, date),
           })
         }
       }
@@ -531,18 +545,8 @@ await once('praises', (q) => q, students.filter((_, i) => i % 2 === 0).map((s, i
   created_at: iso(Date.now() - (i + 1) * DAY),
 })), 'praises')
 
-// итоговые за 1 семестр (текущий учебный год)
-{
-  const { count } = await sb.from('final_grades').select('id', { count: 'exact', head: true }).eq('academic_year', yearNow)
-  if (!count) {
-    const rows = []
-    for (const a of assigns) for (const s of students.filter((x) => x.group === a.group)) {
-      rows.push({ student_id: s.id, subject_id: a.subject, group_id: groupId[a.group], teacher_id: a.teacher, academic_year: yearNow, period_type: 'semester', period_number: 1, value: clamp(s.base + subjAdj(s, a.subjectName) + 3, 50, 100) })
-    }
-    const { error } = await sb.from('final_grades').insert(rows)
-    if (error) die('final_grades', error)
-  }
-}
+// итоговые за текущий семестр не ставим: он ещё идёт, а после итоговой журнал закрывается (правило оценок).
+// Итоговые, долги и пересдачи — за прошлый учебный год (ниже).
 
 // зачётка: прошлый учебный год (оба семестра + экзамен) — немного долгов, одна сданная и одна назначенная пересдача
 {

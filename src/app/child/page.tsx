@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import AppShell from '@/components/AppShell'
 import Avatar from '@/components/Avatar'
 import GradeBadge from '@/components/GradeBadge'
+import { isGradeKind, kindName, kindShort } from '@/lib/gradeKinds'
 import PraiseCard from '@/components/PraiseCard'
 import CollegeFooter from '@/components/CollegeFooter'
 import { getI18n } from '@/lib/i18n/server'
@@ -27,7 +28,7 @@ const almaty = (ms = nowMs()) => new Date(ms + 5 * 3600_000)
 const ymd = (d: Date) => d.toISOString().slice(0, 10)
 const dm = (s: string) => `${s.slice(8, 10)}.${s.slice(5, 7)}`
 
-type Grade = { value: number; lesson_date: string; created_at: string; subject_id: string; subjects: One<{ name: string }> }
+type Grade = { value: number; lesson_date: string; created_at: string; subject_id: string; kind?: string | null; subjects: One<{ name: string }> }
 type Att = { status: string; lesson_date: string; subject_id: string; subjects: One<{ name: string }> }
 type Hw = { id: string; title: string; due_at: string; subject_id: string; subjects: One<{ name: string }> }
 type Sub = { homework_id: string; status: string; grade: number | null }
@@ -84,7 +85,7 @@ export default async function ChildPage() {
 
   // всё разом, а не по очереди
   const [gradesRes, attRes, hwRes, subsRes, lessonsRes, finalsRes, praiseRes, curatorRes, teachersRes] = await Promise.all([
-    supabase.from('grades').select('value, lesson_date, created_at, subject_id, subjects(name)').eq('student_id', childId).gte('lesson_date', d60).order('lesson_date', { ascending: false }),
+    supabase.from('grades').select('value, lesson_date, created_at, subject_id, kind, subjects(name)').eq('student_id', childId).gte('lesson_date', d60).order('lesson_date', { ascending: false }),
     supabase.from('attendance').select('status, lesson_date, subject_id, subjects(name)').eq('student_id', childId).gte('lesson_date', d30).order('lesson_date', { ascending: false }),
     groupId
       ? supabase.from('homework').select('id, title, due_at, subject_id, subjects(name)').eq('group_id', groupId).gte('due_at', new Date(now - 14 * DAY).toISOString()).lte('due_at', new Date(now + 10 * DAY).toISOString()).order('due_at')
@@ -284,7 +285,7 @@ export default async function ChildPage() {
                     <p className="text-[11px] text-gray-500">{t('ch.n_grades', { n: s.vals.length })}</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
-                    {s.vals.slice(0, 4).map((g, i) => <GradeBadge key={i} value={Number(g.value)} size="sm" />)}
+                    {s.vals.slice(0, 4).map((g, i) => <GradeBadge key={i} value={Number(g.value)} size="sm" {...(isGradeKind(g.kind) && g.kind !== 'current' ? { tag: t(kindShort(g.kind)), tagTitle: t(kindName(g.kind)) } : {})} />)}
                   </div>
                   <span className="w-10 shrink-0 text-right font-display text-lg font-bold">{s.avg}</span>
                 </li>

@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import GradeBadge from '@/components/GradeBadge'
 import ProgressChart from '@/components/ProgressChart'
+import GradeKindsLegend from '@/components/GradeKindsLegend'
+import { isGradeKind, kindName, kindShort } from '@/lib/gradeKinds'
 import { averageGpa } from '@/lib/gpa'
 import { getI18n } from '@/lib/i18n/server'
 import { LOCALES } from '@/lib/i18n/dict'
@@ -18,6 +20,7 @@ export type GradeRow = {
   value: number | string
   lesson_date: string
   comment: string | null
+  kind?: string | null
   subjects: One<{ name: string }>
   profiles: One<{ full_name: string | null }>
 }
@@ -69,6 +72,8 @@ export default async function StudentGrades({
   subjectId?: string
 }) {
   const { t, lang } = await getI18n()
+  // тип оценки — метка-буква (текущая — без метки)
+  const tagOf = (k?: string | null) => (isGradeKind(k) && k !== 'current' ? { tag: t(kindShort(k)), tagTitle: t(kindName(k)) } : {})
   const fmt = (d: string, o: Intl.DateTimeFormatOptions) => new Date(d + (d.length === 10 ? 'T12:00:00' : '')).toLocaleDateString(LOCALES[lang], o)
 
   // дисциплины группы (даже без оценок) + те, по которым оценки уже есть
@@ -245,12 +250,14 @@ export default async function StudentGrades({
                   <p className="text-xs capitalize text-gray-500">{fmt(g.lesson_date, { weekday: 'short' })}</p>
                 </div>
                 <div className="min-w-0 flex-1 text-sm text-gray-600">{g.comment}</div>
-                <GradeBadge value={Number(g.value)} />
+                <GradeBadge value={Number(g.value)} {...tagOf(g.kind)} />
               </div>
             ))}
           </div>
         ))}
       </div>
+
+      <GradeKindsLegend />
 
       <Link href="/grades/vsk" className="flex min-h-[44px] items-center justify-center gap-2 rounded-md border text-sm font-medium hover:bg-black/5" style={surface}>
         <ClipboardList size={16} /> {t('gr2.vsk')}

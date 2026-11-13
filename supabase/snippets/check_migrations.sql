@@ -102,7 +102,11 @@ with checks(n, name, ok) as (values
   (38, '2FA и для функций (my_role без кода — mfa_pending), хранилище, староста (20261113000004)',
      exists(select 1 from pg_proc where proname='set_group_monitor')
      and exists(select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='mfa_gate')
-     and pg_get_functiondef('public.my_role()'::regprocedure) like '%mfa_pending%')
+     and pg_get_functiondef('public.my_role()'::regprocedure) like '%mfa_pending%'),
+  (39, 'Правила оценок: даты, расписание, 7 дней, закрытие после итоговой, типы (20261113000005)',
+     exists(select 1 from pg_trigger where tgname='grades_rules')
+     and exists(select 1 from pg_trigger where tgname='final_grades_lock')
+     and exists(select 1 from information_schema.columns where table_name='grades' and column_name='kind'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;
