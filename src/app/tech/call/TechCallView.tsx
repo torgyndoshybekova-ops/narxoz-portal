@@ -72,6 +72,7 @@ export default function TechCallView({ me, allowed, tickets, rooms, equipment }:
     const { error } = await sb.rpc('tech_ticket_create', {
       p_room: room.trim(), p_kind: kind, p_urgent: urgent, p_note: note.trim() || null, p_photo: path, p_equipment: equipId || null,
     })
+    if (error && path) await sb.storage.from('tech').remove([path]).catch(() => {}) // заявка не создалась — фото не нужно
     setBusy(false)
     if (error) return setErr(dbMsg(error.message, t))
     setNote('')

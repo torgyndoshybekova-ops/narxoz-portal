@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { dbMsg } from '@/lib/dbError'
 import Link from 'next/link'
 import {
   GraduationCap, Users, UserCheck, AlertTriangle, ClipboardX, TrendingUp, TrendingDown, Minus, BookOpen,
@@ -75,7 +76,7 @@ export default function DirectorDashboard({ data: raw, error, days, name, role =
   if (error || !data) {
     return (
       <div className="p-6">
-        <p className="ai-bad ai-tone rounded-xl border px-4 py-3 text-sm">{t('dir.error')} {error ? `(${error})` : ''}</p>
+        <p className="ai-bad ai-tone rounded-xl border px-4 py-3 text-sm">{t('dir.error')} {error ? `(${dbMsg(error, t)})` : ''}</p>
       </div>
     )
   }

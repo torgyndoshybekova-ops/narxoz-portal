@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { dbMsg } from '@/lib/dbError'
 import { downloadCsv } from '@/lib/csv'
 import Link from 'next/link'
 import { ClipboardX, Award, Users, Clock, Download, CheckCircle2, ShieldCheck } from 'lucide-react'
@@ -24,7 +25,7 @@ const DAY: Key[] = ['sc.today', 'ctl.d1', 'ctl.d2', 'ctl.d3', 'ctl.d4', 'ctl.d5'
 export default function ControlView({ data, error }: { data: Control | null; error: string | null }) {
   const { t } = useI18n()
   const [tab, setTab] = useState<Tab>('empty')
-  if (error || !data) return <div className="p-6"><p className="ai-bad ai-tone rounded-xl border px-4 py-3 text-sm">{t('dir.error')} {error ? `(${error})` : ''}</p></div>
+  if (error || !data) return <div className="p-6"><p className="ai-bad ai-tone rounded-xl border px-4 py-3 text-sm">{t('dir.error')} {error ? `(${dbMsg(error, t)})` : ''}</p></div>
 
   const finalsDone = data.finals.reduce((s, f) => s + f.done, 0)
   const finalsTotal = data.finals.reduce((s, f) => s + f.total, 0)

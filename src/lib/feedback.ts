@@ -1,3 +1,4 @@
+import { publicDbMessage } from '@/lib/dbError'
 import { redirect } from 'next/navigation'
 
 // Обратная связь после серверного действия: возвращаемся на страницу с параметрами,
@@ -18,7 +19,8 @@ export function done(path: string, ok = 'fb.saved', hl?: string): never {
 }
 
 export function failed(path: string, err: string): never {
-  redirect(withParams(path, { err: err.slice(0, 300) }))
+  const safe = err.startsWith('fb.') || err.startsWith('dberr.') ? err : publicDbMessage(err) === 'db_error' ? 'fb.error' : err
+  redirect(withParams(path, { err: safe.slice(0, 300) }))
 }
 
 // RLS молча отсекает чужие строки: ошибки нет, но и запись не изменилась.

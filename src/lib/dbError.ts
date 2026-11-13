@@ -137,3 +137,10 @@ export function dbMsg(msg: string | null | undefined, t: TFn): string {
   if (/violates|relation |column |constraint|syntax error|PGRST|JWT|function .*does not exist|duplicate key|null value|invalid input|out of range|operator does not exist|deadlock|lock timeout|could not/i.test(msg)) return t('dberr.generic')
   return msg
 }
+
+// Для ответов API: технический текст PostgreSQL/PostgREST (имена таблиц, колонок, ограничений) наружу не отдаём.
+const TECHNICAL = /violates|relation |column |constraint|syntax error|PGRST|JWT|function .*does not exist|duplicate key|null value|invalid input|out of range|operator does not exist|deadlock|lock timeout|could not|permission denied|row-level security/i
+export function publicDbMessage(msg: string | null | undefined): string {
+  if (!msg) return ''
+  return TECHNICAL.test(msg) ? 'db_error' : msg.slice(0, 300)
+}

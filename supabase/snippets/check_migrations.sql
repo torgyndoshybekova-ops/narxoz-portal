@@ -109,7 +109,11 @@ with checks(n, name, ok) as (values
      and exists(select 1 from information_schema.columns where table_name='grades' and column_name='kind')),
   (40, 'Админы своих групп в чатах (20261113000006)',
      exists(select 1 from information_schema.columns where table_name='channel_members' and column_name='is_admin')
-     and exists(select 1 from pg_proc where proname='is_channel_admin'))
+     and exists(select 1 from pg_proc where proname='is_channel_admin')),
+  (41, '2FA на весь API: проверка перед каждым запросом, добровольная 2FA (20261113000007)',
+     exists(select 1 from pg_proc where proname='api_gate')
+     and exists(select 1 from pg_db_role_setting s join pg_roles r on r.oid = s.setrole
+                where r.rolname = 'authenticator' and array_to_string(s.setconfig, ',') like '%db_pre_request=public.api_gate%'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;

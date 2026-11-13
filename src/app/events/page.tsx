@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
+import { dbMsg } from '@/lib/dbError'
 import { createClient } from '@/lib/supabase/server'
 import AppShell from '@/components/AppShell'
 import EventActions from '@/components/EventActions'
@@ -247,7 +248,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
         </div>
 
         {eventsError && (
-          <p className="text-sm text-red-600 bg-red-50 rounded-md px-3 py-2">{t('ev.6', { message: eventsError.message })}</p>
+          <p className="text-sm text-red-600 bg-red-50 rounded-md px-3 py-2">{t('ev.6', { message: dbMsg(eventsError.message, t) })}</p>
         )}
 
         <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">

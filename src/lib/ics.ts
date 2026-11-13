@@ -1,5 +1,7 @@
 // Файл .ics — «Добавить в календарь» (iPhone, Android, Outlook). Напоминание за час.
-const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1')
+const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/\r\n?|\n/g, '\\n').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').replace(/([,;])/g, '\\$1')
+// в URL — только http(s) и без переводов строк
+const safeUrl = (u: string) => (/^https?:\/\/[^\s]+$/i.test(u) ? u : '')
 const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
 
 export function eventIcs(e: { id: string; title: string; starts_at: string; location?: string | null; description?: string | null }, url: string) {
@@ -15,7 +17,7 @@ export function eventIcs(e: { id: string; title: string; starts_at: string; loca
     `SUMMARY:${esc(e.title)}`,
     ...(e.location ? [`LOCATION:${esc(e.location)}`] : []),
     `DESCRIPTION:${esc((e.description ? e.description + '\n\n' : '') + url)}`,
-    `URL:${url}`,
+    ...(safeUrl(url) ? [`URL:${safeUrl(url)}`] : []),
     'BEGIN:VALARM', 'TRIGGER:-PT1H', 'ACTION:DISPLAY', `DESCRIPTION:${esc(e.title)}`, 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR',
   ].join('\r\n')

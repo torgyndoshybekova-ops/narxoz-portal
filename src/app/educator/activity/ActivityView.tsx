@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { dbMsg } from '@/lib/dbError'
 import { Trophy, Users, CalendarCheck, Download, Star, Sparkles } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
 import { fmtDM } from '@/lib/i18n/units'
@@ -21,7 +22,7 @@ const medal = ['🥇', '🥈', '🥉']
 
 export default function ActivityView({ data, error, days }: { data: Activity | null; error: string | null; days: number }) {
   const { t } = useI18n()
-  if (error || !data) return <div className="p-6"><p className="ai-bad ai-tone rounded-xl border px-4 py-3 text-sm">{t('dir.error')} {error ? `(${error})` : ''}</p></div>
+  if (error || !data) return <div className="p-6"><p className="ai-bad ai-tone rounded-xl border px-4 py-3 text-sm">{t('dir.error')} {error ? `(${dbMsg(error, t)})` : ''}</p></div>
 
   const activePct = data.totals.students ? Math.round((data.totals.active / data.totals.students) * 100) : 0
   const maxGroup = Math.max(1, ...data.groups.map((g) => g.per_student))

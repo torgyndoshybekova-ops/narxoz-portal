@@ -20,8 +20,9 @@ export async function POST(request: Request) {
 
   // у кого включена 2FA — нужен свежий код (не старше 5 минут): украденная открытая сессия
   // плюс подсмотренный пароль ещё не дают сменить пароль
-  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
-  if (aal?.nextLevel === 'aal2') {
+  const { data: aal, error: aalErr } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+  if (aalErr || !aal) return NextResponse.json({ error: 'busy' }, { status: 503 })
+  if (aal.nextLevel === 'aal2') {
     const { error: stepUp } = await supabase.rpc('require_recent_mfa')
     if (stepUp) return NextResponse.json({ error: 'step_up' }, { status: 403 })
   }
@@ -54,7 +55,11 @@ export async function POST(request: Request) {
   // меняем сервисным ключом: текущий пароль и код уже проверены выше. Так смена работает и при
   // включённом в Supabase «Secure password change», который закрывает смену пароля напрямую из браузера.
   const { error } = await createAdminClient().auth.admin.updateUserById(user.id, { password: next })
-  if (error) return NextResponse.json({ error: 'update', message: error.message }, { status: 400 })
+  if (error) {
+    console.error('[change-password]', error.message)
+    // понятные причины (слабый пароль) — коротким кодом, остальное — общий ответ
+    return NextResponse.json({ error: /weak|password/i.test(error.message) ? 'weak' : 'update' }, { status: 400 })
+  }
   // пароль сменили — выходим на всех остальных устройствах (текущая сессия остаётся)
   await supabase.auth.signOut({ scope: 'others' }).catch(() => {})
   return NextResponse.json({ ok: true })

@@ -60,7 +60,11 @@ export default function FeedbackButton({ variant = 'sidebar', context }: {
         app_version: VERSION,
         screenshot_path,
       })
-      if (error) throw error
+      if (error) {
+        // запись не прошла — убираем уже загруженный скриншот, чтобы не копились лишние файлы
+        if (screenshot_path) await sb.storage.from('feedback').remove([screenshot_path]).catch(() => {})
+        throw error
+      }
       notify(t('rp.sent'))
       reset()
       setOpen(false)

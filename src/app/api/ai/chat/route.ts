@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { getI18n } from '@/lib/i18n/server'
+import { aiRoleAllowed } from '@/lib/aiRoles'
 import { logAiError, MAX_OUT, aiReason, aiConfigured, aiStream, LANG_NAME, type ChatMsg } from '@/lib/ai'
 import { buildAiContext } from '@/lib/aiContext'
 
@@ -27,6 +28,7 @@ export async function POST(req: Request) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return Response.json({ error: 'unauthorized' }, { status: 401 })
+  if (!(await aiRoleAllowed(supabase, user.id))) return Response.json({ error: 'forbidden' }, { status: 403 })
   if (!aiConfigured()) return Response.json({ error: 'no_key' }, { status: 503 })
 
   let messages: ChatMsg[] = []

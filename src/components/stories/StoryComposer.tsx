@@ -65,7 +65,10 @@ export default function StoryComposer({ communities, onClose }: { communities: S
         author_id: user.id, kind, media_path, caption: caption.trim() || null, bg: kind === 'text' ? bg : null,
         community_id: community || null, event_id: eventId || null,
       })
-      if (error) throw error
+      if (error) {
+        if (media_path) await sb.storage.from('stories').remove([media_path]).catch(() => {})
+        throw error
+      }
       notify(t('st.published'))
       reloadStories()
       onClose()

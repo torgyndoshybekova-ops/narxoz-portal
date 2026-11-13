@@ -389,7 +389,7 @@ async function onCallback(q) {
     if (!e || Date.parse(e.starts_at) <= Date.now()) return answer(tr(L, 'ev_started'))
     if (kind === 'ev+') {
       const { error } = await db.from('event_going').insert({ event_id: e.id, user_id: ctx.me.id })
-      if (error && !/duplicate|unique/i.test(error.message)) return answer(tr(L, 'failed') + error.message.slice(0, 120))
+      if (error && !/duplicate|unique/i.test(error.message)) { console.error('[bot] event_going', error.message); return answer(tr(L, 'failed')) }
     } else {
       await db.from('event_going').delete().eq('event_id', e.id).eq('user_id', ctx.me.id)
     }

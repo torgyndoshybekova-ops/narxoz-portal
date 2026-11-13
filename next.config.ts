@@ -25,7 +25,11 @@ const nextConfig: NextConfig = {
   // Отдельная папка сборки для LAN-режима, чтобы не ломать обычную сборку
   distDir: process.env.NEXT_DIST_DIR || '.next',
   async headers() {
-    return [{ source: '/:path*', headers: lan ? securityHeaders.filter((h) => h.key !== 'Strict-Transport-Security') : securityHeaders }];
+    return [
+      { source: '/:path*', headers: lan ? securityHeaders.filter((h) => h.key !== 'Strict-Transport-Security') : securityHeaders },
+      // картинки из public/ идут мимо proxy (нет nonce-CSP): SVG, открытый напрямую, не может выполнить скрипт
+      { source: '/:all*(svg)', headers: [{ key: 'Content-Security-Policy', value: "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; sandbox" }] },
+    ];
   },
   images: {
     ...(lan ? { dangerouslyAllowLocalIP: true } : {}),

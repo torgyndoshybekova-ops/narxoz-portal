@@ -67,7 +67,7 @@ export function normalizeSettings(raw: unknown): BgSettings {
   if (isHex(r.color)) out.color = r.color
   if (isHex(r.color2)) out.color2 = r.color2
   if (typeof r.angle === 'number') out.angle = clamp(r.angle, 0, 360, 135)
-  if (typeof r.image === 'string' && /^https?:\/\//.test(r.image) && r.image.length < 500) out.image = r.image
+  if (typeof r.image === 'string' && /^https?:\/\/[^\s"'()\\<>]+$/.test(r.image) && r.image.length < 500) out.image = r.image
   if (typeof r.dim === 'number') out.dim = clamp(r.dim, 0, 70, 0)
   if (typeof r.blur === 'number') out.blur = clamp(r.blur, 0, 20, 0)
   if (r.pattern === 'none' || r.pattern === 'dots' || r.pattern === 'grid' || r.pattern === 'x') out.pattern = r.pattern

@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { publicDbMessage } from '@/lib/dbError'
 
 export const runtime = 'nodejs'
 const clip = (s: unknown, n: number) => String(s ?? '').trim().slice(0, n)
@@ -8,6 +9,8 @@ export async function POST(req: Request) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return Response.json({ error: 'unauthorized' }, { status: 401 })
+  const { data: me } = await supabase.from('profiles').select('role').eq('id', user.id).single()
+  if (!['teacher', 'admin'].includes(me?.role ?? '')) return Response.json({ error: 'forbidden' }, { status: 403 })
   const b = await req.json().catch(() => null)
   const group_id = typeof b?.group_id === 'string' ? b.group_id : ''
   const subject = clip(b?.subject, 100)
@@ -21,7 +24,7 @@ export async function POST(req: Request) {
     .insert({ teacher_id: user.id, group_id, subject, topic, note, due_at: due })
     .select('id')
     .single()
-  if (error) return Response.json({ error: 'db', message: error.message }, { status: 400 })
+  if (error) return Response.json({ error: 'db', message: publicDbMessage(error.message) }, { status: 400 })
   return Response.json({ id: data.id })
 }
 
@@ -32,6 +35,6 @@ export async function DELETE(req: Request) {
   const id = new URL(req.url).searchParams.get('id')
   if (!id) return Response.json({ error: 'bad_request' }, { status: 400 })
   const { error } = await supabase.from('ai_assignments').delete().eq('id', id)
-  if (error) return Response.json({ error: 'db', message: error.message }, { status: 400 })
+  if (error) return Response.json({ error: 'db', message: publicDbMessage(error.message) }, { status: 400 })
   return Response.json({ ok: true })
 }

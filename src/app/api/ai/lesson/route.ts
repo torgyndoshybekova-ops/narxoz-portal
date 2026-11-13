@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto'
 import { createClient } from '@/lib/supabase/server'
+import { aiRoleAllowed } from '@/lib/aiRoles'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getI18n } from '@/lib/i18n/server'
 import { logAiError, MAX_OUT, aiReason, aiConfigured, aiJSON, LANG_NAME } from '@/lib/ai'
@@ -57,6 +58,7 @@ export async function GET(req: Request) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return Response.json({ error: 'unauthorized' }, { status: 401 })
+  if (!(await aiRoleAllowed(supabase, user.id))) return Response.json({ error: 'forbidden' }, { status: 403 })
   const id = new URL(req.url).searchParams.get('id')
   if (!id) return Response.json({ error: 'bad_request' }, { status: 400 })
   const { data } = await supabase.from('ai_lessons').select('*').eq('id', id).maybeSingle()
