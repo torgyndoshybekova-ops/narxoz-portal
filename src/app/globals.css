@@ -522,7 +522,8 @@ html[data-theme='dark'] .ai-warn { --ai-c: #fb923c; --ai-bg: rgba(249, 115, 22, 
 .ai-in-3 { animation-delay: 0.28s; }
 .ai-pop { animation: ai-pop 0.35s ease, ai-glow 0.9s ease-out; }
 .ai-shake { animation: ai-shake 0.45s ease; }
-.ai-bump { display: inline-block; animation: ai-bump 0.45s ease; }
+/* без display: иначе перебивает inline-flex у значков (непрочитанные в чатах) — нужный display ставит сам элемент */
+.ai-bump { animation: ai-bump 0.45s ease; }
 .ai-float { animation: ai-float 3s ease-in-out infinite; }
 .ai-trophy { animation: ai-trophy 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
 .ai-ring { position: absolute; inset: 0; border-radius: 9999px; border: 2px solid var(--color-primary); animation: ai-pulse-ring 1.8s ease-out infinite; }
@@ -1733,4 +1734,19 @@ html[data-theme='dark'][data-bg-tone='light'] main :is([style*='color-surface'],
 html[data-anim='off'] .al-screen, html[data-anim='off'] .al-screen *, html[data-anim='off'] .al-bar, html[data-anim='off'] .al-clear { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .al-screen, .al-screen *, .al-bar, .al-clear { animation: none !important; }
+}
+
+/* ===== Заголовки страниц прямо на фоне =====
+   Заголовок и подпись под ним стоят без карточки, а за ними периодически проходит большой логотип NARXOZ
+   (или картинка своего фона). Мягкий ореол цветом фона делает текст читаемым поверх любого фона.
+   На белых карточках ореол почти не виден; на цветных плашках с белым текстом — отключён. */
+main { --title-halo: var(--color-bg); }
+html[data-theme='light'][data-bg-tone='dark'] main { --title-halo: rgba(0, 0, 0, .6); }
+html[data-theme='dark'][data-bg-tone='light'] main { --title-halo: rgba(255, 255, 255, .75); }
+main :is(h1, h2, h1 + p, h2 + p, h1 + div > p) {
+  text-shadow: 0 0 1px var(--title-halo), 0 0 6px var(--title-halo), 0 0 14px var(--title-halo), 0 0 22px var(--title-halo);
+}
+main :is(.text-white, [class*='text-white'], [style*='color: rgb(255, 255, 255)'], [style*='color:#fff'], [style*='color: #fff']) :is(h1, h2, p),
+main :is(h1, h2, p):is(.text-white, [class*='text-white']) {
+  text-shadow: none;
 }

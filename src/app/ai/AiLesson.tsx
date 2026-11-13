@@ -501,7 +501,7 @@ export default function AiLesson({
               )}
               <span className="ml-auto inline-flex items-center gap-1 text-xs text-gray-500">
                 <Clock size={12} /> {t('ai.l_saved')} · {t('ai.l_score_live', { score: '' })}
-                <span key={lesson.score} className="ai-bump font-semibold" style={{ color: 'var(--color-primary)' }}>{lesson.score}</span>
+                <span key={lesson.score} className="ai-bump inline-block font-semibold" style={{ color: 'var(--color-primary)' }}>{lesson.score}</span>
               </span>
             </div>
             {errorBox}
