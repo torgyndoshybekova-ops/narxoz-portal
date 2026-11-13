@@ -476,7 +476,7 @@ export default function DmRoom({
       ) : (
       /* Шапка чата — стеклянный полупрозрачный стиль */
       <div className="flex items-center gap-3 p-4 sm:p-5 shrink-0 relative z-10 bg-black/20 backdrop-blur-xl border-b border-white/10 text-white">
-        <Link href="/messages" className="lg:hidden -ml-1 p-1 text-gray-300 hover:text-white" aria-label={t('msg.20')}>
+        <Link href="/messages" className="-ml-1 p-1 text-gray-300 hover:text-white" aria-label={t('msg.20')}>
           <ArrowLeft size={20} />
         </Link>
         <a href={`/u/${contactId}`} className="flex min-w-0 items-center gap-3 hover:opacity-90">

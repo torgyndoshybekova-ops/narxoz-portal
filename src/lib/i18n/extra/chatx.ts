@@ -37,4 +37,8 @@ export const chatx = {
   'chat.read_none': ['Пока никто не прочитал', 'Әзірге ешкім оқымады', 'No one has read it yet'],
   'chat.copied': ['Скопировано', 'Көшірілді', 'Copied'],
   'chat.del_many': ['Удалить выбранные сообщения ({n})?', 'Таңдалған хабарламаларды жою керек пе ({n})?', 'Delete {n} selected messages?'],
+  'grp.admin': ['Админ', 'Әкімші', 'Admin'],
+  'grp.make_admin': ['Сделать админом', 'Әкімші ету', 'Make admin'],
+  'grp.unmake_admin': ['Снять админа', 'Әкімшіліктен алу', 'Remove admin'],
+  'grp.admins_hint': ['Админы меняют название и описание, добавляют и удаляют участников, закрепляют сообщения. Назначает админов создатель группы (значок щита).', 'Әкімшілер атауы мен сипаттамасын өзгертеді, қатысушыларды қосады және шығарады, хабарламаларды бекітеді. Әкімшілерді топты құрушы тағайындайды (қалқан белгісі).', 'Admins can change the name and description, add and remove members, and pin messages. The group creator assigns admins (the shield icon).'],
 } as const satisfies Rows

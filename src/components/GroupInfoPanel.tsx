@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { X, Users, Pencil, LogOut, Trash2, UserPlus, Crown, UserMinus } from 'lucide-react'
+import { X, Users, Pencil, LogOut, Trash2, UserPlus, Crown, UserMinus, ShieldCheck, Shield } from 'lucide-react'
 import Avatar from '@/components/Avatar'
 import { inputClass, inputStyle, buttonClass, buttonStyle } from '@/components/adminStyles'
 import { useI18n } from '@/lib/i18n/client'
@@ -17,6 +17,8 @@ export default function GroupInfoPanel({
   channelName,
   description,
   isCreator,
+  admins = [],
+  canManage = false,
   currentUserId,
   creatorId,
   members,
@@ -26,6 +28,8 @@ export default function GroupInfoPanel({
   channelName: string
   description: string | null
   isCreator: boolean
+  admins?: string[]
+  canManage?: boolean
   currentUserId: string
   creatorId: string | null
   members: Member[]
@@ -84,6 +88,14 @@ export default function GroupInfoPanel({
     router.refresh()
   }
 
+  // назначить или снять админа — только создатель (база проверяет)
+  async function toggleAdmin(m: Member, on: boolean) {
+    setMsg(null)
+    const { data, error } = await supabase.from('channel_members').update({ is_admin: on }).eq('channel_id', channelId).eq('user_id', m.id).select('user_id')
+    if (error || !data?.length) { setMsg(t('grades.94') + (error ? dbMsg(error.message, t) : t('dberr.no_rights'))); return }
+    router.refresh()
+  }
+
   async function leave() {
     if (!window.confirm(t('msg.43'))) return
     const { error } = await supabase.from('channel_members').delete().eq('channel_id', channelId).eq('user_id', currentUserId)
@@ -136,7 +148,7 @@ export default function GroupInfoPanel({
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t('msg.49')}</h3>
-            {isCreator && !editing && (
+            {canManage && !editing && (
               <button onClick={() => setEditing(true)} className="p-1 text-gray-400 hover:text-gray-600" aria-label={t('msg.50')}>
                 <Pencil size={14} />
               </button>
@@ -166,7 +178,7 @@ export default function GroupInfoPanel({
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t('msg.55')}</h3>
-            {isCreator && (
+            {canManage && (
               <button onClick={() => setAdding((v) => !v)} className="flex items-center gap-1 text-sm font-medium" style={{ color: 'var(--color-primary)' }}>
                 <UserPlus size={16} /> {t('msg.56')}
               </button>
@@ -186,6 +198,7 @@ export default function GroupInfoPanel({
             </div>
           )}
 
+          {canManage && <p className="text-xs text-gray-500">{t('grp.admins_hint')}</p>}
           <div className="space-y-1">
             {members.map((m) => (
               <div key={m.id} className="flex items-center gap-3 py-2">
@@ -200,7 +213,20 @@ export default function GroupInfoPanel({
                 {m.id === creatorId && (
                   <span className="flex items-center gap-1 text-xs text-amber-600 shrink-0"><Crown size={12} /> {t('msg.60')}</span>
                 )}
-                {isCreator && m.id !== currentUserId && (
+                {m.id !== creatorId && admins.includes(m.id) && (
+                  <span className="flex items-center gap-1 text-xs shrink-0" style={{ color: 'var(--color-primary)' }}><ShieldCheck size={12} /> {t('grp.admin')}</span>
+                )}
+                {isCreator && m.id !== creatorId && (
+                  <button
+                    onClick={() => toggleAdmin(m, !admins.includes(m.id))}
+                    className="p-2 text-gray-400 hover:text-[var(--color-primary)] shrink-0"
+                    title={admins.includes(m.id) ? t('grp.unmake_admin') : t('grp.make_admin')}
+                    aria-label={admins.includes(m.id) ? t('grp.unmake_admin') : t('grp.make_admin')}
+                  >
+                    {admins.includes(m.id) ? <ShieldCheck size={16} /> : <Shield size={16} />}
+                  </button>
+                )}
+                {m.id !== currentUserId && m.id !== creatorId && (isCreator || (canManage && !admins.includes(m.id))) && (
                   <button onClick={() => removeMember(m)} className="p-2 text-gray-400 hover:text-red-600 shrink-0" aria-label={t('msg.61')}>
                     <UserMinus size={16} />
                   </button>

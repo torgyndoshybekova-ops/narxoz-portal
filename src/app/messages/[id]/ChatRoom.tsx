@@ -82,6 +82,8 @@ export default function ChatRoom({
   channelType,
   channelDescription,
   isCreator,
+  admins,
+  canManage,
   creatorId,
   members,
   currentUserId,
@@ -93,6 +95,8 @@ export default function ChatRoom({
   channelType?: string
   channelDescription?: string | null
   isCreator?: boolean
+  admins?: string[]
+  canManage?: boolean
   creatorId?: string | null
   members?: Member[]
   currentUserId: string
@@ -573,7 +577,7 @@ export default function ChatRoom({
       /* Header */
       <div className="p-3 sm:p-5 pb-3 shrink-0 flex items-center justify-between gap-2 relative z-10 bg-[var(--color-bg)]/85 backdrop-blur-md border-b border-[var(--color-border)]">
         <div className="flex items-center gap-2 min-w-0">
-          <Link href="/messages" className="lg:hidden p-2 -ml-2 text-gray-400 hover:text-[var(--color-text)]" aria-label={t('msg.20')}>
+          <Link href="/messages" className="p-2 -ml-2 text-gray-400 hover:text-[var(--color-text)]" aria-label={t('msg.20')}>
             <ArrowLeft size={20} />
           </Link>
           <button
@@ -611,6 +615,8 @@ export default function ChatRoom({
           channelName={channelName}
           description={channelDescription || null}
           isCreator={!!isCreator}
+          admins={admins || []}
+          canManage={!!canManage}
           currentUserId={currentUserId}
           creatorId={creatorId ?? null}
           members={members || []}

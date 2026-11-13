@@ -35,16 +35,21 @@ export default async function ChannelPage({
     .order('created_at', { ascending: true })
 
   let members: { id: string; full_name: string | null; email: string; role: string; avatar_url: string | null }[] = []
+  let admins: string[] = []
   if (channel.type === 'custom') {
     const { data } = await supabase
       .from('channel_members')
-      .select('profiles(id, full_name, email, role, avatar_url)')
+      .select('is_admin, profiles(id, full_name, email, role, avatar_url)')
       .eq('channel_id', id)
     type M = (typeof members)[number]
-    members = ((data || []) as unknown as { profiles: M | M[] | null }[])
+    const rows = (data || []) as unknown as { is_admin: boolean; profiles: M | M[] | null }[]
+    members = rows
       .map((row) => (Array.isArray(row.profiles) ? row.profiles[0] : row.profiles))
       .filter((m): m is M => !!m)
+    admins = rows.filter((r) => r.is_admin).map((r) => (Array.isArray(r.profiles) ? r.profiles[0]?.id : r.profiles?.id)).filter((x): x is string => !!x)
   }
+  // управлять своей группой: создатель, назначенные им админы и администратор портала (база проверяет сама)
+  const canManage = channel.type === 'custom' && (channel.created_by === user.id || admins.includes(user.id) || profile.role === 'admin')
 
   return (
     <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
@@ -56,10 +61,12 @@ export default async function ChannelPage({
         isCreator={channel.created_by === user.id}
         creatorId={channel.created_by}
         members={members}
+        admins={admins}
+        canManage={canManage}
         currentUserId={user.id}
         initialMessages={messages || []}
         // закреплять в группе: создатель своей группы, преподаватели и администрация (база проверит сама)
-        canPin={channel.type === 'custom' ? channel.created_by === user.id || profile.role === 'admin' : ['admin', 'educator', 'teacher'].includes(profile.role)}
+        canPin={channel.type === 'custom' ? canManage : ['admin', 'educator', 'teacher'].includes(profile.role)}
       />
     </AppShell>
   )
