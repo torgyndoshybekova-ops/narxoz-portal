@@ -139,7 +139,10 @@ with checks(n, name, ok) as (values
   (49, 'Аудит №7: «печатает» в группах закрыт, куратор, ДЗ/курсовая/диплом после оценки, охрана, библиотека (20261114000004)',
      exists(select 1 from pg_trigger where tgname='groups_homeroom_guard')
      and exists(select 1 from pg_trigger where tgname='shifts_guard')
-     and exists(select 1 from pg_proc where proname='cw_student_locked'))
+     and exists(select 1 from pg_proc where proname='cw_student_locked')),
+  (50, 'Основа группы (после 9/11 класса) и быстрый /brief (20261114000005)',
+     exists(select 1 from information_schema.columns where table_schema='public' and table_name='groups' and column_name='entry_base')
+     and exists(select 1 from pg_proc where proname='brief_top_channel'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;

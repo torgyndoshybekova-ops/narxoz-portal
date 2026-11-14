@@ -10,7 +10,8 @@ import { fmtDateTime } from '@/lib/guardTime'
 import { isNonAcademic } from '@/lib/academicRoles'
 import { done, failed, applied } from '@/lib/feedback'
 import { requireActionRole } from '@/lib/actionRole'
-import { MessageSquareWarning, CheckCircle2, Clock3, CircleCheck } from 'lucide-react'
+import { MessageSquareWarning } from 'lucide-react'
+import { AppealStatus } from '@/components/Motion'
 
 // Вопросы и апелляции по оценкам. Кто что видит и может — решает база (grade_appeals, миграция 20261114000001):
 // студент/родитель спрашивает о своей оценке, отвечает поставивший её преподаватель (или завуч/админ),
@@ -111,11 +112,6 @@ export default async function AppealsPage({ searchParams }: { searchParams: Prom
   const openCount = list.filter((a) => a.status === 'open').length
 
   const fmtD = (d: string) => new Date(d + 'T12:00:00+05:00').toLocaleDateString(lang === 'kk' ? 'kk-KZ' : lang === 'en' ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'short' })
-  const STATUS = {
-    open: { label: t('ap.s_open'), color: '#B45309', icon: Clock3 },
-    answered: { label: t('ap.s_answered'), color: '#15803D', icon: CheckCircle2 },
-    closed: { label: t('ap.s_closed'), color: '#6b7280', icon: CircleCheck },
-  } as const
   const area = `${inputClass} min-h-[90px]`
 
   return (
@@ -179,8 +175,6 @@ export default async function AppealsPage({ searchParams }: { searchParams: Prom
         ) : (
           <div className="space-y-3">
             {list.map((a) => {
-              const st = STATUS[a.status]
-              const Icon = st.icon
               const mineToAnswer = responder && (a.teacher_id === user.id || role !== 'teacher')
               return (
                 <article key={a.id} id={`ap-${a.id}`} className="rounded-xl border p-4" style={{ ...cardStyle, ...(sp.id === a.id ? { borderColor: 'var(--color-primary)' } : {}) }}>
@@ -197,7 +191,7 @@ export default async function AppealsPage({ searchParams }: { searchParams: Prom
                         {!responder ? ` · ${t('ap.teacher')}: ${one(a.teacher)?.full_name ?? '—'}` : ''}
                       </p>
                     </div>
-                    <span className="inline-flex items-center gap-1 text-xs font-medium" style={{ color: st.color }}><Icon size={13} /> {st.label}</span>
+                    <AppealStatus id={a.id} status={a.status} repliedAt={a.replied_at} storeKey={user.id} />
                   </div>
                   <p className="mt-3 whitespace-pre-line text-sm">{a.message}</p>
                   <p className="mt-1 text-[11px] text-gray-400">{fmtDateTime(a.created_at, lang)}</p>

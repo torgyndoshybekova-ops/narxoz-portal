@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useCountUp } from '@/components/Motion'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/client'
@@ -154,6 +155,27 @@ export function Diary({ practiceId, entries, sessions, canWrite, canNote, locked
   const [busy, setBusy] = useState(false)
   const total = entries.reduce((a, e) => a + Number(e.hours ?? 0), 0)
   const sessionOn = (d: string) => sessions.filter((s) => s.on_date === d)
+  // прогресс: сколько рабочих дней (без воскресений) от начала практики до сегодня заполнено
+  const lastDay = today < endsOn ? today : endsOn
+  let workdays = 0
+  for (let d = new Date(startsOn + 'T12:00:00Z'); d.toISOString().slice(0, 10) <= lastDay; d.setUTCDate(d.getUTCDate() + 1)) {
+    if (d.getUTCDay() !== 0) workdays++
+  }
+  const filled = new Set(entries.map((e) => e.on_date)).size
+  const pct = workdays > 0 ? Math.min(100, Math.round((filled / workdays) * 100)) : 0
+  // часы досчитывают до нового значения после добавления записи
+  const prevTotal = useRef(total)
+  const [fromH, setFromH] = useState<number | null>(null)
+  useEffect(() => {
+    if (prevTotal.current !== total) {
+      setFromH(prevTotal.current)
+      prevTotal.current = total
+    }
+  }, [total])
+  const hoursShown = useCountUp(total, fromH, 800)
+  // полоса «въезжает» при открытии
+  const [barOn, setBarOn] = useState(false)
+  useEffect(() => { const r = requestAnimationFrame(() => setBarOn(true)); return () => cancelAnimationFrame(r) }, [])
 
   async function save(e: React.FormEvent) {
     e.preventDefault()
@@ -185,7 +207,7 @@ export function Diary({ practiceId, entries, sessions, canWrite, canNote, locked
           <h2 className="font-semibold">{t('pr.diary')}</h2>
           <p className="text-xs text-gray-500">{locked ? <span className="inline-flex items-center gap-1"><Lock size={11} /> {t('pr.locked')}</span> : canWrite ? <span className="print:hidden">{t('pr.diary_hint')}</span> : null}</p>
         </div>
-        {total > 0 && <span className="text-xs font-medium text-gray-500">{t('pr.hours_total', { n: total })}</span>}
+        {total > 0 && <span className="text-xs font-medium text-gray-500 tabular-nums">{t('pr.hours_total', { n: Math.round(hoursShown * 10) / 10 })}</span>}
         {canWrite && !form && (
           <button type="button" onClick={() => setForm({ on_date: maxDay < startsOn ? startsOn : maxDay, content: '', hours: '' })}
             className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-medium text-white print:hidden" style={{ background: 'var(--color-primary)' }}>
@@ -193,6 +215,18 @@ export function Diary({ practiceId, entries, sessions, canWrite, canNote, locked
           </button>
         )}
       </div>
+
+      {workdays > 0 && (
+        <div className="mb-3">
+          <div className="mb-1 flex justify-between text-[11px] text-gray-500">
+            <span>{t('pr.progress', { n: filled, total: workdays })}</span>
+            <span className="tabular-nums">{pct}%</span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full" style={{ background: 'var(--color-border)' }}>
+            <div className="pr-bar-fill h-full rounded-full" style={{ width: `${barOn ? pct : 0}%`, background: pct >= 80 ? '#15803d' : pct >= 50 ? '#d97706' : 'var(--color-primary)' }} />
+          </div>
+        </div>
+      )}
 
       {form && (
         <form onSubmit={save} className="mb-3 grid gap-2 rounded-lg border p-3 sm:grid-cols-4 print:hidden" style={{ borderColor: 'var(--color-border)', background: 'var(--color-bg)' }}>

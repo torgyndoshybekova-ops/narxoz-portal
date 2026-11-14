@@ -93,44 +93,16 @@ export default async function BriefPage() {
     .from('event_comments')
     .select('id', { count: 'exact', head: true })
     .gte('created_at', since24)
-  const { data: recentMsgs } = await supabase.from('messages').select('channel_id').gte('created_at', since24).limit(1000)
-  const perChannel = new Map<string, number>()
-  for (const r of recentMsgs ?? []) perChannel.set(r.channel_id, (perChannel.get(r.channel_id) ?? 0) + 1)
-  const topChannelId = [...perChannel.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
-  const { data: topChannel } = topChannelId
-    ? await supabase.from('channels').select('id, name').eq('id', topChannelId).maybeSingle()
-    : { data: null }
+  // самый активный чат за сутки — считает база одним запросом (только видимые пользователю чаты)
+  const { data: topRows } = await supabase.rpc('brief_top_channel', { p_since: since24 })
+  const topChannel = ((topRows ?? []) as { id: string; name: string; n: number }[])[0] ?? null
 
   // ===== Отстающие студенты =====
   const insights = await teacherInsights(supabase, user.id, lang)
 
-  // ===== Непрочитанные сообщения =====
-  const { data: channels } = await supabase.from('channels').select('id')
-  let unreadChannels = 0
-  for (const c of channels ?? []) {
-    const { data: readRow } = await supabase
-      .from('channel_reads')
-      .select('last_read_at')
-      .eq('channel_id', c.id)
-      .eq('user_id', user.id)
-      .maybeSingle()
-    const since = readRow?.last_read_at || '1970-01-01'
-    const { count } = await supabase
-      .from('messages')
-      .select('*', { count: 'exact', head: true })
-      .eq('channel_id', c.id)
-      .neq('sender_id', user.id)
-      .gt('created_at', since)
-    unreadChannels += count || 0
-  }
-
-  const { count: unreadDm } = await supabase
-    .from('direct_messages')
-    .select('*', { count: 'exact', head: true })
-    .eq('recipient_id', user.id)
-    .is('read_at', null)
-
-  const totalUnread = unreadChannels + (unreadDm || 0)
+  // ===== Непрочитанные сообщения: группы и личка одним вызовом (та же функция, что у списка чатов) =====
+  const { data: overview } = await supabase.rpc('get_chat_overview')
+  const totalUnread = ((overview ?? []) as { unread: number | null }[]).reduce((sum, r) => sum + (r.unread ?? 0), 0)
 
   // ===== Дедлайны дипломных работ (если руководитель) =====
   const { data: myTheses } = await supabase
@@ -290,7 +262,7 @@ export default async function BriefPage() {
               <span>{t('sched.65')} <b>{commentsDay ?? 0}</b></span>
               <span>
                 {t('sched.top_chat')}{' '}
-                {topChannel ? <a href={`/messages/${topChannel.id}`} className="font-semibold underline">{topChannel.name} ({perChannel.get(topChannel.id)})</a> : '—'}
+                {topChannel ? <a href={`/messages/${topChannel.id}`} className="font-semibold underline">{topChannel.name} ({topChannel.n})</a> : '—'}
               </span>
             </div>
           </div>

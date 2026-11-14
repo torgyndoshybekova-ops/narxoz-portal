@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ShoppingBag, X, Minus, Plus, Clock, CheckCircle2, ChefHat, Bell, Package } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/client'
@@ -133,6 +133,19 @@ export function OrderTicket({ order, fresh }: { order: CanteenOrder; fresh?: boo
   const idx = STEPS.findIndex((x) => x.s === order.status)
   const ready = order.status === 'ready'
   const dead = order.status === 'cancelled' || order.status === 'no_show'
+  // заказ только что стал «готов» (пришло по realtime) — номерок «встряхивается», телефон коротко вибрирует
+  const prevStatus = useRef(order.status)
+  const [justReady, setJustReady] = useState(false)
+  useEffect(() => {
+    if (prevStatus.current !== 'ready' && order.status === 'ready') {
+      setJustReady(true)
+      try { navigator.vibrate?.([120, 60, 120]) } catch {}
+      const tm = setTimeout(() => setJustReady(false), 1000)
+      prevStatus.current = order.status
+      return () => clearTimeout(tm)
+    }
+    prevStatus.current = order.status
+  }, [order.status])
 
   async function cancel() {
     const supabase = createClient()
@@ -141,7 +154,7 @@ export function OrderTicket({ order, fresh }: { order: CanteenOrder; fresh?: boo
   }
 
   return (
-    <div className={`co-ticket relative overflow-hidden rounded-3xl border p-4 ${ready ? 'co-ready' : ''}`} style={{ ...surface, borderColor: ready ? '#16a34a' : 'var(--color-border)' }}>
+    <div className={`co-ticket relative overflow-hidden rounded-3xl border p-4 ${justReady ? 'co-just-ready' : ready ? 'co-ready' : ''}`} style={{ ...surface, borderColor: ready ? '#16a34a' : 'var(--color-border)' }}>
       {fresh && <Confetti burst={1} count={30} />}
       <div className="flex items-start gap-4">
         <div className="text-center">
@@ -158,7 +171,10 @@ export function OrderTicket({ order, fresh }: { order: CanteenOrder; fresh?: boo
         <div className="mt-4 grid grid-cols-4 gap-1">
           {STEPS.map((st, i) => (
             <div key={st.s} className="text-center">
-              <div className="h-1.5 rounded-full" style={{ background: i <= idx ? (ready || order.status === 'done' ? '#16a34a' : RED) : 'var(--color-border)', transition: 'background .6s ease' }} />
+              {/* полоска шага заполняется слева направо, когда заказ до него дошёл */}
+              <div className="h-1.5 overflow-hidden rounded-full" style={{ background: 'var(--color-border)' }}>
+                <div className="co-seg-fill h-full rounded-full" style={{ transform: `scaleX(${i <= idx ? 1 : 0})`, transitionDelay: `${i <= idx ? i * 0.12 : 0}s`, background: ready || order.status === 'done' ? '#16a34a' : RED }} />
+              </div>
               <st.icon size={15} className={`mx-auto mt-1.5 ${i === idx && !['done'].includes(order.status) ? 'co-step' : ''}`} style={{ color: i <= idx ? (ready || order.status === 'done' ? '#16a34a' : RED) : 'var(--color-border)' }} />
               <p className="text-[10px] text-gray-500">{t(st.key)}</p>
             </div>

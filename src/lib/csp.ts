@@ -9,13 +9,17 @@ const supaWs = supaOrigin.replace(/^http/, 'ws')
 // LAN: картинки, загруженные раньше по старому адресу базы (порт 8443)
 const lanOld = process.env.LAN_MODE === 'true' && supa ? `https://${supa.hostname}:8443` : ''
 const dev = process.env.NODE_ENV === 'development'
-// Vercel BotID (только на Vercel) подгружает свою проверку, которая может использовать eval/WebAssembly
+// Vercel BotID (только на Vercel) подгружает свою проверку, которая может использовать eval/WebAssembly.
+// Она нужна лишь там, откуда идут защищённые запросы (вход, регистрация, сброс пароля), —
+// на остальных страницах eval запрещён.
 const vercel = !!process.env.VERCEL
+const BOTID_PAGES = /^\/(login|register|forgot-password)(\/|$)/
 
-export function buildCsp(nonce: string) {
+export function buildCsp(nonce: string, path = '') {
+  const botid = vercel && BOTID_PAGES.test(path)
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'unsafe-inline'${dev || vercel ? " 'unsafe-eval'" : ''}${vercel ? " 'wasm-unsafe-eval'" : ''}`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'unsafe-inline'${dev || botid ? " 'unsafe-eval'" : ''}${botid ? " 'wasm-unsafe-eval'" : ''}`,
     "style-src 'self' 'unsafe-inline'",
     // обложки книг — Open Library (картинки отдаются с archive.org)
     `img-src 'self' data: blob: ${supaOrigin} ${lanOld} https://covers.openlibrary.org https://*.archive.org`,

@@ -49,6 +49,7 @@ export const practice = {
   'pr.add_entry': ['Новая запись', 'Жаңа жазба', 'New entry'],
   'pr.f_content': ['Что сделано', 'Не істелді', 'Work done'],
   'pr.f_hours': ['Часов', 'Сағат', 'Hours'],
+  'pr.progress': ['Заполнено дней: {n} из {total}', 'Толтырылған күндер: {n} / {total}', 'Days filled: {n} of {total}'],
   'pr.hours_total': ['Всего часов: {n}', 'Барлық сағат: {n}', 'Total hours: {n}'],
   'pr.note': ['Замечание руководителя', 'Жетекші ескертпесі', 'Supervisor note'],
   'pr.add_note': ['Замечание', 'Ескертпе', 'Note'],

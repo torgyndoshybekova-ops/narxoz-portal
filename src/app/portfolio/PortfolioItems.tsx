@@ -43,6 +43,7 @@ export default function PortfolioItems({ items, urls, canEdit, canVerify, studen
   const router = useRouter()
   const [draft, setDraft] = useState<Draft | null>(null)
   const [busy, setBusy] = useState(false)
+  const [stamped, setStamped] = useState<string | null>(null) // только что подтверждённое — штамп
   const fail = (m?: string) => notifyError(dbMsg(m, t) || t('pf.e_only'))
 
   async function save(e: React.FormEvent) {
@@ -94,6 +95,10 @@ export default function PortfolioItems({ items, urls, canEdit, canVerify, studen
     // verified_by/verified_at выставит триггер; передаём только «да/нет»
     const { error } = await supabase.from('portfolio_items').update({ verified_at: it.verified_at ? null : new Date().toISOString() }).eq('id', it.id)
     if (error) return fail(error.message)
+    if (!it.verified_at) {
+      setStamped(it.id)
+      setTimeout(() => setStamped((s) => (s === it.id ? null : s)), 1600)
+    }
     router.refresh()
   }
 
@@ -156,12 +161,13 @@ export default function PortfolioItems({ items, urls, canEdit, canVerify, studen
       ) : (
         <ul className="divide-y" style={{ borderColor: 'var(--color-border)' }}>
           {items.map((it) => (
-            <li key={it.id} className="flex break-inside-avoid items-start gap-3 py-2.5">
+            <li key={it.id} className="relative flex break-inside-avoid items-start gap-3 py-2.5">
+              {stamped === it.id && <span className="pf-stamp" aria-hidden>✓ {t('pf.verified')}</span>}
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">
                   {it.title}
                   {it.verified_at
-                    ? <span className="ml-2 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 align-middle text-[10px] font-semibold" style={{ background: 'var(--tint-green, #e7f6ec)', color: '#15803d' }}><BadgeCheck size={11} /> {t('pf.verified')}</span>
+                    ? <span className={`ml-2 inline-flex items-center gap-0.5 ${stamped === it.id ? 'pf-pop' : ''} rounded-full px-1.5 py-0.5 align-middle text-[10px] font-semibold`} style={{ background: 'var(--tint-green, #e7f6ec)', color: '#15803d' }}><BadgeCheck size={11} /> {t('pf.verified')}</span>
                     : <span className="ml-2 align-middle text-[10px] text-gray-400">{t('pf.unverified')}</span>}
                 </p>
                 <p className="text-xs text-gray-500">

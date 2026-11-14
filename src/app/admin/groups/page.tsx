@@ -16,9 +16,10 @@ async function addGroup(formData: FormData) {
   'use server'
   await requireAdmin(['deputy', 'registrar'])
   const name = formData.get('name') as string
+  const base = String(formData.get('entry_base') || '')
   if (!name) return
   const supabase = await createClient()
-  const { error } = await supabase.from('groups').insert({ name: name.trim().slice(0, 50) })
+  const { error } = await supabase.from('groups').insert({ name: name.trim().slice(0, 50), entry_base: base === '9' || base === '11' ? base : null })
   if (error) failed('/admin/groups', error.message)
   revalidatePath('/admin/groups')
   done('/admin/groups', 'fb.added')
@@ -53,6 +54,23 @@ async function setMonitor(formData: FormData) {
   // одним запросом в базе: прежний староста снимается, новый назначается (set_group_monitor)
   const { error } = await supabase.rpc('set_group_monitor', { p_group: groupId, p_student: studentId, p_on: makeMonitor })
   if (error) failed('/admin/groups', error.message)
+  revalidatePath('/admin/groups')
+  done('/admin/groups', 'fb.saved')
+}
+
+// основа группы: после 9 или после 11 класса (после 11-го — сразу 2 курс, своя программа)
+async function setEntryBase(formData: FormData) {
+  'use server'
+  await requireAdmin(['deputy', 'registrar'])
+  const groupId = String(formData.get('group_id') || '')
+  const base = String(formData.get('entry_base') || '')
+  if (!groupId) return
+  const supabase = await createClient()
+  applied('/admin/groups', await supabase
+    .from('groups')
+    .update({ entry_base: base === '9' || base === '11' ? base : null })
+    .eq('id', groupId)
+    .select('id'))
   revalidatePath('/admin/groups')
   done('/admin/groups', 'fb.saved')
 }
@@ -167,7 +185,7 @@ export default async function GroupsPage() {
     .eq('role', 'teacher')
     .order('full_name')
 
-  const groupList = (groups ?? []) as unknown as { id: string; name: string; homeroom_teacher_id: string | null }[]
+  const groupList = (groups ?? []) as unknown as { id: string; name: string; homeroom_teacher_id: string | null; entry_base: '9' | '11' | null }[]
   const studentList = (students ?? []) as unknown as StudentRow[]
   const teacherList = (teachers ?? []) as unknown as TeacherRow[]
   const teacherName = new Map(teacherList.map((t) => [t.id, t.full_name || t.email]))
@@ -207,6 +225,11 @@ export default async function GroupsPage() {
           className={inputClass + ' min-h-[44px]'}
           style={inputStyle}
         />
+        <select name="entry_base" defaultValue="" aria-label={t('grb.base')} className={inputClass + ' min-h-[44px] sm:w-56'} style={inputStyle}>
+          <option value="">{t('grb.none')}</option>
+          <option value="9">{t('grb.after9')}</option>
+          <option value="11">{t('grb.after11')}</option>
+        </select>
         <button
           className={buttonClass + ' inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap'}
           style={buttonStyle}
@@ -243,7 +266,14 @@ export default async function GroupsPage() {
                   <Users size={18} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="font-display font-semibold leading-tight">{g.name}</div>
+                  <div className="flex flex-wrap items-center gap-2 font-display font-semibold leading-tight">
+                    {g.name}
+                    {g.entry_base && (
+                      <span className="rounded-full px-2 py-0.5 font-sans text-[11px] font-medium" style={{ background: 'var(--tint-blue)', color: '#1D4E89' }}>
+                        {g.entry_base === '11' ? t('grb.short11') : t('grb.short9')}
+                      </span>
+                    )}
+                  </div>
                   <div className="truncate text-xs text-gray-500">
                     {monitor ? t('adm.monitor_is', { name: monitor.full_name || monitor.email }) : t('adm.64')}
                   </div>
@@ -273,6 +303,14 @@ export default async function GroupsPage() {
                     {g.homeroom_teacher_id ? teacherName.get(g.homeroom_teacher_id) ?? '—' : t('adm.66')}
                   </p>
                 </div>
+                <form action={setEntryBase} className="shrink-0">
+                  <input type="hidden" name="group_id" value={g.id} />
+                  <AutoSubmitSelect
+                    name="entry_base"
+                    defaultValue={g.entry_base ?? ''}
+                    options={[{ value: '', label: t('grb.none') }, { value: '9', label: t('grb.after9') }, { value: '11', label: t('grb.after11') }]}
+                  />
+                </form>
                 <form action={setHomeroomTeacher} className="shrink-0">
                   <input type="hidden" name="group_id" value={g.id} />
                   <AutoSubmitSelect

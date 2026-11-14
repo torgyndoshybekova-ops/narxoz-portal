@@ -43,7 +43,7 @@ function unavailable(path: string) {
 export async function proxy(request: NextRequest) {
   // одноразовый nonce: Next.js сам ставит его своим <script>, чужой скрипт без него не выполнится
   const nonce = Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString('base64')
-  const csp = buildCsp(nonce)
+  const csp = buildCsp(nonce, request.nextUrl.pathname)
   const reqHeaders = new Headers(request.headers)
   reqHeaders.set('x-nonce', nonce)
   reqHeaders.set('Content-Security-Policy', csp)

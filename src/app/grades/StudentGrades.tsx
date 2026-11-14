@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import AskGradeLink from '@/components/AskGradeLink'
+import { CountUpBadge, NewGradesMark } from '@/components/Motion'
 import GradeBadge from '@/components/GradeBadge'
 import ProgressChart from '@/components/ProgressChart'
 import GradeKindsLegend from '@/components/GradeKindsLegend'
@@ -22,6 +23,7 @@ export type GradeRow = {
   lesson_date: string
   comment: string | null
   kind?: string | null
+  created_at?: string | null
   subjects: One<{ name: string }>
   profiles: One<{ full_name: string | null }>
 }
@@ -106,6 +108,7 @@ export default async function StudentGrades({
   if (!active) {
     return (
       <section className="space-y-3">
+        <NewGradesMark storeKey={userId} items={grades.map((g) => ({ id: g.id, at: g.created_at ?? null }))} />
         <div>
           <h2 className="font-display text-xl font-bold">{t('gr2.subjects')}</h2>
           <p className="text-sm text-gray-500">{t('gr2.subjects_hint')}</p>
@@ -122,7 +125,7 @@ export default async function StudentGrades({
                 <Row label={t('gr2.avg')}>
                   {a !== null ? (
                     <span className="inline-flex items-center gap-2">
-                      <GradeBadge value={a} size="sm" />
+                      <CountUpBadge value={a} storeKey={`${userId}:${s.id}`} />
                       <span className="text-xs font-normal text-gray-500">{t('gr2.count')}: {s.grades.length}</span>
                     </span>
                   ) : (
@@ -132,7 +135,7 @@ export default async function StudentGrades({
                 {last.length > 0 && (
                   <Row label={t('gr2.last')}>
                     <span className="flex flex-wrap gap-1.5">
-                      {last.map((g) => <GradeBadge key={g.id} value={Number(g.value)} size="sm" />)}
+                      {last.map((g) => <span key={g.id} data-grade={g.id} className="inline-flex rounded-lg"><GradeBadge value={Number(g.value)} size="sm" /></span>)}
                     </span>
                   </Row>
                 )}
@@ -175,6 +178,7 @@ export default async function StudentGrades({
 
   return (
     <section className="space-y-5">
+      <NewGradesMark storeKey={userId} items={grades.map((g) => ({ id: g.id, at: g.created_at ?? null }))} />
       <Link href="/grades" className="inline-flex items-center gap-1.5 text-sm font-medium" style={{ color: 'var(--color-primary)' }}>
         <ArrowLeft size={16} /> {t('gr2.all')}
       </Link>
@@ -208,7 +212,7 @@ export default async function StudentGrades({
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat icon={BarChart3} label={t('gr2.avg')} value={a !== null ? <GradeBadge value={a} size="sm" /> : '—'} />
+        <Stat icon={BarChart3} label={t('gr2.avg')} value={a !== null ? <CountUpBadge value={a} storeKey={`${userId}:${active.id}`} /> : '—'} />
         <Stat icon={GraduationCap} label="GPA" value={gpa !== null ? gpa.toFixed(2) : '—'} />
         <Stat icon={BookOpen} label={t('gr2.count')} value={active.grades.length} />
         <Stat icon={CalendarCheck} label={t('gr2.attendance')} value={attPct !== null ? `${attPct}%` : '—'} />
@@ -253,7 +257,7 @@ export default async function StudentGrades({
                   <p className="text-xs capitalize text-gray-500">{fmt(g.lesson_date, { weekday: 'short' })}</p>
                 </div>
                 <div className="min-w-0 flex-1 text-sm text-gray-600">{g.comment}</div>
-                <GradeBadge value={Number(g.value)} {...tagOf(g.kind)} />
+                <span data-grade={g.id} className="inline-flex rounded-lg"><GradeBadge value={Number(g.value)} {...tagOf(g.kind)} /></span>
                 {canAsk && <AskGradeLink gradeId={g.id} compact />}
               </div>
             ))}
