@@ -22,14 +22,14 @@ export default async function NurseCertsPage() {
   type Row = Cert & { storage_path: string; profiles: One<{ full_name: string | null; groups: One<{ name: string }> }> }
   const rows = (data || []) as unknown as Row[]
   // ссылки на файлы — временные (10 минут), бакет закрытый
-  const paths = rows.map((r) => r.storage_path)
+  const paths = rows.filter((r) => r.status === 'pending').map((r) => r.storage_path)
   const { data: signed } = paths.length ? await supabase.storage.from('medical').createSignedUrls(paths, 600) : { data: [] }
   const urlOf = new Map((signed || []).map((s) => [s.path, s.signedUrl]))
   // журнал действий: открыт доступ к медсправкам (ссылки на файлы выданы на 10 минут)
-  if (rows.length) {
+  if (paths.length) {
     await createAdminClient().rpc('audit_event_server', {
       p_actor: user.id, p_action: 'VIEW', p_table: 'med_certificates', p_row: null,
-      p_details: { count: rows.length, students: [...new Set(rows.map((r) => r.student_id))].slice(0, 80) },
+      p_details: { count: paths.length, students: [...new Set(rows.filter((r) => r.status === 'pending').map((r) => r.student_id))].slice(0, 80) },
     })
   }
   const certs: Cert[] = rows.map(({ profiles, storage_path, ...c }) => {

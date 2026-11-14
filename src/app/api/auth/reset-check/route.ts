@@ -1,3 +1,4 @@
+import { sameSite, crossSiteResponse } from '@/lib/sameSite'
 import { NextResponse } from 'next/server'
 import { createClient as createAnon } from '@supabase/supabase-js'
 import { clientIp, emailKey } from '@/lib/authGuard'
@@ -10,6 +11,7 @@ const MIN_MS = 800
 const wait = (t0: number) => new Promise((r) => setTimeout(r, Math.max(0, MIN_MS - (Date.now() - t0))))
 
 export async function POST(request: Request) {
+  if (!sameSite(request)) return crossSiteResponse() // только с нашего сайта
   const t0 = Date.now()
   let email = ''
   let human: HumanProof | undefined
@@ -49,7 +51,9 @@ export async function POST(request: Request) {
   await wait(t0)
   if (error) {
     const m = `${error.message} ${error.code ?? ''}`.toLowerCase()
-    if (error.status === 429 || m.includes('rate limit') || m.includes('over_email_send_rate_limit')) return NextResponse.json({ error: 'rate' }, { status: 429 })
+    // повтор раньше минуты: Supabase отвечает 429 только для существующей почты — отвечаем как при успехе,
+    // чтобы по ответу нельзя было проверить, есть ли такой адрес (свои лимиты по адресу и почте — выше)
+    if (error.status === 429 || m.includes('rate limit') || m.includes('over_email_send_rate_limit')) return NextResponse.json({ ok: true })
     // «not authorized» (почта Supabase по умолчанию шлёт только своей команде) — тоже общий ответ, подробности в лог
     // подробности — только в лог сервера; пользователю одинаковый нейтральный ответ
     console.error('[reset]', error.status, error.message.slice(0, 200))

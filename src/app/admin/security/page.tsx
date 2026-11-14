@@ -9,6 +9,9 @@ import { ShieldCheck, ShieldOff, Lock, Search, RotateCcw, Ban, X, Plus } from 'l
 import { getI18n } from '@/lib/i18n/server'
 import StepUpForm from '@/components/StepUpForm'
 
+// роли, где 2FA обязательна (как mfa_required_role в базе)
+const MFA_ROLES = ['admin', 'director', 'deputy', 'educator', 'registrar', 'nurse', 'psychologist', 'social_ped']
+
 type Row = { id: string; full_name: string | null; email: string | null; role: string; by_role: boolean; forced: boolean; enabled: boolean }
 
 const BACK = '/admin/security'
@@ -36,9 +39,10 @@ async function removeFactors(formData: FormData) {
   // второй фактор удаляется сервисным ключом, поэтому свежий код проверяем здесь явно (через базу)
   const { error: stepUp } = await supabase.rpc('require_recent_mfa')
   if (stepUp) failed(BACK, stepUp.message)
-  const { data: rows } = await supabase.rpc('admin_mfa_users', { p_search: null })
-  const row = ((rows || []) as Row[]).find((r) => r.id === id)
-  if (!row) failed(BACK, 'fb.mfa_no_user')
+  // ищем человека напрямую (список admin_mfa_users ограничен 300 строками)
+  const { data: who } = await supabase.from('profiles').select('id, role, mfa_forced').eq('id', id).maybeSingle()
+  if (!who) failed(BACK, 'fb.mfa_no_user')
+  const row = { by_role: MFA_ROLES.includes(who.role), forced: !!who.mfa_forced }
   // отключить совсем можно только там, где 2FA не обязательна по роли
   if (mode === 'off' && row.by_role) failed(BACK, 'fb.mfa_role_locked')
   const admin = createAdminClient()

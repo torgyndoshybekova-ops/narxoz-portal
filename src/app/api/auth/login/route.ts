@@ -1,3 +1,4 @@
+import { sameSite, crossSiteResponse } from '@/lib/sameSite'
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
@@ -6,6 +7,7 @@ import { verifyHuman, botIdBlocked, type HumanProof } from '@/lib/human'
 
 // Вход через сервер: считаем неверные пароли и после 10 подряд закрываем вход в аккаунт на 15 минут.
 export async function POST(request: Request) {
+  if (!sameSite(request)) return crossSiteResponse() // только с нашего сайта
   let body: { email?: unknown; password?: unknown; human?: HumanProof }
   try {
     body = await request.json()

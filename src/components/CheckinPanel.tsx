@@ -103,8 +103,9 @@ export default function CheckinPanel({ eventId, initialPoints, title }: { eventI
   async function savePoints() {
     setErr('')
     const supabase = createClient()
-    const { error } = await supabase.from('events').update({ points }).eq('id', eventId)
+    const { data, error } = await supabase.from('events').update({ points }).eq('id', eventId).select('id')
     if (error) return setErr(dbMsg(error.message, t))
+    if (!data?.length) return setErr(t('fb.not_applied'))
     setPointsSaved(true)
   }
 

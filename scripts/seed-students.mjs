@@ -7,6 +7,12 @@ if (!url || !key) {
   process.exit(1)
 }
 
+// демо-аккаунты с известным паролем — только в локальной базе, никогда в облаке
+if (!/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?(\/|$)/.test(url)) {
+  console.error('Отказ: скрипт создаёт демо-аккаунты с известным паролем и работает только с локальной базой (127.0.0.1 / localhost).')
+  process.exit(1)
+}
+
 const supabase = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } })
 
 const PASSWORD = 'Demo12345'

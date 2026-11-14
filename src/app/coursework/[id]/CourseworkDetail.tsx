@@ -1,4 +1,5 @@
 'use client'
+import { docFileType } from '@/lib/chatFiles'
 
 import { useState } from 'react'
 import Link from 'next/link'
@@ -58,7 +59,7 @@ export default function CourseworkDetail({ me, role, work, stages, files }: { me
     const supabase = createClient()
     const safe = f.name.replace(/[^\p{L}\p{N}._-]+/gu, '_').slice(-120)
     const path = `${work.id}/${crypto.randomUUID().slice(0, 8)}-${safe}`
-    const up = await supabase.storage.from('coursework').upload(path, f, { contentType: f.type || undefined })
+    const up = await supabase.storage.from('coursework').upload(path, f, { contentType: docFileType(f.name)?.mime || f.type || undefined })
     if (up.error) { setBusy(false); return setErr(dbMsg(up.error.message, t)) }
     const { error } = await supabase.from('course_work_files').insert({ work_id: work.id, path, name: f.name.slice(0, 200), size: f.size, uploaded_by: me })
     setBusy(false)
@@ -217,7 +218,7 @@ export default function CourseworkDetail({ me, role, work, stages, files }: { me
         {/* файлы */}
         <section className="vs-in rounded-2xl border p-4" style={surface}>
           <h2 className="mb-2 font-semibold">{t('cw.files')}</h2>
-          {role !== 'parent' && work.status !== 'defended' && (
+          {role !== 'parent' && (sup || !['submitted', 'defended'].includes(work.status)) && (
             <label className={`mb-3 flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed px-3 py-4 text-center text-sm ${busy ? 'opacity-60' : ''}`} style={{ borderColor: 'var(--color-border)' }}>
               <Upload size={20} style={{ color: RED }} />
               <span className="font-medium">{busy ? t('cw.uploading') : t('cw.upload')}</span>

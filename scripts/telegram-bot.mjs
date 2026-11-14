@@ -369,6 +369,8 @@ async function onMessage(m) {
 async function onCallback(q) {
   const chatId = q.message?.chat?.id
   const answer = (text) => tg('answerCallbackQuery', { callback_query_id: q.id, text })
+  // как и сообщения: только личный чат с ботом (в группе кнопку мог бы нажать кто угодно)
+  if (q.message?.chat?.type !== 'private') return answer('')
   const ctx = chatId ? await linkByChat(chatId) : null
   if (!ctx) return answer(tr(fromTgLang(q.from?.language_code), 'cb_not_linked'))
   const [kind, val] = String(q.data || '').split(':')

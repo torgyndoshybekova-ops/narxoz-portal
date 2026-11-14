@@ -142,7 +142,11 @@ with checks(n, name, ok) as (values
      and exists(select 1 from pg_proc where proname='cw_student_locked')),
   (50, 'Основа группы (после 9/11 класса) и быстрый /brief (20261114000005)',
      exists(select 1 from information_schema.columns where table_schema='public' and table_name='groups' and column_name='entry_base')
-     and exists(select 1 from pg_proc where proname='brief_top_channel'))
+     and exists(select 1 from pg_proc where proname='brief_top_channel')),
+  (51, 'Аудит №8: домашка без самооценки, вложения ЛС, курсовая после сдачи, баллы мероприятий (20261114000006)',
+     exists(select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid
+            where c.relname = 'homework_submissions' and t.tgname = 'homework_sub_student_guard' and (t.tgtype & 4) <> 0)
+     and has_column_privilege('authenticated', 'public.events', 'points', 'UPDATE'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;

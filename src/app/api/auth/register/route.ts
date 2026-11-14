@@ -1,3 +1,4 @@
+import { sameSite, crossSiteResponse } from '@/lib/sameSite'
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getI18n } from '@/lib/i18n/server'
@@ -15,6 +16,7 @@ function fail(error: string, status = 400) {
 // Попытки хранятся в базе (auth_attempts), поэтому лимит общий для всех копий сервера и не сбрасывается.
 
 export async function POST(request: Request) {
+  if (!sameSite(request)) return crossSiteResponse() // только с нашего сайта
   const { t } = await getI18n()
   const ip = clientIp(request)
   let st: AttemptState
@@ -35,7 +37,7 @@ export async function POST(request: Request) {
     return fail(t('regapi.bad'))
   }
 
-  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase().slice(0, 254) : ''
   const password = typeof body.password === 'string' ? body.password.slice(0, 200) : ''
   const fullName = typeof body.fullName === 'string' ? body.fullName.trim() : ''
   const inviteCode = typeof body.inviteCode === 'string' ? body.inviteCode.trim().toUpperCase() : ''
