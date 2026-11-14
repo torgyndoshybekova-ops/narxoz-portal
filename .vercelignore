@@ -5,7 +5,7 @@ node_modules
 .git
 .env*
 !.env.example
-certs
+/certs
 *.pem
 *.docx
 __pycache__
@@ -13,3 +13,8 @@ supabase/.temp
 supabase/.branches
 tsconfig.tsbuildinfo
 .DS_Store
+
+# локальные дампы базы, файлы с паролями и временные файлы — никогда не загружаются в облако
+/backups
+*.local.md
+scripts/.*.tmp*

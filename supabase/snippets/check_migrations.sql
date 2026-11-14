@@ -135,7 +135,11 @@ with checks(n, name, ok) as (values
      and exists(select 1 from pg_trigger where tgname='assessments_lock')
      and exists(select 1 from pg_indexes where indexname='emergency_one_active')),
   (48, 'Удаление своих файлов в avatars (старые фото фона) (20261114000003)',
-     exists(select 1 from pg_policies where schemaname = 'storage' and policyname = 'avatars_delete_own'))
+     exists(select 1 from pg_policies where schemaname = 'storage' and policyname = 'avatars_delete_own')),
+  (49, 'Аудит №7: «печатает» в группах закрыт, куратор, ДЗ/курсовая/диплом после оценки, охрана, библиотека (20261114000004)',
+     exists(select 1 from pg_trigger where tgname='groups_homeroom_guard')
+     and exists(select 1 from pg_trigger where tgname='shifts_guard')
+     and exists(select 1 from pg_proc where proname='cw_student_locked'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;

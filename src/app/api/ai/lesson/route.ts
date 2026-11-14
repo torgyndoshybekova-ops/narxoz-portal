@@ -1,3 +1,4 @@
+import { sameSite, crossSiteResponse } from '@/lib/sameSite'
 import { publicDbMessage } from '@/lib/dbError'
 import { randomInt } from 'node:crypto'
 import { createClient } from '@/lib/supabase/server'
@@ -65,13 +66,18 @@ export async function GET(req: Request) {
   const { data } = await supabase.from('ai_lessons').select('*').eq('id', id).maybeSingle()
   if (!data) return Response.json({ error: 'not_found' }, { status: 404 })
   const lesson = publicLesson(data as LessonRow)
-  // чужой урок (для преподавателя/родителя) показываем полностью, включая ответы
-  if (data.user_id !== user.id) lesson.steps = (data as LessonRow).steps.map((s) => ({ ...s }))
+  // чужой урок полностью (с ответами) — преподавателю и админу; родителю — только завершённый,
+  // иначе второй аккаунт «родителя» подсказывал бы ответы во время урока
+  if (data.user_id !== user.id) {
+    const { data: me } = await supabase.from('profiles').select('role').eq('id', user.id).single()
+    if (me?.role === 'teacher' || me?.role === 'admin' || data.done) lesson.steps = (data as LessonRow).steps.map((s) => ({ ...s }))
+  }
   return Response.json({ lesson })
 }
 
 // Урок по шагам. Шаги, ответы и баллы хранит и считает сервер.
 export async function POST(req: Request) {
+  if (!sameSite(req)) return crossSiteResponse() // только с нашего сайта
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return Response.json({ error: 'unauthorized' }, { status: 401 })

@@ -1,3 +1,4 @@
+import { sameSite, crossSiteResponse } from '@/lib/sameSite'
 import { createClient } from '@/lib/supabase/server'
 import { publicDbMessage } from '@/lib/dbError'
 
@@ -6,6 +7,7 @@ const clip = (s: unknown, n: number) => String(s ?? '').trim().slice(0, n)
 
 // Задание группе: «пройдите ИИ-урок по теме». Права проверяет RLS (преподаватель этой группы или админ).
 export async function POST(req: Request) {
+  if (!sameSite(req)) return crossSiteResponse() // только с нашего сайта
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return Response.json({ error: 'unauthorized' }, { status: 401 })
@@ -32,6 +34,7 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  if (!sameSite(req)) return crossSiteResponse() // только с нашего сайта
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return Response.json({ error: 'unauthorized' }, { status: 401 })

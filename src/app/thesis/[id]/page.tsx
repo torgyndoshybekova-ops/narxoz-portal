@@ -45,7 +45,7 @@ async function approveThesis(formData: FormData) {
   const id = String(formData.get('thesis_id') || '')
   if (!id) return
   const supabase = await createClient()
-  applied(`/thesis/${id}`, await supabase.from('theses').update({ status: 'approved', reject_reason: null }).eq('id', id).select('id'))
+  applied(`/thesis/${id}`, await supabase.from('theses').update({ status: 'approved', reject_reason: null }).eq('id', id).in('status', ['pending', 'rejected']).select('id'))
   revalidatePath(`/thesis/${id}`)
   revalidatePath('/thesis')
   done(`/thesis/${id}`, 'fb.approved')
@@ -61,6 +61,7 @@ async function rejectThesis(formData: FormData) {
     .from('theses')
     .update({ status: 'rejected', reject_reason: reason || null })
     .eq('id', id)
+    .in('status', ['pending', 'approved']) // защищённую не отклонить
     .select('id'))
   revalidatePath(`/thesis/${id}`)
   revalidatePath('/thesis')

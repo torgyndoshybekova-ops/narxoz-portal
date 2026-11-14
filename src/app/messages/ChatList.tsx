@@ -145,22 +145,21 @@ export default function ChatList({ me, myName, items: initial }: { me: string; m
         )
       : []
 
-    // «печатает» в группах (ChatRoom шлёт broadcast в канал group-<id>)
+    // «печатает» в группах: закрытые каналы typing-group:<id> — только для участников
     const groups = groupIds
-      ? groupIds.split(',').map((id) =>
-          supabase
-            .channel(`group-${id}`, { config: { broadcast: { self: false } } })
-            .on('broadcast', { event: 'typing' }, ({ payload }) => {
+      ? groupIds.split(',').slice(0, 30).map((id) =>
+          privateChannel(supabase, `typing-group:${id}`, { broadcast: { self: false } }, (c) =>
+            c.on('broadcast', { event: 'typing' }, ({ payload }) => {
               if (payload?.userId && payload.userId !== me) markTyping(key('group', id), String(payload.userName || t('msg.13')).split(/\s+/)[0])
-            })
-            .subscribe(),
+            }),
+          ),
         )
       : []
 
     const tm = timers.current
     return () => {
       void supabase.removeChannel(live)
-      groups.forEach((g) => void supabase.removeChannel(g))
+      groups.forEach((g) => g.remove())
       dms.forEach((d) => d.remove())
       tm.forEach((x) => clearTimeout(x))
     }

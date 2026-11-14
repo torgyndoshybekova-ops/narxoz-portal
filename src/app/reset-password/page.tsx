@@ -62,7 +62,13 @@ export default function ResetPasswordPage() {
 
     if (error) {
       // у кого включена 2FA, Supabase требует код (уровень aal2) — это не «просроченная ссылка»
-      setError(/aal|mfa|factor/i.test(`${error.code ?? ''} ${error.message}`) ? t('reset.err_mfa') : t('reset.err_link'))
+      if (/aal|mfa|factor/i.test(`${error.code ?? ''} ${error.message}`)) {
+        // включена 2FA: Supabase ждёт код — ведём на ввод кода и возвращаем сюда задать пароль
+        setError(t('reset.err_mfa'))
+        router.push('/mfa?next=' + encodeURIComponent('/reset-password'))
+        return
+      }
+      setError(t('reset.err_link'))
       return
     }
     setDone(true)

@@ -7,6 +7,8 @@ import { safeHttpUrl } from '@/lib/safePath'
 // Вложения чатов лежат в закрытом бакете: по сохранённой ссылке получаем временную подписанную.
 // Старые сообщения хранят «публичный» адрес — путь к файлу извлекаем из него.
 const cache = new Map<string, { url: string; exp: number }>()
+const SUPA = (() => { try { return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || '').host } catch { return '' } })()
+const fromOurStorage = (url: string) => { try { return !!SUPA && new URL(url).host === SUPA } catch { return false } }
 const TTL = 3600
 
 export function chatPath(url: string) {
@@ -19,7 +21,8 @@ export default function SignedFile({ url, download, children }: { url: string; d
   const path = chatPath(url)
   const key = path ? `${path}|${download ?? ''}` : ''
   const [src, setSrc] = useState<string | null>(() => {
-    if (!path) return safeHttpUrl(url)
+    // не из нашего хранилища — не показываем как вложение (это могла быть подставленная внешняя ссылка)
+    if (!path) return fromOurStorage(url) ? safeHttpUrl(url) : null
     const hit = cache.get(key)
     return hit && hit.exp > Date.now() ? hit.url : null
   })

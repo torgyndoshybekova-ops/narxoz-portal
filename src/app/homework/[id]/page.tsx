@@ -47,11 +47,14 @@ async function removeFile(formData: FormData) {
   await requireActionRole(supabase, `/homework/${homeworkId}`, ['student', 'teacher', 'admin'])
   // сначала узнаём путь файла: после обновления в строке уже null
   const { data: cur } = await supabase.from('homework_submissions').select('storage_path').eq('id', submissionId).maybeSingle()
-  const { error } = await supabase
+  const { data: changed, error } = await supabase
     .from('homework_submissions')
     .update({ storage_path: null, file_name: null })
     .eq('id', submissionId)
-  if (!error && cur?.storage_path) await supabase.storage.from('homework').remove([cur.storage_path])
+    .select('id')
+  if (error) failed(`/homework/${homeworkId}`, error.message)
+  if (!changed?.length) failed(`/homework/${homeworkId}`, 'fb.not_applied') // работа уже оценена — файл остаётся
+  if (cur?.storage_path) await supabase.storage.from('homework').remove([cur.storage_path])
   revalidatePath(`/homework/${homeworkId}`)
   done(`/homework/${homeworkId}`, 'fb.file_removed')
 }

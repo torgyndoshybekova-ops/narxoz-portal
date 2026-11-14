@@ -1,14 +1,16 @@
+import { sameSite, crossSiteResponse } from '@/lib/sameSite'
 import { NextResponse } from 'next/server'
 import { createClient as createAnon } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { passwordProblem } from '@/lib/password'
-import { clientIp, emailKey, loginBegin, loginFinish, logAttempt, LOGIN_MAX } from '@/lib/authGuard'
+import { clientIp, emailKey, loginBegin, loginFinish, logAttempt, LOGIN_MAX, LOGIN_IP_MAX } from '@/lib/authGuard'
 
 
 // Смена пароля: текущий пароль проверяется на сервере с тем же счётчиком, что и вход.
 // Подбирать текущий пароль из открытой сессии нельзя — после 10 ошибок аккаунт закрыт на 15 минут.
 export async function POST(request: Request) {
+  if (!sameSite(request)) return crossSiteResponse() // только с нашего сайта
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user?.email) return NextResponse.json({ error: 'auth' }, { status: 401 })
@@ -39,6 +41,10 @@ export async function POST(request: Request) {
   const { st, id, legacy } = begun
   if (st.locked_until && Date.parse(st.locked_until) > Date.now()) {
     return NextResponse.json({ error: 'locked', until: st.locked_until }, { status: 423 })
+  }
+  // как на входе: после лимита по адресу база перестаёт записывать попытки — проверять пароль дальше нельзя
+  if (st.ip_count >= LOGIN_IP_MAX || (id === null && !legacy)) {
+    return NextResponse.json({ error: 'busy' }, { status: 429 })
   }
 
   // отдельный клиент без cookies: проверка пароля не трогает текущую сессию

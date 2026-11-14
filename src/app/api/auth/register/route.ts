@@ -36,7 +36,7 @@ export async function POST(request: Request) {
   }
 
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
-  const password = typeof body.password === 'string' ? body.password : ''
+  const password = typeof body.password === 'string' ? body.password.slice(0, 200) : ''
   const fullName = typeof body.fullName === 'string' ? body.fullName.trim() : ''
   const inviteCode = typeof body.inviteCode === 'string' ? body.inviteCode.trim().toUpperCase() : ''
 

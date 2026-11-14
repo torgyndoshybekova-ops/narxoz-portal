@@ -1,3 +1,4 @@
+import { sameSite, crossSiteResponse } from '@/lib/sameSite'
 import { publicDbMessage } from '@/lib/dbError'
 import { createClient } from '@/lib/supabase/server'
 import { getI18n } from '@/lib/i18n/server'
@@ -9,6 +10,7 @@ export const maxDuration = 60
 // ИИ-отчёт для руководства: краткий анализ сводных показателей и рекомендации.
 // В нейросеть уходят только агрегаты (средние, проценты, названия групп) — без персональных данных студентов.
 export async function POST(req: Request) {
+  if (!sameSite(req)) return crossSiteResponse() // только с нашего сайта
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return Response.json({ error: 'unauthorized' }, { status: 401 })

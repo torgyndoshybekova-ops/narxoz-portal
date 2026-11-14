@@ -1,3 +1,4 @@
+import { sameSite, crossSiteResponse } from '@/lib/sameSite'
 import { publicDbMessage } from '@/lib/dbError'
 import { randomBytes } from 'node:crypto'
 import { createClient } from '@/lib/supabase/server'
@@ -17,6 +18,7 @@ const first = <T,>(v: One<T>): T | null => (Array.isArray(v) ? v[0] ?? null : v)
 
 // Черновик проверки ДЗ для преподавателя. Оценку в журнал ИИ не ставит — только предлагает.
 export async function POST(req: Request) {
+  if (!sameSite(req)) return crossSiteResponse() // только с нашего сайта
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return Response.json({ error: 'unauthorized' }, { status: 401 })

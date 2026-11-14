@@ -233,7 +233,7 @@ export default function CourseworkDetail({ me, role, work, stages, files }: { me
                   <span className="min-w-0 flex-1 truncate">{f.name}</span>
                 </button>
                 <span className="shrink-0 text-[11px] text-gray-500">{fmtSize(f.size)} · {fmtDM(f.created_at)}</span>
-                {(f.uploaded_by === me || sup) && (confirmDel === f.id
+                {(sup || (f.uploaded_by === me && !['submitted', 'defended'].includes(work.status))) && (confirmDel === f.id
                   ? <button onClick={() => removeFile(f)} className="rounded-md bg-red-600 px-2 py-0.5 text-[11px] font-semibold text-white">{t('cw.confirm_delete')}</button>
                   : <button onClick={() => setConfirmDel(f.id)} className="text-gray-400 hover:text-red-600" aria-label={t('cw.delete')}><Trash2 size={13} /></button>)}
               </div>

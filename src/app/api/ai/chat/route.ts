@@ -1,3 +1,4 @@
+import { sameSite, crossSiteResponse } from '@/lib/sameSite'
 import { publicDbMessage } from '@/lib/dbError'
 import { createClient } from '@/lib/supabase/server'
 import { getI18n } from '@/lib/i18n/server'
@@ -26,6 +27,7 @@ ${ctx || '(нет данных)'}
 </user_context>`
 
 export async function POST(req: Request) {
+  if (!sameSite(req)) return crossSiteResponse() // только с нашего сайта
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return Response.json({ error: 'unauthorized' }, { status: 401 })

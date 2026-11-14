@@ -13,6 +13,7 @@ import { useEffect, useRef, useState, useCallback, useMemo } from 'react'
 import SignedFile from '@/components/SignedFile'
 import { chatFileType, CHAT_ACCEPT } from '@/lib/chatFiles'
 import { createClient } from '@/lib/supabase/client'
+import { privateChannel } from '@/lib/privateChannel'
 import { Send, Trash2, CheckCheck, ChevronRight, Users, Paperclip, Reply, X, FileText, Download, ArrowLeft, Star, Pin, Forward, Check, MoreHorizontal, Ban, BarChart3 } from 'lucide-react'
 import { notify } from '@/lib/notify'
 import { useChatExtras, PinnedBar, SelectBar, ForwardDialog, InfoDialog, StarredDialog, type FwdMsg } from '@/components/chat/ChatExtras'
@@ -145,12 +146,14 @@ export default function ChatRoom({
   
   const [typingUser, setTypingUser] = useState<string | null>(null)
   const [myFullName, setMyFullName] = useState<string>('')
-  const [isSubscribed, setIsSubscribed] = useState(false)
+  const [, setIsSubscribed] = useState(false)
 
   const bottomRef = useRef<HTMLDivElement>(null)
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const lastTypingSentRef = useRef<number>(0)
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null)
+  const typingRef = useRef<ReturnType<typeof privateChannel> | null>(null)
+  const typingReady = useRef(false)
 
   const isCustom = channelType === 'custom'
 
@@ -226,17 +229,6 @@ export default function ChatRoom({
     channelRef.current = channel
 
     channel
-      .on('broadcast', { event: 'typing' }, (payload) => {
-        const data = payload.payload
-        if (data?.userId && data.userId !== currentUserId) {
-          setTypingUser(data.userName || t('msg.13'))
-          
-          if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current)
-          typingTimeoutRef.current = setTimeout(() => {
-            setTypingUser(null)
-          }, 3000)
-        }
-      })
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'messages', filter: `channel_id=eq.${channelId}` },
@@ -292,6 +284,29 @@ export default function ChatRoom({
     }
   }, [channelId, currentUserId, fetchReactions, markAsRead, supabase])
 
+  // «печатает…» — отдельный закрытый канал: слушать и писать могут только участники чата (правила в realtime.messages)
+  useEffect(() => {
+    typingReady.current = false
+    const h = privateChannel(supabase, `typing-group:${channelId}`, { broadcast: { self: false } }, (c) =>
+      c.on('broadcast', { event: 'typing' }, (payload) => {
+        const data = payload.payload
+        if (data?.userId && data.userId !== currentUserId) {
+          setTypingUser(String(data.userName || t('msg.13')).slice(0, 60))
+          if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current)
+          typingTimeoutRef.current = setTimeout(() => setTypingUser(null), 3000)
+        }
+      }),
+      () => { typingReady.current = true },
+    )
+    typingRef.current = h
+    return () => {
+      h.remove()
+      typingRef.current = null
+      typingReady.current = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [channelId, currentUserId, supabase])
+
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, typingUser])
@@ -303,8 +318,9 @@ export default function ChatRoom({
     if (now - lastTypingSentRef.current > 1500) {
       lastTypingSentRef.current = now
 
-      if (channelRef.current && isSubscribed) {
-        channelRef.current.send({
+      const tc = typingReady.current ? typingRef.current?.get() : null
+      if (tc) {
+        tc.send({
           type: 'broadcast',
           event: 'typing',
           payload: { 
