@@ -133,7 +133,9 @@ with checks(n, name, ok) as (values
   (47, 'Аудит №6: лимиты без IP, файлы, ВСК, журнал только с сервера, тревоги, столовая, техник (20261114000002)',
      exists(select 1 from pg_proc where proname='audit_event_server')
      and exists(select 1 from pg_trigger where tgname='assessments_lock')
-     and exists(select 1 from pg_indexes where indexname='emergency_one_active'))
+     and exists(select 1 from pg_indexes where indexname='emergency_one_active')),
+  (48, 'Удаление своих файлов в avatars (старые фото фона) (20261114000003)',
+     exists(select 1 from pg_policies where schemaname = 'storage' and policyname = 'avatars_delete_own'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;

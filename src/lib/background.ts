@@ -18,9 +18,10 @@ export type BgSettings = {
   blur?: number // размытие картинки 0..20 px
   pattern?: BgPattern
   glow?: boolean // мягкие цветные пятна акцента
+  tone?: 'dark' | 'light' // яркость фото, считается при загрузке — чтобы текст на фоне оставался читаемым
 }
 
-export const DEFAULT_CUSTOM: Required<Omit<BgSettings, 'image'>> & { image?: string } = {
+export const DEFAULT_CUSTOM: Required<Omit<BgSettings, 'image' | 'tone'>> & { image?: string; tone?: 'dark' | 'light' } = {
   accent: '#7C3AED',
   mode: 'gradient',
   color: '#1E1B4B',
@@ -42,6 +43,18 @@ export const PRESET_ACCENT: Record<BackgroundType, string | null> = {
 }
 
 export const ACCENT_SWATCHES = ['#C41230', '#0E9F6E', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0891B2', '#475569']
+
+// Готовые градиенты для «своего» фона: цвета + подходящий акцент — в один клик
+export const GRADIENT_PRESETS: { id: string; color: string; color2: string; angle: number; accent: string }[] = [
+  { id: 'night', color: '#1E1B4B', color2: '#4C1D95', angle: 135, accent: '#7C3AED' },
+  { id: 'ocean', color: '#0C4A6E', color2: '#0891B2', angle: 160, accent: '#0891B2' },
+  { id: 'sunset', color: '#7C2D12', color2: '#DB2777', angle: 120, accent: '#EA580C' },
+  { id: 'forest', color: '#052E16', color2: '#15803D', angle: 150, accent: '#0E9F6E' },
+  { id: 'graphite', color: '#111827', color2: '#374151', angle: 180, accent: '#2563EB' },
+  { id: 'peach', color: '#FDE68A', color2: '#FBCFE8', angle: 135, accent: '#DB2777' },
+  { id: 'mint', color: '#D1FAE5', color2: '#BAE6FD', angle: 135, accent: '#0E9F6E' },
+  { id: 'cream', color: '#FAF7F2', color2: '#EDE4D6', angle: 180, accent: '#C41230' },
+]
 
 const HEX = /^#[0-9a-fA-F]{6}$/
 
@@ -72,6 +85,7 @@ export function normalizeSettings(raw: unknown): BgSettings {
   if (typeof r.blur === 'number') out.blur = clamp(r.blur, 0, 20, 0)
   if (r.pattern === 'none' || r.pattern === 'dots' || r.pattern === 'grid' || r.pattern === 'x') out.pattern = r.pattern
   if (typeof r.glow === 'boolean') out.glow = r.glow
+  if (r.tone === 'dark' || r.tone === 'light') out.tone = r.tone
   return out
 }
 
@@ -138,7 +152,8 @@ export function bgTone(type: BackgroundType, s: BgSettings): 'dark' | 'light' | 
   if (type === 'light') return 'light'
   if (type !== 'custom') return null
   const c = { ...DEFAULT_CUSTOM, ...s }
-  if (c.mode === 'image') return c.dim >= 40 ? 'dark' : null
+  // фото: тон известен с загрузки; сильное затемнение делает любое фото тёмным
+  if (c.mode === 'image') return c.dim >= 40 ? 'dark' : c.tone ?? null
   const tone = c.mode === 'gradient' ? rgbToHex(mix(hexToRgb(c.color), hexToRgb(c.color2), 0.5)) : c.color
   return isDarkColor(tone) || c.dim >= 50 ? 'dark' : 'light'
 }
