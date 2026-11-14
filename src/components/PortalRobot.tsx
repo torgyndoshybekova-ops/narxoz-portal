@@ -1062,7 +1062,11 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
                   autoFocus
                   onClick={() => {
                     closeMenu()
-                    router.push(hrefOf)
+                    // якорь на этой же странице (подсказка «шапку можно выбрать в профиле») — просто меняем hash,
+                    // тогда раздел профиля сам раскроется; иначе обычный переход
+                    const [path, hash] = hrefOf.split('#')
+                    if (hash && path === window.location.pathname) window.location.hash = hash
+                    else router.push(hrefOf)
                   }}
                 >
                   {t('robo.menu_open')} →

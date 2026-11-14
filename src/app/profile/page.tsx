@@ -17,6 +17,7 @@ import PortalRobot from '@/components/PortalRobot'
 import { canUseAi } from '@/lib/aiRoles'
 import { robotFeed } from '@/lib/robotFeed'
 import RobotStyleCard from '@/components/RobotStyleCard'
+import ProfileSection from '@/components/ProfileSection'
 import CopyCodeButton from '@/components/CopyCodeButton'
 import BackgroundSelector from '@/components/BackgroundSelector'
 import { normalizeSettings, normalizeType } from '@/lib/background'
@@ -169,53 +170,59 @@ export default async function ProfilePage() {
           avatarUrl={profile.avatar_url}
         />
 
-        <AboutForm
-          userId={user.id}
-          initialBio={about?.bio ?? ''}
-          initialVisibility={(about?.visibility as 'college' | 'group' | 'private') ?? 'college'}
-          initialShowActivity={about?.show_activity ?? true}
-          initialShowOnline={about?.show_online ?? true}
-        />
-
-        <div
-          className="rounded-md border p-5 flex items-center gap-3 flex-wrap justify-between"
-          style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-md flex items-center justify-center shrink-0" style={{ background: 'var(--color-bg)', color: 'var(--color-primary)' }}>
-              <Languages size={18} />
-            </div>
-            <div>
-              <h2 className="font-medium text-sm">{t('lang.title')}</h2>
-              <p className="text-xs text-gray-500">{t('lang.desc')}</p>
-            </div>
-          </div>
-          <LanguageSwitcher />
-        </div>
-
-        <SecurityCard required={mfaRequired === true} />
-
-        <TelegramCard userId={user.id} bot={tgBot} initial={(tgLink as TgLink | null) ?? null} />
-        <PushCard />
-        <InstallCard />
-        <SplashReplayCard />
-
-        <StreakCard streak={profile.streak_count || 0} longest={profile.longest_streak || 0} />
-
-        <RobotStyleCard />
-
-        {/* Блок выбора фона профиля и портала */}
-        <BackgroundSelector
-          userId={user.id}
-          initialBg={normalizeType(profile.chat_background)}
-          initialSettings={normalizeSettings(profile.bg_settings)}
-        />
-
         {statsSection}
-
-        <AccountSettingsForm userId={user.id} initialName={profile.full_name || ''} />
-
+        <StreakCard streak={profile.streak_count || 0} longest={profile.longest_streak || 0} />
         {parentSection}
+
+        {/* остальные настройки свёрнуты по разделам, чтобы профиль не утомлял */}
+        <div className="space-y-3">
+          <ProfileSection id="privacy" icon="eye" title={t('psec.privacy')} hint={t('psec.privacy_hint')}>
+            <AboutForm
+              userId={user.id}
+              initialBio={about?.bio ?? ''}
+              initialVisibility={(about?.visibility as 'college' | 'group' | 'private') ?? 'college'}
+              initialShowActivity={about?.show_activity ?? true}
+              initialShowOnline={about?.show_online ?? true}
+            />
+          </ProfileSection>
+
+          <ProfileSection id="look" icon="palette" title={t('psec.look')} hint={t('psec.look_hint')} anchors={['robot-style']}>
+            <div
+              className="rounded-md border p-5 flex items-center gap-3 flex-wrap justify-between"
+              style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-md flex items-center justify-center shrink-0" style={{ background: 'var(--color-bg)', color: 'var(--color-primary)' }}>
+                  <Languages size={18} />
+                </div>
+                <div>
+                  <h2 className="font-medium text-sm">{t('lang.title')}</h2>
+                  <p className="text-xs text-gray-500">{t('lang.desc')}</p>
+                </div>
+              </div>
+              <LanguageSwitcher />
+            </div>
+            {/* Блок выбора фона профиля и портала */}
+            <BackgroundSelector
+              userId={user.id}
+              initialBg={normalizeType(profile.chat_background)}
+              initialSettings={normalizeSettings(profile.bg_settings)}
+            />
+            <RobotStyleCard />
+            <SplashReplayCard />
+          </ProfileSection>
+
+          <ProfileSection id="notify" icon="bell" title={t('psec.notify')} hint={t('psec.notify_hint')} anchors={['telegram']}>
+            <TelegramCard userId={user.id} bot={tgBot} initial={(tgLink as TgLink | null) ?? null} />
+            <PushCard />
+            <InstallCard />
+          </ProfileSection>
+
+          <ProfileSection id="security" icon="shield" title={t('psec.security')} hint={t('psec.security_hint')} anchors={['security']} defaultOpen={mfaRequired === true}>
+            <SecurityCard required={mfaRequired === true} />
+            <AccountSettingsForm userId={user.id} initialName={profile.full_name || ''} />
+          </ProfileSection>
+        </div>
       </div>
     </AppShell>
   )
