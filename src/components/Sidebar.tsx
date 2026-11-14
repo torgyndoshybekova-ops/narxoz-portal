@@ -1,5 +1,6 @@
 'use client'
 
+import { useLayoutEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
 import { useI18n } from '@/lib/i18n/client'
 import type { Key as I18nKey } from '@/lib/i18n/dict'
@@ -214,6 +215,31 @@ export default function Sidebar({
     navItems.push({ href: '/tech', label: 'nav.tech', icon: Wrench })
   }
 
+  // пункты меню — обычные ссылки (страница загружается заново), поэтому прокрутку длинного меню
+  // запоминаем и восстанавливаем, иначе после каждого перехода список «уезжает» к началу
+  const navRef = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const nav = navRef.current
+    if (!nav) return
+    try {
+      const saved = Number(sessionStorage.getItem('nav-scroll'))
+      if (saved > 0) nav.scrollTop = saved
+    } catch {}
+    // активный пункт всё равно должен быть виден (например, перешли по ссылке не из меню)
+    const active = nav.querySelector<HTMLElement>('[aria-current="page"]')
+    if (active) {
+      const top = active.offsetTop - nav.offsetTop
+      if (top < nav.scrollTop || top + active.offsetHeight > nav.scrollTop + nav.clientHeight) {
+        nav.scrollTop = Math.max(0, top - nav.clientHeight / 3)
+      }
+    }
+  }, [])
+  const saveScroll = () => {
+    try {
+      if (navRef.current) sessionStorage.setItem('nav-scroll', String(Math.round(navRef.current.scrollTop)))
+    } catch {}
+  }
+
   const activeHref = navItems
     .map((i) => i.href)
     .filter((h) => (h === '/dashboard' ? pathname === h : pathname === h || pathname.startsWith(h + '/')))
@@ -230,7 +256,7 @@ export default function Sidebar({
         <NotificationBell />
       </div>
 
-      <nav className="relative z-10 flex-1 min-h-0 overflow-y-auto space-y-1 pr-1">
+      <nav ref={navRef} onScroll={saveScroll} onClick={saveScroll} className="relative z-10 flex-1 min-h-0 overflow-y-auto space-y-1 pr-1">
         {navItems.map((item) => {
           // активен самый точный пункт: на /canteen/manage подсвечивается «Меню на сегодня», а не ещё и «Столовая»
           const isActive = item.href === activeHref
@@ -239,6 +265,7 @@ export default function Sidebar({
             <a
               key={item.href}
               href={item.href}
+              aria-current={isActive ? 'page' : undefined}
               className="relative flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors duration-200"
               style={{
                 color: isActive ? 'var(--color-primary)' : '#4B4A47',
