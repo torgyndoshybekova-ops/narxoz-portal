@@ -2,6 +2,7 @@ import type { Rows } from './types'
 
 // Тексты ошибок, которые приходят из триггеров БД (на русском) — показываем на языке интерфейса
 export const dberr = {
+  'pw.mfa_setup': ['Для вашей роли нужна 2FA: сначала подключите её (откроется при входе), потом меняйте пароль', 'Сіздің рөліңізге 2FA керек: алдымен оны қосыңыз (кіргенде ашылады), содан кейін құпиясөзді ауыстырыңыз', 'Your role requires 2FA: set it up first (it opens on sign-in), then change the password'],
   'reset.err_mfa': ['У вас включена 2FA: войдите с паролем и кодом и смените пароль в профиле. Если пароль забыт — администратор может сбросить 2FA.', 'Сізде 2FA қосулы: құпиясөз бен кодпен кіріп, құпиясөзді профильде ауыстырыңыз. Құпиясөз ұмытылса — әкімші 2FA-ны тастай алады.', 'You have 2FA on: sign in with your password and code and change the password in your profile. If you forgot it, an administrator can reset 2FA.'],
   'dberr.parent_code': ['Код для родителя уже создан — передайте его или дождитесь, пока он истечёт', 'Ата-анаға арналған код жасалған — соны беріңіз немесе мерзімі біткенін күтіңіз', 'A parent code already exists — share it or wait until it expires'],
   'dberr.parent_two': ['К студенту уже привязаны два родителя', 'Студентке екі ата-ана тіркелген', 'Two parents are already linked to this student'],

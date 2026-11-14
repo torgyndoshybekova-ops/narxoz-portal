@@ -1,3 +1,4 @@
+import { createAdminClient } from '@/lib/supabase/admin'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
@@ -35,7 +36,7 @@ export default async function HealthPage() {
   const { data: signed } = paths.length ? await supabase.storage.from('medical').createSignedUrls(paths, 600) : { data: [] }
   // родитель смотрит медсправки ребёнка — это чужие медданные, отмечаем в журнале
   if (isParent && paths.length) {
-    await supabase.rpc('audit_event', { p_action: 'VIEW', p_table: 'med_certificates', p_row: studentId, p_details: { count: paths.length } })
+    await createAdminClient().rpc('audit_event_server', { p_actor: user.id, p_action: 'VIEW', p_table: 'med_certificates', p_row: studentId, p_details: { count: paths.length } })
   }
   const urlOf = new Map((signed || []).map((s) => [s.path, s.signedUrl]))
   const certs: Cert[] = rows.map(({ storage_path, uploaded_by, ...c }) => ({ ...c, url: urlOf.get(storage_path) ?? null, mine: uploaded_by === user.id }))

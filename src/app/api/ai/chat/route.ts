@@ -29,7 +29,7 @@ export async function POST(req: Request) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return Response.json({ error: 'unauthorized' }, { status: 401 })
-  if (!(await aiRoleAllowed(supabase, user.id))) return Response.json({ error: 'forbidden' }, { status: 403 })
+  if (!(await aiRoleAllowed(supabase, user.id, true))) return Response.json({ error: 'forbidden' }, { status: 403 })
   if (!aiConfigured()) return Response.json({ error: 'no_key' }, { status: 503 })
 
   let messages: ChatMsg[] = []

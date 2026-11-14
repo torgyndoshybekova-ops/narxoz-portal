@@ -129,7 +129,11 @@ with checks(n, name, ok) as (values
   (46, 'Вопросы по оценкам, уведомления о расписании и сроках, Web Push, расширенный журнал (20261114000001)',
      to_regclass('public.grade_appeals') is not null and to_regclass('public.push_subscriptions') is not null
      and exists(select 1 from pg_proc where proname='deadline_reminders_all')
-     and exists(select 1 from pg_trigger where tgname='lessons_change_notify'))
+     and exists(select 1 from pg_trigger where tgname='lessons_change_notify')),
+  (47, 'Аудит №6: лимиты без IP, файлы, ВСК, журнал только с сервера, тревоги, столовая, техник (20261114000002)',
+     exists(select 1 from pg_proc where proname='audit_event_server')
+     and exists(select 1 from pg_trigger where tgname='assessments_lock')
+     and exists(select 1 from pg_indexes where indexname='emergency_one_active'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;

@@ -1,3 +1,4 @@
+import { createAdminClient } from '@/lib/supabase/admin'
 import ExcelJS from 'exceljs'
 import { createClient } from '@/lib/supabase/server'
 import { currentAcademicYear } from '@/lib/thesis'
@@ -157,8 +158,8 @@ export async function GET(req: Request) {
 
   const buf = await wb.xlsx.writeBuffer()
   // журнал действий: кто и что выгрузил (оценки — персональные данные)
-  await supabase.rpc('audit_event', {
-    p_action: 'EXPORT', p_table: 'grades', p_row: ts.id,
+  await createAdminClient().rpc('audit_event_server', {
+    p_actor: user.id, p_action: 'EXPORT', p_table: 'grades', p_row: ts.id,
     p_details: { subject: subjRes.data?.name ?? null, group: groupRes.data?.name ?? null, year, students: (studentsRes.data ?? []).length },
   })
   const fileName = `Журнал_${subjRes.data?.name || 'предмет'}_${groupRes.data?.name || 'группа'}_${year}.xlsx`

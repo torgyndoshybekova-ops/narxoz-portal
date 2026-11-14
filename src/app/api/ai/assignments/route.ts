@@ -16,7 +16,10 @@ export async function POST(req: Request) {
   const subject = clip(b?.subject, 100)
   const topic = clip(b?.topic, 200)
   const note = clip(b?.note, 500) || null
-  const due = typeof b?.due_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.due_date) ? `${b.due_date}T23:59:00+05:00` : null
+  const dueRaw = typeof b?.due_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.due_date) ? b.due_date : null
+  // настоящая календарная дата: «2026-02-31» превратилась бы в NaN и прошла проверку
+  if (dueRaw && new Date(`${dueRaw}T00:00:00Z`).toISOString().slice(0, 10) !== dueRaw) return Response.json({ error: 'bad_request' }, { status: 400 })
+  const due = dueRaw ? `${dueRaw}T23:59:00+05:00` : null
   if (!group_id || !subject || !topic) return Response.json({ error: 'bad_request' }, { status: 400 })
   if (due && new Date(due).getTime() < Date.now()) return Response.json({ error: 'past_date' }, { status: 400 })
   const { data, error } = await supabase

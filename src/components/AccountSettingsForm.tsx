@@ -86,6 +86,7 @@ export default function AccountSettingsForm({ userId, initialName }: { userId: s
     setPasswordSaving(false)
     if (!res || !res.ok) {
       if (data?.error === 'step_up') setPasswordError(t('su.need'))
+      else if (data?.error === 'mfa_setup') setPasswordError(t('pw.mfa_setup'))
       else if (data?.error === 'weak') setPasswordError(t('pw.weak'))
       else if (res?.status === 401) setPasswordError(t('profile.err_pw_current_wrong'))
       else if (res?.status === 423) setPasswordError(t('lg.locked_pw'))

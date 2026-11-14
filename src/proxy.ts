@@ -141,14 +141,15 @@ export async function proxy(request: NextRequest) {
         const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Almaty' })
         const streakCookie = request.cookies.get('streak_checked')?.value
 
-        if (streakCookie !== today) {
+        // отметка своя у каждого пользователя: другой вход на том же компьютере проверит свою серию
+        if (streakCookie !== `${user.id}:${today}`) {
           const { data: bump } = await supabase.rpc('bump_streak')
           const b = (Array.isArray(bump) ? bump[0] : bump) as { streak_count?: number; is_new_day?: boolean } | null
           // новый день серии — сигнал для экрана-празднования (StreakCelebration читает и сразу удаляет)
           if (b?.is_new_day && b.streak_count) {
             supabaseResponse.cookies.set('streak_new', String(b.streak_count), { path: '/', maxAge: 60 * 60 * 20, sameSite: 'lax', secure: COOKIE_SECURE })
           }
-          supabaseResponse.cookies.set('streak_checked', today, {
+          supabaseResponse.cookies.set('streak_checked', `${user.id}:${today}`, {
             path: '/',
             maxAge: 60 * 60 * 26,
             sameSite: 'lax',

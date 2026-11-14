@@ -25,6 +25,11 @@ export async function POST(request: Request) {
   if (aal.nextLevel === 'aal2') {
     const { error: stepUp } = await supabase.rpc('require_recent_mfa')
     if (stepUp) return NextResponse.json({ error: 'step_up' }, { status: 403 })
+  } else {
+    // 2FA обязательна (роль или включил админ), но ещё не настроена — сначала настройка 2FA, потом смена пароля
+    const { data: req, error: reqErr } = await supabase.rpc('mfa_my_required')
+    if (reqErr) return NextResponse.json({ error: 'busy' }, { status: 503 })
+    if (req) return NextResponse.json({ error: 'mfa_setup' }, { status: 403 })
   }
 
   const ip = clientIp(request)
@@ -48,7 +53,8 @@ export async function POST(request: Request) {
     const fails = st.fails + 1
     return NextResponse.json({ error: fails >= LOGIN_MAX ? 'locked' : 'wrong', left: Math.max(0, LOGIN_MAX - fails) }, { status: fails >= LOGIN_MAX ? 423 : 401 })
   }
-  await probe.auth.signOut().catch(() => {})
+  // только эта проверочная сессия (без scope Supabase вышел бы на всех устройствах, включая текущее)
+  await probe.auth.signOut({ scope: 'local' }).catch(() => {})
   if (id !== null) await loginFinish(id, true)
   else await logAttempt('login', key, ip, true)
 

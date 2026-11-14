@@ -26,7 +26,8 @@ export async function POST(request: Request) {
   // считаются только неудачные попытки (неверный код): группа за одним Wi-Fi регистрируется спокойно.
   // Если адрес неизвестен (lan.sh без Caddy), все попытки попадают в одну общую «корзину» с запасом побольше —
   // перебор кодов приглашения всё равно ограничен.
-  if (st.ip_count >= (ip ? 15 : 40)) return fail(t('regapi.many'), 429)
+  // без адреса база делит общий счёт на 4 — один порог для обоих случаев
+  if (st.ip_count >= 15) return fail(t('regapi.many'), 429)
   let body: Record<string, unknown>
   try {
     body = await request.json()
@@ -51,7 +52,8 @@ export async function POST(request: Request) {
   const supabase = createAdminClient()
 
   // мат, служебные имена («Администратор»), цифры и значки — та же проверка, что в триггере БД
-  const { data: nameIssue } = await supabase.rpc('name_problem', { p_name: fullName, p_reserved: true })
+  const { data: nameIssue, error: nameErr } = await supabase.rpc('name_problem', { p_name: fullName, p_reserved: true })
+  if (nameErr) return fail(t('regapi.create_or_exists'), 503) // проверка не прошла — не регистрируем
   if (nameIssue) return fail(t(`nm.v_${nameIssue as 'bad' | 'chars' | 'reserved'}`))
 
   // Атомарно занимаем код: условный UPDATE сработает только для одного запроса
@@ -114,7 +116,13 @@ export async function POST(request: Request) {
   // код помечаем использованным обязательно: иначе через 10 минут он снова стал бы «свободным»
   let { error: useErr } = await supabase.from('invite_codes').update({ used_by: userData.user.id }).eq('id', invite.id)
   if (useErr) ({ error: useErr } = await supabase.from('invite_codes').update({ used_by: userData.user.id }).eq('id', invite.id))
-  if (useErr) console.error('[register] invite', useErr.message)
+  if (useErr) {
+    // код не удалось пометить — откатываем регистрацию, иначе через 10 минут код снова стал бы свободным
+    console.error('[register] invite', useErr.message)
+    await supabase.auth.admin.deleteUser(userData.user.id).catch(() => {})
+    await supabase.from('invite_codes').update({ used_at: null }).eq('id', invite.id)
+    return fail(t('regapi.create_or_exists'), 503)
+  }
 
   return NextResponse.json({ success: true })
 }

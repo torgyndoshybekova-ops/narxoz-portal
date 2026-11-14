@@ -30,7 +30,8 @@ export async function POST(request: Request) {
   if (st.locked_until && Date.parse(st.locked_until) > Date.now()) {
     return NextResponse.json({ locked: true, until: st.locked_until, fails: st.fails }, { status: 423 })
   }
-  if (ip && st.ip_count >= LOGIN_IP_MAX) {
+  // без известного адреса база считает общую «корзину» с повышенным порогом — лимит действует всегда
+  if (st.ip_count >= LOGIN_IP_MAX) {
     return NextResponse.json({ error: 'ip' }, { status: 429 })
   }
 
@@ -66,7 +67,7 @@ async function loginAlert(supabase: Awaited<ReturnType<typeof createClient>>, re
   if (!user) return
   const admin = createAdminClient()
   const { data: p } = await admin.from('profiles').select('role').eq('id', user.id).maybeSingle()
-  if (!p || !['admin', 'director', 'deputy', 'educator', 'registrar'].includes(p.role)) return
+  if (!p || !['admin', 'director', 'deputy', 'educator', 'registrar', 'nurse', 'psychologist', 'social_ped'].includes(p.role)) return
   const when = new Date().toLocaleString('ru-RU', { timeZone: 'Asia/Almaty', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
   await admin.from('notifications').insert({
     user_id: user.id,

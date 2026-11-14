@@ -76,7 +76,7 @@ export async function POST(req: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return Response.json({ error: 'unauthorized' }, { status: 401 })
   // как и в GET: охрана, столовая и другие роли без ИИ-уроков не тратят общую квоту колледжа
-  if (!(await aiRoleAllowed(supabase, user.id))) return Response.json({ error: 'forbidden' }, { status: 403 })
+  if (!(await aiRoleAllowed(supabase, user.id, true))) return Response.json({ error: 'forbidden' }, { status: 403 })
 
   const b = await req.json().catch(() => null)
   const action = String(b?.action || '')

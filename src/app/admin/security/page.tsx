@@ -49,6 +49,8 @@ async function removeFactors(formData: FormData) {
     const { error: e } = await admin.auth.admin.mfa.deleteFactor({ userId: id, id: x.id })
     if (e) failed(BACK, e.message)
   }
+  // бот Telegram работает сервисным ключом мимо 2FA — после сброса факторов чат надо привязать заново
+  await admin.from('telegram_links').delete().eq('user_id', id)
   if (mode === 'off' && row.forced) {
     const { error: e } = await supabase.rpc('admin_set_mfa_forced', { p_user: id, p_forced: false })
     if (e) failed(BACK, e.message)
