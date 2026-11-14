@@ -225,7 +225,9 @@ export default function PortalBackground({ type = 'narxoz-x', accent }: PortalBa
   useEffect(() => {
     const read = () => {
       try {
-        setAnimOn(localStorage.getItem('portal-anim') !== 'off')
+        // в спокойном режиме фон тоже стоит на месте — летающие X больше всего утомляют глаза
+        const v = localStorage.getItem('portal-anim')
+        setAnimOn(v !== 'off' && v !== 'calm')
       } catch {}
     }
     read()

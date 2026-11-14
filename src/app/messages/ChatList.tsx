@@ -185,8 +185,8 @@ export default function ChatList({ me, myName, items: initial }: { me: string; m
   return (
     <div className="mx-auto w-full max-w-3xl p-4 sm:p-8">
       <div className="mb-5 flex items-end justify-between gap-3">
-        {/* подложка под заголовком: на тёмном фоне портала тёмный текст иначе не виден */}
-        <div className="-mx-2 rounded-xl px-2 py-1 backdrop-blur" style={{ background: 'color-mix(in srgb, var(--color-bg) 75%, transparent)' }}>
+        {/* подложка под заголовком: цвет берётся от фона (--bg-plate в globals.css), чтобы текст читался на любом фоне */}
+        <div className="-mx-2 rounded-xl px-2 py-1 backdrop-blur" style={{ background: 'var(--bg-plate)' }}>
           <h1 className="font-display text-2xl font-bold sm:text-3xl">{t('sched.67')}</h1>
           <p className="mt-1 text-sm text-gray-500">
             {total > 0 ? t('sched.68', { totalUnread: total }) : t('msg.5')}
@@ -202,7 +202,7 @@ export default function ChatList({ me, myName, items: initial }: { me: string; m
         </Link>
       </div>
 
-      <div className="sticky top-14 z-10 -mx-1 mb-3 space-y-2.5 px-1 pb-2 pt-1 backdrop-blur lg:top-0" style={{ background: 'color-mix(in srgb, var(--color-bg) 75%, transparent)' }}>
+      <div className="sticky top-14 z-10 -mx-1 mb-3 space-y-2.5 px-1 pb-2 pt-1 backdrop-blur lg:top-0" style={{ background: 'var(--bg-plate)' }}>
         <label className="flex items-center gap-2 rounded-2xl border px-3.5 py-2.5" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
           <Search size={16} className="shrink-0 text-gray-400" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('chat.search')} className="min-w-0 flex-1 bg-transparent text-sm outline-none" />

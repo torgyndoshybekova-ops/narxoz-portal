@@ -282,4 +282,12 @@ export const adm = {
   'sc.l_issued': ['Выдана до 15.11', '15.11 дейін берілді', 'Due 15.11'],
   'anim.on': ['Анимация включена ✨', 'Анимация қосылды ✨', 'Animations on ✨'],
   'anim.off': ['Анимация выключена', 'Анимация өшірілді', 'Animations off'],
+  'anim.calm_on': ['Спокойный режим 🍃', 'Тыныш режим 🍃', 'Calm mode 🍃'],
+  'anim.title': ['Анимация', 'Анимация', 'Animation'],
+  'anim.m_on': ['Все', 'Барлығы', 'All'],
+  'anim.m_on_d': ['Движущийся фон, заставка и все эффекты', 'Қозғалатын фон, заставка және барлық әсерлер', 'Moving background, intro and all effects'],
+  'anim.m_calm': ['Спокойно', 'Тыныш', 'Calm'],
+  'anim.m_calm_d': ['Фон стоит, без мигания и заставки — плавные переходы и робот остаются', 'Фон қозғалмайды, жыпылықтау мен заставка жоқ — жұмсақ ауысулар мен робот қалады', 'Still background, no flashing or intro — smooth transitions and the robot stay'],
+  'anim.m_off': ['Выкл', 'Өшірулі', 'Off'],
+  'anim.m_off_d': ['Ничего не двигается', 'Ештеңе қозғалмайды', 'Nothing moves'],
 } as const satisfies Rows
