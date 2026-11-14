@@ -101,7 +101,7 @@ export const health = {
   'hl.t_other': ['Другое', 'Басқа', 'Other'],
   'hl.p_msg': ['Что хотите обсудить (необязательно)', 'Не талқылағыңыз келеді (міндетті емес)', 'What would you like to discuss (optional)'],
   'hl.p_pref': ['Когда удобно', 'Қашан ыңғайлы', 'When suits you'],
-  'hl.p_pref_ph': ['например, вторник после 3 пары', 'мысалы, сейсенбі 3-сабақтан кейін', 'e.g. Tuesday after 3rd class'],
+  'hl.p_pref_ph': ['например, вторник после 3-го урока', 'мысалы, сейсенбі 3-сабақтан кейін', 'e.g. Tuesday after 3rd class'],
   'hl.p_anon': ['Анонимно — психолог не увидит моё имя', 'Жасырын — психолог атымды көрмейді', 'Anonymous — the psychologist won’t see my name'],
   'hl.p_anon_hint': ['Время и место встречи придут вам уведомлением.', 'Кездесу уақыты мен орны сізге хабарлама болып келеді.', 'You’ll get the meeting time and place as a notification.'],
   'hl.p_send': ['Записаться', 'Жазылу', 'Book'],
@@ -169,7 +169,7 @@ export const health = {
   'hl.s_dup': ['У студента уже есть эта категория', 'Студентте бұл санат бар', 'The student already has this category'],
 
   // студент: хаб
-  'hl.h_help_card': ['Вы староста: если кому-то плохо на паре — вызовите медсестру', 'Сіз старостасыз: сабақта біреудің жағдайы нашарласа — медбикені шақырыңыз', 'You are the group leader: if someone feels unwell in class — call the nurse'],
+  'hl.h_help_card': ['Вы староста: если кому-то плохо на уроке — вызовите медсестру', 'Сіз старостасыз: сабақта біреудің жағдайы нашарласа — медбикені шақырыңыз', 'You are the group leader: if someone feels unwell in class — call the nurse'],
   'hl.h_psych_card': ['Поговорить с психологом — конфиденциально', 'Психологпен сөйлесу — құпия', 'Talk to the psychologist — confidential'],
 
   // сводка

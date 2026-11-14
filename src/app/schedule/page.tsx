@@ -12,8 +12,9 @@ import { inputClass, inputStyle, buttonClass, buttonStyle } from '@/components/a
 import { getI18n } from '@/lib/i18n/server'
 import { dbMsg } from '@/lib/dbError'
 import { requireActionRole } from '@/lib/actionRole'
+import { academicWeek, runsOn, type WeekType } from '@/lib/weekParity'
 
-// кто вообще может менять расписание (точные права — в RLS: преподаватель только свои пары)
+// кто вообще может менять расписание (точные права — в RLS: преподаватель только свои уроки)
 const SCHED_EDITORS = ['admin', 'deputy', 'teacher']
 
 
@@ -33,6 +34,12 @@ function subjectColor(name: string | null | undefined) {
   return SUBJECT_PALETTE[hash % SUBJECT_PALETTE.length]
 }
 
+// неделя урока из формы: каждую / только нечётные / только чётные (база всё равно проверит значение)
+function weekOf(formData: FormData): WeekType {
+  const v = formData.get('week_type')
+  return v === 'odd' || v === 'even' ? v : 'every'
+}
+
 async function addLesson(formData: FormData) {
   'use server'
   const teacherSubjectId = formData.get('teacher_subject_id') as string
@@ -41,6 +48,7 @@ async function addLesson(formData: FormData) {
   const endTime = formData.get('end_time') as string
   const room = formData.get('room') as string
   if (!teacherSubjectId || !dayOfWeek || !startTime || !endTime) return
+  const weekType = weekOf(formData)
 
   const supabase = await createClient()
   await requireActionRole(supabase, '/schedule', SCHED_EDITORS)
@@ -50,39 +58,44 @@ async function addLesson(formData: FormData) {
     start_time: startTime,
     end_time: endTime,
     room: room || null,
+    week_type: weekType,
   })
   revalidatePath('/schedule')
   if (error) redirect(`/schedule?err=${encodeURIComponent(error.message)}`)
   done('/schedule', 'fb.saved')
 }
 
-// Быстрый шаблон недели: отмечаем галочками дни и номера пар, всё создаётся за один раз
+// Быстрый шаблон недели: отмечаем галочками дни и номера уроков, всё создаётся за один раз
 async function addTemplate(formData: FormData) {
   'use server'
   const teacherSubjectId = formData.get('teacher_subject_id') as string
   const room = ((formData.get('room') as string) || '').trim()
   const slots = formData.getAll('slot').map(String)
   if (!teacherSubjectId || slots.length === 0) return
+  const weekType = weekOf(formData)
 
   const supabase = await createClient()
   await requireActionRole(supabase, '/schedule', SCHED_EDITORS)
   const { data: existing } = await supabase
     .from('lessons')
-    .select('day_of_week, start_time')
+    .select('day_of_week, start_time, week_type')
     .eq('teacher_subject_id', teacherSubjectId)
-  const have = new Set((existing || []).map((l) => `${l.day_of_week}-${String(l.start_time).slice(0, 5)}`))
+  // уже есть урок в этой ячейке, который идёт в те же недели — повторно не создаём
+  const clash = (d: number, start: string) =>
+    (existing || []).some((l) => l.day_of_week === d && String(l.start_time).slice(0, 5) === start
+      && (l.week_type === 'every' || weekType === 'every' || l.week_type === weekType))
 
   const rows = slots
     .map((v) => {
       const [d, n] = v.split('-').map(Number)
       const bell = BELLS.find((b) => b.n === n)
       if (!bell || !(d >= 1 && d <= 6)) return null
-      if (have.has(`${d}-${bell.start}`)) return null
-      return { teacher_subject_id: teacherSubjectId, day_of_week: d, start_time: bell.start, end_time: bell.end, room: room || null }
+      if (clash(d, bell.start)) return null
+      return { teacher_subject_id: teacherSubjectId, day_of_week: d, start_time: bell.start, end_time: bell.end, room: room || null, week_type: weekType }
     })
     .filter((r): r is NonNullable<typeof r> => r !== null)
 
-  // вставляем по одному: пересечение пропускает только свою пару и не отменяет остальные
+  // вставляем по одному: пересечение пропускает только свой урок и не отменяет остальные
   let added = 0
   const skipped: string[] = []
   for (const r of rows) {
@@ -131,8 +144,8 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
     parentGroupId = child?.group_id ?? null
   }
 
-  // отбираем пары в базе, а не скачиваем расписание всего колледжа: студенту и родителю — группа,
-  // преподавателю — свои пары; администрации — всё
+  // отбираем уроки в базе, а не скачиваем расписание всего колледжа: студенту и родителю — группа,
+  // преподавателю — свои уроки; администрации — всё
   const scope =
     profile.role === 'student' ? { col: 'teacher_subjects.group_id', v: profile.group_id as string | null }
     : profile.role === 'parent' ? { col: 'teacher_subjects.group_id', v: parentGroupId }
@@ -143,7 +156,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
     .select(`*, teacher_subjects${scope ? '!inner' : ''}(*, subjects(name), groups(name), profiles!teacher_subjects_teacher_id_fkey(full_name))`)
     .order('day_of_week')
     .order('start_time')
-  if (scope) lessonsQuery = lessonsQuery.eq(scope.col, scope.v ?? '00000000-0000-0000-0000-000000000000') // нет группы — нет пар
+  if (scope) lessonsQuery = lessonsQuery.eq(scope.col, scope.v ?? '00000000-0000-0000-0000-000000000000') // нет группы — нет уроков
   const { data: allLessons } = await lessonsQuery
 
   let lessons = allLessons || []
@@ -169,6 +182,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
   }
 
   const nowA = almatyNow()
+  const week = academicWeek(nowA.dateISO) // уроки «через неделю» не на этой неделе показываем бледно
   const byDay: Record<number, typeof lessons> = {}
   for (const l of lessons) {
     byDay[l.day_of_week] = byDay[l.day_of_week] || []
@@ -188,6 +202,9 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
             <h1 className="font-display text-2xl sm:text-3xl font-bold">{t('sched.15')}</h1>
             <p className="text-gray-500 mt-1 text-sm sm:text-base">
               {profile.role === 'admin' || profile.role === 'deputy' ? t('sched.16') : t('sched.17')}
+            </p>
+            <p className="mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold" title={t('wk.hint')} style={{ background: 'var(--tint-red)', color: 'var(--color-primary)' }}>
+              {t('wk.now', { n: week.n, p: t(week.parity === 'odd' ? 'wk.p_odd' : 'wk.p_even') })}
             </p>
           </div>
           <div className="no-print">
@@ -247,9 +264,19 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
                     </div>
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="block text-sm font-medium">{t('sched.24')}</label>
-                    <input name="room" className={inputClass} style={inputStyle} />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="block text-sm font-medium">{t('sched.24')}</label>
+                      <input name="room" className={inputClass} style={inputStyle} />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="block text-sm font-medium">{t('wk.label')}</label>
+                      <select name="week_type" defaultValue="every" className={inputClass} style={inputStyle}>
+                        <option value="every">{t('wk.every')}</option>
+                        <option value="odd">{t('wk.odd')}</option>
+                        <option value="even">{t('wk.even')}</option>
+                      </select>
+                    </div>
                   </div>
 
                   <button className={`${buttonClass} w-full sm:w-auto`} style={buttonStyle}>
@@ -302,7 +329,14 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
                 </table>
               </div>
               <p className="text-xs text-gray-400">{t('sched.28', { start: LUNCH.start, end: LUNCH.end })}</p>
-              <input name="room" placeholder={t('sched.24')} className={inputClass} style={inputStyle} />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input name="room" placeholder={t('sched.24')} className={inputClass} style={inputStyle} />
+                <select name="week_type" defaultValue="every" aria-label={t('wk.label')} className={inputClass} style={inputStyle}>
+                  <option value="every">{t('wk.every')}</option>
+                  <option value="odd">{t('wk.odd')}</option>
+                  <option value="even">{t('wk.even')}</option>
+                </select>
+              </div>
               <button className={`${buttonClass} w-full sm:w-auto`} style={buttonStyle}>{t('sched.29')}</button>
             </form>
           </div>
@@ -324,7 +358,8 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
                 <div className="space-y-2.5">
                   {dayLessons.map((l) => {
                     const color = subjectColor(l.teacher_subjects?.subjects?.name)
-                    const isNow = day === nowA.dow && nowA.minutes >= toMinutes(l.start_time) && nowA.minutes < toMinutes(l.end_time)
+                    const thisWeek = runsOn(l.week_type, week.parity)
+                    const isNow = thisWeek && day === nowA.dow && nowA.minutes >= toMinutes(l.start_time) && nowA.minutes < toMinutes(l.end_time)
                     return (
                       <div
                         key={l.id}
@@ -335,6 +370,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
                           borderLeftColor: color.text,
                           background: isNow ? 'rgba(196,18,48,0.07)' : 'var(--color-surface)',
                           boxShadow: isNow ? '0 0 0 1.5px var(--color-primary)' : undefined,
+                          opacity: thisWeek ? 1 : 0.55,
                         }}
                       >
                         <div
@@ -352,6 +388,11 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
                             <BookOpen size={14} style={{ color: color.text }} className="shrink-0" />
                             <span className="truncate">{l.teacher_subjects?.subjects?.name}</span>
                             {isNow && <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold text-white" style={{ background: 'var(--color-primary)' }}>{t('sched.31')}</span>}
+                            {l.week_type && l.week_type !== 'every' && (
+                              <span className="shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold" style={{ borderColor: 'var(--color-border)' }} title={thisWeek ? undefined : t('wk.not_this')}>
+                                {t(l.week_type === 'odd' ? 'wk.odd_s' : 'wk.even_s')}
+                              </span>
+                            )}
                           </p>
                           <p className="text-xs text-gray-500 mt-0.5">
                             {profile.role === 'student'

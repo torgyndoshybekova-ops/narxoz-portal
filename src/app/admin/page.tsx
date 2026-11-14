@@ -1,3 +1,4 @@
+import { academicWeek } from '@/lib/weekParity'
 import { adminOnly } from '@/lib/adminOnly'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
@@ -123,7 +124,8 @@ export default async function AdminHome() {
     supabase.from('profiles').select('*', head).eq('role', 'guard'),
     supabase.from('groups').select('*', head),
     supabase.from('subjects').select('*', head),
-    supabase.from('lessons').select('*', head).eq('day_of_week', todayNum),
+    // уроки «через неделю» считаем только в свою неделю
+    supabase.from('lessons').select('*', head).eq('day_of_week', todayNum).in('week_type', ['every', academicWeek().parity]),
     supabase.from('invite_codes').select('*', head).is('used_by', null),
     supabase.from('theses').select('*', head).eq('status', 'pending'),
     supabase.from('key_logs').select('*', head).is('returned_at', null),

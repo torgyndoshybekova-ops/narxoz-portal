@@ -29,7 +29,7 @@ export const child = {
 
   'ch.today': ['Сегодня', 'Бүгін', 'Today'],
   'ch.next_day': ['Ближайший учебный день: {d}', 'Жақын оқу күні: {d}', 'Next school day: {d}'],
-  'ch.no_lessons': ['Пар нет', 'Сабақ жоқ', 'No classes'],
+  'ch.no_lessons': ['Уроков нет', 'Сабақ жоқ', 'No classes'],
   'ch.full_schedule': ['Всё расписание', 'Толық кесте', 'Full schedule'],
 
   'ch.grades': ['Оценки по предметам', 'Пәндер бойынша бағалар', 'Grades by subject'],

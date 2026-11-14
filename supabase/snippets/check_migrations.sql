@@ -146,7 +146,14 @@ with checks(n, name, ok) as (values
   (51, 'Аудит №8: домашка без самооценки, вложения ЛС, курсовая после сдачи, баллы мероприятий (20261114000006)',
      exists(select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid
             where c.relname = 'homework_submissions' and t.tgname = 'homework_sub_student_guard' and (t.tgtype & 4) <> 0)
-     and has_column_privilege('authenticated', 'public.events', 'points', 'UPDATE'))
+     and has_column_privilege('authenticated', 'public.events', 'points', 'UPDATE')),
+  (52, 'Курс группы и уроки через неделю (20261115000001)',
+     exists(select 1 from information_schema.columns where table_schema='public' and table_name='groups' and column_name='course')
+     and exists(select 1 from information_schema.columns where table_schema='public' and table_name='lessons' and column_name='week_type')
+     and exists(select 1 from pg_proc where proname='promote_groups')),
+  (53, 'ВСК по неделям, формат контроля, допуск к экзамену (20261115000002)',
+     exists(select 1 from information_schema.columns where table_schema='public' and table_name='assessments' and column_name='format')
+     and exists(select 1 from pg_trigger where tgname = 'final_grades_exam_admission'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;

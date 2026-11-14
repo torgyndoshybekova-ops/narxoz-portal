@@ -37,7 +37,7 @@ export const ai = {
   'ai.b_overdue': ['Просрочено: «{title}» ({subject})', 'Мерзімі өтті: «{title}» ({subject})', 'Overdue: “{title}” ({subject})'],
   'ai.b_soon': ['Скоро срок: «{title}» ({subject}) — до {date}, {time}', 'Мерзімі жақын: «{title}» ({subject}) — {date}, {time} дейін', 'Due soon: “{title}” ({subject}) — by {date}, {time}'],
   'ai.b_weak': ['Слабее всего: {subject} — средний балл {avg}', 'Ең әлсізі: {subject} — орташа балл {avg}', 'Weakest: {subject} — average {avg}'],
-  'ai.b_tomorrow': ['Завтра пар: {n}, первая в {time} — {subject}', 'Ертең сабақ саны: {n}, біріншісі {time} — {subject}', 'Tomorrow: {n} classes, first at {time} — {subject}'],
+  'ai.b_tomorrow': ['Завтра уроков: {n}, первый в {time} — {subject}', 'Ертең сабақ саны: {n}, біріншісі {time} — {subject}', 'Tomorrow: {n} classes, first at {time} — {subject}'],
   'ai.b_to_grade': ['Ждут вашей проверки: {n} работ', 'Тексеруіңізді күтіп тұр: {n} жұмыс', 'Waiting for your review: {n} submissions'],
   'ai.b_all_good': ['Долгов нет, всё под контролем. Можно пройти урок для закрепления.', 'Қарыз жоқ, бәрі бақылауда. Бекіту үшін сабақ өтуге болады.', 'No debts, all under control. You can take a lesson to reinforce.'],
   'ai.b_help': ['Помоги разобраться', 'Түсінуге көмектес', 'Help me with it'],

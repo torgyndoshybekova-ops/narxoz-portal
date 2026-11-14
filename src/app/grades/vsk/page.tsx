@@ -3,7 +3,10 @@ import { createClient } from '@/lib/supabase/server'
 import AppShell from '@/components/AppShell'
 import TeacherVsk from './TeacherVsk'
 import StudentVsk, { type SubjectVsk } from './StudentVsk'
-import { ASM_COLS, currentTerm, type Assessment, type ReportRow, type Score, type GradingSettings } from '@/lib/vsk'
+import { ASM_COLS, currentTerm, semesterWeek, type Assessment, type ReportRow, type Score, type GradingSettings } from '@/lib/vsk'
+import { almatyNow } from '@/lib/almatyTime'
+import { getI18n } from '@/lib/i18n/server'
+import { CalendarClock } from 'lucide-react'
 
 type One<T> = T | T[] | null
 const one = <T,>(v: One<T>): T | null => (Array.isArray(v) ? v[0] ?? null : v)
@@ -22,8 +25,21 @@ export default async function VskPage({ searchParams }: { searchParams: Promise<
   const { data: settingsRow } = await supabase.from('grading_settings').select('w_current, w_srs, w_sros, w_vsk, w_admission, w_exam, pass_min').eq('id', 1).maybeSingle()
   // строки настроек может не быть (новая база) — берём значения по умолчанию из миграции
   const settings: GradingSettings = settingsRow ?? { w_current: 30, w_srs: 20, w_sros: 20, w_vsk: 30, w_admission: 60, w_exam: 40, pass_min: 50 }
+  // какая сейчас неделя семестра и какой идёт ВСК (только для текущего семестра)
+  const { t } = await getI18n()
+  const wk = year === term.year && sem === term.sem ? semesterWeek(year, sem, almatyNow().dateISO) : null
+  const ctrlWeek = wk !== null && (wk === 7 || wk === 8 || wk === 14 || wk === 15)
+  const banner = wk !== null && wk >= 1 && (
+    <div className="mx-auto w-full max-w-5xl px-4 pt-4 sm:px-8">
+      <p className="inline-flex flex-wrap items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold" style={ctrlWeek ? { background: '#C41230', color: '#fff' } : { background: 'var(--tint-red)', color: 'var(--color-primary)' }}>
+        <CalendarClock size={14} />
+        {wk > 15 ? t('vs.week_session', { n: wk }) : t('vs.week_now', { n: wk, v: wk <= 8 ? 1 : 2 })}
+        {wk <= 15 && <span className="font-normal opacity-90">· {ctrlWeek ? t('vs.week_ctrl_now') : t(wk <= 8 ? 'vs.week_ctrl1' : 'vs.week_ctrl2')}</span>}
+      </p>
+    </div>
+  )
   const shell = (children: React.ReactNode) => (
-    <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>{children}</AppShell>
+    <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>{banner}{children}</AppShell>
   )
 
   // ---------- преподаватель и учебная часть ----------

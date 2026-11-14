@@ -124,5 +124,5 @@ export const th = {
   'pr.keep_it_up': ['Так держать', 'Осылай жалғастыр', 'Keep it up'],
   'pr.visible_progress': ['Заметный прогресс', 'Айқын прогресс', 'Visible progress'],
   'pr.team_player': ['Помощь одногруппникам', 'Топтастарға көмек', 'Helping classmates'],
-  'pr.perfect_focus': ['Полная концентрация на паре', 'Сабақта толық зейін', 'Full focus in class'],
+  'pr.perfect_focus': ['Полная концентрация на уроке', 'Сабақта толық зейін', 'Full focus in class'],
 } as const satisfies Rows

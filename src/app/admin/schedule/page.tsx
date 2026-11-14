@@ -22,6 +22,8 @@ async function addLesson(formData: FormData) {
   const startTime = bell?.start ?? ''
   const endTime = bell?.end ?? ''
   const room = formData.get('room') as string
+  const wt = formData.get('week_type')
+  const weekType = wt === 'odd' || wt === 'even' ? wt : 'every' // каждую неделю или «через неделю»
 
   const supabase = await createClient()
   const { error } = await supabase.from('lessons').insert({
@@ -30,6 +32,7 @@ async function addLesson(formData: FormData) {
     start_time: startTime,
     end_time: endTime,
     room: room || null,
+    week_type: weekType,
   })
   revalidatePath('/admin/schedule')
   if (error) redirect(`/admin/schedule?err=${encodeURIComponent(error.message)}`)
@@ -60,6 +63,7 @@ type LessonRow = {
   start_time: string
   end_time: string
   room: string | null
+  week_type?: string | null
   teacher_subjects: One<TS>
 }
 
@@ -171,9 +175,19 @@ export default async function ScheduleAdminPage({ searchParams }: { searchParams
             </div>
           </div>
 
-          <div className="space-y-1">
-            <label className="block text-sm font-medium">{t('sched.24')}</label>
-            <input name="room" className={inputClass + ' min-h-[44px]'} style={inputStyle} />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1">
+              <label className="block text-sm font-medium">{t('sched.24')}</label>
+              <input name="room" className={inputClass + ' min-h-[44px]'} style={inputStyle} />
+            </div>
+            <div className="space-y-1">
+              <label className="block text-sm font-medium">{t('wk.label')}</label>
+              <select name="week_type" defaultValue="every" className={inputClass + ' min-h-[44px]'} style={inputStyle}>
+                <option value="every">{t('wk.every')}</option>
+                <option value="odd">{t('wk.odd')}</option>
+                <option value="even">{t('wk.even')}</option>
+              </select>
+            </div>
           </div>
 
           <button
@@ -235,6 +249,7 @@ export default async function ScheduleAdminPage({ searchParams }: { searchParams
                         <div className="truncate text-xs text-gray-500">
                           {l.start_time?.slice(0, 5)}–{l.end_time?.slice(0, 5)}
                           {l.room ? t('sched.52', { room: l.room }) : ''}
+                          {l.week_type === 'odd' || l.week_type === 'even' ? ` · ${t(l.week_type === 'odd' ? 'wk.odd_s' : 'wk.even_s')}` : ''}
                         </div>
                       </div>
                       <form action={deleteLesson}>

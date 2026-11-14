@@ -94,6 +94,15 @@ function almaty() {
   const wd = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 }[p.weekday]
   return { date: `${p.year}-${p.month}-${p.day}`, hm: `${p.hour}:${p.minute}`, wd }
 }
+
+// чётность учебной недели — как в базе (public.week_parity): неделя с 1 сентября — 1-я, нечётная
+function weekParity(dateISO) {
+  const [y, m, d] = dateISO.split('-').map(Number)
+  const sept1 = Date.UTC(m >= 9 ? y : y - 1, 8, 1)
+  const monday = sept1 - ((new Date(sept1).getUTCDay() + 6) % 7) * 86400000
+  return Math.floor((Date.UTC(y, m - 1, d) - monday) / 86400000 / 7) % 2 === 0 ? 'odd' : 'even'
+}
+const dayISO = (shift) => new Date(Date.now() + shift * 86400000).toLocaleDateString('en-CA', { timeZone: 'Asia/Almaty' })
 const fmtDue = (iso, lang = 'ru') => new Date(iso).toLocaleString(LOCALE[lang] || 'ru-RU', { timeZone: 'Asia/Almaty', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 const fmtHm = (iso) => new Date(iso).toLocaleTimeString('ru-RU', { timeZone: 'Asia/Almaty', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 const fmtDay = (d, lang = 'ru') => new Date(d + 'T12:00:00Z').toLocaleDateString(LOCALE[lang] || 'ru-RU', { day: 'numeric', month: 'short' })
@@ -131,7 +140,7 @@ async function staffToday(ctx, dayShift = 0) {
   const from = new Date(Date.now() + dayShift * 86400000)
   const day = from.toLocaleDateString('en-CA', { timeZone: 'Asia/Almaty' })
   const [{ count: lessons }, { data: ev }] = await Promise.all([
-    db.from('lessons').select('id', { count: 'exact', head: true }).eq('day_of_week', wd),
+    db.from('lessons').select('id', { count: 'exact', head: true }).eq('day_of_week', wd).in('week_type', ['every', weekParity(day)]),
     db.from('events').select('title, starts_at, location, emoji').gte('starts_at', `${day}T00:00:00+05:00`).lt('starts_at', `${day}T23:59:59+05:00`).order('starts_at'),
   ])
   const L = ctx.lang
@@ -181,6 +190,7 @@ async function cmdToday(ctx, dayShift = 0) {
     .from('lessons')
     .select('start_time, end_time, room, teacher_subjects!inner(group_id, teacher_id, subjects(name), groups(name), profiles!teacher_subjects_teacher_id_fkey(full_name))')
     .eq('day_of_week', wd)
+    .in('week_type', ['every', weekParity(dayISO(dayShift))]) // уроки «через неделю» — только в свою неделю
     .order('start_time')
   if (ctx.me.role === 'teacher') q = q.eq('teacher_subjects.teacher_id', ctx.me.id)
   else if (s.group_id) q = q.eq('teacher_subjects.group_id', s.group_id)
@@ -489,7 +499,7 @@ async function scheduleTick() {
     if (!l.morning) continue
     const ctx = await linkByChat(l.chat_id)
     if (!ctx) continue
-    // утром с 07:30 до 09:00 — расписание на день (если пары есть)
+    // утром с 07:30 до 09:00 — расписание на день (если уроки есть)
     if (l.morning && a.wd <= 6 && a.hm >= '07:30' && a.hm < '09:00' && ['student', 'parent', 'teacher', ...LEADERS].includes(ctx.me.role)) {
       const text = await cmdToday(ctx)
       if (!ctx.noLessons && (await once(l.user_id, 'morning', a.date))) await send(l.chat_id, tr(ctx.lang, 'morning') + '\n\n' + text)

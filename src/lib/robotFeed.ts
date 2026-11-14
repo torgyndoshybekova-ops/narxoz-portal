@@ -2,6 +2,7 @@
 import type { TFn, Lang } from '@/lib/i18n/dict'
 import { LOCALES } from '@/lib/i18n/dict'
 import { almatyNow, toMinutes } from '@/lib/almatyTime'
+import { academicWeek, addDaysISO, runsOn } from '@/lib/weekParity'
 import type { Insight } from '@/lib/insights'
 
 // Что робот знает о пользователе: подсказки по нажатию и события, на которые он реагирует.
@@ -50,16 +51,17 @@ export async function robotFeed(
   const isTeacher = profile.role === 'teacher'
 
   // расписание: сегодня — следующая пара, вечером — завтрашний день
-  const lessonsFor = async (dow: number) => {
+  const lessonsFor = async (dow: number, dateISO: string) => {
     let q = supabase
       .from('lessons')
-      .select('start_time, teacher_subjects!inner(group_id, teacher_id, subjects(name))')
+      .select('start_time, week_type, teacher_subjects!inner(group_id, teacher_id, subjects(name))')
       .eq('day_of_week', dow)
       .order('start_time')
     if (isTeacher) q = q.eq('teacher_subjects.teacher_id', profile.id)
     else q = q.eq('teacher_subjects.group_id', profile.group_id)
     const r = await safe(q)
-    return ((r as any)?.data ?? []) as { start_time: string; teacher_subjects: any }[]
+    const parity = academicWeek(dateISO).parity // уроки «через неделю» — только в свою неделю
+    return (((r as any)?.data ?? []) as { start_time: string; week_type?: string; teacher_subjects: any }[]).filter((l) => runsOn(l.week_type, parity))
   }
 
   const tasks: Promise<void>[] = []
@@ -67,7 +69,7 @@ export async function robotFeed(
   if ((isStudent && profile.group_id) || isTeacher) {
     tasks.push(
       (async () => {
-        const today = await lessonsFor(a.dow)
+        const today = await lessonsFor(a.dow, a.dateISO)
         const next = today.find((l) => toMinutes(l.start_time) > a.minutes)
         if (next) {
           const subj = one(one(next.teacher_subjects)?.subjects)?.name ?? '—'
@@ -75,7 +77,7 @@ export async function robotFeed(
           return
         }
         const tomorrowDow = (a.dow % 7) + 1
-        const tm = await lessonsFor(tomorrowDow)
+        const tm = await lessonsFor(tomorrowDow, addDaysISO(a.dateISO, 1))
         add(
           2,
           tm.length

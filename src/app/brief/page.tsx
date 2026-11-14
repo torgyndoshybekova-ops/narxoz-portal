@@ -7,6 +7,7 @@ import { teacherInsights } from '@/lib/insights'
 import { bellByNumber, lessonNumber } from '@/lib/bells'
 import { fmtDate } from '@/lib/thesis'
 import { almatyNow, toMinutes } from '@/lib/almatyTime'
+import { academicWeek, runsOn } from '@/lib/weekParity'
 import { fmtEventDate } from '@/lib/events'
 import { CalendarClock, MessageSquare, FileClock, Clock, MapPin, Sparkles, PartyPopper, Flame, ClipboardCheck, GraduationCap } from 'lucide-react'
 import { getI18n } from '@/lib/i18n/server'
@@ -20,6 +21,7 @@ type LessonRow = {
   end_time: string
   room: string | null
   teacher_subject_id: string
+  week_type?: string | null
 }
 
 type AssignmentMeta = { subjectName: string; groupName: string; subjectId: string; groupId: string }
@@ -56,16 +58,17 @@ export default async function BriefPage() {
   const { data: lessonRows } = assignmentIds.length
     ? await supabase
         .from('lessons')
-        .select('id, start_time, end_time, room, teacher_subject_id')
+        .select('id, start_time, end_time, room, teacher_subject_id, week_type')
         .in('teacher_subject_id', assignmentIds)
         .eq('day_of_week', nowA.dow)
         .order('start_time')
     : { data: [] as LessonRow[] }
 
-  const todayLessons = (lessonRows ?? []) as LessonRow[]
+  // уроки «через неделю» — только если они идут на этой неделе
+  const todayLessons = ((lessonRows ?? []) as LessonRow[]).filter((l) => runsOn(l.week_type, academicWeek(nowA.dateISO).parity))
   const todayLabel = new Date().toLocaleDateString(LOCALES[lang], { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Almaty' })
 
-  // Что уже отмечено сегодня: оценки и посещаемость по паре (предмет + группа)
+  // Что уже отмечено сегодня: оценки и посещаемость по уроку (предмет + группа)
   const [{ data: gradesToday }, { data: attToday }] = await Promise.all([
     supabase.from('grades').select('subject_id, group_id').eq('teacher_id', user.id).eq('lesson_date', nowA.dateISO),
     supabase.from('attendance').select('subject_id, group_id').eq('teacher_id', user.id).eq('lesson_date', nowA.dateISO),

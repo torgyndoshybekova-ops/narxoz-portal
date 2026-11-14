@@ -10,7 +10,7 @@ import type { Key } from '@/lib/i18n/dict'
 import { dbMsg } from '@/lib/dbError'
 import { downloadCsv } from '@/lib/csv'
 import { fmtDM } from '@/lib/i18n/units'
-import { fmt, tone, KIND_COLOR, type Assessment, type AsmKind, type ReportRow, type Score, type GradingSettings } from '@/lib/vsk'
+import { fmt, tone, KIND_COLOR, ASM_FORMATS, type Assessment, type AsmKind, type AsmFormat, type ReportRow, type Score, type GradingSettings } from '@/lib/vsk'
 import { inputClass, inputStyle } from '@/components/adminStyles'
 import DateField from '@/components/DateField'
 import { almatyToday } from '@/lib/dates'
@@ -28,7 +28,7 @@ export default function TeacherVsk({ options, current, year, sem, assessments, s
   const [tab, setTab] = useState<1 | 2 | 'final'>(1)
   const [sc, setSc] = useState(scores)
   const [form, setForm] = useState(false)
-  const [nw, setNw] = useState({ kind: 'srs' as AsmKind, title: '', due: '', team: false, description: '' })
+  const [nw, setNw] = useState({ kind: 'srs' as AsmKind, title: '', due: '', team: false, description: '', format: '' as AsmFormat | '' })
   const [err, setErr] = useState('')
   const [saved, setSaved] = useState(false)
   const pass = settings?.pass_min ?? 50
@@ -60,9 +60,10 @@ export default function TeacherVsk({ options, current, year, sem, assessments, s
     const { error } = await supabase.from('assessments').insert({
       subject_id: current.subject_id, group_id: current.group_id, teacher_id: user?.id, academic_year: year, semester: sem, vsk: tab === 'final' ? 1 : tab,
       kind: nw.kind, title: nw.title.trim().slice(0, 200), due_date: nw.due || null, team_work: nw.kind === 'sros' && nw.team, description: nw.description.trim().slice(0, 2000) || null,
+      format: nw.kind === 'vsk' && nw.format ? nw.format : null,
     })
     if (error) return setErr(dbMsg(error.message, t))
-    setNw({ kind: nw.kind, title: '', due: '', team: false, description: '' })
+    setNw({ kind: nw.kind, title: '', due: '', team: false, description: '', format: nw.format })
     setForm(false)
     router.refresh()
   }
@@ -153,7 +154,7 @@ export default function TeacherVsk({ options, current, year, sem, assessments, s
           <div className="flex flex-wrap items-center gap-2">
             {works.map((a) => (
               <span key={a.id} className="vs-chip inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium" style={{ borderColor: KIND_COLOR[a.kind], color: KIND_COLOR[a.kind] }}>
-                {t(`vs.k_${a.kind}` as Key)} · {a.title}{a.team_work ? ' 👥' : ''}{a.due_date ? ` · ${fmtDM(a.due_date + 'T12:00:00+05:00')}` : ''}
+                {t(`vs.k_${a.kind}` as Key)} · {a.title}{a.team_work ? ' 👥' : ''}{a.format ? ` · ${t(`vs.f_${a.format}` as Key)}` : ''}{a.due_date ? ` · ${fmtDM(a.due_date + 'T12:00:00+05:00')}` : ''}
                 <button onClick={() => delWork(a.id)} aria-label={t('vs.delete')} className="opacity-50 hover:opacity-100"><Trash2 size={12} /></button>
               </span>
             ))}
@@ -167,6 +168,12 @@ export default function TeacherVsk({ options, current, year, sem, assessments, s
               <input value={nw.title} onChange={(e) => setNw({ ...nw, title: e.target.value })} maxLength={200} placeholder={t('vs.title_ph')} className={inputClass} style={inputStyle} />
               <DateField min={almatyToday()} value={nw.due} onChange={(e) => setNw({ ...nw, due: e.target.value })} className={inputClass} style={inputStyle} aria-label={t('vs.due')} />
               <button onClick={addWork} className="rounded-md px-4 py-2 text-sm font-medium text-white" style={{ background: RED }}>{t('vs.create')}</button>
+              {nw.kind === 'vsk' && (
+                <select value={nw.format} onChange={(e) => setNw({ ...nw, format: e.target.value as AsmFormat | '' })} aria-label={t('vs.format')} className={`${inputClass} sm:col-span-4`} style={inputStyle}>
+                  <option value="">{t('vs.format_none')}</option>
+                  {ASM_FORMATS.map((f) => <option key={f} value={f}>{t(`vs.f_${f}` as Key)}</option>)}
+                </select>
+              )}
               {nw.kind === 'sros' && (
                 <label className="flex items-center gap-2 text-sm sm:col-span-4"><input type="checkbox" checked={nw.team} onChange={(e) => setNw({ ...nw, team: e.target.checked })} className="h-4 w-4" /> <Users size={15} /> {t('vs.team_work')}</label>
               )}
@@ -258,7 +265,10 @@ export default function TeacherVsk({ options, current, year, sem, assessments, s
                     <td className="px-2 text-center font-semibold tabular-nums" style={{ color: tone(r.admission, pass) }}>{fmt(r.admission)}{r.admission !== null && r.admission < pass && <span className="ml-1 text-[10px] text-red-600">{t('vs.no_admit')}</span>}</td>
                     {current.has_exam && (
                       <td className="px-2 py-1 text-center">
+                        {/* не допущен (допуск ниже порога) — экзамен ставить нельзя; база проверяет то же, учебной части можно */}
                         <input key={`ex${r.student_id}${r.exam ?? ''}`} type="number" min={0} max={100} defaultValue={r.exam ?? ''} className={cell} style={inputStyle}
+                          disabled={!canSettings && r.admission !== null && r.admission < pass && r.exam === null}
+                          title={r.admission !== null && r.admission < pass ? t('vs.no_exam_hint', { n: pass }) : undefined}
                           onBlur={(e) => { if (e.target.value !== String(r.exam ?? '')) saveExam(r.student_id, e.target.value) }} />
                       </td>
                     )}

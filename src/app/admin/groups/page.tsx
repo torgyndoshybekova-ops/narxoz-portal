@@ -7,19 +7,49 @@ import { inputClass, inputStyle, cardStyle, buttonClass, buttonStyle } from '@/c
 import AutoSubmitSelect from '@/components/AutoSubmitSelect'
 import Avatar from '@/components/Avatar'
 import { PageIntro, Empty, anim, stagger, plural } from '@/components/adminUi'
-import { Users, FolderX, Star, Plus, ChevronDown, ShieldCheck } from 'lucide-react'
+import { Users, FolderX, Star, Plus, ChevronDown, ShieldCheck, GraduationCap } from 'lucide-react'
+import ConfirmSubmit from '@/components/ConfirmSubmit'
 import { getI18n } from '@/lib/i18n/server'
 
 const NARXOZ_RED = '#C41230'
+
+// курс группы из формы: 1–4 или «не указан» (база тоже проверяет)
+function courseOf(formData: FormData): number | null {
+  const n = Number(formData.get('course'))
+  return n >= 1 && n <= 4 ? n : null
+}
+
+async function setCourse(formData: FormData) {
+  'use server'
+  await requireAdmin(['deputy', 'registrar'])
+  const groupId = String(formData.get('group_id') || '')
+  if (!groupId) return
+  const supabase = await createClient()
+  applied('/admin/groups', await supabase.from('groups').update({ course: courseOf(formData) }).eq('id', groupId).select('id'))
+  revalidatePath('/admin/groups')
+  done('/admin/groups', 'fb.saved')
+}
+
+// новый учебный год: все группы на курс выше (БК-131 → БК-231), выпускной 4-й курс не трогаем
+async function promoteGroups() {
+  'use server'
+  await requireAdmin(['deputy', 'registrar'])
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('promote_groups')
+  if (error) failed('/admin/groups', error.message)
+  revalidatePath('/admin/groups')
+  done('/admin/groups', 'fb.promoted')
+}
 
 async function addGroup(formData: FormData) {
   'use server'
   await requireAdmin(['deputy', 'registrar'])
   const name = formData.get('name') as string
   const base = String(formData.get('entry_base') || '')
+  const course = courseOf(formData)
   if (!name) return
   const supabase = await createClient()
-  const { error } = await supabase.from('groups').insert({ name: name.trim().slice(0, 50), entry_base: base === '9' || base === '11' ? base : null })
+  const { error } = await supabase.from('groups').insert({ name: name.trim().slice(0, 50), entry_base: base === '9' || base === '11' ? base : null, course })
   if (error) failed('/admin/groups', error.message)
   revalidatePath('/admin/groups')
   done('/admin/groups', 'fb.added')
@@ -185,7 +215,7 @@ export default async function GroupsPage() {
     .eq('role', 'teacher')
     .order('full_name')
 
-  const groupList = (groups ?? []) as unknown as { id: string; name: string; homeroom_teacher_id: string | null; entry_base: '9' | '11' | null }[]
+  const groupList = (groups ?? []) as unknown as { id: string; name: string; homeroom_teacher_id: string | null; entry_base: '9' | '11' | null; course: number | null }[]
   const studentList = (students ?? []) as unknown as StudentRow[]
   const teacherList = (teachers ?? []) as unknown as TeacherRow[]
   const teacherName = new Map(teacherList.map((t) => [t.id, t.full_name || t.email]))
@@ -225,6 +255,10 @@ export default async function GroupsPage() {
           className={inputClass + ' min-h-[44px]'}
           style={inputStyle}
         />
+        <select name="course" defaultValue="" aria-label={t('grp.course')} className={inputClass + ' min-h-[44px] sm:w-36'} style={inputStyle}>
+          <option value="">{t('grp.course_none')}</option>
+          {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{t('grp.course_n', { n })}</option>)}
+        </select>
         <select name="entry_base" defaultValue="" aria-label={t('grb.base')} className={inputClass + ' min-h-[44px] sm:w-56'} style={inputStyle}>
           <option value="">{t('grb.none')}</option>
           <option value="9">{t('grb.after9')}</option>
@@ -238,6 +272,21 @@ export default async function GroupsPage() {
           {t('adm.61')}
         </button>
       </form>
+
+      {gN > 0 && (
+        <form action={promoteGroups} className="admin-rise mb-6 flex flex-wrap items-center gap-3 rounded-xl border p-4" style={{ ...cardStyle, ...anim(110) }}>
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: 'var(--tint-blue)', color: '#1D4E89' }}>
+            <GraduationCap size={18} />
+          </div>
+          <div className="min-w-0 flex-1 basis-56">
+            <p className="text-sm font-medium">{t('grp.promote')}</p>
+            <p className="text-xs text-gray-500">{t('grp.promote_hint')}</p>
+          </div>
+          <ConfirmSubmit message={t('grp.promote_q')} className={buttonClass + ' inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap'} style={buttonStyle}>
+            {t('grp.promote_btn')}
+          </ConfirmSubmit>
+        </form>
+      )}
 
       {gN === 0 && <Empty>{t('adm.62')}</Empty>}
 
@@ -268,6 +317,11 @@ export default async function GroupsPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2 font-display font-semibold leading-tight">
                     {g.name}
+                    {g.course && (
+                      <span className="rounded-full px-2 py-0.5 font-sans text-[11px] font-medium" style={{ background: 'var(--tint-red)', color: NARXOZ_RED }}>
+                        {t('grp.course_n', { n: g.course })}
+                      </span>
+                    )}
                     {g.entry_base && (
                       <span className="rounded-full px-2 py-0.5 font-sans text-[11px] font-medium" style={{ background: 'var(--tint-blue)', color: '#1D4E89' }}>
                         {g.entry_base === '11' ? t('grb.short11') : t('grb.short9')}
@@ -303,6 +357,14 @@ export default async function GroupsPage() {
                     {g.homeroom_teacher_id ? teacherName.get(g.homeroom_teacher_id) ?? '—' : t('adm.66')}
                   </p>
                 </div>
+                <form action={setCourse} className="shrink-0">
+                  <input type="hidden" name="group_id" value={g.id} />
+                  <AutoSubmitSelect
+                    name="course"
+                    defaultValue={g.course ? String(g.course) : ''}
+                    options={[{ value: '', label: t('grp.course_none') }, ...[1, 2, 3, 4].map((n) => ({ value: String(n), label: t('grp.course_n', { n }) }))]}
+                  />
+                </form>
                 <form action={setEntryBase} className="shrink-0">
                   <input type="hidden" name="group_id" value={g.id} />
                   <AutoSubmitSelect

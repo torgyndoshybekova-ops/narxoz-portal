@@ -1,3 +1,4 @@
+import { academicWeek, runsOn } from '@/lib/weekParity'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
@@ -32,7 +33,7 @@ type Grade = { value: number; lesson_date: string; created_at: string; subject_i
 type Att = { status: string; lesson_date: string; subject_id: string; subjects: One<{ name: string }> }
 type Hw = { id: string; title: string; due_at: string; subject_id: string; subjects: One<{ name: string }> }
 type Sub = { homework_id: string; status: string; grade: number | null }
-type Lesson = { start_time: string; end_time: string; room: string | null; day_of_week: number; teacher_subjects: One<{ subjects: One<{ name: string }> }> }
+type Lesson = { start_time: string; end_time: string; room: string | null; day_of_week: number; week_type?: string | null; teacher_subjects: One<{ subjects: One<{ name: string }> }> }
 
 function Card({ icon: Icon, title, href, more, children }: { icon: typeof Award; title: string; href?: string; more?: string; children: React.ReactNode }) {
   return (
@@ -92,7 +93,7 @@ export default async function ChildPage() {
       : Promise.resolve({ data: [] as Hw[] }),
     supabase.from('homework_submissions').select('homework_id, status, grade').eq('student_id', childId),
     groupId
-      ? supabase.from('lessons').select('start_time, end_time, room, day_of_week, teacher_subjects!inner(group_id, subjects(name))').eq('teacher_subjects.group_id', groupId).order('start_time')
+      ? supabase.from('lessons').select('start_time, end_time, room, day_of_week, week_type, teacher_subjects!inner(group_id, subjects(name))').eq('teacher_subjects.group_id', groupId).order('start_time')
       : Promise.resolve({ data: [] as Lesson[] }),
     supabase.from('final_grades').select('subject_id, period_type, period_number, value, subjects(name)').eq('student_id', childId).eq('academic_year', year),
     supabase.from('praises').select('id, kind, comment, created_at, profiles!praises_sender_id_fkey(full_name, email)').eq('student_id', childId).order('created_at', { ascending: false }).limit(3),
@@ -144,16 +145,17 @@ export default async function ChildPage() {
   if (praises[0] && now - new Date(praises[0].created_at).getTime() < 7 * DAY) asks.push({ tone: 'good', text: t('ch.ask_praise') })
   const askList = asks.slice(0, 4)
 
-  // --- пары: сегодня или ближайший учебный день ---
+  // --- уроки: сегодня или ближайший учебный день (уроки «через неделю» — только в свою неделю) ---
   const dow = (d: Date) => ((d.getUTCDay() + 6) % 7) + 1 // 1 = пн
   const nowA = almaty()
   const hm = `${String(nowA.getUTCHours()).padStart(2, '0')}:${String(nowA.getUTCMinutes()).padStart(2, '0')}`
   let dayOffset = 0
-  let dayLessons = lessons.filter((l) => l.day_of_week === dow(nowA) && l.end_time.slice(0, 5) > hm)
+  const onDay = (l: Lesson, d: Date) => l.day_of_week === dow(d) && runsOn(l.week_type, academicWeek(ymd(d)).parity)
+  let dayLessons = lessons.filter((l) => onDay(l, nowA) && l.end_time.slice(0, 5) > hm)
   if (!dayLessons.length && lessons.length) {
     for (let i = 1; i <= 7; i++) {
       const d = almaty(now + i * DAY)
-      const ls = lessons.filter((l) => l.day_of_week === dow(d))
+      const ls = lessons.filter((l) => onDay(l, d))
       if (ls.length) { dayOffset = i; dayLessons = ls; break }
     }
   }
@@ -251,7 +253,7 @@ export default async function ChildPage() {
           </ul>
         </section>
 
-        {/* пары */}
+        {/* уроки */}
         <Card icon={CalendarDays} title={dayLabel} href="/schedule" more={t('ch.full_schedule')}>
           {dayLessons.length === 0 ? (
             <p className="text-sm text-gray-500">{t('ch.no_lessons')}</p>

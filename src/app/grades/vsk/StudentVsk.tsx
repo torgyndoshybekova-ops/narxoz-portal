@@ -89,7 +89,11 @@ export default function StudentVsk({ subjects, year, sem, settings, childName }:
                 <Ring value={r?.admission ?? null} label={t('vs.admission')} pass={pass} />
                 {r?.has_exam !== false && <Ring value={r?.exam ?? null} label={t('vs.exam')} pass={pass} />}
               </div>
-              {r?.admission !== null && r?.admission !== undefined && r.admission < pass && <p className="mt-2 rounded-lg px-2 py-1 text-center text-xs font-medium text-red-700" style={{ background: '#FEE2E2' }}>{t('vs.risk', { n: pass })}</p>}
+              {r?.admission !== null && r?.admission !== undefined && r.admission < pass && (
+                <p className="mt-2 rounded-lg px-2 py-1 text-center text-xs font-medium text-red-700" style={{ background: '#FEE2E2' }}>
+                  {t('vs.risk_n', { have: Math.round(r.admission), n: pass, need: Math.ceil(pass - r.admission) })}
+                </p>
+              )}
               <button onClick={() => setOpen(isOpen ? null : s.subject_id)} className="mt-3 flex w-full items-center justify-center gap-1 text-xs font-medium text-gray-500">
                 {t('vs.details')} <ChevronDown size={14} style={{ transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />
               </button>
@@ -113,7 +117,7 @@ export default function StudentVsk({ subjects, year, sem, settings, childName }:
                         {s.works.filter((w) => w.vsk === v).map((w) => (
                           <div key={w.id} className="flex items-center gap-2 rounded-lg border px-2 py-1" style={{ borderColor: 'var(--color-border)' }}>
                             <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: KIND_COLOR[w.kind] }} />
-                            <span className="min-w-0 flex-1 truncate">{t(`vs.k_${w.kind}` as Key)} · {w.title}{w.team_work && w.score?.team ? <span className="ml-1 text-xs text-gray-500"><Users size={11} className="inline" /> {w.score.team}</span> : null}</span>
+                            <span className="min-w-0 flex-1 truncate">{t(`vs.k_${w.kind}` as Key)} · {w.title}{w.format ? ` · ${t(`vs.f_${w.format}` as Key)}` : ''}{w.team_work && w.score?.team ? <span className="ml-1 text-xs text-gray-500"><Users size={11} className="inline" /> {w.score.team}</span> : null}</span>
                             {w.due_date && <span className="text-[11px] text-gray-500">{fmtDM(w.due_date + 'T12:00:00+05:00')}</span>}
                             <span className="w-8 text-right font-bold" style={{ color: tone(w.score?.value ?? null, pass) }}>{fmt(w.score?.value ?? null)}</span>
                           </div>

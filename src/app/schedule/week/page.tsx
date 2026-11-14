@@ -7,6 +7,9 @@ import { cardStyle } from '@/components/adminStyles'
 import { BELLS, LUNCH, lessonNumber } from '@/lib/bells'
 import { MapPin } from 'lucide-react'
 import { getI18n } from '@/lib/i18n/server'
+import Link from 'next/link'
+import { almatyNow } from '@/lib/almatyTime'
+import { academicWeek, addDaysISO, runsOn } from '@/lib/weekParity'
 
 type One<T> = T | T[] | null
 
@@ -16,6 +19,7 @@ type Lesson = {
   start_time: string
   end_time: string
   room: string | null
+  week_type?: string | null
   teacher_subjects: {
     teacher_id: string
     group_id: string
@@ -33,8 +37,11 @@ function one<T>(x: One<T> | undefined): T | null {
 
 type Col = { key: string; label: string; time: string; kind: 'lesson' | 'lunch' | 'other' }
 
-export default async function ScheduleWeekPage() {
+export default async function ScheduleWeekPage({ searchParams }: { searchParams: Promise<{ w?: string }> }) {
   const { t } = await getI18n()
+  // таблица на эту или следующую неделю: уроки «через неделю» показываются только в свою неделю
+  const next = (await searchParams).w === 'next'
+  const week = academicWeek(addDaysISO(almatyNow().dateISO, next ? 7 : 0))
   const DAYS_SHORT = ['', t('sched.8'), t('sched.9'), t('sched.10'), t('sched.11'), t('sched.12'), t('sched.13'), t('sched.14')]
   const DAYS = ['', t('sched.1'), t('sched.2'), t('sched.3'), t('sched.4'), t('sched.5'), t('sched.6'), t('sched.7')]
   const supabase = await createClient()
@@ -50,7 +57,7 @@ export default async function ScheduleWeekPage() {
     parentGroupId = child?.group_id ?? null
   }
 
-  // фильтруем в базе, а не в памяти: студенту и родителю — пары группы, преподавателю — свои; администрации — всё
+  // фильтруем в базе, а не в памяти: студенту и родителю — уроки группы, преподавателю — свои; администрации — всё
   const scope =
     profile.role === 'student' ? { col: 'teacher_subjects.group_id', v: profile.group_id as string | null }
     : profile.role === 'parent' ? { col: 'teacher_subjects.group_id', v: parentGroupId }
@@ -61,9 +68,9 @@ export default async function ScheduleWeekPage() {
     .select(`*, teacher_subjects${scope ? '!inner' : ''}(*, subjects(name), groups(name), profiles!teacher_subjects_teacher_id_fkey(full_name))`)
     .order('day_of_week')
     .order('start_time')
-  if (scope) lessonsQuery = lessonsQuery.eq(scope.col, scope.v ?? '00000000-0000-0000-0000-000000000000') // нет группы — нет пар
+  if (scope) lessonsQuery = lessonsQuery.eq(scope.col, scope.v ?? '00000000-0000-0000-0000-000000000000') // нет группы — нет уроков
   const { data: allLessons } = await lessonsQuery
-  const lessons = (allLessons ?? []) as unknown as Lesson[]
+  const lessons = ((allLessons ?? []) as unknown as Lesson[]).filter((l) => runsOn(l.week_type, week.parity))
 
   const hasOther = lessons.some((l) => lessonNumber(l.start_time) === null)
 
@@ -117,8 +124,24 @@ export default async function ScheduleWeekPage() {
             <p className="mt-1 text-sm text-gray-500 sm:text-base">
               {profile.role === 'admin' || profile.role === 'deputy' ? t('sched.39') : t('sched.40')}
             </p>
+            <p className="mt-2 inline-flex rounded-full px-3 py-1 text-xs font-semibold" title={t('wk.hint')} style={{ background: 'var(--tint-red)', color: 'var(--color-primary)' }}>
+              {t('wk.now', { n: week.n, p: t(week.parity === 'odd' ? 'wk.p_odd' : 'wk.p_even') })}
+            </p>
           </div>
           <div className="no-print flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-full border p-0.5 text-xs font-medium" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }} role="group" aria-label={t('wk.label')}>
+              {[false, true].map((isNext) => (
+                <Link
+                  key={String(isNext)}
+                  href={isNext ? '/schedule/week?w=next' : '/schedule/week'}
+                  aria-current={isNext === next ? 'page' : undefined}
+                  className="rounded-full px-3 py-1.5"
+                  style={isNext === next ? { background: 'var(--color-primary)', color: '#fff' } : undefined}
+                >
+                  {t(isNext ? 'wk.next' : 'wk.this')}
+                </Link>
+              ))}
+            </div>
             <ScheduleViewSwitch active="table" />
             <PrintButton />
           </div>
@@ -153,7 +176,7 @@ export default async function ScheduleWeekPage() {
               </thead>
               <tbody>
                 {days.map((d) => {
-                  const isToday = d === todayNum
+                  const isToday = !next && d === todayNum
                   const rowBg = isToday ? 'var(--tint-red)' : 'var(--color-surface)'
                   return (
                     <tr key={d} style={{ borderTop: '1px solid var(--color-border)', background: rowBg }}>
