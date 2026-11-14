@@ -156,6 +156,11 @@ export async function GET(req: Request) {
   }
 
   const buf = await wb.xlsx.writeBuffer()
+  // журнал действий: кто и что выгрузил (оценки — персональные данные)
+  await supabase.rpc('audit_event', {
+    p_action: 'EXPORT', p_table: 'grades', p_row: ts.id,
+    p_details: { subject: subjRes.data?.name ?? null, group: groupRes.data?.name ?? null, year, students: (studentsRes.data ?? []).length },
+  })
   const fileName = `Журнал_${subjRes.data?.name || 'предмет'}_${groupRes.data?.name || 'группа'}_${year}.xlsx`
 
   return new Response(buf as ArrayBuffer, {

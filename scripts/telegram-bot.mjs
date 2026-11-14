@@ -9,6 +9,12 @@
 //
 // Бот работает сам, без вебхука: забирает сообщения у Telegram (long polling) и раз в 2 секунды
 // отправляет новые уведомления из очереди telegram_outbox (её заполняет база, миграция 20261104000001).
+//
+// Это же — воркер уведомлений портала:
+//   • раз в минуту зовёт deadline_reminders_all() — сроки ДЗ, этапов курсовой, возврата книг (миграция 20261114000001);
+//   • рассылает Web Push из очереди push_outbox, если заданы ключи VAPID:
+//       NEXT_PUBLIC_VAPID_PUBLIC_KEY=…   VAPID_PRIVATE_KEY=…   VAPID_SUBJECT=mailto:…
+//     (ключи: npx web-push generate-vapid-keys). Без токена Telegram воркер работает только для Web Push.
 // Язык — у каждого чата свой (telegram_links.lang: ru | kk | en), тексты в scripts/bot-i18n.mjs.
 import { createClient } from '@supabase/supabase-js'
 import { tr, LANGS, LANG_NAMES, LOCALE, DAYS, COMMANDS, ABOUT, fromTgLang } from './bot-i18n.mjs'
@@ -18,8 +24,20 @@ const TOKEN = process.env.TELEGRAM_BOT_TOKEN
 const API = (process.env.TELEGRAM_API || 'https://api.telegram.org') + '/bot' + TOKEN
 const PORTAL = (process.env.PORTAL_URL || '').replace(/\/$/, '')
 const POLL_TIMEOUT = Number(process.env.TELEGRAM_POLL_TIMEOUT || 25)
-if (!TOKEN) {
-  console.error('Нет TELEGRAM_BOT_TOKEN. Создайте бота у @BotFather и добавьте токен в .env.local (или .env.lan).')
+const VAPID_PUBLIC = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || ''
+const VAPID_PRIVATE = process.env.VAPID_PRIVATE_KEY || ''
+let webpush = null
+if (VAPID_PUBLIC && VAPID_PRIVATE) {
+  try {
+    webpush = (await import('web-push')).default
+    webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:admin@narxoz.local', VAPID_PUBLIC, VAPID_PRIVATE)
+  } catch (e) {
+    console.error('Web Push выключен: не удалось подключить web-push —', e?.message || e)
+    webpush = null
+  }
+}
+if (!TOKEN && !webpush) {
+  console.error('Нет TELEGRAM_BOT_TOKEN и ключей VAPID. Добавьте токен бота от @BotFather и/или ключи Web Push в .env.local (или .env.lan).')
   process.exit(1)
 }
 if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
@@ -466,7 +484,7 @@ async function scheduleTick() {
   const a = almaty()
   const { data: links } = await db.from('telegram_links').select('chat_id, user_id, morning, reminders').eq('enabled', true)
   for (const l of links || []) {
-    if (!l.morning && !l.reminders) continue
+    if (!l.morning) continue
     const ctx = await linkByChat(l.chat_id)
     if (!ctx) continue
     // утром с 07:30 до 09:00 — расписание на день (если пары есть)
@@ -474,38 +492,22 @@ async function scheduleTick() {
       const text = await cmdToday(ctx)
       if (!ctx.noLessons && (await once(l.user_id, 'morning', a.date))) await send(l.chat_id, tr(ctx.lang, 'morning') + '\n\n' + text)
     }
-    // с 09:00 до 21:00 — несданные задания со сроком в ближайшие 24 часа
-    if (l.reminders && a.hm >= '09:00' && a.hm < '21:00' && ctx.subject.role === 'student' && ctx.subject.group_id) {
-      const now = new Date()
-      const { data: hw } = await db
-        .from('homework')
-        .select('id, title, due_at, subjects(name)')
-        .eq('group_id', ctx.subject.group_id)
-        .gt('due_at', now.toISOString())
-        .lt('due_at', new Date(now.getTime() + 86400000).toISOString())
-      if (!hw?.length) continue
-      const { data: subs } = await db.from('homework_submissions').select('homework_id').eq('student_id', ctx.subject.id).in('homework_id', hw.map((h) => h.id))
-      const done = new Set((subs || []).map((s) => s.homework_id))
-      for (const h of hw) {
-        if (done.has(h.id) || !(await once(l.user_id, 'due', h.id))) continue
-        const who = ctx.me.role === 'parent' ? ` (${esc(ctx.subject.full_name)})` : ''
-        await send(l.chat_id, tr(ctx.lang, 'due_soon', { who, subj: esc(one(h.subjects)?.name || '—'), title: esc(h.title), due: fmtDue(h.due_at, ctx.lang) }), {
-          reply_markup: portalButton(`/homework/${h.id}`, ctx.lang),
-        })
-      }
-    }
+    // сроки ДЗ, курсовой и книг теперь создаёт база (deadline_reminders_all) — они приходят сюда как обычные уведомления
   }
 }
 async function scheduleLoop() {
   let lastClean = ''
   for (;;) {
     try {
-      await scheduleTick()
+      if (TOKEN) await scheduleTick()
+      // сроки: ДЗ за сутки, этап курсовой и возврат книги — завтра (уведомление в портал, Telegram и Web Push)
+      const { error: dlErr } = await db.rpc('deadline_reminders_all')
+      if (dlErr && !/Could not find|does not exist|PGRST202/.test(dlErr.message)) console.error('[deadlines]', dlErr.message)
       // «Скоро начнётся» за час — всем записавшимся (уведомление уйдёт и в портал, и сюда)
       const { error: remErr } = await db.rpc('event_reminders_all')
       if (remErr && !/Could not find|does not exist|PGRST202/.test(remErr.message)) console.error('[reminders]', remErr.message)
       const d = almaty().date
-      if (d !== lastClean) {
+      if (d !== lastClean && TOKEN) {
         lastClean = d
         await db.rpc('telegram_cleanup')
       }
@@ -516,7 +518,35 @@ async function scheduleLoop() {
   }
 }
 
+// ---------- 4. Web Push: уведомления портала → браузер/телефон ----------
+async function pushLoop() {
+  for (;;) {
+    try {
+      const { data, error } = await db.rpc('push_claim', { p_limit: 50 })
+      if (error && !/Could not find|does not exist|PGRST202/.test(error.message)) console.error('[push]', error.message)
+      for (const n of data || []) {
+        const payload = JSON.stringify({ title: trNotifTitle(n.title, 'ru'), body: n.message ? clean(n.message) : '', link: n.link || '/dashboard', tag: `n${n.id}` })
+        try {
+          await webpush.sendNotification({ endpoint: n.endpoint, keys: { p256dh: n.p256dh, auth: n.auth } }, payload, { TTL: 86400 })
+        } catch (e) {
+          // подписка больше не действует (браузер отписался) — удаляем
+          if (e?.statusCode === 404 || e?.statusCode === 410) await db.from('push_subscriptions').delete().eq('endpoint', n.endpoint)
+          else console.error('[push]', e?.statusCode || '', String(e?.body || e?.message || e).slice(0, 200))
+        }
+      }
+      if (!data?.length) await sleep(2000)
+    } catch (e) {
+      console.error('[push]', e?.message || e)
+      await sleep(5000)
+    }
+  }
+}
+
 // ---------- старт ----------
+if (!TOKEN) {
+  console.log('Воркер уведомлений запущен без Telegram: напоминания о сроках и Web Push. Остановить: Ctrl+C')
+  void Promise.all([scheduleLoop(), pushLoop()])
+} else {
 const me = await tg('getMe', {})
 if (!me.ok) {
   console.error('Не удалось связаться с Telegram:', me.description)
@@ -530,5 +560,6 @@ for (const L of LANGS) {
   await tg('setMyDescription', { description: ABOUT[L].description, ...lc })
   await tg('setMyShortDescription', { short_description: ABOUT[L].short, ...lc })
 }
-console.log(`Бот @${me.result.username} запущен. Остановить: Ctrl+C`)
-void Promise.all([pollLoop(), outboxLoop(), scheduleLoop()])
+console.log(`Бот @${me.result.username} запущен${webpush ? ' (+ Web Push)' : ''}. Остановить: Ctrl+C`)
+void Promise.all([pollLoop(), outboxLoop(), scheduleLoop(), ...(webpush ? [pushLoop()] : [])])
+}

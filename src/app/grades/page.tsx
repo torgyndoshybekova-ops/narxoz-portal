@@ -116,7 +116,7 @@ export default async function GradesPage({
         <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
           <div className="p-5 sm:p-8 max-w-3xl space-y-6">
             <h1 className="font-display text-2xl sm:text-3xl font-bold">{t('grades.1')}</h1>
-            <StudentGrades supabase={supabase} userId={targetId} groupId={targetGroup} grades={(grades || []) as GradeRow[]} subjectId={selectedSubjectId} />
+            <StudentGrades supabase={supabase} userId={targetId} groupId={targetGroup} grades={(grades || []) as GradeRow[]} subjectId={selectedSubjectId} canAsk={profile.role === 'student' || profile.role === 'parent'} />
           </div>
         </AppShell>
       )
@@ -195,7 +195,7 @@ export default async function GradesPage({
             </div>
           )}
 
-          <StudentGrades supabase={supabase} userId={targetId} groupId={targetGroup} grades={(grades || []) as GradeRow[]} />
+          <StudentGrades supabase={supabase} userId={targetId} groupId={targetGroup} grades={(grades || []) as GradeRow[]} canAsk={profile.role === 'student' || profile.role === 'parent'} />
         </div>
       </AppShell>
     )

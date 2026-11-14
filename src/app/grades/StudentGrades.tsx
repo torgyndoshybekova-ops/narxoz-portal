@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import AskGradeLink from '@/components/AskGradeLink'
 import GradeBadge from '@/components/GradeBadge'
 import ProgressChart from '@/components/ProgressChart'
 import GradeKindsLegend from '@/components/GradeKindsLegend'
@@ -64,12 +65,14 @@ export default async function StudentGrades({
   groupId,
   grades,
   subjectId,
+  canAsk = false,
 }: {
   supabase: Client
   userId: string
   groupId: string | null
   grades: GradeRow[]
   subjectId?: string
+  canAsk?: boolean // студент или родитель — показываем «Вопрос по оценке»
 }) {
   const { t, lang } = await getI18n()
   // тип оценки — метка-буква (текущая — без метки)
@@ -251,6 +254,7 @@ export default async function StudentGrades({
                 </div>
                 <div className="min-w-0 flex-1 text-sm text-gray-600">{g.comment}</div>
                 <GradeBadge value={Number(g.value)} {...tagOf(g.kind)} />
+                {canAsk && <AskGradeLink gradeId={g.id} compact />}
               </div>
             ))}
           </div>

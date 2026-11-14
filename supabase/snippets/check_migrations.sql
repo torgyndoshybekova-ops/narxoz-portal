@@ -125,7 +125,11 @@ with checks(n, name, ok) as (values
      and exists(select 1 from pg_proc where proname='try_uuid')),
   (45, 'Аудит №5: книги, столовая, приглашения родителей (20261113000011)',
      exists(select 1 from pg_proc where proname='book_taken_counts')
-     and exists(select 1 from pg_trigger where tgname='invite_parent_limit'))
+     and exists(select 1 from pg_trigger where tgname='invite_parent_limit')),
+  (46, 'Вопросы по оценкам, уведомления о расписании и сроках, Web Push, расширенный журнал (20261114000001)',
+     to_regclass('public.grade_appeals') is not null and to_regclass('public.push_subscriptions') is not null
+     and exists(select 1 from pg_proc where proname='deadline_reminders_all')
+     and exists(select 1 from pg_trigger where tgname='lessons_change_notify'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;

@@ -1,0 +1,23 @@
+// Web Push и расширенный журнал
+export const push = {
+  'push.title': ['Уведомления в браузере', 'Браузердегі хабарламалар', 'Browser notifications'],
+  'push.hint': ['Оценки, ответы, изменения расписания и сроки — сразу на экран, даже при закрытой вкладке', 'Бағалар, жауаптар, кесте өзгерістері және мерзімдер — бірден экранға, бет жабық болса да', 'Grades, replies, schedule changes and deadlines — right on screen, even with the tab closed'],
+  'push.on_hint': ['Включены на этом устройстве', 'Осы құрылғыда қосулы', 'On for this device'],
+  'push.on': ['Включить', 'Қосу', 'Turn on'],
+  'push.off': ['Выключить', 'Өшіру', 'Turn off'],
+  'push.on_ok': ['Уведомления включены', 'Хабарламалар қосылды', 'Notifications on'],
+  'push.err': ['Не удалось включить уведомления', 'Хабарламаларды қосу мүмкін болмады', 'Could not turn on notifications'],
+  'push.unsupported': ['Этот браузер не поддерживает уведомления (на iPhone — добавьте портал на экран «Домой»)', 'Бұл браузер хабарламаларды қолдамайды (iPhone-да — порталды «Үй» экранына қосыңыз)', 'This browser does not support notifications (on iPhone, add the portal to the Home Screen)'],
+  'push.denied': ['Уведомления запрещены в настройках браузера для этого сайта', 'Бұл сайт үшін браузер баптауларында хабарламаларға тыйым салынған', 'Notifications are blocked for this site in browser settings'],
+  'log.f_all': ['Все', 'Барлығы', 'All'],
+  'log.f_export': ['Экспорт', 'Экспорт', 'Export'],
+  'log.f_med': ['Медсправки', 'Анықтамалар', 'Medical'],
+  'log.f_broadcast': ['Рассылки', 'Таратулар', 'Broadcasts'],
+  'log.f_roles': ['Роли', 'Рөлдер', 'Roles'],
+  'log.a_export': ['Экспорт', 'Экспорт', 'Export'],
+  'log.a_view': ['Просмотр', 'Қарау', 'View'],
+  'log.t_grades_export': ['Оценки (выгрузка)', 'Бағалар (жүктеп алу)', 'Grades (export)'],
+  'log.t_med': ['Медсправки', 'Медициналық анықтамалар', 'Medical certificates'],
+  'log.t_ann': ['Объявления', 'Хабарландырулар', 'Announcements'],
+  'log.t_alert': ['Экстренные оповещения', 'Төтенше хабарлар', 'Emergency alerts'],
+}

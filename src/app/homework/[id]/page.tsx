@@ -1,4 +1,5 @@
 import { done, failed } from '@/lib/feedback'
+import AskGradeLink from '@/components/AskGradeLink'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
@@ -330,6 +331,7 @@ export default async function HomeworkDetailPage({ params }: { params: Promise<{
                     {sub.grade}
                   </span>
                   {sub.feedback && <p className="text-sm text-gray-700">{sub.feedback}</p>}
+                  {profile.role === 'parent' && <span className="ml-auto"><AskGradeLink submissionId={sub.id} /></span>}
                 </div>
               )}
             </div>
@@ -385,6 +387,7 @@ export default async function HomeworkDetailPage({ params }: { params: Promise<{
                 {mySub!.grade}
               </span>
               {mySub?.feedback && <p className="text-sm text-gray-700">{mySub.feedback}</p>}
+              {mySub && <span className="ml-auto"><AskGradeLink submissionId={mySub.id} /></span>}
             </div>
           </div>
         ) : (

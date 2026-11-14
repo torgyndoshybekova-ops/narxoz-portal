@@ -9,6 +9,7 @@ import AboutForm from '@/components/AboutForm'
 import AccountSettingsForm from '@/components/AccountSettingsForm'
 import StreakCard from '@/components/StreakCard'
 import TelegramCard, { type TgLink } from '@/components/TelegramCard'
+import PushCard from '@/components/PushCard'
 import SecurityCard from '@/components/SecurityCard'
 import InstallCard from '@/components/InstallCard'
 import SplashReplayCard from '@/components/SplashReplayCard'
@@ -192,6 +193,7 @@ export default async function ProfilePage() {
         <SecurityCard required={mfaRequired === true} />
 
         <TelegramCard userId={user.id} bot={tgBot} initial={(tgLink as TgLink | null) ?? null} />
+        <PushCard />
         <InstallCard />
         <SplashReplayCard />
 

@@ -5,6 +5,10 @@ import type { TFn } from '@/lib/i18n/dict'
 const RULES: { re: RegExp; key: Parameters<TFn>[0]; vars?: (m: RegExpMatchArray) => Record<string, string> }[] = [
   { re: /Конец урока должен быть позже начала/, key: 'dberr.lesson_end' },
   { re: /Код для родителя уже создан/, key: 'dberr.parent_code' },
+  { re: /По этой оценке уже есть открытое обращение/, key: 'ap.e_dup' },
+  { re: /Можно спросить только о своей оценке/, key: 'ap.e_only_own' },
+  { re: /Слишком много обращений за сутки/, key: 'ap.e_rate' },
+  { re: /Работа ещё не проверена/, key: 'ap.e_not_graded' },
   { re: /У студента уже два родителя/, key: 'dberr.parent_two' },
   { re: /Заказ уже закрыт/, key: 'dberr.order_closed' },
   { re: /Вызвать медсестру могут/, key: 'hl.not_allowed' },
