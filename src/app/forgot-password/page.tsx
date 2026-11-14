@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Logo from '@/components/Logo'
+import LogoButton from '@/components/LogoButton'
+import LanguageSwitcher from '@/components/LanguageSwitcher'
+import AuthHelp from '@/components/AuthHelp'
 import { useI18n } from '@/lib/i18n/client'
 import { useHumanProof, Honeypot } from '@/lib/humanClient'
 
@@ -42,10 +44,25 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-8">
+    <div className="min-h-screen flex">
+      {/* левая панель: что делать, если не получается войти */}
+      <div className="hidden lg:flex w-1/2 flex-col justify-between p-12" style={{ background: 'var(--color-primary)' }}>
+        <div className="self-start">
+          <LogoButton dark guide />
+        </div>
+        <div className="max-w-md space-y-3 text-white">
+          <h1 className="font-display text-4xl font-bold leading-tight">{t('ah.forgot_t')}</h1>
+          <p className="text-white/80">{t('ah.forgot_d')}</p>
+          <AuthHelp topics={[9, 4, 8, 5, 7]} contacts className="pt-4" />
+        </div>
+        <p className="text-sm text-white/60">{t('app.footer')}</p>
+      </div>
+
+      <div className="relative flex-1 min-w-0 flex items-center justify-center p-8">
+        <div className="absolute right-4 top-4 z-10"><LanguageSwitcher /></div>
       <div className="w-full max-w-sm space-y-5">
-        <div className="mb-8">
-          <Logo />
+        <div className="mb-8 lg:hidden">
+          <LogoButton guide />
         </div>
 
         <div>
@@ -94,6 +111,8 @@ export default function ForgotPasswordPage() {
             {t('forgot.back')}
           </a>
         </p>
+        <AuthHelp tone="light" topics={[9, 4, 8, 5, 7]} contacts className="pt-2 lg:hidden" />
+      </div>
       </div>
     </div>
   )

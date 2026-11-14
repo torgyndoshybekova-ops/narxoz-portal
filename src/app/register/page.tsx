@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import LogoButton from '@/components/LogoButton'
+import AuthHelp from '@/components/AuthHelp'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import { useI18n } from '@/lib/i18n/client'
 import PasswordHelper from '@/components/PasswordHelper'
@@ -59,13 +60,12 @@ export default function RegisterPage() {
         <div className="self-start">
           <LogoButton dark guide />
         </div>
-        <div className="text-white space-y-3 max-w-sm">
+        <div className="text-white space-y-3 max-w-md">
           <h1 className="font-display text-4xl font-bold leading-tight">
             {t('auth.reg.welcome')}
           </h1>
-          <p className="text-white/80">
-            {t('auth.reg.lead')}
-          </p>
+          {/* подзаголовок «только по коду» не повторяем — это первый шаг ниже */}
+          <AuthHelp steps topics={[1, 2, 6, 7]} className="pt-3" />
         </div>
         <p className="text-white/60 text-sm">{t('app.footer')}</p>
       </div>
@@ -151,6 +151,8 @@ export default function RegisterPage() {
               {t('auth.sign_in')}
             </a>
           </p>
+          {/* на телефоне красной панели нет — подсказки под формой */}
+          <AuthHelp tone="light" steps topics={[1, 2, 6, 7]} contacts className="pt-4 lg:hidden" />
         </form>
       </div>
     </div>

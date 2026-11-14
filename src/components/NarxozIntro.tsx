@@ -10,6 +10,7 @@ import { useI18n } from '@/lib/i18n/client'
 import type { Key } from '@/lib/i18n/dict'
 import { useOnlineCount } from '@/lib/presence'
 import { RobotSvg } from '@/components/PortalRobot'
+import { IntroRoles } from '@/components/IntroInfo'
 
 // Экран-заставка «Чистый лист»: логотип улетает в центр, белый круг закрывает портал,
 // буквы NARXOZ падают по очереди, буква O становится глазом и выкатывает второй — 👀.
@@ -374,7 +375,8 @@ function Eye({ k, look, blink, open }: { k: number; look: { x: number; y: number
   )
 }
 
-// Инструкция для экрана входа: как получить доступ, зарегистрироваться и войти + ссылка на сайт колледжа.
+// Инструкция для экрана входа: как получить доступ, зарегистрироваться и войти, что умеет каждая роль
+// + ссылка на сайт колледжа. «Застряли?» — прямо на страницах регистрации и восстановления пароля (AuthHelp).
 const STEPS: { icon: string; title: string; text: string }[] = [
   { icon: '🎟️', title: 'intro.g1_t', text: 'intro.g1_d' },
   { icon: '📝', title: 'intro.g2_t', text: 'intro.g2_d' },
@@ -405,12 +407,14 @@ function IntroGuide({ show }: { show: boolean }) {
             ))}
           </div>
 
+          <IntroRoles delay={0.95} />
+
           <a
             href="https://collegenarxoz.edu.kz/"
             target="_blank"
             rel="noopener noreferrer"
             className="intro-link group mt-5 flex items-center gap-4 rounded-2xl p-4 text-left text-white shadow-lg"
-            style={{ background: 'linear-gradient(135deg, #CC222D, #8E0C22)', animationDelay: '1.05s' }}
+            style={{ background: 'linear-gradient(135deg, #CC222D, #8E0C22)', animationDelay: '1.1s' }}
           >
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/15 text-2xl">🌐</span>
             <span className="min-w-0 flex-1">
