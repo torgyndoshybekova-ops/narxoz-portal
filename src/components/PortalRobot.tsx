@@ -6,25 +6,33 @@ import { useRouter } from 'next/navigation'
 import { Sparkles } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
 import { greetNow } from '@/components/SplashIntro'
+import { PALETTE, useRoboSkin, type RoboSkin } from '@/lib/robotSkin'
+import type { RoboFeed, RoboEventKind } from '@/lib/robotFeed'
 
 // Робот-талисман портала (тот же, что на экране «Нет связи», только объёмный).
-//   mode="hide"   — главная: приходит, прячется за карточками, стесняется, если к нему подвести курсор
-//                   или нажать; потом осторожно выглядывает и иногда перебегает к другой карточке.
+//   mode="hide"   — главная: приходит, прячется за карточками, стесняется, если к нему подвести курсор;
+//                   потом осторожно выглядывает и иногда перебегает к другой карточке.
+//                   Прятки: от курсора убегает дважды, на третий раз «сдаётся» — счётчик «нашёл N раз»
+//                   (на этом устройстве), на 3/5/10/25/50/100 — «достижение». Новое укрытие — игра заново.
 //   mode="stroll" — профиль: гуляет вдоль низа экрана, иногда останавливается и машет.
-//                   Интерактив: перетащить пальцем/мышкой (болтает ногами, падает и подпрыгивает),
-//                   три быстрых нажатия — щекотно, быстрая прокрутка — подпрыгивает, без дела ~25 с — засыпает
-//                   (любое касание будит). Держится над панелью Safari и не заходит под кнопки справа;
-//                   когда открыта клавиатура — прячется.
-//   ai=true       — роль с доступом к ИИ: по нажатию робот спрашивает «Нужна помощь?» и ведёт в /ai.
-//                   Прятки остаются: от курсора убегает дважды, на третий раз «сдаётся» — «Ты меня нашёл!» —
-//                   и стоит на месте, чтобы на него можно было нажать. Перебежал к другой карточке — игра заново.
-//                   Ответили «Нет» — следующие нажатия снова про прятки, а на 5-е он опять предложит помощь.
+//                   Перетащить пальцем/мышкой — болтает ногами, падает и подпрыгивает; быстрая прокрутка —
+//                   подпрыгивает; без дела ~25 с (ночью ~10 с) — засыпает в ночном колпаке, любое касание будит.
+//                   Держится над панелью Safari и не заходит под кнопки справа; при открытой клавиатуре прячется.
+// Жесты (оба режима): одно нажатие — меню с личными подсказками (feed с сервера: пары, ДЗ, непрочитанные,
+//   заказ в столовой) и, если роли доступен ИИ, кнопка «Спросить ИИ»; два нажатия — танец; три — щекотно;
+//   долгое нажатие — «дай пять». Ответили «Пока» — следующие нажатия просто «привет», на 5-е снова меню.
+// Реакции: свежая оценка (радуется / подбадривает), похвала, готовый заказ — один раз на событие
+//   (feed.events, отметка в localStorage), а также живые уведомления (событие окна «robo-react»).
+// Внешний вид (шапка, очки, цвет) — lib/robotSkin, выбирается в профиле.
 // Не показывается, если анимации выключены кнопкой или в настройках системы.
 
 type Mode = 'hide' | 'stroll'
-type RState = 'wait' | 'enter' | 'walk' | 'peek' | 'shy' | 'wave' | 'pause' | 'cheer' | 'carry' | 'fall' | 'sleep'
+type RState = 'wait' | 'enter' | 'walk' | 'peek' | 'shy' | 'wave' | 'pause' | 'cheer' | 'carry' | 'fall' | 'sleep' | 'dance' | 'five' | 'sad'
 type Brain = { x: number; y: number; tx: number; ty: number; dir: 1 | -1; look: number; state: RState; after: RState; until: number; spot: Spot | null; spots: Spot[]; last: number; nextMove: number; vy: number; act: number; hopAt: number; wokeAt: number }
 type Spot = { x: number; y: number; hideX: number; dir: 1 | -1 }
+// живые события: приходят из колокольчика уведомлений
+type ReactKind = RoboEventKind | 'grade_new' | 'task'
+export type RoboReact = { kind: ReactKind; href?: string }
 
 const W = 84 // ширина робота, px
 const H = 112
@@ -40,9 +48,23 @@ function animOff() {
   }
 }
 
-export function RobotSvg() {
+export function RobotSvg({ skin: forced }: { skin?: RoboSkin } = {}) {
+  const stored = useRoboSkin()
+  const skin = forced ?? stored
+  const [c0, c1, c2, c3] = PALETTE[skin.color]
+  const hand = { fill: 'var(--rc2)' }
+  // антенна прячется под шапками, которые закрывают макушку
+  const noAntenna = skin.hat === 'beanie' || skin.hat === 'crown' || skin.hat === 'party' || skin.hat === 'grad'
   return (
-    <svg viewBox="0 0 120 160" width={W} height={H} aria-hidden className="robo-svg">
+    <svg
+      viewBox="0 0 120 160"
+      width={W}
+      height={H}
+      aria-hidden
+      className="robo-svg"
+      data-hat={skin.hat}
+      style={{ '--rc0': c0, '--rc1': c1, '--rc2': c2, '--rc3': c3 } as React.CSSProperties}
+    >
       <defs>
         <linearGradient id="roboShell" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#FFFFFF" />
@@ -63,9 +85,9 @@ export function RobotSvg() {
           <stop offset="1" stopColor="#1C1B1A" />
         </linearGradient>
         <radialGradient id="roboGlow">
-          <stop offset="0" stopColor="#FF6B81" />
-          <stop offset=".55" stopColor="#E11D48" />
-          <stop offset="1" stopColor="#E11D48" stopOpacity="0" />
+          <stop offset="0" style={{ stopColor: 'var(--rc0)' }} />
+          <stop offset=".55" style={{ stopColor: 'var(--rc1)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--rc1)', stopOpacity: 0 }} />
         </radialGradient>
       </defs>
 
@@ -78,18 +100,47 @@ export function RobotSvg() {
 
       <g className="robo-torso">
         {/* руки */}
-        <g className="robo-arm robo-arm-l"><rect x="20" y="88" width="11" height="30" rx="5.5" fill="url(#roboLimb)" /><circle cx="25.5" cy="119" r="6" fill="#C41230" /></g>
-        <g className="robo-arm robo-arm-r"><rect x="89" y="88" width="11" height="30" rx="5.5" fill="url(#roboLimb)" /><rect className="robo-finger" x="92.5" y="121" width="4" height="10" rx="2" fill="#C41230" /><circle cx="94.5" cy="119" r="6" fill="#C41230" /></g>
+        <g className="robo-arm robo-arm-l"><rect x="20" y="88" width="11" height="30" rx="5.5" fill="url(#roboLimb)" /><circle cx="25.5" cy="119" r="6" style={hand} /></g>
+        <g className="robo-arm robo-arm-r">
+          <rect x="89" y="88" width="11" height="30" rx="5.5" fill="url(#roboLimb)" />
+          <rect className="robo-finger" x="92.5" y="121" width="4" height="10" rx="2" style={hand} />
+          <circle cx="94.5" cy="119" r="6" style={hand} />
+          {/* раскрытая ладонь — для «дай пять» */}
+          <g className="robo-palm" style={hand}>
+            <circle cx="94.5" cy="122" r="7.5" />
+            <rect x="87.5" y="122" width="3.4" height="9" rx="1.7" />
+            <rect x="92" y="124" width="3.4" height="10" rx="1.7" />
+            <rect x="96.5" y="124" width="3.4" height="9.5" rx="1.7" />
+            <rect x="100.5" y="121" width="3.4" height="8" rx="1.7" />
+          </g>
+        </g>
 
         {/* корпус: «толщина» сбоку + светлая передняя грань = объём */}
         <rect className="robo-depth" x="33" y="84" width="56" height="42" rx="15" fill="url(#roboDepth)" />
         <rect x="30" y="82" width="56" height="42" rx="15" fill="url(#roboShell)" />
         <ellipse cx="44" cy="90" rx="10" ry="4" fill="#fff" opacity=".8" />
         <circle className="robo-core" cx="58" cy="104" r="7" fill="url(#roboGlow)" />
-        <circle cx="58" cy="104" r="3" fill="#FFE4E8" />
+        <circle cx="58" cy="104" r="3" fill="#FFF4F0" />
 
         {/* шея */}
         <rect x="51" y="74" width="16" height="10" rx="4" fill="#4B4843" />
+
+        {/* аксессуар на шее */}
+        {skin.neck === 'bow' && (
+          <g className="robo-acc" style={{ fill: 'var(--rc1)' }}>
+            <path d="M58 82 L46 75 Q44 82 46 89 Z" />
+            <path d="M60 82 L72 75 Q74 82 72 89 Z" />
+            <circle cx="59" cy="82" r="3.6" style={{ fill: 'var(--rc3)' }} />
+          </g>
+        )}
+        {skin.neck === 'scarf' && (
+          <g className="robo-acc">
+            <rect x="44" y="75" width="31" height="10" rx="5" style={{ fill: 'var(--rc1)' }} />
+            <path d="M50 76 v8 M57 76 v8 M64 76 v8 M71 76 v8" stroke="#fff" strokeOpacity=".55" strokeWidth="2.2" />
+            <rect className="robo-scarf-tail" x="66" y="80" width="9" height="22" rx="3.5" style={{ fill: 'var(--rc2)' }} />
+            <path d="M67 99 v5 M70.5 99 v5 M74 99 v5" stroke="var(--rc2)" strokeWidth="1.6" strokeLinecap="round" />
+          </g>
+        )}
 
         <g className="robo-head">
           {/* пар из ушей — когда злится */}
@@ -100,11 +151,13 @@ export function RobotSvg() {
             <circle cx="112" cy="20" r="3.5" />
           </g>
           {/* антенна */}
-          <path d="M60 22 V9" stroke="#4B4843" strokeWidth="3.5" strokeLinecap="round" />
-          <circle className="robo-bulb" cx="60" cy="8" r="6" fill="url(#roboGlow)" />
+          <g className={`robo-antenna${noAntenna ? ' robo-antenna-hidden' : ''}`}>
+            <path d="M60 22 V9" stroke="#4B4843" strokeWidth="3.5" strokeLinecap="round" />
+            <circle className="robo-bulb" cx="60" cy="8" r="6" fill="url(#roboGlow)" />
+          </g>
           {/* уши */}
-          <rect x="11" y="40" width="10" height="22" rx="5" fill="#C41230" />
-          <rect x="99" y="40" width="10" height="22" rx="5" fill="#A30F27" />
+          <rect x="11" y="40" width="10" height="22" rx="5" style={{ fill: 'var(--rc2)' }} />
+          <rect x="99" y="40" width="10" height="22" rx="5" style={{ fill: 'var(--rc3)' }} />
           {/* голова: тёмная «толщина» позади и светлая передняя грань */}
           <rect className="robo-depth robo-head-depth" x="22" y="24" width="80" height="54" rx="22" fill="url(#roboDepth)" />
           <rect x="17" y="20" width="80" height="54" rx="22" fill="url(#roboShell)" />
@@ -121,51 +174,179 @@ export function RobotSvg() {
                 <circle cx="70.5" cy="45.5" r="1.8" fill="#fff" />
               </g>
               {/* смущённые глаза ^ ^ */}
-              <g className="robo-eyes-shy" fill="none" stroke="#FF6B81" strokeWidth="3" strokeLinecap="round">
+              <g className="robo-eyes-shy" fill="none" style={{ stroke: 'var(--rc0)' }} strokeWidth="3" strokeLinecap="round">
                 <path d="M39 50 l6 -6 l6 6" />
                 <path d="M63 50 l6 -6 l6 6" />
               </g>
+              {/* грустные глаза: брови домиком и опущенные веки */}
+              <g className="robo-eyes-sad" fill="none" style={{ stroke: 'var(--rc0)' }} strokeWidth="3" strokeLinecap="round">
+                <path d="M39 47 q6 5 12 0" />
+                <path d="M63 47 q6 5 12 0" />
+                <path d="M38 41 l10 -3" />
+                <path d="M76 41 l-10 -3" />
+              </g>
             </g>
+            {/* слеза */}
+            <path className="robo-tear" d="M44 54 q-3 5 0 7 q3 -2 0 -7 z" fill="#7CC4FF" />
+            {/* очки */}
+            {skin.glasses === 'sun' && (
+              <g className="robo-acc robo-glasses">
+                <rect x="35" y="40" width="20" height="15" rx="6" fill="#0B0B0C" fillOpacity=".93" />
+                <rect x="59" y="40" width="20" height="15" rx="6" fill="#0B0B0C" fillOpacity=".93" />
+                <path d="M55 45 h4" stroke="#0B0B0C" strokeWidth="2.6" />
+                <path d="M38 44 l6 -2 M62 44 l6 -2" stroke="#fff" strokeOpacity=".55" strokeWidth="2" strokeLinecap="round" />
+              </g>
+            )}
+            {skin.glasses === 'round' && (
+              <g className="robo-acc robo-glasses" fill="none" stroke="#D4A62A" strokeWidth="2.4">
+                <circle cx="45" cy="48" r="9.5" />
+                <circle cx="69" cy="48" r="9.5" />
+                <path d="M54.5 47 q2.5 -2 5 0" />
+              </g>
+            )}
             {/* улыбка — видна только в жестах «привет» и «смотри» */}
-            <path className="robo-mouth" d="M50 56 q7 6 14 0" stroke="#FF6B81" strokeWidth="3" strokeLinecap="round" fill="none" />
+            <path className="robo-mouth" d="M50 56 q7 6 14 0" style={{ stroke: 'var(--rc0)' }} strokeWidth="3" strokeLinecap="round" fill="none" />
             {/* румянец */}
             <ellipse className="robo-blush" cx="33" cy="57" rx="5" ry="2.6" fill="#FF8FA3" />
             <ellipse className="robo-blush" cx="81" cy="57" rx="5" ry="2.6" fill="#FF8FA3" />
             {/* злые брови (видны только когда робот сердится) */}
-            <g className="robo-brows" stroke="#FF6B81" strokeWidth="3.4" strokeLinecap="round">
+            <g className="robo-brows" style={{ stroke: 'var(--rc0)' }} strokeWidth="3.4" strokeLinecap="round">
               <path d="M37 37 l14 5" />
               <path d="M77 37 l-14 5" />
             </g>
           </g>
+
+          {/* шапки */}
+          <g className="robo-hat">
+            {skin.hat === 'grad' && (
+              <g>
+                <path d="M36 21 h42 v8 q-21 6 -42 0 z" fill="#1F1E1C" />
+                <path d="M20 15 L57 3 L94 15 L57 27 Z" fill="#2A2826" />
+                <path d="M20 15 L57 3 L94 15" stroke="#fff" strokeOpacity=".18" strokeWidth="1.6" fill="none" />
+                <circle cx="57" cy="15" r="2.4" fill="#D4A62A" />
+                <path className="robo-tassel" d="M57 15 L86 19 V31" stroke="#D4A62A" strokeWidth="2" fill="none" strokeLinecap="round" />
+                <rect className="robo-tassel" x="83.5" y="30" width="5" height="8" rx="2" fill="#D4A62A" />
+              </g>
+            )}
+            {skin.hat === 'beanie' && (
+              <g>
+                <path d="M21 32 Q22 3 57 3 Q92 3 93 32 Z" style={{ fill: 'var(--rc1)' }} />
+                <path d="M35 8 Q34 20 34 30 M57 4 V30 M79 8 Q80 20 80 30" stroke="#000" strokeOpacity=".12" strokeWidth="2.4" fill="none" />
+                <rect x="18" y="26" width="78" height="11" rx="5.5" style={{ fill: 'var(--rc2)' }} />
+                <path d="M26 28 v7 M34 28 v7 M42 28 v7 M50 28 v7 M58 28 v7 M66 28 v7 M74 28 v7 M82 28 v7 M90 28 v7" stroke="#000" strokeOpacity=".14" strokeWidth="2" />
+                <circle className="robo-pompom" cx="57" cy="3" r="7.5" fill="#FFFFFF" stroke="#E8E2DA" strokeWidth="1.5" />
+              </g>
+            )}
+            {skin.hat === 'cap' && (
+              <g>
+                <path d="M22 31 Q24 6 57 6 Q90 6 92 31 Z" style={{ fill: 'var(--rc1)' }} />
+                <path d="M84 29 Q104 27 112 34 Q98 36 82 33 Z" style={{ fill: 'var(--rc2)' }} />
+                <path d="M57 7 V30" stroke="#000" strokeOpacity=".14" strokeWidth="2" />
+                <circle cx="57" cy="7" r="2.8" style={{ fill: 'var(--rc2)' }} />
+                <text x="44" y="25" fontSize="9" fontWeight="800" fill="#fff" fontFamily="system-ui, sans-serif">N</text>
+              </g>
+            )}
+            {skin.hat === 'crown' && (
+              <g>
+                <path d="M30 24 L33 6 L44 16 L57 1 L70 16 L81 6 L84 24 Z" fill="#F5C542" stroke="#C9971C" strokeWidth="1.6" strokeLinejoin="round" />
+                <rect x="30" y="20" width="54" height="7" rx="2.5" fill="#E2AE2A" />
+                <circle cx="57" cy="23.5" r="2.6" fill="#E11D48" />
+                <circle cx="42" cy="23.5" r="2" fill="#2563EB" />
+                <circle cx="72" cy="23.5" r="2" fill="#16A34A" />
+                <circle className="robo-sparkle" cx="57" cy="1" r="2" fill="#fff" />
+              </g>
+            )}
+            {skin.hat === 'party' && (
+              <g>
+                <path d="M42 26 L58 -14 L74 26 Z" style={{ fill: 'var(--rc1)' }} />
+                <path d="M47 14 L69 14 M51 4 L65 4 M54.5 -5 L61.5 -5" stroke="#fff" strokeOpacity=".75" strokeWidth="3" strokeLinecap="round" />
+                <circle className="robo-pompom" cx="58" cy="-15" r="5" fill="#F5C542" />
+              </g>
+            )}
+          </g>
+          {/* ночной колпак — только во сне */}
+          <g className="robo-nightcap">
+            <path d="M22 30 Q30 4 60 6 Q86 8 104 26 Q108 30 104 36 Q100 24 92 22 Q94 28 92 31 Z" fill="#3B4A8C" />
+            <rect x="19" y="25" width="76" height="10" rx="5" fill="#F4F1EC" />
+            <circle cx="105" cy="37" r="6" fill="#F4F1EC" />
+            <circle cx="40" cy="17" r="1.6" fill="#FDE68A" />
+            <circle cx="62" cy="13" r="1.3" fill="#FDE68A" />
+            <circle cx="78" cy="19" r="1.5" fill="#FDE68A" />
+          </g>
         </g>
+      </g>
+
+      {/* «Z-z-z» над головой во сне */}
+      <g className="robo-zzz" fill="var(--color-ink, #1C1B1A)" fontFamily="system-ui, sans-serif" fontWeight="800">
+        <text x="96" y="14" fontSize="12">z</text>
+        <text x="104" y="2" fontSize="15">z</text>
+        <text x="113" y="-12" fontSize="18">Z</text>
       </g>
     </svg>
   )
 }
 
-export default function PortalRobot({ mode, ai = false }: { mode: Mode; ai?: boolean }) {
+const FOUND_BADGES = [3, 5, 10, 25, 50, 100]
+const SEEN_KEY = 'robo-seen'
+
+function night() {
+  const h = new Date().getHours()
+  return h >= 22 || h < 6
+}
+
+function readSeen(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]')
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+function markSeen(id: string) {
+  try {
+    localStorage.setItem(SEEN_KEY, JSON.stringify([id, ...readSeen().filter((x) => x !== id)].slice(0, 40)))
+  } catch {}
+}
+
+// только внутренние ссылки портала — на всякий случай, даже если feed когда-нибудь придёт извне
+const safeHref = (h?: string) => (h && h.startsWith('/') && !h.startsWith('//') ? h : undefined)
+
+type Bubble = { text: string; x: number; y: number; href?: string; ms: number; id: number; below: boolean }
+
+export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai?: boolean; feed?: RoboFeed }) {
   const { t } = useI18n()
   const router = useRouter()
-  // пузырь «Нужна помощь?» (кнопки внутри, поэтому отдельно от обычной реплики)
-  const [help, setHelp] = useState<{ x: number; y: number; below: boolean } | null>(null)
-  const helpOpen = useRef(false)
+  // меню с подсказками (кнопки внутри, поэтому отдельно от обычной реплики)
+  const [menu, setMenu] = useState<{ x: number; y: number; below: boolean } | null>(null)
+  const [tipIdx, setTipIdx] = useState(0)
+  const menuOpen = useRef(false)
   const hinted = useRef(false)
   const escapes = useRef(0) // сколько раз уже спрятался от курсора на этом месте
-  // ответили «Нет» — дальше по нажатию снова прятки; на 5-е нажатие опять спросит про помощь
+  // ответили «Пока» — дальше по нажатию просто «привет»; на 5-е нажатие снова меню
   const declined = useRef(false)
   const pokes = useRef(0)
   const root = useRef<HTMLDivElement>(null)
   const [on, setOn] = useState(false)
   const [away, setAway] = useState(false)
+  const [burst, setBurst] = useState(0) // «искры» после «дай пять»
   // реплика рисуется поверх всего (в body), иначе её закрыли бы карточки, за которыми прячется робот
-  const [bubble, setBubble] = useState<{ text: string; x: number; y: number } | null>(null)
+  const [bubble, setBubble] = useState<Bubble | null>(null)
   const st = useRef<Brain>({
     x: -W - 20, y: 0, tx: 0, ty: 0, dir: 1, look: 0, state: 'wait', after: 'peek',
     until: 0, spot: null, spots: [], last: 0, nextMove: 0, vy: 0, act: 0, hopAt: 0, wokeAt: 0,
   })
-  const taps = useRef<number[]>([]) // время последних нажатий — для «щекотки»
+  const taps = useRef<number[]>([]) // время последних нажатий: одно / два / три
+  const tapTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const press = useRef<{ timer?: ReturnType<typeof setTimeout>; five: boolean }>({ five: false })
   const drag = useRef<{ sx: number; sy: number; moved: boolean } | null>(null)
   const justDragged = useRef(false)
+  const arrived = useRef(false) // дошёл до первого места — можно реагировать на события
+  const queue = useRef<{ kind: ReactKind; text: string; href?: string }[]>([])
+
+  // подсказки: с сервера, а если их нет — хотя бы про жесты
+  const tips = feed?.tips?.length ? feed.tips : [{ text: t('robo.tip_dance') }, { text: t('robo.tip_five') }, { text: t('robo.tip_style'), href: '/profile#robot-style' }]
+  const tip = tips[tipIdx % tips.length]
 
   // показывать ли вообще (анимации включены)
   useEffect(() => {
@@ -182,43 +363,123 @@ export default function PortalRobot({ mode, ai = false }: { mode: Mode; ai?: boo
     return () => window.removeEventListener('robo-guard', f)
   }, [])
 
+  const bubbleId = useRef(0)
+  const sayText = useCallback((text: string, opts: { href?: string; ms?: number } = {}) => {
+    const r = root.current?.getBoundingClientRect()
+    if (!r) return
+    const ms = opts.ms ?? (opts.href ? 4800 : 2600)
+    const id = ++bubbleId.current
+    // длинная реплика у верхнего края не влезет — тогда под роботом
+    const below = r.top < (opts.href || text.length > 26 ? 90 : 48)
+    setBubble({ text, href: safeHref(opts.href), ms, id, below, x: Math.min(Math.max(r.left + r.width / 2, 110), window.innerWidth - 110), y: below ? r.bottom + 8 : r.top + 6 })
+    setTimeout(() => setBubble((b) => (b?.id === id ? null : b)), ms)
+  }, [])
+
   const say = useCallback(
-    (keys: string[]) => {
+    (keys: string[], vars?: Record<string, string | number>, opts?: { href?: string; ms?: number }) => {
       const k = keys[Math.floor(Math.random() * keys.length)]
-      const r = root.current?.getBoundingClientRect()
-      if (!r) return
-      setBubble({ text: t(k as Parameters<typeof t>[0]), x: Math.min(Math.max(r.left + r.width / 2, 90), window.innerWidth - 90), y: Math.max(r.top + 6, 48) })
-      setTimeout(() => setBubble(null), 2600)
+      sayText(t(k as Parameters<typeof t>[0], vars), opts)
     },
-    [t],
+    [t, sayText],
   )
 
   const sayRef = useRef(say)
+  const sayTextRef = useRef(sayText)
   useEffect(() => {
     sayRef.current = say
-  }, [say])
+    sayTextRef.current = sayText
+  }, [say, sayText])
 
-  // пузырь помощи: закрыть по Esc или по нажатию мимо
-  const closeHelp = useCallback(() => {
-    helpOpen.current = false
-    setHelp(null)
+  // эмоция робота на событие: радость, взмах или грусть, затем возвращается к своим делам
+  const react = useCallback((kind: ReactKind, text: string, href?: string) => {
+    const s = st.current
+    const now = performance.now()
+    if (['carry', 'fall', 'wait', 'enter', 'walk'].includes(s.state) || menuOpen.current) {
+      queue.current.push({ kind, text, href })
+      return
+    }
+    s.act = now
+    if (kind === 'grade_good' || kind === 'praise') {
+      s.state = 'cheer'
+      s.until = now + 1800
+    } else if (kind === 'grade_bad') {
+      s.state = 'sad'
+      s.until = now + 3200
+    } else {
+      s.state = 'wave'
+      s.until = now + 2200
+    }
+    if (mode === 'hide') s.tx = s.x // выходит из-за карточки и стоит на виду
+    sayTextRef.current(text, { href, ms: 5200 })
+  }, [mode])
+  const reactRef = useRef(react)
+  useEffect(() => {
+    reactRef.current = react
+  }, [react])
+
+  // события с сервера: показываем то, что ещё не видели на этом устройстве
+  useEffect(() => {
+    if (!on || !feed?.events?.length) return
+    const seen = new Set(readSeen())
+    for (const e of feed.events) {
+      if (seen.has(e.id)) continue
+      markSeen(e.id)
+      queue.current.push({ kind: e.kind, text: e.text, href: e.href })
+    }
+  }, [on, feed])
+
+  // живые уведомления (колокольчик шлёт «robo-react») и смена внешнего вида
+  useEffect(() => {
+    if (!on) return
+    const texts: Record<ReactKind, Parameters<typeof t>[0]> = {
+      grade_good: 'robo.ev_grade_new', grade_ok: 'robo.ev_grade_new', grade_bad: 'robo.ev_grade_new', grade_new: 'robo.ev_grade_new',
+      praise: 'robo.ev_praise', canteen: 'robo.ev_canteen', task: 'robo.ev_task',
+    }
+    const onReact = (e: Event) => {
+      const d = (e as CustomEvent<RoboReact>).detail
+      if (!d || !(d.kind in texts)) return
+      const kind = d.kind === 'grade_new' ? 'grade_ok' : d.kind
+      if (arrived.current) reactRef.current(kind, t(texts[d.kind]), d.href)
+      else queue.current.push({ kind, text: t(texts[d.kind]), href: d.href })
+    }
+    const onSkin = () => {
+      const s = st.current
+      if (!arrived.current || !['peek', 'pause', 'wave', 'sleep'].includes(s.state)) return
+      s.state = 'cheer'
+      s.until = performance.now() + 1000
+      s.act = performance.now()
+      if (mode === 'hide') s.tx = s.x
+      sayRef.current(['robo.style1', 'robo.style2', 'robo.style3'])
+    }
+    window.addEventListener('robo-react', onReact)
+    window.addEventListener('robo-skin-change', onSkin)
+    return () => {
+      window.removeEventListener('robo-react', onReact)
+      window.removeEventListener('robo-skin-change', onSkin)
+    }
+  }, [on, t, mode])
+
+  // меню: закрыть по Esc или по нажатию мимо
+  const closeMenu = useCallback(() => {
+    menuOpen.current = false
+    setMenu(null)
   }, [])
   useEffect(() => {
-    if (!help) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeHelp()
+    if (!menu) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeMenu()
     const onDown = (e: PointerEvent) => {
       const el = e.target as HTMLElement
-      if (!el.closest('.robo-help') && !el.closest('.robo-hit')) closeHelp()
+      if (!el.closest('.robo-help') && !el.closest('.robo-hit')) closeMenu()
     }
     window.addEventListener('keydown', onKey)
     window.addEventListener('pointerdown', onDown)
-    const tm = setTimeout(closeHelp, 12000)
+    const tm = setTimeout(closeMenu, 15000)
     return () => {
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('pointerdown', onDown)
       clearTimeout(tm)
     }
-  }, [help, closeHelp])
+  }, [menu, tipIdx, closeMenu])
 
   // места, где можно спрятаться: края карточек на главной
   const findSpots = useCallback((): Spot[] => {
@@ -358,6 +619,20 @@ export default function PortalRobot({ mode, ai = false }: { mode: Mode; ai?: boo
     window.addEventListener('scroll', onScrollHop, { passive: true })
     s.act = performance.now()
 
+    // засчитать «нашёл» в прятках (счётчик на этом устройстве)
+    const found = () => {
+      let n = 1
+      try {
+        n = (Number(localStorage.getItem('robo-found')) || 0) + 1
+        localStorage.setItem('robo-found', String(n))
+      } catch {}
+      if (FOUND_BADGES.includes(n)) {
+        s.state = 'cheer'
+        s.until = performance.now() + 1800
+        sayRef.current(['robo.found_badge'], { n }, { ms: 3600 })
+      } else sayRef.current(['robo.found_n'], { n })
+    }
+
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame)
       // вкладка скрыта, идёт заставка или открыто окно логотипа — робот ждёт и не тратит кадры
@@ -378,9 +653,9 @@ export default function PortalRobot({ mode, ai = false }: { mode: Mode; ai?: boo
       const target = px > -999 ? Math.max(-1, Math.min(1, (px - cx) / 260)) : Math.sin(now / 1700) * 0.6
       s.look += (target - s.look) * Math.min(1, dt * 6)
 
-      // смущение: курсор слишком близко (на главной)
-      if (!helpOpen.current && mode === 'hide' && (s.state === 'peek' || s.state === 'pause') && s.spot && Math.hypot(px - cx, py - cy) < 120) {
-        const caught = ai && escapes.current >= 2
+      // прятки: курсор слишком близко (на главной)
+      if (!menuOpen.current && mode === 'hide' && (s.state === 'peek' || s.state === 'pause') && s.spot && Math.hypot(px - cx, py - cy) < 120) {
+        const caught = escapes.current >= 2
         s.state = 'shy'
         s.until = now + (caught ? 1600 : 2600)
         if (caught) {
@@ -388,15 +663,15 @@ export default function PortalRobot({ mode, ai = false }: { mode: Mode; ai?: boo
           s.tx = s.x
           if (!hinted.current) {
             hinted.current = true
-            sayRef.current(['robo.found'])
+            found()
           }
         } else {
           s.tx = s.spot.hideX
           escapes.current++
         }
       }
-      // пока открыт пузырь помощи — стоит и машет, никуда не уходит
-      if (helpOpen.current) {
+      // пока открыто меню — стоит и машет, никуда не уходит
+      if (menuOpen.current) {
         s.state = 'wave'
         s.until = now + 1000
         s.nextMove = now + 6000
@@ -424,16 +699,27 @@ export default function PortalRobot({ mode, ai = false }: { mode: Mode; ai?: boo
           if (s.state !== 'walk' && Math.abs(s.y - g) > 0.5) s.y += (g - s.y) * Math.min(1, dt * 8)
           // ушёл за край (поворот экрана и т. п.) — возвращается
           if (s.state === 'pause' && (s.x < 0 || s.x > vw() - W)) goto(Math.min(Math.max(12, s.x), vw() - W - 12), g, 'pause')
-          // без дела долго — засыпает
-          if (s.state === 'pause' && now - s.act > 25000) {
+          // без дела долго — засыпает (ночью быстрее)
+          if (s.state === 'pause' && now - s.act > (night() ? 10000 : 25000)) {
             s.state = 'sleep'
             sayRef.current(['robo.zzz'])
           }
         }
       }
 
-      if (s.state === 'carry' || s.state === 'fall' || s.state === 'sleep') {
-        // позицию задаёт палец/падение; во сне стоит на месте
+      // короткие эмоции закончились — возвращаемся к своим делам
+      if ((s.state === 'cheer' || s.state === 'wave' || s.state === 'sad' || s.state === 'dance') && now > s.until && !menuOpen.current) {
+        if (mode === 'hide') {
+          s.state = s.spot ? 'peek' : 'pause'
+          if (s.spot) s.dir = s.spot.dir
+        } else if (s.state !== 'wave') {
+          s.state = 'pause'
+          s.until = now + 1200
+        }
+      }
+
+      if (s.state === 'carry' || s.state === 'fall' || s.state === 'sleep' || s.state === 'five') {
+        // позицию задаёт палец/падение; во сне и с поднятой ладонью стоит на месте
       } else if (s.state === 'walk' || s.state === 'enter' || s.state === 'shy') {
         const dx = s.tx - s.x
         const dy = s.ty - s.y
@@ -456,7 +742,7 @@ export default function PortalRobot({ mode, ai = false }: { mode: Mode; ai?: boo
           s.ty = s.spot.y
           s.after = 'peek'
         }
-      } else if (mode === 'hide' && s.state === 'peek' && now > s.nextMove) {
+      } else if (mode === 'hide' && s.state === 'peek' && now > s.nextMove && !queue.current.length) {
         const sp = pickSpot()
         if (sp) {
           s.spot = sp
@@ -464,19 +750,30 @@ export default function PortalRobot({ mode, ai = false }: { mode: Mode; ai?: boo
           hinted.current = false
           goto(sp.x, sp.y, 'peek')
         }
-      } else if (mode === 'stroll' && s.state === 'cheer' && now > s.until) {
-        s.state = 'pause'
-        s.until = now + 1200
-      } else if (mode === 'stroll' && (s.state === 'pause' || s.state === 'wave') && now > s.until) {
+      } else if (mode === 'stroll' && (s.state === 'pause' || s.state === 'wave') && now > s.until && !queue.current.length) {
         goto(strollX(), groundY(), Math.random() < 0.3 ? 'wave' : 'pause')
       }
+
+      // дошёл до места — можно реагировать на накопившиеся события (по одному, с паузой)
+      if ((s.state === 'peek' || s.state === 'pause') && !menuOpen.current) {
+        if (!arrived.current) {
+          arrived.current = true
+          s.hopAt = Math.max(s.hopAt, now + 700)
+        }
+        if (queue.current.length && now > s.hopAt) {
+          const ev = queue.current.shift()!
+          s.hopAt = now + 5600
+          reactRef.current(ev.kind, ev.text, ev.href)
+        }
+      }
+
       // первый раз дошёл — здоровается по времени суток (раз за визит)
-      if (mode === 'stroll' && s.state === 'pause' && !greeted) {
+      if (mode === 'stroll' && s.state === 'pause' && !greeted && !queue.current.length) {
         greeted = true
         try {
           if (!sessionStorage.getItem('robo-greet')) {
             sessionStorage.setItem('robo-greet', '1')
-            setTimeout(() => sayRef.current([`splash.${greetNow()}`]), 400)
+            setTimeout(() => sayRef.current([night() ? 'robo.night' : `splash.${greetNow()}`]), 400)
           }
         } catch {}
       }
@@ -486,6 +783,8 @@ export default function PortalRobot({ mode, ai = false }: { mode: Mode; ai?: boo
       el.style.setProperty('--look', (s.look * (s.dir === -1 ? -1 : 1)).toFixed(3))
       el.dataset.dir = s.dir === -1 ? 'l' : 'r'
       el.dataset.state = s.state === 'enter' ? 'walk' : walking ? 'walk' : s.state
+      // на главной во время эмоций и меню робот выходит перед карточкой, иначе танца не видно
+      el.toggleAttribute('data-front', mode === 'hide' && (menuOpen.current || ['dance', 'five', 'cheer', 'sad', 'wave'].includes(s.state)))
     }
     raf = requestAnimationFrame(frame)
 
@@ -528,63 +827,130 @@ export default function PortalRobot({ mode, ai = false }: { mode: Mode; ai?: boo
       window.removeEventListener('scroll', updSr, { capture: true })
       clearInterval(srTimer)
     }
-  }, [on, mode, ai, findSpots])
+  }, [on, mode, findSpots])
+
+  // таймеры нажатий не должны пережить робота
+  useEffect(() => () => {
+    clearTimeout(tapTimer.current)
+    clearTimeout(press.current.timer)
+  }, [])
 
   if (!on) return null
 
-  // нажали на робота
+  // одно нажатие: меню с подсказками (или просто «привет», если недавно сказали «Пока»)
   function poke() {
     const s = st.current
-    const now = performance.now()
-    // только что разбудили этим же касанием (pointerdown) — само нажатие уже «потрачено» на пробуждение
-    if (s.state === 'sleep' || now - s.wokeAt < 400) return
-    // щекотка: три быстрых нажатия на гуляющего робота
-    taps.current = taps.current.filter((t0) => now - t0 < 1500)
-    taps.current.push(now)
-    if (mode === 'stroll' && taps.current.length >= 3 && (!ai || declined.current) && !helpOpen.current) {
-      taps.current = []
-      setBubble(null)
-      s.state = 'cheer'
-      s.until = now + 1500
-      say(['robo.tickle1', 'robo.tickle2', 'robo.tickle3'])
-      return
-    }
-    if (ai && declined.current) {
+    if (declined.current) {
       pokes.current++
       if (pokes.current >= 5) {
         declined.current = false
         pokes.current = 0
+      } else {
+        if (mode === 'hide' && s.spot && s.state === 'peek') {
+          say(['robo.shy1', 'robo.shy2', 'robo.shy3', 'robo.shy4'])
+          s.state = 'shy'
+          s.until = performance.now() + 3200
+          s.tx = s.spot.hideX
+        } else {
+          say(['robo.hi1', 'robo.hi2', 'robo.hi3'])
+          s.state = 'wave'
+          s.until = performance.now() + 2200
+        }
+        return
       }
     }
-    if (ai && !declined.current) {
-      if (helpOpen.current) return closeHelp()
-      const r = root.current?.getBoundingClientRect()
-      if (!r) return
-      setBubble(null)
-      helpOpen.current = true
-      s.state = 'wave'
-      s.until = performance.now() + 1000
-      if (mode === 'hide' && s.spot) {
-        // выходит из-за карточки, чтобы его было видно рядом с вопросом
-        s.tx = s.x
-        s.ty = s.y
-      }
-      // пузырь над роботом, а если сверху мало места — под ним
-      const below = r.top < 200
-      setHelp({ x: Math.min(Math.max(r.left + r.width / 2, 162), window.innerWidth - 162), y: below ? r.bottom + 10 : r.top + 4, below })
-      return
+    if (menuOpen.current) return closeMenu()
+    const r = root.current?.getBoundingClientRect()
+    if (!r) return
+    setBubble(null)
+    menuOpen.current = true
+    s.state = 'wave'
+    s.until = performance.now() + 1000
+    if (mode === 'hide') {
+      // выходит из-за карточки, чтобы его было видно рядом с меню
+      s.tx = s.x
+      s.ty = s.y
     }
-    if (mode === 'hide' && s.spot) {
-      say(['robo.shy1', 'robo.shy2', 'robo.shy3', 'robo.shy4'])
-      s.state = 'shy'
-      s.until = performance.now() + 3200
-      s.tx = s.spot.hideX
-    } else {
-      say(['robo.hi1', 'robo.hi2', 'robo.hi3'])
-      s.state = 'wave'
-      s.until = performance.now() + 2200
+    // меню над роботом, а если сверху мало места — под ним
+    const below = r.top < 230
+    setMenu({ x: Math.min(Math.max(r.left + r.width / 2, 162), window.innerWidth - 162), y: below ? r.bottom + 10 : r.top + 4, below })
+  }
+
+  // два нажатия — танец, три — щекотно
+  function dance() {
+    const s = st.current
+    closeMenu()
+    s.state = 'dance'
+    s.until = performance.now() + 2600
+    s.act = performance.now()
+    if (mode === 'hide') s.tx = s.x
+    say(['robo.dance1', 'robo.dance2', 'robo.dance3'])
+  }
+  function tickle() {
+    const s = st.current
+    closeMenu()
+    s.state = 'cheer'
+    s.until = performance.now() + 1500
+    say(['robo.tickle1', 'robo.tickle2', 'robo.tickle3'])
+  }
+
+  function onTap() {
+    const s = st.current
+    const now = performance.now()
+    // только что разбудили этим же касанием (pointerdown) — само нажатие уже «потрачено» на пробуждение
+    if (s.state === 'sleep' || now - s.wokeAt < 400) return
+    const last = taps.current[taps.current.length - 1]
+    if (last && now - last > 420) taps.current = []
+    taps.current.push(now)
+    clearTimeout(tapTimer.current)
+    const n = taps.current.length
+    if (n === 1) {
+      // ждём чуть-чуть: вдруг это двойное нажатие
+      tapTimer.current = setTimeout(() => {
+        taps.current = []
+        poke()
+      }, 280)
+    } else if (n === 2) dance()
+    else {
+      taps.current = []
+      tickle()
     }
   }
+
+  // «дай пять»: держат палец на роботе — он поднимает ладонь; отпустили — хлопок
+  function startPress() {
+    clearTimeout(press.current.timer)
+    press.current.timer = setTimeout(() => {
+      const s = st.current
+      if (drag.current?.moved || s.state === 'sleep' || s.state === 'carry') return
+      press.current.five = true
+      closeMenu()
+      s.state = 'five'
+      if (mode === 'hide') s.tx = s.x
+      say(['robo.five_wait'], undefined, { ms: 6000 })
+    }, 480)
+  }
+  function endPress(cancel = false) {
+    clearTimeout(press.current.timer)
+    if (!press.current.five) return false
+    press.current.five = false
+    const s = st.current
+    justDragged.current = true // click после отпускания — это не нажатие
+    setTimeout(() => (justDragged.current = false), 400)
+    if (cancel) {
+      s.state = mode === 'hide' && s.spot ? 'peek' : 'pause'
+      setBubble(null)
+      return true
+    }
+    s.state = 'cheer'
+    s.until = performance.now() + 1100
+    s.act = performance.now()
+    setBurst((b) => b + 1)
+    say(['robo.five_done1', 'robo.five_done2'])
+    return true
+  }
+
+  const hrefOf = safeHref(tip?.href)
 
   return (
     <div
@@ -596,13 +962,14 @@ export default function PortalRobot({ mode, ai = false }: { mode: Mode; ai?: boo
         type="button"
         className="robo-hit"
         onClick={() => {
-          if (justDragged.current) return void (justDragged.current = false) // это был перенос, а не нажатие
-          poke()
+          if (justDragged.current) return void (justDragged.current = false) // это был перенос или «пять», а не нажатие
+          onTap()
         }}
+        onContextMenu={(e) => e.preventDefault()} // долгое нажатие на телефоне — «пять», а не меню браузера
         onPointerDown={(e) => {
-          if (mode !== 'stroll') return
           drag.current = { sx: e.clientX, sy: e.clientY, moved: false }
           e.currentTarget.setPointerCapture(e.pointerId)
+          startPress()
         }}
         onPointerMove={(e) => {
           const d = drag.current
@@ -610,11 +977,14 @@ export default function PortalRobot({ mode, ai = false }: { mode: Mode; ai?: boo
           const s = st.current
           if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 8) {
             d.moved = true
+            if (press.current.five) endPress(true)
+            clearTimeout(press.current.timer)
+            if (mode !== 'stroll') return
             s.state = 'carry'
-            closeHelp()
+            closeMenu()
             setBubble(null)
           }
-          if (d.moved) {
+          if (d.moved && mode === 'stroll') {
             s.x = Math.min(Math.max(0, e.clientX - W / 2), window.innerWidth - W)
             s.y = Math.min(Math.max(56, e.clientY - H * 0.3), window.innerHeight - H)
           }
@@ -622,7 +992,8 @@ export default function PortalRobot({ mode, ai = false }: { mode: Mode; ai?: boo
         onPointerUp={() => {
           const d = drag.current
           drag.current = null
-          if (!d?.moved) return
+          if (endPress()) return
+          if (!d?.moved || mode !== 'stroll') return
           justDragged.current = true
           setTimeout(() => (justDragged.current = false), 400) // если click так и не пришёл
           const s = st.current
@@ -631,46 +1002,103 @@ export default function PortalRobot({ mode, ai = false }: { mode: Mode; ai?: boo
           s.act = performance.now()
         }}
         onPointerCancel={() => {
-          if (drag.current?.moved) {
+          endPress(true)
+          if (drag.current?.moved && mode === 'stroll') {
             st.current.state = 'fall'
             st.current.vy = 0
           }
           drag.current = null
         }}
-        aria-label={ai ? t('robo.help_q') : t('robo.label')} aria-expanded={ai ? !!help : undefined}>
+        aria-label={t('robo.label')}
+        aria-haspopup="dialog"
+        aria-expanded={!!menu}
+      >
         <span className="robo-3d">
           <RobotSvg />
         </span>
+        {burst > 0 && (
+          <span key={burst} className="robo-burst" aria-hidden>
+            {Array.from({ length: 8 }, (_, i) => <i key={i} style={{ '--a': `${i * 45}deg` } as React.CSSProperties} />)}
+          </span>
+        )}
       </button>
-      {bubble && createPortal(<span className="robo-bubble" style={{ left: bubble.x, top: bubble.y }}>{bubble.text}</span>, document.body)}
-      {help &&
+      {bubble &&
         createPortal(
-          <div className="robo-help" data-below={help.below || undefined} style={{ left: help.x, top: help.y }} role="dialog" aria-label={t('robo.help_q')}>
-            <p className="robo-help-q">{t('robo.help_q')}</p>
-            <p className="robo-help-d">{t('robo.help_d')}</p>
+          bubble.href ? (
+            <button
+              type="button"
+              key={bubble.id}
+              className="robo-bubble robo-bubble-link"
+              data-below={bubble.below || undefined}
+              style={{ left: bubble.x, top: bubble.y, animationDuration: `${bubble.ms}ms` }}
+              onClick={() => {
+                setBubble(null)
+                router.push(bubble.href!)
+              }}
+            >
+              {bubble.text} <span aria-hidden>→</span>
+            </button>
+          ) : (
+            <span key={bubble.id} className="robo-bubble" role="status" data-below={bubble.below || undefined} style={{ left: bubble.x, top: bubble.y, animationDuration: `${bubble.ms}ms` }}>
+              {bubble.text}
+            </span>
+          ),
+          document.body,
+        )}
+      {menu &&
+        tip &&
+        createPortal(
+          <div className="robo-help" data-below={menu.below || undefined} style={{ left: menu.x, top: menu.y }} role="dialog" aria-label={t('robo.menu_title')}>
+            <p className="robo-help-k">
+              {t('robo.menu_title')}
+              {tips.length > 1 && <span>{(tipIdx % tips.length) + 1}/{tips.length}</span>}
+            </p>
+            <p key={tipIdx} className="robo-help-q robo-help-tip">{tip.text}</p>
             <div className="robo-help-row">
-              <button
-                type="button"
-                className="robo-help-yes"
-                autoFocus
-                onClick={() => {
-                  closeHelp()
-                  router.push('/ai')
-                }}
-              >
-                <Sparkles size={15} /> {t('robo.help_yes')}
-              </button>
+              {hrefOf && (
+                <button
+                  type="button"
+                  className={ai ? 'robo-help-no robo-help-open' : 'robo-help-yes'}
+                  autoFocus
+                  onClick={() => {
+                    closeMenu()
+                    router.push(hrefOf)
+                  }}
+                >
+                  {t('robo.menu_open')} →
+                </button>
+              )}
+              {tips.length > 1 && (
+                <button type="button" className="robo-help-no" autoFocus={!hrefOf} onClick={() => setTipIdx((i) => i + 1)}>
+                  {t('robo.menu_more')}
+                </button>
+              )}
+            </div>
+            <div className="robo-help-row">
+              {ai && (
+                <button
+                  type="button"
+                  className="robo-help-yes"
+                  onClick={() => {
+                    closeMenu()
+                    router.push('/ai')
+                  }}
+                >
+                  <Sparkles size={15} /> {t('robo.menu_ai')}
+                </button>
+              )}
               <button
                 type="button"
                 className="robo-help-no"
                 onClick={() => {
-                  closeHelp()
+                  closeMenu()
+                  setTipIdx((i) => i + 1) // в следующий раз — новая подсказка
                   declined.current = true
                   pokes.current = 0
                   say(['robo.help_bye'])
                 }}
               >
-                {t('robo.help_no')}
+                {t('robo.menu_bye')}
               </button>
             </div>
           </div>,

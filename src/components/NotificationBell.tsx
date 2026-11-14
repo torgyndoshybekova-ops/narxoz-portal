@@ -192,6 +192,10 @@ export default function NotificationBell({ userId }: { userId?: string }) {
 
           setNotifications((prev) => [newNotif, ...prev.slice(0, 9)])
           setActiveToasts((prev) => [...prev, newNotif])
+          // робот-талисман (если он на странице) тоже реагирует: радуется оценке, машет готовому заказу
+          const act = kindOf(newNotif).action
+          const roboKind = newNotif.title.startsWith('Заказ готов') ? 'canteen' : act === 'act.grades' ? 'grade_new' : act === 'act.praise' ? 'praise' : act === 'act.task' ? 'task' : null
+          if (roboKind) window.dispatchEvent(new CustomEvent('robo-react', { detail: { kind: roboKind, href: newNotif.link || undefined } }))
           playNotificationSound()
 
           setRinging(false)

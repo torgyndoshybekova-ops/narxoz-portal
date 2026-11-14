@@ -4,6 +4,7 @@ import AppShell from '@/components/AppShell'
 import DashboardHero from '@/components/DashboardHero'
 import PortalRobot from '@/components/PortalRobot'
 import { canUseAi } from '@/lib/aiRoles'
+import { robotFeed } from '@/lib/robotFeed'
 import CollegeFooter from '@/components/CollegeFooter'
 import GradeBadge from '@/components/GradeBadge'
 import InsightList from '@/components/InsightList'
@@ -138,19 +139,21 @@ export default async function DashboardPage() {
   if (profile.role === 'social_ped') redirect('/social')
   if (profile.role === 'tech') redirect('/tech')
   if (profile.role === 'student') {
-    const [{ data: grades }, insights, { data: praiseRows }] = await Promise.all([
+    const insightsP = studentInsights(supabase, user.id, lang)
+    const [{ data: grades }, insights, { data: praiseRows }, feed] = await Promise.all([
       supabase
         .from('grades')
         .select('*, subjects(name)')
         .eq('student_id', user.id)
         .order('created_at', { ascending: false }),
-      studentInsights(supabase, user.id, lang),
+      insightsP,
       supabase
         .from('praises')
         .select('id, kind, comment, created_at, profiles!praises_sender_id_fkey(full_name, email)')
         .eq('student_id', user.id)
         .order('created_at', { ascending: false })
         .limit(3),
+      robotFeed(supabase, profile, t, lang, { insights: insightsP, page: 'dashboard' }),
     ])
 
     const avg = grades?.length
@@ -199,7 +202,7 @@ export default async function DashboardPage() {
               )}
             </div>
           </div>
-          <PortalRobot mode="hide" ai={canUseAi(profile.role)} />
+          <PortalRobot mode="hide" ai={canUseAi(profile.role)} feed={feed} />
         </div>
         <CollegeFooter />
       </AppShell>
@@ -211,7 +214,8 @@ export default async function DashboardPage() {
 
   // ===== ПРЕПОДАВАТЕЛЬ =====
   if (profile.role === 'teacher') {
-    const [{ data: assignments }, { data: grades }, insights] = await Promise.all([
+    const insightsP = teacherInsights(supabase, user.id, lang)
+    const [{ data: assignments }, { data: grades }, insights, feed] = await Promise.all([
       supabase
         .from('teacher_subjects')
         .select('*, subjects(name), groups(name)')
@@ -221,7 +225,8 @@ export default async function DashboardPage() {
         .select('*, subjects(name), profiles!grades_student_id_fkey(full_name)')
         .eq('teacher_id', user.id)
         .order('created_at', { ascending: false }),
-      teacherInsights(supabase, user.id, lang),
+      insightsP,
+      robotFeed(supabase, profile, t, lang, { insights: insightsP, page: 'dashboard' }),
     ])
 
     return (
@@ -260,7 +265,7 @@ export default async function DashboardPage() {
             <GraduationCap size={16} />
             {t('dash.open_journal')}
           </a>
-          <PortalRobot mode="hide" ai={canUseAi(profile.role)} />
+          <PortalRobot mode="hide" ai={canUseAi(profile.role)} feed={feed} />
         </div>
         <CollegeFooter />
       </AppShell>
@@ -268,10 +273,11 @@ export default async function DashboardPage() {
   }
 
   // ===== АДМИН =====
-  const [{ count: studentsCount }, { count: teachersCount }, { count: activeInvites }] = await Promise.all([
+  const [{ count: studentsCount }, { count: teachersCount }, { count: activeInvites }, feed] = await Promise.all([
     supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'student'),
     supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'teacher'),
     supabase.from('invite_codes').select('*', { count: 'exact', head: true }).is('used_by', null),
+    robotFeed(supabase, profile, t, lang, { page: 'dashboard' }),
   ])
 
   const { data: recentInvites } = await supabase
@@ -333,7 +339,7 @@ export default async function DashboardPage() {
             )}
           </div>
         </div>
-        <PortalRobot mode="hide" ai={canUseAi(profile.role)} />
+        <PortalRobot mode="hide" ai={canUseAi(profile.role)} feed={feed} />
         </div>
       <CollegeFooter />
     </AppShell>

@@ -15,6 +15,8 @@ import InstallCard from '@/components/InstallCard'
 import SplashReplayCard from '@/components/SplashReplayCard'
 import PortalRobot from '@/components/PortalRobot'
 import { canUseAi } from '@/lib/aiRoles'
+import { robotFeed } from '@/lib/robotFeed'
+import RobotStyleCard from '@/components/RobotStyleCard'
 import CopyCodeButton from '@/components/CopyCodeButton'
 import BackgroundSelector from '@/components/BackgroundSelector'
 import { normalizeSettings, normalizeType } from '@/lib/background'
@@ -45,7 +47,7 @@ async function inviteParent() {
 }
 
 export default async function ProfilePage() {
-  const { t, tp } = await getI18n()
+  const { t, tp, lang } = await getI18n()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -56,7 +58,7 @@ export default async function ProfilePage() {
   const isStudent = profile.role === 'student'
   const none = Promise.resolve({ data: null })
   // запросы друг от друга не зависят — отправляем разом, а не по очереди (страница открывается быстрее)
-  const [{ data: tgLink }, { data: mfaRequired }, { data: about }, { data: linkedParents }, { data: pendingInvite }, { data: grades }] = await Promise.all([
+  const [{ data: tgLink }, { data: mfaRequired }, { data: about }, { data: linkedParents }, { data: pendingInvite }, { data: grades }, feed] = await Promise.all([
     supabase
       .from('telegram_links')
       .select('username, enabled, detailed, morning, reminders, quiet_from, quiet_to, muted, lang')
@@ -78,6 +80,7 @@ export default async function ProfilePage() {
           .maybeSingle()
       : none,
     isStudent ? supabase.from('grades').select('value').eq('student_id', user.id) : none,
+    robotFeed(supabase, profile, t, lang, { page: 'profile' }),
   ])
   // имя бота — не секрет (токен хранится только у процесса бота)
   const tgBot = process.env.NEXT_PUBLIC_TELEGRAM_BOT?.replace(/^@/, '') || null
@@ -153,7 +156,7 @@ export default async function ProfilePage() {
   return (
     <AppShell role={profile.role} userName={profile.full_name || profile.email} avatarUrl={profile.avatar_url}>
       <div className="p-5 sm:p-8 max-w-lg space-y-6">
-        <PortalRobot mode="stroll" ai={canUseAi(profile.role)} />
+        <PortalRobot mode="stroll" ai={canUseAi(profile.role)} feed={feed} />
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold">{t('profile.title')}</h1>
           <p className="text-gray-500 mt-1 text-sm">{t('profile.subtitle')}</p>
@@ -198,6 +201,8 @@ export default async function ProfilePage() {
         <SplashReplayCard />
 
         <StreakCard streak={profile.streak_count || 0} longest={profile.longest_streak || 0} />
+
+        <RobotStyleCard />
 
         {/* Блок выбора фона профиля и портала */}
         <BackgroundSelector
