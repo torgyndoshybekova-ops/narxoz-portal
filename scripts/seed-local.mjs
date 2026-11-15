@@ -33,6 +33,11 @@ const log = (s) => console.log('· ' + s)
 
 const GROUPS = ['A-1', 'A-2', 'B-1', 'B-2']
 const GROUP_SIZE = 18
+// названия — как в колледже: БК-121 = специальность, 1-я цифра — курс, дальше номер группы.
+// Ключи A-1… остались внутри скрипта, чтобы не переписывать всё; в базе и на экране — названия ниже.
+// 4-й курс назван ПО-411 (а не ПО-421), чтобы «Перевести группы на следующий курс» не упёрлось в занятое имя ПО-421.
+const GROUP_NAME = { 'A-1': 'БК-121', 'A-2': 'БК-221', 'B-1': 'ПО-321', 'B-2': 'ПО-411' }
+const GROUP_COURSE = { 'A-1': 1, 'A-2': 2, 'B-1': 3, 'B-2': 4 }
 // у каждого преподавателя свой предмет и свой кабинет; perWeek — пар в неделю у каждой группы (итого 15 = 5 дней × 3 пары)
 const TEACHERS = [
   { email: 'teacher1@demo.kz', name: 'Сауле Нурпеисова', subject: 'Математика', room: '101', perWeek: 2 },
@@ -145,7 +150,14 @@ const yearNow = (() => { const d = new Date(); return d.getUTCMonth() >= 8 ? d.g
 
 // 1. группы и предметы
 const groupId = {}
-for (const g of GROUPS) groupId[g] = await ensureByName('groups', g)
+for (const g of GROUPS) {
+  // старая база с группами A-1…: переименовываем, а не создаём дубли (всё же лучше supabase db reset)
+  const { data: old } = await sb.from('groups').select('id').eq('name', g).maybeSingle()
+  if (old) await sb.from('groups').update({ name: GROUP_NAME[g] }).eq('id', old.id)
+  groupId[g] = await ensureByName('groups', GROUP_NAME[g])
+  const { error } = await sb.from('groups').update({ course: GROUP_COURSE[g] }).eq('id', groupId[g])
+  if (error) die('groups.course (примените миграцию 20261115000001)', error)
+}
 const subjectId = {}
 for (const s of SUBJECTS) subjectId[s] = await ensureByName('subjects', s)
 
@@ -188,6 +200,8 @@ for (const s of students) {
 }
 // student1 (ребёнок демо-родителя): хорошистка, но с «проседающим» предметом — есть о чём спросить
 Object.assign(students[0], { base: 82, miss: 0.04, trend: 3 })
+// последний студент БК-121 — слабый: на странице ВСК у него допуск ниже 50, экзамен поставить нельзя
+Object.assign(students.filter((s) => s.group === 'A-1').at(-1), { base: 44, miss: 0.2, trend: -3 })
 const subjAdj = (s, subject) => (s === students[0] && subject === 'Математика') ? -14 : (hash(s.name + subject) % 17) - 8
 
 // старосты: первый студент каждой группы может вызвать медсестру
@@ -263,6 +277,36 @@ for (const [gi, g] of GROUPS.entries()) {
 }
 log('расписание составлено' + (lessonsSkipped ? ` (пропущено из-за старых уроков: ${lessonsSkipped} — сделайте supabase db reset)` : ''))
 
+// уроки «через неделю» у БК-121: 7-й урок во вторник и четверг — по нечётным неделям один предмет, по чётным другой.
+// Берём предметы, которых у группы в этот день ещё нет. В 13:50 других уроков нет — накладок не будет.
+// Чётность — как в базе (public.week_parity) и в src/lib/weekParity.ts: 1-я (нечётная) неделя — та, где 1 сентября.
+function weekParity(dateISO) {
+  const [y, m, d] = dateISO.split('-').map(Number)
+  const sept1 = Date.UTC(m >= 9 ? y : y - 1, 8, 1)
+  const monday = sept1 - ((new Date(sept1).getUTCDay() + 6) % 7) * DAY
+  const n = Math.floor((Date.UTC(y, m - 1, d) - monday) / DAY / 7) + 1
+  return n % 2 === 1 ? 'odd' : 'even'
+}
+const ALT = [] // { group, day, week, a }
+{
+  const g = GROUPS[0]
+  const [start, end] = ['13:50', '14:35'] // 7-й урок из src/lib/bells.ts
+  for (const [k, day] of [2, 4].entries()) {
+    const today = grid[0].slice((day - 1) * 3, day * 3)
+    const free = TEACHERS.map((_, ti) => ti).filter((ti) => !today.includes(ti) && TEACHERS[ti].room !== 'Спортзал')
+    const pair = [free[(k * 2) % free.length], free[(k * 2 + 1) % free.length]]
+    for (const [wi, week] of ['odd', 'even'].entries()) {
+      const a = assignOf[g][pair[wi]]
+      ALT.push({ group: g, day, week, a })
+      const { data: ex } = await sb.from('lessons').select('id').eq('teacher_subject_id', a.id).eq('day_of_week', day).eq('start_time', start).maybeSingle()
+      if (ex) continue
+      const { error } = await sb.from('lessons').insert({ teacher_subject_id: a.id, day_of_week: day, start_time: start, end_time: end, room: TEACHERS[a.ti].room, week_type: week })
+      if (error) { if (error.code === '23P01') lessonsSkipped++; else die('lessons (через неделю; примените миграцию 20261115000001)', error) }
+    }
+  }
+  log(`уроки через неделю: ${ALT.map((x) => `${['', 'пн', 'вт', 'ср', 'чт', 'пт'][x.day]} ${x.week === 'odd' ? 'нечёт' : 'чёт'} — ${x.a.subjectName}`).join(', ')}`)
+}
+
 // тип оценки за урок — один на всю группу в этот день (как колонка в журнале)
 const LAB_SUBJECTS = ['Информатика', 'Базы данных', 'Веб-программирование']
 function lessonKind(subject, date) {
@@ -286,15 +330,18 @@ const att = []
 const grd = []
 for (const [di, { date, wd }] of days.entries()) {
   const progress = days.length > 1 ? di / (days.length - 1) : 1 // 0 в начале семестра, 1 сейчас
+  const parity = weekParity(date)
   for (const [gi, g] of GROUPS.entries()) {
-    for (let p = 0; p < 3; p++) {
-      const a = assignOf[g][grid[gi][(wd - 1) * 3 + p]]
+    // уроки дня: три «пары» по расписанию + уроки через неделю, если неделя подходит
+    const todays = [0, 1, 2].map((p) => assignOf[g][grid[gi][(wd - 1) * 3 + p]])
+      .concat(ALT.filter((x) => x.group === g && x.day === wd && x.week === parity).map((x) => x.a))
+    for (const a of todays) {
       for (const s of students.filter((x) => x.group === g)) {
         const k = s.name + a.subjectName + date
         const r = chance('a' + k)
         const status = r < s.miss ? 'absent' : r < s.miss + 0.04 ? 'late' : 'present'
         att.push({ student_id: s.id, subject_id: a.subject, group_id: groupId[g], teacher_id: a.teacher, lesson_date: date, status })
-        // оценку на паре получает примерно треть присутствующих
+        // оценку на уроке получает примерно треть присутствующих
         if (status !== 'absent' && chance('g' + k) < 0.33) {
           const noise = (chance('n' + k) - 0.5) * 20
           grd.push({
@@ -321,25 +368,32 @@ log(`посещаемость: ${att.length}, оценок: ${grd.length}`)
   const d = (mo, day) => `${sem === 1 ? year : year + 1}-${String(mo).padStart(2, '0')}-${String(day).padStart(2, '0')}`
   const [m1, m2] = sem === 1 ? [10, 12] : [3, 5]
   const a1 = students.filter((st) => st.group === 'A-1')
-  for (const as of assigns.filter((x) => x.group === 'A-1').slice(0, 2)) {
+  // формат рубежного контроля — у каждого предмета свой, чтобы на показе были видны все четыре
+  const FORMATS = ['test', 'written', 'oral', 'project']
+  for (const [ai, as] of assigns.filter((x) => x.group === 'A-1').slice(0, 4).entries()) {
     const { data: ex } = await sb.from('assessments').select('id').eq('subject_id', as.subject).eq('group_id', groupId['A-1']).eq('academic_year', year).eq('semester', sem).limit(1)
     if (ex?.length) continue
     const WORKS = [
       { vsk: 1, kind: 'srs', title: 'Реферат по теме раздела', due_date: d(m1, 5) },
       { vsk: 1, kind: 'sros', title: 'Мини-проект в командах', due_date: d(m1, 15), team_work: true },
-      { vsk: 1, kind: 'vsk', title: 'Рубежная контрольная №1', due_date: d(m1, 28) },
-      { vsk: 2, kind: 'srs', title: 'Задачи для самостоятельного решения', due_date: d(m2, 10) },
-      { vsk: 2, kind: 'sros', title: 'Защита группового проекта', due_date: d(m2, 18), team_work: true },
+      { vsk: 1, kind: 'vsk', title: 'Рубежная контрольная №1', due_date: d(m1, 20), format: FORMATS[ai % 4] }, // 7–8 неделя
+      { vsk: 2, kind: 'srs', title: 'Задачи для самостоятельного решения', due_date: d(m2, 3) },
+      { vsk: 2, kind: 'sros', title: 'Защита группового проекта', due_date: d(m2, 5), team_work: true },
+      { vsk: 2, kind: 'vsk', title: 'Рубежная контрольная №2', due_date: d(m2, 10), format: FORMATS[(ai + 1) % 4] }, // 14–15 неделя
     ]
     const { data: rows, error } = await sb.from('assessments').insert(WORKS.map((w) => ({ team_work: false, ...w, subject_id: as.subject, group_id: groupId['A-1'], teacher_id: as.teacher, academic_year: year, semester: sem })))
       .select('id, vsk, kind, team_work')
     if (error) die('assessments', error)
     const sc = []
     for (const w of rows.filter((r) => r.vsk === 1)) {
-      a1.forEach((st, i) => sc.push({ assessment_id: w.id, student_id: st.id, value: 55 + ((i * 17 + w.kind.length * 11) % 45), team: w.team_work ? (i % 2) + 1 : null }))
+      // последний студент группы — слабые баллы: на показе видно «не допущен к экзамену»
+      const low = (i) => i === a1.length - 1
+      a1.forEach((st, i) => sc.push({ assessment_id: w.id, student_id: st.id, value: low(i) ? 25 + ((w.kind.length * 7) % 15) : 55 + ((i * 17 + w.kind.length * 11) % 45), team: w.team_work ? (i % 2) + 1 : null }))
     }
     if (sc.length) { const r = await sb.from('assessment_scores').insert(sc); if (r.error) die('assessment_scores', r.error) }
   }
+  // старые контрольные без формата (база до миграции 20261115000002) — пусть будет письменная
+  await sb.from('assessments').update({ format: 'written' }).eq('kind', 'vsk').is('format', null)
   const st = a1[0]
   const as = assigns.find((x) => x.group === 'A-1')
   const { data: exW } = await sb.from('course_works').select('id').eq('student_id', st.id).limit(1)
@@ -639,7 +693,7 @@ const CHAT = [
   [0, 'Оно в портале во вкладке «Расписание», там всегда актуальное.'],
 ]
 for (const [gi, g] of GROUPS.entries()) {
-  const name = `${g} · общий чат`
+  const name = `${GROUP_NAME[g]} · общий чат`
   const { data: exCh } = await sb.from('channels').select('id').eq('name', name).maybeSingle()
   if (exCh) continue
   const curator = teacherIds[gi]
@@ -895,7 +949,7 @@ if (techId) {
       { author_id: educatorId, kind: 'text', bg: 'violet', caption: 'Через 3 дня — кино-вечер на английском 🎬 Записывайтесь, мест 30!', event_id: cinema?.id ?? null, ago: 5 * H },
       { author_id: smmId, kind: 'text', bg: 'sunset', caption: 'Субботник прошёл отлично — спасибо всем, кто пришёл! 🌳', ago: 3 * H },
       { author_id: smmId, kind: 'text', bg: 'ocean', caption: 'В субботу день открытых дверей. Приводите друзей! 🎓', ago: 1 * H },
-      { author_id: educatorId, kind: 'text', bg: 'forest', caption: 'Турнир по волейболу: A-1 в финале 🏐🔥', ago: 0.3 * H },
+      { author_id: educatorId, kind: 'text', bg: 'forest', caption: 'Турнир по волейболу: БК-121 в финале 🏐🔥', ago: 0.3 * H },
     ].filter((x) => x.author_id)
     const { data: rows, error } = await sb.from('stories').insert(STORIES.map(({ ago, ...x }) => ({
       ...x, created_at: iso(Date.now() - ago), expires_at: iso(Date.now() - ago + 24 * H),
@@ -915,6 +969,162 @@ if (techId) {
     if (views.length) await bulk('story_views', views, 'story_id,viewer_id', 'story_views')
     if (reacts.length) await bulk('story_reactions', reacts, 'story_id,user_id', 'story_reactions')
     log(`сторис: ${rows?.length ?? 0}, просмотров: ${views.length}, реакций: ${reacts.length}`)
+  }
+}
+
+// 12б. Портфолио, практика и вопросы по оценкам — новые разделы, чтобы на показе они не были пустыми.
+//      Пишем от сервисной роли: триггеры-проверки пропускают служебные операции, поэтому поля
+//      (кто подтвердил, снимок оценки и т. п.) заполняем сами — так, как их заполнила бы база.
+{
+  const todayMs = Date.parse(ymd(Date.now()) + 'T00:00:00Z')
+  const weekdays = (fromMs, toMs) => {
+    const out = []
+    for (let t = fromMs; t <= toMs; t += DAY) { const wd = new Date(t).getUTCDay(); if (wd >= 1 && wd <= 5) out.push(t) }
+    return out
+  }
+  const curatorOf = (s) => teacherIds[GROUPS.indexOf(s.group)]
+
+  // --- портфолио: у первых 12 студентов по 1–3 достижения, большинство подтверждено куратором ---
+  const { count: pfCount } = await sb.from('portfolio_items').select('id', { count: 'exact', head: true })
+  if (!pfCount) {
+    const PF = [
+      { kind: 'certificate', title: 'Сертификат «Основы Python»', issuer: 'Онлайн-курс, 40 часов' },
+      { kind: 'olympiad', title: 'Городская олимпиада по информатике — 2 место', issuer: 'Управление образования г. Алматы' },
+      { kind: 'competition', title: 'Хакатон колледжей «Digital Almaty» — финалист', issuer: 'Оргкомитет хакатона' },
+      { kind: 'project', title: 'Сайт для школьной библиотеки', issuer: 'Учебный проект', note: 'Сделал(а) каталог книг с поиском и бронированием.' },
+      { kind: 'volunteer', title: 'Волонтёр на «Дне открытых дверей»', issuer: 'Колледж Narxoz' },
+      { kind: 'course', title: 'Курс «Английский для IT», уровень B1', issuer: 'Языковой центр' },
+      { kind: 'competition', title: 'Турнир по волейболу среди колледжей — 3 место', issuer: 'Спорткомитет' },
+      { kind: 'other', title: 'Благодарственное письмо за помощь в организации праздника', issuer: 'Заместитель по воспитательной работе' },
+    ]
+    const rows = []
+    for (const [i, s] of students.slice(0, 12).entries()) {
+      const n = i === 0 ? 3 : 1 + (hash('pf' + s.name) % 3)
+      for (let k = 0; k < n; k++) {
+        const it = PF[(i * 3 + k) % PF.length]
+        const issued = todayMs - (20 + ((i * 37 + k * 53) % 300)) * DAY
+        // у student1 последнее достижение ещё ждёт подтверждения — видно, как это выглядит
+        const verified = !(i === 0 && k === n - 1) && chance('pfv' + s.name + k) < 0.7
+        rows.push({
+          student_id: s.id, kind: it.kind, title: it.title, issuer: it.issuer, note: it.note ?? null, issued_on: ymd(issued),
+          verified_by: verified ? curatorOf(s) : null, verified_at: verified ? iso(issued + 5 * DAY) : null,
+          created_at: iso(issued + DAY),
+        })
+      }
+    }
+    const { error } = await sb.from('portfolio_items').insert(rows, { defaultToNull: false })
+    if (error) die('portfolio_items', error)
+    log(`портфолио: ${rows.length} достижений`)
+  }
+
+  // --- практика: производственная у ПО-321 идёт сейчас, учебная у БК-221 уже завершена с итогами ---
+  const { count: prCount } = await sb.from('practices').select('id', { count: 'exact', head: true })
+  if (!prCount) {
+    const DIARY = [
+      'Знакомство с командой и рабочим местом, настройка окружения разработки.',
+      'Изучал(а) структуру проекта и правила оформления кода.',
+      'Сверстал(а) страницу входа по макету, исправил(а) замечания наставника.',
+      'Писал(а) запросы к базе данных для отчёта по заказам.',
+      'Исправлял(а) ошибки из списка задач, разобрался(лась) с Git-ветками.',
+      'Участвовал(а) в планёрке, сделал(а) форму обратной связи.',
+      'Тестировал(а) приложение на телефоне, описал(а) найденные ошибки.',
+      'Готовил(а) материалы для отчёта по практике.',
+    ]
+    const NOTES = ['Хорошо, но опишите подробнее, что именно сделали.', 'Отлично, так держать!', 'Не забудьте приложить скриншоты к отчёту.']
+
+    // 1) идёт сейчас: началась 18 дней назад, закончится через 10 дней
+    const p1Start = todayMs - 18 * DAY
+    const { data: p1, error: e1 } = await sb.from('practices').insert({
+      group_id: groupId['B-1'], kind: 'production', title: 'Производственная практика: разработка веб-приложения',
+      description: 'Работа в команде разработчиков: вёрстка, база данных, тестирование. Каждый день — запись в дневнике.',
+      company: 'ТОО «ДемоСофт»', starts_on: ymd(p1Start), ends_on: ymd(todayMs + 10 * DAY),
+      supervisor_id: teacherIds[3], result_type: 'grade', created_by: teacherIds[3],
+    }).select('id').single()
+    if (e1) die('practices', e1)
+    const { error: eS } = await sb.from('practice_sessions').insert([
+      { practice_id: p1.id, on_date: ymd(p1Start), start_time: '09:00', kind: 'lesson', topic: 'Установочное занятие: цели, дневник, отчёт', place: 'Кабинет 211' },
+      { practice_id: p1.id, on_date: ymd(todayMs - 7 * DAY), start_time: '14:00', kind: 'visit', topic: 'Посещение руководителем места практики', place: 'ТОО «ДемоСофт»' },
+      { practice_id: p1.id, on_date: ymd(todayMs + 3 * DAY), start_time: '14:40', kind: 'consultation', topic: 'Консультация по отчёту', place: 'Кабинет 211' },
+      { practice_id: p1.id, on_date: ymd(todayMs + 10 * DAY), start_time: '10:00', kind: 'credit', topic: 'Защита отчёта по практике', place: 'Кабинет 211' },
+    ])
+    if (eS) die('practice_sessions', eS)
+    const entries = []
+    for (const s of students.filter((x) => x.group === 'B-1')) {
+      for (const [k, t] of weekdays(p1Start, todayMs - DAY).entries()) {
+        if (chance('pe' + s.name + t) < s.miss * 2) continue // пропустил день — записи нет
+        const noted = chance('pn' + s.name + t) < 0.15
+        entries.push({
+          practice_id: p1.id, student_id: s.id, on_date: ymd(t), content: DIARY[(k + hash(s.name)) % DIARY.length], hours: 6,
+          supervisor_note: noted ? NOTES[hash(s.name + t) % NOTES.length] : null,
+          noted_by: noted ? teacherIds[3] : null, noted_at: noted ? iso(t + 20 * 3600000) : null, created_at: iso(t + 17 * 3600000),
+        })
+      }
+    }
+    await bulk('practice_entries', entries, 'practice_id,student_id,on_date', 'practice_entries')
+
+    // 2) завершена: учебная практика, 2 недели, закончилась месяц назад; итог — зачёт
+    const p2Start = todayMs - 44 * DAY
+    const p2End = todayMs - 31 * DAY
+    const { data: p2, error: e2 } = await sb.from('practices').insert({
+      group_id: groupId['A-2'], kind: 'educational', title: 'Учебная практика: основы программирования',
+      description: 'Решение задач на компьютере, мини-проект в конце практики.',
+      company: 'Колледж Narxoz, кабинет 205', starts_on: ymd(p2Start), ends_on: ymd(p2End),
+      supervisor_id: teacherIds[1], result_type: 'credit', created_by: teacherIds[1],
+    }).select('id').single()
+    if (e2) die('practices', e2)
+    const a2 = students.filter((x) => x.group === 'A-2')
+    const entries2 = []
+    for (const s of a2) {
+      for (const [k, t] of weekdays(p2Start, p2End).entries()) {
+        if (chance('pe2' + s.name + t) < s.miss * 2) continue
+        entries2.push({ practice_id: p2.id, student_id: s.id, on_date: ymd(t), content: DIARY[(k + 1) % DIARY.length], hours: 4, created_at: iso(t + 17 * 3600000) })
+      }
+    }
+    await bulk('practice_entries', entries2, 'practice_id,student_id,on_date', 'practice_entries')
+    // самый слабый по пропускам — не зачтено (есть что показать)
+    const weak = [...a2].sort((x, y) => y.miss - x.miss)[0]
+    const { error: e3 } = await sb.from('practice_results').insert(a2.map((s) => ({
+      practice_id: p2.id, student_id: s.id, passed: s !== weak,
+      comment: s === weak ? 'Дневник заполнен не полностью, мини-проект не сдан. Пересдача — по согласованию с руководителем.' : null,
+      set_by: teacherIds[1], set_at: iso(p2End + 2 * DAY),
+    })))
+    if (e3) die('practice_results', e3)
+    log(`практика: 2 (идёт и завершена), записей дневника: ${entries.length + entries2.length}`)
+  }
+
+  // --- вопросы по оценкам: ответ дан, ждут ответа (вопрос родителя и апелляция), закрытый ---
+  const { count: apCount } = await sb.from('grade_appeals').select('id', { count: 'exact', head: true })
+  if (!apCount) {
+    const parentId = await byEmail('parent@demo.kz')
+    const gradesOf = async (sid, subj) => (await sb.from('grades').select('id, teacher_id, subject_id, value, lesson_date')
+      .eq('student_id', sid).eq('subject_id', subjectId[subj]).order('value').limit(2)).data || []
+    const [s1, s2, s3] = students
+    const math = await gradesOf(s1.id, 'Математика')
+    const inf = await gradesOf(s2.id, 'Информатика')
+    const db = await gradesOf(s3.id, 'Базы данных')
+    const H = 3600000
+    const row = (g, x) => g && ({
+      student_id: x.student, author_id: x.author ?? x.student, grade_id: g.id, teacher_id: g.teacher_id, subject_id: g.subject_id,
+      grade_value: g.value, grade_date: g.lesson_date, kind: x.kind, message: x.message, status: x.status ?? 'open',
+      reply: x.reply ?? null, replied_by: x.reply ? g.teacher_id : null, replied_at: x.reply ? iso(Date.now() - x.repliedAgo * H) : null,
+      created_at: iso(Date.now() - x.ago * H), updated_at: iso(Date.now() - (x.repliedAgo ?? x.ago) * H),
+    })
+    const rows = [
+      row(math[0], { student: s1.id, kind: 'question', ago: 72, repliedAgo: 50, status: 'answered',
+        message: 'Здравствуйте! Подскажите, пожалуйста, какие ошибки были в работе? Хочу исправить оценку.',
+        reply: 'Ошибки в задачах 3 и 4 — перепутаны формулы. Приходите на консультацию в четверг после 6-го урока, разберём и дам задание на исправление.' }),
+      parentId && row(math[1], { student: s1.id, author: parentId, kind: 'question', ago: 5,
+        message: 'Здравствуйте! Почему у дочери снизились оценки по математике и как ей лучше подготовиться к рубежному контролю?' }),
+      row(inf[0], { student: s2.id, kind: 'appeal', ago: 26,
+        message: 'Считаю, что оценка занижена: лабораторную сдал полностью, все задания работают. Прошу пересмотреть.' }),
+      row(db[0], { student: s3.id, kind: 'question', ago: 240, repliedAgo: 230, status: 'closed',
+        message: 'Можно ли пересдать эту работу?', reply: 'Да, на следующем уроке в конце занятия. Подготовьте нормализацию таблиц.' }),
+    ].filter(Boolean)
+    if (rows.length) {
+      const { error } = await sb.from('grade_appeals').insert(rows)
+      if (error) die('grade_appeals', error)
+    }
+    log(`вопросы по оценкам: ${rows.length}`)
   }
 }
 
@@ -950,6 +1160,7 @@ await sb.from('notifications').delete().gte('created_at', SEED_START)
     parentId && { user_id: parentId, title: 'Новая оценка у ребёнка', message: 'Математика: 64', link: '/child', ago: 50 },
     parentId && { user_id: parentId, title: 'Новое сообщение', message: 'Сауле Нурпеисова ответила вам', link: '/messages', ago: 24 * 60 },
     { user_id: teacherIds[0], title: 'Сданы работы', message: '5 новых работ ждут проверки', link: '/homework', ago: 35 },
+    { user_id: teacherIds[0], title: 'Вопрос по оценке', message: `${students[0].name}: Математика`, link: '/grades/appeals', ago: 5 * 60 },
     nurseId && { user_id: nurseId, title: 'Новая справка на проверку', message: 'Две справки ждут проверки', link: '/nurse/certs', ago: 15 },
   ].filter(Boolean)
   await sb.from('notifications').insert(DEMO_N.map(({ ago, ...x }) => ({ ...x, created_at: iso(Date.now() - ago * 60000) })))
@@ -964,7 +1175,7 @@ console.log(`Готово. Групп: ${GROUPS.length}, студентов: ${s
 console.log(`Оценок: ${grd.length}, отметок посещаемости: ${att.length} (с 1 сентября по вчера, по расписанию).`)
 console.log(`Пароль у всех: ${PASSWORD}`)
 console.log('Сотрудники: admin, director, deputy, educator, registrar, canteen, smm, nurse, psychologist, social, tech, guard, library @demo.kz')
-console.log(`Преподаватели: teacher1…teacher${TEACHERS.length}@demo.kz (teacher1–4 — классные руководители ${GROUPS.join(', ')})`)
+console.log(`Преподаватели: teacher1…teacher${TEACHERS.length}@demo.kz (teacher1–4 — кураторы ${GROUPS.map((g) => GROUP_NAME[g]).join(', ')})`)
 console.log(`Студенты: student1…student${n}@demo.kz (первый в каждой группе — староста)`)
 console.log(`Родители: parent@demo.kz (ребёнок — student1), parent2…parent${parents.length + 1}@demo.kz`)
 console.log('Коды приглашения: DEMO-STUDENT-A1, DEMO-TEACHER')

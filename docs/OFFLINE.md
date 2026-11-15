@@ -40,7 +40,7 @@ PORT=3001 ./scripts/lan.sh
 - director@demo.kz — директор, deputy@demo.kz — завуч
 - educator@demo.kz — воспитательная работа, registrar@demo.kz — регистратор
 - teacher1@demo.kz … teacher3@demo.kz — преподаватели
-- student1@demo.kz … student12@demo.kz — студенты (1–4: A-1, 5–8: A-2, 9–12: B-1)
+- student1@demo.kz … student12@demo.kz — студенты (1–4: БК-121, 5–8: БК-221, 9–12: ПО-321; ещё есть ПО-411)
 - parent@demo.kz — родитель (ребёнок student1)
 - guard@demo.kz — охранник, library@demo.kz — библиотекарь
 - Коды регистрации: `DEMO-STUDENT-A1`, `DEMO-TEACHER`
