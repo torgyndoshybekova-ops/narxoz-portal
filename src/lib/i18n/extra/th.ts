@@ -24,7 +24,7 @@ export const th = {
   'th.21': ['Дата защиты', 'Қорғау күні', 'Defense date'],
   'th.22': ['Оценка (0–100)', 'Баға (0–100)', 'Grade (0–100)'],
   'th.23': ['Комментарий комиссии', 'Комиссия пікірі', 'Committee comment'],
-  'th.24': ['Работа получает статус «Защищена», когда выставлена оценка. Без оценки сохраняется только дата.', 'Баға қойылғанда жұмыс «Қорғалды» мәртебесін алады. Бағасыз тек күні сақталады.', 'The thesis gets the “Defended” status once a grade is set. Without a grade only the date is saved.'],
+  'th.24': ['Работа получает статус «Защищена», когда выставлена оценка. Без оценки сохраняется только дата — плановая, не раньше сегодня. Оценку можно поставить в день защиты или позже.', 'Баға қойылғанда жұмыс «Қорғалды» мәртебесін алады. Бағасыз тек күні сақталады — жоспарлы, бүгіннен ерте емес. Бағаны қорғау күні немесе одан кейін қоюға болады.', 'The thesis gets the “Defended” status once a grade is set. Without a grade only the date is saved — a planned date, not earlier than today. The grade can be set on the defense day or later.'],
   'th.25': ['Этапы и сроки', 'Кезеңдер мен мерзімдер', 'Stages and deadlines'],
   'th.26': ['Выполнено {doneCount} из {length}', 'Орындалды: {length} ішінен {doneCount}', 'Completed {doneCount} of {length}'],
   'th.27': ['Этапов пока нет', 'Кезеңдер әзірге жоқ', 'No stages yet'],

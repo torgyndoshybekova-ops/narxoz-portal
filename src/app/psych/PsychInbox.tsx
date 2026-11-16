@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/client'
 import { dbMsg } from '@/lib/dbError'
 import { inputClass, inputStyle } from '@/components/adminStyles'
+import { almatyNowInput } from '@/lib/dates'
 import { fmtAlmaty, surface, type PsychStatus, type PsychTopic } from '@/lib/health'
 
 export type InboxItem = {
@@ -36,6 +37,7 @@ function Item({ r, me }: { r: InboxItem; me: string }) {
   }
   async function schedule() {
     if (!when) return setErr(t('hl.pi_need_time'))
+    if (when < almatyNowInput()) return setErr(t('hl.pi_past'))
     await call('psych_schedule', { p_id: r.id, p_slot: fromLocalInput(when), p_place: place.trim() || null })
   }
   async function saveNote() {
@@ -71,7 +73,7 @@ function Item({ r, me }: { r: InboxItem; me: string }) {
       )}
       {open && (
         <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-          <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} aria-label={t('hl.pi_when')} className={inputClass} style={inputStyle} />
+          <input type="datetime-local" value={when} min={almatyNowInput()} onChange={(e) => setWhen(e.target.value)} aria-label={t('hl.pi_when')} className={inputClass} style={inputStyle} />
           <input value={place} onChange={(e) => setPlace(e.target.value)} maxLength={100} placeholder={t('hl.pi_place_ph')} aria-label={t('hl.pi_place')} className={inputClass} style={inputStyle} />
           <button type="button" onClick={schedule} className="rounded-md px-4 py-2.5 text-sm font-medium text-white" style={{ background: '#0E7490' }}>
             {t(r.status === 'scheduled' ? 'hl.pi_reschedule' : 'hl.pi_schedule')}

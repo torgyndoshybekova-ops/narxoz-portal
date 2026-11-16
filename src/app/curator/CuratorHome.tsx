@@ -50,7 +50,7 @@ function ReportForm({ groupId, topic, onDone }: { groupId: string; topic: Topic 
     <div className="ai-in mt-2 space-y-2 rounded-xl border p-3" style={{ borderColor: 'var(--color-border)' }}>
       {!topic && <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder={t('edu.cu_title_ph')} className={inputClass} style={inputStyle} />}
       <div className="flex flex-wrap gap-2">
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded-md border px-2.5 py-2 text-sm" style={inputStyle} aria-label={t('edu.cp_date')} />
+        <input type="date" value={date} max={new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Almaty' })} onChange={(e) => setDate(e.target.value)} className="rounded-md border px-2.5 py-2 text-sm" style={inputStyle} aria-label={t('edu.cp_date')} />
         <input type="number" min={0} max={100} value={attended} onChange={(e) => setAttended(e.target.value)} placeholder={t('edu.cu_att_ph')} className="w-32 rounded-md border px-2.5 py-2 text-sm" style={inputStyle} />
       </div>
       <textarea value={report} onChange={(e) => setReport(e.target.value)} rows={3} maxLength={2000} placeholder={t('edu.cu_report_ph')} className={inputClass} style={inputStyle} />

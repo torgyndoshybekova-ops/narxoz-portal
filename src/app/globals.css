@@ -1962,3 +1962,52 @@ main :is(h1, h2, p):is(.text-white, [class*='text-white']) {
 }
 html[data-anim='off'] :is(.grade-new, .avg-changed, .ap-status, .ap-fresh, .pf-stamp, .pf-pop, .co-just-ready) { animation: none !important; }
 html[data-anim='off'] .pf-stamp { display: none; }
+
+/* ===== Робот: пасхалки (lib/robotSecrets) ===== */
+.robo-eyes-dizzy, .robo-stars { opacity: 0; transition: opacity .2s ease; }
+/* голова кружится: глаза-спиральки, звёздочки, покачивание */
+.robo[data-state='dizzy'] .robo-eyes-open, .robo[data-state='dizzy'] .robo-mouth { opacity: 0; }
+.robo[data-state='dizzy'] .robo-eyes-dizzy, .robo[data-state='dizzy'] .robo-stars { opacity: 1; }
+.robo-spiral { transform-box: fill-box; transform-origin: center; }
+.robo[data-state='dizzy'] .robo-spiral { animation: robo-spin .7s linear infinite; }
+.robo[data-state='dizzy'] .robo-head { animation: robo-wobble 1s ease-in-out infinite; }
+.robo[data-state='dizzy'] .robo-torso { animation: robo-sway 1s ease-in-out infinite; }
+.robo[data-state='dizzy'] .robo-arm-l { transform: rotate(40deg); transition: transform .3s ease; }
+.robo[data-state='dizzy'] .robo-arm-r { transform: rotate(-40deg); transition: transform .3s ease; }
+.robo-stars { transform-box: view-box; transform-origin: 58px 4px; }
+.robo[data-state='dizzy'] .robo-stars { animation: robo-orbit 1.1s linear infinite; }
+@keyframes robo-spin { to { transform: rotate(360deg); } }
+@keyframes robo-wobble { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
+@keyframes robo-sway { 0%, 100% { transform: translateX(-2px) rotate(-3deg); } 50% { transform: translateX(2px) rotate(3deg); } }
+@keyframes robo-orbit { from { transform: rotate(0deg) scaleY(.55); } to { transform: rotate(360deg) scaleY(.55); } }
+
+/* дискотека (код ↑↑↓↓←→←→BA): радуга и подсветка */
+.robo.robo[data-disco] .robo-svg { animation: robo-disco 1.2s linear infinite; }
+@keyframes robo-disco {
+  0% { filter: hue-rotate(0deg) drop-shadow(0 0 10px #f43f5e); }
+  33% { filter: hue-rotate(120deg) drop-shadow(0 0 12px #22c55e); }
+  66% { filter: hue-rotate(240deg) drop-shadow(0 0 12px #3b82f6); }
+  100% { filter: hue-rotate(360deg) drop-shadow(0 0 10px #f43f5e); }
+}
+
+/* редкий золотой робот: золото и блеск */
+.robo.robo-golden .robo-svg { filter: sepia(.85) saturate(2.4) hue-rotate(-10deg) brightness(1.08) drop-shadow(0 0 6px rgba(245, 197, 66, .7));
+  animation: robo-gold 2.4s ease-in-out infinite; }
+@keyframes robo-gold {
+  50% { filter: sepia(.85) saturate(2.8) hue-rotate(-6deg) brightness(1.18) drop-shadow(0 0 14px rgba(245, 197, 66, .95)); }
+}
+
+/* зима: снежинки вокруг робота */
+.robo-snow { position: absolute; inset: -18px -14px 0; pointer-events: none; overflow: visible; }
+.robo-snow i { position: absolute; top: 0; left: calc(8% + var(--i) * 16%); width: 5px; height: 5px; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 3px rgba(120, 160, 220, .8); opacity: 0;
+  animation: robo-snow 3.4s linear infinite; animation-delay: calc(var(--i) * -0.6s); }
+.robo-snow i:nth-child(2n) { width: 3px; height: 3px; animation-duration: 4.2s; }
+@keyframes robo-snow {
+  0% { opacity: 0; transform: translate(0, 0); }
+  15% { opacity: .9; }
+  100% { opacity: 0; transform: translate(10px, 120px); }
+}
+/* «Спокойно»: без снега и без мигающей радуги */
+html[data-anim='calm'] .robo-snow { display: none; }
+html[data-anim='calm'] .robo.robo[data-disco] .robo-svg { animation: none; }

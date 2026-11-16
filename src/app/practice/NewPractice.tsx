@@ -9,6 +9,8 @@ import { notifyError } from '@/lib/notify'
 import { dbMsg } from '@/lib/dbError'
 import type { Key } from '@/lib/i18n/dict'
 import { Plus } from 'lucide-react'
+import DateField from '@/components/DateField'
+import { almatyToday } from '@/lib/dates'
 
 // Форма создания практики (преподаватель группы / завуч / админ). Руководитель по умолчанию — автор.
 export default function NewPractice({ groups }: { groups: { id: string; name: string }[] }) {
@@ -60,10 +62,10 @@ export default function NewPractice({ groups }: { groups: { id: string; name: st
         <input maxLength={200} className={input} style={st} value={f.company} onChange={(e) => setF({ ...f, company: e.target.value })} />
       </label>
       <label className="text-xs text-gray-500">{t('pr.f_from')}
-        <input type="date" required className={input} style={st} value={f.starts_on} onChange={(e) => setF({ ...f, starts_on: e.target.value })} />
+        <DateField required min={almatyToday()} className={input} style={st} value={f.starts_on} onChange={(e) => setF({ ...f, starts_on: e.target.value, ends_on: f.ends_on && f.ends_on < e.target.value ? e.target.value : f.ends_on })} />
       </label>
       <label className="text-xs text-gray-500">{t('pr.f_to')}
-        <input type="date" required min={f.starts_on || undefined} className={input} style={st} value={f.ends_on} onChange={(e) => setF({ ...f, ends_on: e.target.value })} />
+        <DateField required min={f.starts_on || almatyToday()} className={input} style={st} value={f.ends_on} onChange={(e) => setF({ ...f, ends_on: e.target.value })} />
       </label>
       <label className="text-xs text-gray-500">{t('pr.f_result')}
         <select className={input} style={st} value={f.result_type} onChange={(e) => setF({ ...f, result_type: e.target.value })}>

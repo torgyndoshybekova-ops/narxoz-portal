@@ -8,6 +8,8 @@ import { useI18n } from '@/lib/i18n/client'
 import { greetNow } from '@/components/SplashIntro'
 import { PALETTE, useRoboSkin, type RoboSkin } from '@/lib/robotSkin'
 import type { RoboFeed, RoboEventKind } from '@/lib/robotFeed'
+import Confetti from '@/app/ai/Confetti'
+import { foundSecrets, goldenVisit, holidayOnce, holidayToday, isWinter, markSecret, owlHour, secretKeyTracker, SECRETS, type SecretId } from '@/lib/robotSecrets'
 
 // Робот-талисман портала (тот же, что на экране «Нет связи», только объёмный).
 //   mode="hide"   — главная: приходит, прячется за карточками, стесняется, если к нему подвести курсор;
@@ -24,10 +26,13 @@ import type { RoboFeed, RoboEventKind } from '@/lib/robotFeed'
 // Реакции: свежая оценка (радуется / подбадривает), похвала, готовый заказ — один раз на событие
 //   (feed.events, отметка в localStorage), а также живые уведомления (событие окна «robo-react»).
 // Внешний вид (шапка, очки, цвет) — lib/robotSkin, выбирается в профиле.
+// Пасхалки (lib/robotSecrets): 6 секретов со счётчиком «найдено N из 6» — код ↑↑↓↓←→←→BA (дискотека),
+//   слово «narxoz» на клавиатуре, 7 быстрых нажатий (кружится голова), бросок в профиле, редкий золотой
+//   робот, ночной визит. Плюс поздравления с праздниками и снег зимой. Конфетти — только в режиме «Все».
 // Не показывается, если анимации выключены кнопкой или в настройках системы.
 
 type Mode = 'hide' | 'stroll'
-type RState = 'wait' | 'enter' | 'walk' | 'peek' | 'shy' | 'wave' | 'pause' | 'cheer' | 'carry' | 'fall' | 'sleep' | 'dance' | 'five' | 'sad'
+type RState = 'wait' | 'enter' | 'walk' | 'peek' | 'shy' | 'wave' | 'pause' | 'cheer' | 'carry' | 'fall' | 'sleep' | 'dance' | 'five' | 'sad' | 'dizzy'
 type Brain = { x: number; y: number; tx: number; ty: number; dir: 1 | -1; look: number; state: RState; after: RState; until: number; spot: Spot | null; spots: Spot[]; last: number; nextMove: number; vy: number; act: number; hopAt: number; wokeAt: number }
 type Spot = { x: number; y: number; hideX: number; dir: 1 | -1 }
 // живые события: приходят из колокольчика уведомлений
@@ -186,6 +191,11 @@ export function RobotSvg({ skin: forced }: { skin?: RoboSkin } = {}) {
                 <path d="M76 41 l-10 -3" />
               </g>
             </g>
+            {/* голова кружится: глаза-спиральки */}
+            <g className="robo-eyes-dizzy" fill="none" style={{ stroke: 'var(--rc0)' }} strokeWidth="2.6" strokeLinecap="round">
+              <path className="robo-spiral" d="M45 48 m-1 0 a1 1 0 1 1 2 0 a3 3 0 1 1 -6 0 a5 5 0 1 1 10 0" />
+              <path className="robo-spiral" d="M69 48 m-1 0 a1 1 0 1 1 2 0 a3 3 0 1 1 -6 0 a5 5 0 1 1 10 0" />
+            </g>
             {/* слеза */}
             <path className="robo-tear" d="M44 54 q-3 5 0 7 q3 -2 0 -7 z" fill="#7CC4FF" />
             {/* очки */}
@@ -276,6 +286,13 @@ export function RobotSvg({ skin: forced }: { skin?: RoboSkin } = {}) {
         </g>
       </g>
 
+      {/* звёздочки кружатся над головой */}
+      <g className="robo-stars" fill="#F5C542">
+        <path d="M30 2 l2 4 4 .6 -3 3 .8 4 -3.8 -2 -3.8 2 .8 -4 -3 -3 4 -.6z" />
+        <path d="M84 0 l1.6 3.2 3.4 .5 -2.5 2.4 .6 3.4 -3.1 -1.6 -3.1 1.6 .6 -3.4 -2.5 -2.4 3.4 -.5z" />
+        <path d="M58 -10 l1.4 2.8 3 .4 -2.2 2.1 .5 3 -2.7 -1.4 -2.7 1.4 .5 -3 -2.2 -2.1 3 -.4z" />
+      </g>
+
       {/* «Z-z-z» над головой во сне */}
       <g className="robo-zzz" fill="var(--color-ink, #1C1B1A)" fontFamily="system-ui, sans-serif" fontWeight="800">
         <text x="96" y="14" fontSize="12">z</text>
@@ -330,6 +347,14 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
   const [on, setOn] = useState(false)
   const [away, setAway] = useState(false)
   const [burst, setBurst] = useState(0) // «искры» после «дай пять»
+  const [confetti, setConfetti] = useState(0) // конфетти на весь экран (пасхалки, праздники)
+  const [golden, setGolden] = useState(false) // редкий золотой робот в этом визите
+  const [winter, setWinter] = useState(false)
+  const [secretsN, setSecretsN] = useState(0)
+  const rapid = useRef<number[]>([]) // быстрые нажатия подряд: 7 за 2,5 с — кружится голова
+  const flung = useRef(false) // в профиле бросили с размаху — приземлится с кружащейся головой
+  const fling = useRef<{ x: number; y: number; t: number }[]>([])
+  const discoUntil = useRef(0)
   // реплика рисуется поверх всего (в body), иначе её закрыли бы карточки, за которыми прячется робот
   const [bubble, setBubble] = useState<Bubble | null>(null)
   const st = useRef<Brain>({
@@ -342,10 +367,11 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
   const drag = useRef<{ sx: number; sy: number; moved: boolean } | null>(null)
   const justDragged = useRef(false)
   const arrived = useRef(false) // дошёл до первого места — можно реагировать на события
-  const queue = useRef<{ kind: ReactKind; text: string; href?: string }[]>([])
+  const queue = useRef<{ kind: ReactKind; text: string; href?: string; secret?: SecretId }[]>([])
 
   // подсказки: с сервера, а если их нет — хотя бы про жесты
-  const tips = feed?.tips?.length ? feed.tips : [{ text: t('robo.tip_dance') }, { text: t('robo.tip_five') }, { text: t('robo.tip_style'), href: '/profile#robot-style' }]
+  const baseTips = feed?.tips?.length ? feed.tips : [{ text: t('robo.tip_dance') }, { text: t('robo.tip_five') }, { text: t('robo.tip_style'), href: '/profile#robot-style' }]
+  const tips = [...baseTips, { text: secretsN >= SECRETS.length ? t('robo.secrets_all_tip') : t('robo.secrets_tip', { n: secretsN, total: SECRETS.length }) }]
   const tip = tips[tipIdx % tips.length]
 
   // показывать ли вообще (анимации включены)
@@ -355,6 +381,17 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
     window.addEventListener('portal-anim-change', read)
     return () => window.removeEventListener('portal-anim-change', read)
   }, [])
+
+  // золотой робот, снег зимой и сколько секретов уже найдено — читаем после монтирования (браузерные данные)
+  useEffect(() => {
+    if (!on) return
+    const id = setTimeout(() => {
+      setGolden(goldenVisit())
+      setWinter(isWinter())
+      setSecretsN(foundSecrets().length)
+    }, 0)
+    return () => clearTimeout(id)
+  }, [on])
 
   // пока обиженный робот стоит у кнопки анимации, этот прячется, чтобы не было двух роботов
   useEffect(() => {
@@ -416,6 +453,64 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
   useEffect(() => {
     reactRef.current = react
   }, [react])
+
+  // конфетти — только в режиме «Все» (в «Спокойно» лишнее движение по экрану не показываем)
+  const party = useCallback(() => {
+    if (document.documentElement.dataset.anim === 'calm') return
+    setConfetti((c) => c + 1)
+  }, [])
+  // найден секрет: после основной реплики — «Секрет найден: N из 6», за все — праздник
+  const secret = useCallback((id: SecretId) => {
+    const r = markSecret(id)
+    if (!r.isNew) return
+    setSecretsN(r.n)
+    setTimeout(() => {
+      if (r.n >= r.total) {
+        sayRef.current(['robo.secrets_all'], undefined, { ms: 4800 })
+        party()
+      } else sayRef.current(['robo.secret_found'], { n: r.n, total: r.total }, { ms: 3200 })
+    }, 2900)
+  }, [party])
+  const secretRef = useRef(secret)
+  const partyRef = useRef(party)
+  const tRef = useRef(t)
+  useEffect(() => {
+    secretRef.current = secret
+    partyRef.current = party
+    tRef.current = t
+  }, [secret, party, t])
+
+  // клавиатура: ↑↑↓↓←→←→BA — дискотека, «narxoz» — радость (не считаем набор в полях ввода)
+  useEffect(() => {
+    if (!on) return
+    const track = secretKeyTracker()
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return
+      const hit = track(e.key, e.code)
+      if (!hit || !arrived.current) return
+      const s = st.current
+      const now = performance.now()
+      menuOpen.current = false
+      setMenu(null)
+      s.act = now
+      if (mode === 'hide') s.tx = s.x
+      if (hit === 'konami') {
+        s.state = 'dance'
+        s.until = now + 6000
+        discoUntil.current = now + 6000
+        sayRef.current(['robo.disco'], undefined, { ms: 4000 })
+      } else {
+        s.state = 'cheer'
+        s.until = now + 2200
+        sayRef.current(['robo.word1', 'robo.word2'], undefined, { ms: 3200 })
+      }
+      party()
+      secretRef.current(hit)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [on, mode, party])
 
   // события с сервера: показываем то, что ещё не видели на этом устройстве
   useEffect(() => {
@@ -689,9 +784,18 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
           if (s.y >= g) {
             s.y = g
             s.vy = 0
-            s.state = 'cheer'
-            s.until = now + 900
-            sayRef.current(['robo.drop1', 'robo.drop2'])
+            if (flung.current) {
+              // бросили с размаху — приземлился, но голова кружится
+              flung.current = false
+              s.state = 'dizzy'
+              s.until = now + 3200
+              sayRef.current(['robo.dizzy1', 'robo.dizzy2'])
+              secretRef.current('fling')
+            } else {
+              s.state = 'cheer'
+              s.until = now + 900
+              sayRef.current(['robo.drop1', 'robo.drop2'])
+            }
           }
         } else if (s.state !== 'carry') {
           // земля могла сдвинуться (панель Safari, поворот) — плавно встаём на неё
@@ -708,7 +812,7 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
       }
 
       // короткие эмоции закончились — возвращаемся к своим делам
-      if ((s.state === 'cheer' || s.state === 'wave' || s.state === 'sad' || s.state === 'dance') && now > s.until && !menuOpen.current) {
+      if ((s.state === 'cheer' || s.state === 'wave' || s.state === 'sad' || s.state === 'dance' || s.state === 'dizzy') && now > s.until && !menuOpen.current) {
         if (mode === 'hide') {
           s.state = s.spot ? 'peek' : 'pause'
           if (s.spot) s.dir = s.spot.dir
@@ -759,11 +863,20 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
         if (!arrived.current) {
           arrived.current = true
           s.hopAt = Math.max(s.hopAt, now + 700)
+          // особые поводы — в очередь, как события: по одному, с паузой
+          const h = holidayToday()
+          if (h && holidayOnce(h)) {
+            queue.current.unshift({ kind: 'praise', text: tRef.current(`robo.hol_${h}` as Parameters<typeof t>[0]) })
+            setTimeout(() => partyRef.current(), 900)
+          }
+          if (owlHour()) queue.current.push({ kind: 'grade_ok', text: tRef.current('robo.owl'), secret: 'owl' })
+          if (goldenVisit()) queue.current.push({ kind: 'praise', text: tRef.current('robo.golden'), secret: 'golden' })
         }
         if (queue.current.length && now > s.hopAt) {
           const ev = queue.current.shift()!
           s.hopAt = now + 5600
           reactRef.current(ev.kind, ev.text, ev.href)
+          if (ev.secret) secretRef.current(ev.secret)
         }
       }
 
@@ -783,8 +896,9 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
       el.style.setProperty('--look', (s.look * (s.dir === -1 ? -1 : 1)).toFixed(3))
       el.dataset.dir = s.dir === -1 ? 'l' : 'r'
       el.dataset.state = s.state === 'enter' ? 'walk' : walking ? 'walk' : s.state
+      el.toggleAttribute('data-disco', now < discoUntil.current)
       // на главной во время эмоций и меню робот выходит перед карточкой, иначе танца не видно
-      el.toggleAttribute('data-front', mode === 'hide' && (menuOpen.current || ['dance', 'five', 'cheer', 'sad', 'wave'].includes(s.state)))
+      el.toggleAttribute('data-front', mode === 'hide' && (menuOpen.current || ['dance', 'five', 'cheer', 'sad', 'wave', 'dizzy'].includes(s.state)))
     }
     raf = requestAnimationFrame(frame)
 
@@ -899,6 +1013,22 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
     const now = performance.now()
     // только что разбудили этим же касанием (pointerdown) — само нажатие уже «потрачено» на пробуждение
     if (s.state === 'sleep' || now - s.wokeAt < 400) return
+    // 7 нажатий за 2,5 с — голова кружится (поверх танца и щекотки)
+    rapid.current = [...rapid.current.filter((x) => now - x < 2500), now]
+    if (rapid.current.length >= 7) {
+      rapid.current = []
+      taps.current = []
+      clearTimeout(tapTimer.current)
+      closeMenu()
+      s.state = 'dizzy'
+      s.until = now + 3200
+      s.act = now
+      if (mode === 'hide') s.tx = s.x
+      say(['robo.dizzy1', 'robo.dizzy2'])
+      secret('dizzy')
+      return
+    }
+    if (s.state === 'dizzy') return
     const last = taps.current[taps.current.length - 1]
     if (last && now - last > 420) taps.current = []
     taps.current.push(now)
@@ -955,7 +1085,7 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
   return (
     <div
       ref={root}
-      className={`robo robo-${mode}${away ? ' robo-away' : ''}`}
+      className={`robo robo-${mode}${away ? ' robo-away' : ''}${golden ? ' robo-golden' : ''}`}
       style={{ position: mode === 'hide' ? 'absolute' : 'fixed', left: 0, top: 0, width: W, height: H, transform: `translate3d(${-W - 40}px, 0, 0)` }}
     >
       <button
@@ -985,6 +1115,7 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
             setBubble(null)
           }
           if (d.moved && mode === 'stroll') {
+            fling.current = [...fling.current.filter((p) => e.timeStamp - p.t < 120), { x: e.clientX, y: e.clientY, t: e.timeStamp }]
             s.x = Math.min(Math.max(0, e.clientX - W / 2), window.innerWidth - W)
             s.y = Math.min(Math.max(56, e.clientY - H * 0.3), window.innerHeight - H)
           }
@@ -996,6 +1127,14 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
           if (!d?.moved || mode !== 'stroll') return
           justDragged.current = true
           setTimeout(() => (justDragged.current = false), 400) // если click так и не пришёл
+          // скорость за последние ~0,1 с: больше 1,8 px/мс — это бросок
+          const pts = fling.current
+          fling.current = []
+          if (pts.length > 1) {
+            const a = pts[0]
+            const b = pts[pts.length - 1]
+            flung.current = Math.hypot(b.x - a.x, b.y - a.y) / Math.max(1, b.t - a.t) > 1.8
+          }
           const s = st.current
           s.state = 'fall'
           s.vy = 0
@@ -1016,12 +1155,18 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
         <span className="robo-3d">
           <RobotSvg />
         </span>
+        {winter && (
+          <span className="robo-snow" aria-hidden>
+            {Array.from({ length: 6 }, (_, i) => <i key={i} style={{ '--i': i } as React.CSSProperties} />)}
+          </span>
+        )}
         {burst > 0 && (
           <span key={burst} className="robo-burst" aria-hidden>
             {Array.from({ length: 8 }, (_, i) => <i key={i} style={{ '--a': `${i * 45}deg` } as React.CSSProperties} />)}
           </span>
         )}
       </button>
+      {confetti > 0 && createPortal(<Confetti burst={confetti} count={34} />, document.body)}
       {bubble &&
         createPortal(
           bubble.href ? (

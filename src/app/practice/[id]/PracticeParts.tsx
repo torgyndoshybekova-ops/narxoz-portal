@@ -8,6 +8,7 @@ import { useI18n } from '@/lib/i18n/client'
 import { cardStyle } from '@/components/adminStyles'
 import { notify, notifyError } from '@/lib/notify'
 import { dbMsg } from '@/lib/dbError'
+import { almatyToday } from '@/lib/dates'
 import type { Key } from '@/lib/i18n/dict'
 import { Plus, Trash2, Pencil, Printer, X, MessageSquareText, BookOpen, MapPin, MessagesSquare, Award, Lock } from 'lucide-react'
 
@@ -54,7 +55,10 @@ export function PlanEditor({ practiceId, sessions, canManage, startsOn, endsOn, 
   practiceId: string; sessions: Session[]; canManage: boolean; startsOn: string; endsOn: string; locale: string
 }) {
   const { t, run } = useDb()
-  const blank = { on_date: startsOn, start_time: '', kind: 'lesson', topic: '', place: '', note: '' }
+  // новое занятие — не раньше сегодня (прошедшие уже не планируют); у старого занятия дату можно не трогать
+  const today = almatyToday()
+  const minNew = startsOn > today ? startsOn : today
+  const blank = { on_date: minNew, start_time: '', kind: 'lesson', topic: '', place: '', note: '' }
   const [form, setForm] = useState<(typeof blank & { id?: string }) | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -88,7 +92,7 @@ export function PlanEditor({ practiceId, sessions, canManage, startsOn, endsOn, 
       {form && (
         <form onSubmit={save} className="mb-3 grid gap-2 rounded-lg border p-3 sm:grid-cols-4 print:hidden" style={{ borderColor: 'var(--color-border)', background: 'var(--color-bg)' }}>
           <label className="text-xs text-gray-500">{t('pr.f_date')}
-            <input type="date" required min={startsOn} max={endsOn} className={input} style={st} value={form.on_date} onChange={(e) => setForm({ ...form, on_date: e.target.value })} />
+            <input type="date" required min={form.id ? startsOn : minNew} max={endsOn} className={input} style={st} value={form.on_date} onChange={(e) => setForm({ ...form, on_date: e.target.value })} />
           </label>
           <label className="text-xs text-gray-500">{t('pr.f_time')}
             <input type="time" className={input} style={st} value={form.start_time} onChange={(e) => setForm({ ...form, start_time: e.target.value })} />

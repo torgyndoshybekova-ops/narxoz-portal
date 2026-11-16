@@ -133,7 +133,7 @@ export default function CaseView({ data, actions, people, canDelete }: { data: C
           </div>
           <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={2000} placeholder={t(`edu.ph_${kind}` as Key)} className={inputClass} style={inputStyle} />
           <div className="flex flex-wrap items-center gap-2">
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded-md border px-2.5 py-2 text-sm" style={inputStyle} aria-label={t('edu.cv_date')} />
+            <input type="date" value={date} max={new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Almaty' })} onChange={(e) => setDate(e.target.value)} className="rounded-md border px-2.5 py-2 text-sm" style={inputStyle} aria-label={t('edu.cv_date')} />
             <span className="text-xs text-gray-400">{t('edu.cv_date_hint')}</span>
             <button disabled={busy} onClick={addAction} className="ml-auto rounded-md px-4 py-2 text-sm font-medium text-white disabled:opacity-60" style={{ background: RED }}>{t('edu.save')}</button>
           </div>

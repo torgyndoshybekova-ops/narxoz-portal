@@ -12,6 +12,7 @@ export const co = {
   'co.in_min': ['через {n} мин', '{n} минуттан кейін', 'in {n} min'],
   'co.at_time': ['ко времени', 'уақытқа', 'at a time'],
   'co.pick_time': ['Выберите время получения.', 'Алу уақытын таңдаңыз.', 'Choose a pick-up time.'],
+  'co.time_past': ['Это время уже прошло — выберите хотя бы через 5 минут', 'Бұл уақыт өтіп кетті — кемінде 5 минуттан кейінгі уақытты таңдаңыз', 'That time has passed — pick at least 5 minutes from now'],
   'co.note_ph': ['Комментарий: без сахара, с собой…', 'Пікір: қантсыз, өзіммен…', 'Note: no sugar, to go…'],
   'co.pay_at': ['оплата на кассе при получении', 'төлем алған кезде кассада', 'pay at the counter on pick-up'],
   'co.place': ['Заказать', 'Тапсырыс беру', 'Place order'],

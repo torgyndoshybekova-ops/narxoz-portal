@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/client'
 import { dbMsg } from '@/lib/dbError'
 import { inputClass, inputStyle } from '@/components/adminStyles'
+import DateField from '@/components/DateField'
 import { BENEFITS, SUPPORT_KINDS, fmtDate, surface, todayAlmaty, type Benefit, type SupportKind } from '@/lib/health'
 
 export type SocialStudent = { id: string; name: string; group: string | null }
@@ -91,7 +92,7 @@ export default function SocialView({ me, students, benefits, support }: { me: st
               </select>
               <label className="block text-xs text-gray-500">
                 {t('hl.s_doc_until')}
-                <input type="date" value={until} onChange={(e) => setUntil(e.target.value)} className={`${inputClass} mt-1`} style={inputStyle} />
+                <DateField min={today} value={until} onChange={(e) => setUntil(e.target.value)} className={`${inputClass} mt-1`} style={inputStyle} />
               </label>
               <input value={bNote} onChange={(e) => setBNote(e.target.value)} maxLength={500} placeholder={t('hl.s_note')} className={inputClass} style={inputStyle} />
               <button type="button" onClick={() => run(sb().from('social_benefits').insert({ student_id: sid, category: cat, doc_until: until || null, note: bNote.trim() || null, created_by: me })).then(() => setBNote(''))}

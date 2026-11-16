@@ -177,6 +177,12 @@ const RULES: { re: RegExp; key: Parameters<TFn>[0]; vars?: (m: RegExpMatchArray)
   { re: /Достигнут лимит книг \((\d+)\)/, key: 'dberr.lib_limit', vars: (m) => ({ n: m[1] }) },
   { re: /Нельзя менять читателя или книгу/, key: 'dberr.lib_fixed' },
   { re: /Недопустимый переход статуса: (\S+) → (\S+)/, key: 'dberr.lib_transition', vars: (m) => ({ from: m[1], to: m[2] }) },
+  // даты: «не в прошлом» / «не в будущем» (20261102000016, 20261116000001)
+  { re: /Дата защиты не может быть в прошлом/, key: 'db2.defense_past' },
+  { re: /Оценку за защиту можно поставить только после её даты/, key: 'db2.defense_early' },
+  { re: /Срок не может быть в прошлом/, key: 'db2.term_past' },
+  { re: /Дата не может быть в прошлом/, key: 'db2.date_past' },
+  { re: /Дата не может быть в будущем/, key: 'db2.date_future' },
   { re: /Свободных экземпляров этой книги нет/, key: 'dberr.lib_no_copies' },
   { re: /Укажите срок возврата не раньше/, key: 'dberr.lib_due' },
   { re: /Экземпляров должно быть не меньше одного/, key: 'dberr.lib_copies_min' },

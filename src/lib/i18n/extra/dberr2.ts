@@ -46,5 +46,10 @@ export const dberr2 = {
   'db2.alert_active': ['Уже идёт тревога. Обновите её или сначала дайте отбой', 'Дабыл жүріп жатыр. Оны жаңартыңыз немесе алдымен тоқтатыңыз', 'An alert is already active. Update it or end it first'],
   'db2.alert_rate': ['Обновлять тревогу можно не чаще раза в 20 секунд', 'Дабылды 20 секундта бір реттен жиі жаңартуға болмайды', 'You can update the alert at most once every 20 seconds'],
   'db2.alert_over': ['Тревога уже завершена', 'Дабыл аяқталды', 'The alert has already ended'],
+  'db2.date_past': ['Дата не может быть в прошлом', 'Күн өткен уақытта болмайды', 'The date can\'t be in the past'],
+  'db2.term_past': ['Срок не может быть в прошлом', 'Мерзім өткен уақытта болмайды', 'The deadline can\'t be in the past'],
+  'db2.date_future': ['Дата не может быть в будущем', 'Күн болашақта болмайды', 'The date can\'t be in the future'],
+  'db2.defense_past': ['Дата защиты не может быть в прошлом (для прошедшей защиты укажите оценку)', 'Қорғау күні өткен уақытта болмайды (өткен қорғау үшін бағаны көрсетіңіз)', 'The defense date can\'t be in the past (for a past defense, enter the grade)'],
+  'db2.defense_early': ['Оценку за защиту можно поставить только после её даты', 'Қорғау бағасын тек оның күнінен кейін қоюға болады', 'The defense grade can only be set on or after the defense date'],
   'db2.push_rate': ['Слишком много подписок за час. Попробуйте позже.', 'Бір сағатта жазылым тым көп. Кейінірек көріңіз.', 'Too many subscriptions this hour. Try later.'],
 }

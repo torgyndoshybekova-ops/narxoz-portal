@@ -9,6 +9,7 @@ import { dbMsg } from '@/lib/dbError'
 import { fmtHM } from '@/lib/i18n/units'
 import Confetti from '@/app/ai/Confetti'
 import { fmtPrice, ORDER_COLS, type CanteenItem, type CanteenOrder, type OrderStatus } from '@/lib/canteen'
+import { almatyTimeIn } from '@/lib/dates'
 
 const RED = 'var(--color-primary)'
 const surface = { borderColor: 'var(--color-border)', background: 'var(--color-surface)' }
@@ -59,6 +60,8 @@ export function Checkout({ cart, items, setCart, onClose, onPlaced, closeTime }:
       ? new Date(now.getTime() + mins * 60000).toISOString()
       : /^\d{2}:\d{2}$/.test(time) ? new Date(`${day}T${time}:00+05:00`).toISOString() : null
     if (!at) return setErr(t('co.pick_time'))
+    // своё время — не раньше чем через 5 минут (так же проверяет база)
+    if (new Date(at).getTime() < now.getTime() + 5 * 60000) return setErr(t('co.time_past'))
     if (!lines.length) return onClose()
     setBusy(true)
     const supabase = createClient()
@@ -100,7 +103,7 @@ export function Checkout({ cart, items, setCart, onClose, onPlaced, closeTime }:
             <button key={m} onClick={() => setMins(m)} className="rounded-full border px-3 py-1.5 text-sm font-medium" style={mins === m ? { background: RED, color: '#fff', borderColor: RED } : { borderColor: 'var(--color-border)' }}>{t('co.in_min', { n: m })}</button>
           ))}
           <button onClick={() => setMins('custom')} className="rounded-full border px-3 py-1.5 text-sm font-medium" style={mins === 'custom' ? { background: RED, color: '#fff', borderColor: RED } : { borderColor: 'var(--color-border)' }}>{t('co.at_time')}</button>
-          {mins === 'custom' && <input type="time" value={time} onChange={(e) => setTime(e.target.value)} max={closeTime ?? undefined} className="rounded-md border px-2 py-1.5 text-sm" style={{ borderColor: 'var(--color-border)' }} />}
+          {mins === 'custom' && <input type="time" value={time} onChange={(e) => setTime(e.target.value)} min={almatyTimeIn(5)} max={closeTime ?? undefined} className="rounded-md border px-2 py-1.5 text-sm" style={{ borderColor: 'var(--color-border)' }} />}
         </div>
 
         <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder={t('co.note_ph')} className="mt-3 w-full rounded-md border px-3 py-2.5 text-sm" style={{ borderColor: 'var(--color-border)' }} />

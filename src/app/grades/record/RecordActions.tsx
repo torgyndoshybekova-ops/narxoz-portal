@@ -11,6 +11,7 @@ import { dbMsg } from '@/lib/dbError'
 import { notify, notifyError } from '@/lib/notify'
 import { Modal } from '@/components/chat/ChatExtras'
 import { inputClass, inputStyle } from '@/components/adminStyles'
+import { almatyNowInput } from '@/lib/dates'
 
 const btn = 'inline-flex min-h-[34px] items-center gap-1.5 rounded-md border px-3 text-xs font-medium disabled:opacity-50'
 
@@ -57,7 +58,8 @@ export function IssueRetake({ studentId, studentName, subjectId, subjectName, ye
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
-    // время вводится по Алматы (UTC+5)
+    // время вводится по Алматы (UTC+5); прошедшее время не принимаем (база тоже проверяет)
+    if (at && at < almatyNowInput()) return notifyError(t('hl.pi_past'))
     const ok = await run('retake_issue', {
       p_student: studentId, p_subject: subjectId, p_year: year, p_sem: sem,
       p_at: at ? `${at}:00+05:00` : null, p_room: room || null, p_examiner: examiner || null, p_note: note || null,
@@ -75,7 +77,7 @@ export function IssueRetake({ studentId, studentName, subjectId, subjectName, ye
           <form onSubmit={submit} className="space-y-3 p-4">
             <p className="text-sm"><b>{studentName}</b> · {subjectName}</p>
             <label className="block text-xs text-gray-500">{t('rc.when')}
-              <input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} className={`${inputClass} mt-1`} style={inputStyle} />
+              <input type="datetime-local" value={at} min={almatyNowInput()} onChange={(e) => setAt(e.target.value)} className={`${inputClass} mt-1`} style={inputStyle} />
             </label>
             <label className="block text-xs text-gray-500">{t('rc.room')}
               <input value={room} onChange={(e) => setRoom(e.target.value)} maxLength={50} className={`${inputClass} mt-1`} style={inputStyle} />

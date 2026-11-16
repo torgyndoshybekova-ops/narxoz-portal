@@ -153,7 +153,12 @@ with checks(n, name, ok) as (values
      and exists(select 1 from pg_proc where proname='promote_groups')),
   (53, 'ВСК по неделям, формат контроля, допуск к экзамену (20261115000002)',
      exists(select 1 from information_schema.columns where table_schema='public' and table_name='assessments' and column_name='format')
-     and exists(select 1 from pg_trigger where tgname = 'final_grades_exam_admission'))
+     and exists(select 1 from pg_trigger where tgname = 'final_grades_exam_admission')),
+  (54, 'Даты: не в прошлом / не в будущем — пересдача, практика, соцпедагог, кураторский час, защита (20261116000001)',
+     exists(select 1 from pg_trigger where tgname = 'retakes_scheduled_not_past')
+     and exists(select 1 from pg_trigger where tgname = 'practice_sessions_not_past')
+     and exists(select 1 from pg_trigger where tgname = 'theses_defense_date_guard')
+     and exists(select 1 from pg_proc where proname = 'guard_not_future'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;
