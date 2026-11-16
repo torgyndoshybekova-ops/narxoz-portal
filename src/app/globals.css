@@ -1609,7 +1609,7 @@ html[data-anim='off'] .robo-preview * { animation: none !important; }
    Таймлайн: .2с огонёк вспыхивает · .3с старое число · 1.15с число «перещёлкивается» + вспышка
    · 1.7с сегодняшний кружок заливается · 2.15с галочка · 2.3с текст и кнопка */
 .stc { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 16px;
-  background: color-mix(in srgb, var(--color-surface) 95%, transparent); backdrop-filter: blur(6px); animation: stc-in .35s ease both; }
+  background: var(--color-surface); animation: stc-in .35s ease both; } /* сплошной фон: без просвечивающих карточек и без тяжёлого размытия */
 .stc[data-leaving] { animation: stc-out .3s ease both; }
 @keyframes stc-in { from { opacity: 0; } }
 @keyframes stc-out { to { opacity: 0; transform: scale(1.02); } }
@@ -1695,8 +1695,6 @@ html[data-anim='off'] .stc-fill { transform: scaleY(1.15); }
 .ann-card { border-radius: 16px; border: 1px solid var(--color-border); background: var(--color-surface); padding: 14px 16px; position: relative; overflow: hidden; }
 .ann-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--color-primary); }
 .ann-emoji { width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 21px; background: var(--tint-red); }
-.stc-btn:focus { outline: none; }
-.stc-btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--color-primary) 35%, transparent); outline-offset: 3px; }
 
 /* ===== Установка приложения (PWA) ===== */
 .pwa-step { width: 20px; height: 20px; flex-shrink: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; background: var(--color-primary); }
@@ -2011,3 +2009,11 @@ html[data-anim='off'] .pf-stamp { display: none; }
 /* «Спокойно»: без снега и без мигающей радуги */
 html[data-anim='calm'] .robo-snow { display: none; }
 html[data-anim='calm'] .robo.robo[data-disco] .robo-svg { animation: none; }
+
+/* робот запрыгивает во вкладку при переходе (копия в body, PortalRobot → jumpInto) */
+.robo.robo-ghost { z-index: 95; pointer-events: none; }
+.robo-ghost .robo-hit { pointer-events: none; }
+.robo-poof { position: fixed; width: 0; height: 0; z-index: 95; pointer-events: none; }
+.robo-poof i { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: #F5C542;
+  transform: rotate(var(--a)) translateY(0); animation: robo-burst .5s ease-out both; }
+.robo-poof i:nth-child(2n) { background: var(--color-primary); width: 4px; height: 4px; }

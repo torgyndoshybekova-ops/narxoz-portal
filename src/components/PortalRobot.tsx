@@ -303,6 +303,56 @@ export function RobotSvg({ skin: forced }: { skin?: RoboSkin } = {}) {
   )
 }
 
+// Уход со страницы: копия робота (обычный DOM в body, не React) прыгает по дуге в нажатую вкладку/ссылку,
+// уменьшается и исчезает с «пуф». Переход не задерживаем — копия доигрывает поверх новой страницы и удаляется.
+// target = null — робот просто подпрыгивает и улетает вверх (переход из его же меню/реплики).
+function jumpInto(el: HTMLElement, target: DOMRect | null) {
+  const r = el.getBoundingClientRect()
+  if (r.width === 0 || r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) return
+  const ghost = el.cloneNode(true) as HTMLElement
+  ghost.classList.add('robo-ghost')
+  ghost.removeAttribute('data-front')
+  ghost.dataset.state = 'cheer'
+  Object.assign(ghost.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, transform: 'none', visibility: '' })
+  document.body.appendChild(ghost)
+  el.style.visibility = 'hidden' // чтобы не было двух роботов, пока страница меняется
+  setTimeout(() => (el.style.visibility = ''), 1200) // если перехода не случилось (та же страница)
+  const cx = r.left + r.width / 2
+  const cy = r.top + r.height / 2
+  const tx = target ? target.left + target.width / 2 : cx
+  const ty = target ? target.top + target.height / 2 : -r.height
+  const dx = tx - cx
+  const dy = ty - cy
+  const lift = Math.min(140, 60 + Math.abs(dx) * 0.15) // выше дуга — если прыгать далеко
+  const turn = dx < 0 ? -1 : 1
+  const anim = ghost.animate(
+    [
+      { transform: 'translate(0, 0) scale(1, 1)', offset: 0 },
+      { transform: 'translate(0, 6px) scale(1.18, .8)', offset: 0.14 }, // присел перед прыжком
+      { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - lift}px) scale(.92, 1.1) rotate(${turn * 12}deg)`, offset: 0.55 },
+      { transform: `translate(${dx}px, ${dy}px) scale(.12) rotate(${turn * 40}deg)`, opacity: 0.2, offset: 1 },
+    ],
+    { duration: target ? 620 : 520, easing: 'cubic-bezier(.45,.05,.55,.95)', fill: 'forwards' },
+  )
+  anim.onfinish = () => {
+    ghost.remove()
+    if (!target) return
+    // «пуф» в том месте, куда запрыгнул
+    const poof = document.createElement('span')
+    poof.className = 'robo-poof'
+    poof.setAttribute('aria-hidden', 'true')
+    Object.assign(poof.style, { left: `${tx}px`, top: `${ty}px` })
+    for (let i = 0; i < 8; i++) {
+      const dot = document.createElement('i')
+      dot.style.setProperty('--a', `${i * 45}deg`)
+      poof.appendChild(dot)
+    }
+    document.body.appendChild(poof)
+    setTimeout(() => poof.remove(), 600)
+  }
+  anim.oncancel = () => ghost.remove()
+}
+
 const FOUND_BADGES = [3, 5, 10, 25, 50, 100]
 const SEEN_KEY = 'robo-seen'
 
@@ -943,6 +993,33 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
     }
   }, [on, mode, findSpots])
 
+  // нажали на вкладку/ссылку портала — робот запрыгивает в неё (переход идёт как обычно, без задержки)
+  useEffect(() => {
+    if (!on) return
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      const a = (e.target as HTMLElement | null)?.closest?.('a[href]') as HTMLAnchorElement | null
+      if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return
+      const href = a.getAttribute('href') || ''
+      if (!href.startsWith('/') || href.startsWith('//')) return // только страницы портала
+      const path = href.split(/[?#]/)[0]
+      if (path === window.location.pathname) return // та же страница (якорь, фильтр) — робот остаётся
+      const el = root.current
+      if (!el || away || st.current.state === 'wait' || st.current.state === 'carry') return
+      closeMenu()
+      setBubble(null)
+      jumpInto(el, a.getBoundingClientRect())
+    }
+    document.addEventListener('click', onClick, true)
+    return () => document.removeEventListener('click', onClick, true)
+  }, [on, away, closeMenu])
+
+  // переход из меню робота или из его реплики: он подпрыгивает и улетает вверх
+  const leaveTo = (href: string) => {
+    if (root.current && href.split(/[?#]/)[0] !== window.location.pathname) jumpInto(root.current, null)
+    router.push(href)
+  }
+
   // таймеры нажатий не должны пережить робота
   useEffect(() => () => {
     clearTimeout(tapTimer.current)
@@ -1178,7 +1255,7 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
               style={{ left: bubble.x, top: bubble.y, animationDuration: `${bubble.ms}ms` }}
               onClick={() => {
                 setBubble(null)
-                router.push(bubble.href!)
+                leaveTo(bubble.href!)
               }}
             >
               {bubble.text} <span aria-hidden>→</span>
@@ -1211,7 +1288,7 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
                     // тогда раздел профиля сам раскроется; иначе обычный переход
                     const [path, hash] = hrefOf.split('#')
                     if (hash && path === window.location.pathname) window.location.hash = hash
-                    else router.push(hrefOf)
+                    else leaveTo(hrefOf)
                   }}
                 >
                   {t('robo.menu_open')} →
@@ -1230,7 +1307,7 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
                   className="robo-help-yes"
                   onClick={() => {
                     closeMenu()
-                    router.push('/ai')
+                    leaveTo('/ai')
                   }}
                 >
                   <Sparkles size={15} /> {t('robo.menu_ai')}

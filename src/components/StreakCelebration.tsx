@@ -78,12 +78,14 @@ export default function StreakCelebration() {
         </div>
         <p className="stc-label">{t('stc.label', { u: tp('unit.day', n) })}</p>
 
+        {/* последние 7 дней, сегодня — справа: серия видна целиком, даже если началась на прошлой неделе */}
         <div className="stc-week">
-          {days.map((d, i) => {
-            const done = i < today && i > today - n
-            const isToday = i === today
+          {Array.from({ length: 7 }, (_, k) => {
+            const d = days[(today - 6 + k + 7) % 7]
+            const isToday = k === 6
+            const done = !isToday && k >= 7 - n
             return (
-              <div key={d} className="stc-day" data-today={isToday || undefined}>
+              <div key={k} className="stc-day" data-today={isToday || undefined}>
                 <span className="stc-dot" data-on={done || undefined}>
                   {isToday && <span className="stc-fill" />}
                   {(done || isToday) && <Check size={15} strokeWidth={3.2} className={isToday ? 'stc-check' : undefined} />}
@@ -97,7 +99,8 @@ export default function StreakCelebration() {
         <p className="stc-msg">{msg}</p>
         {next && <p className="stc-next">{t('stc.next', { left: next - n, lu: tp('unit.day', next - n), goal: next })}</p>}
 
-        <button type="button" className="stc-btn" onClick={close} autoFocus>
+        {/* без autoFocus: иначе на телефоне вокруг кнопки рисуется рамка фокуса; Enter/Esc и так закрывают */}
+        <button type="button" className="stc-btn" onClick={close}>
           {t('stc.continue')}
         </button>
       </div>
