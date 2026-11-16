@@ -2017,3 +2017,45 @@ html[data-anim='calm'] .robo.robo[data-disco] .robo-svg { animation: none; }
 .robo-poof i { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: #F5C542;
   transform: rotate(var(--a)) translateY(0); animation: robo-burst .5s ease-out both; }
 .robo-poof i:nth-child(2n) { background: var(--color-primary); width: 4px; height: 4px; }
+
+/* ===== Робот: стихи и раздумья (lib/robotPoems) ===== */
+.robo-book, .robo-think-dots { opacity: 0; transition: opacity .25s ease; }
+/* читает: книжка в руках, голова чуть наклонена, глаза смотрят в книгу */
+.robo[data-state='read'] .robo-book { opacity: 1; }
+.robo[data-state='read'] .robo-arm-l { transform: rotate(-42deg); transition: transform .35s cubic-bezier(.3,1.4,.5,1); }
+.robo[data-state='read'] .robo-arm-r { transform: rotate(42deg); transition: transform .35s cubic-bezier(.3,1.4,.5,1); }
+.robo[data-state='read'] .robo-head { transform: rotate(4deg) translateY(2px); transition: transform .4s ease; animation: robo-read-nod 2.4s ease-in-out .4s infinite; }
+.robo[data-state='read'] .robo-eyes-open { animation: none; transform: translateY(3px) scaleY(.7); }
+.robo[data-state='read'] .robo-hat, .robo[data-state='read'] .robo-acc { transition: none; }
+@keyframes robo-read-nod { 0%, 100% { transform: rotate(4deg) translateY(2px); } 50% { transform: rotate(-2deg) translateY(2px); } }
+/* задумался: рука у подбородка, взгляд вверх, «…» над головой */
+.robo[data-state='think'] .robo-arm-r { transform: rotate(-138deg); transition: transform .4s ease; }
+.robo[data-state='think'] .robo-head { transform: rotate(-7deg); transition: transform .5s ease; }
+.robo[data-state='think'] .robo-eyes-open { animation: none; transform: translate(3px, -3px); transition: transform .4s ease; }
+.robo[data-state='think'] .robo-think-dots { opacity: 1; }
+.robo[data-state='think'] .robo-think-dots circle { animation: robo-dot 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.robo[data-state='think'] .robo-think-dots circle:nth-child(2) { animation-delay: .2s; }
+.robo[data-state='think'] .robo-think-dots circle:nth-child(3) { animation-delay: .4s; }
+@keyframes robo-dot { 0%, 100% { opacity: .35; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.1); } }
+
+/* карточка стиха: строки проявляются по одной */
+.robo-poem { width: min(320px, calc(100vw - 24px)); }
+.robo-poem-title { margin-top: 2px; font-weight: 800; font-size: 16px; }
+.robo-poem-lines { margin-top: 8px; display: grid; gap: 3px; font-size: 14px; line-height: 1.45; font-style: italic;
+  color: color-mix(in srgb, var(--color-ink) 85%, transparent); }
+.robo-poem-line { animation: robo-line .6s ease both; }
+@keyframes robo-line { from { opacity: 0; transform: translateY(6px); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
+@media (prefers-reduced-motion: reduce) { .robo-poem-line { animation: none; } }
+
+/* пасхалка OK Computer: короткий «сбой» робота — рывки, сдвиг цветов, полосы развёртки */
+.robo.robo[data-glitch] .robo-svg { animation: robo-glitch .14s steps(2, end) infinite; }
+.robo[data-glitch] .robo-3d { position: relative; }
+.robo[data-glitch] .robo-3d::after { content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; opacity: .35;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.35) 0 1px, transparent 1px 3px); }
+@keyframes robo-glitch {
+  0% { transform: translate(0, 0); filter: drop-shadow(-2px 0 0 rgba(0, 200, 255, .8)) drop-shadow(2px 0 0 rgba(255, 0, 80, .8)); clip-path: inset(0 0 0 0); }
+  50% { transform: translate(-3px, 1px) skewX(-6deg); filter: drop-shadow(3px 0 0 rgba(0, 200, 255, .8)) drop-shadow(-3px 0 0 rgba(255, 0, 80, .8)); clip-path: inset(18% 0 30% 0); }
+  100% { transform: translate(2px, -1px); filter: none; clip-path: inset(0 0 0 0); }
+}
+html[data-anim='calm'] .robo.robo[data-glitch] .robo-svg { animation: none; }
+html[data-anim='calm'] .robo[data-glitch] .robo-3d::after { display: none; }

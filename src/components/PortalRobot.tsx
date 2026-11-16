@@ -9,6 +9,7 @@ import { greetNow } from '@/components/SplashIntro'
 import { PALETTE, useRoboSkin, type RoboSkin } from '@/lib/robotSkin'
 import type { RoboFeed, RoboEventKind } from '@/lib/robotFeed'
 import Confetti from '@/app/ai/Confetti'
+import { POEMS, LINE_MS, canSpeak, speakPoem, stopSpeaking } from '@/lib/robotPoems'
 import { foundSecrets, goldenVisit, holidayOnce, holidayToday, isWinter, markSecret, owlHour, secretKeyTracker, SECRETS, type SecretId } from '@/lib/robotSecrets'
 
 // Робот-талисман портала (тот же, что на экране «Нет связи», только объёмный).
@@ -29,10 +30,12 @@ import { foundSecrets, goldenVisit, holidayOnce, holidayToday, isWinter, markSec
 // Пасхалки (lib/robotSecrets): 6 секретов со счётчиком «найдено N из 6» — код ↑↑↓↓←→←→BA (дискотека),
 //   слово «narxoz» на клавиатуре, 7 быстрых нажатий (кружится голова), бросок в профиле, редкий золотой
 //   робот, ночной визит. Плюс поздравления с праздниками и снег зимой. Конфетти — только в режиме «Все».
+// Стихи и мысли (lib/robotPoems): кнопка «📖 Стих» в меню — робот достаёт книжку, строки проявляются по одной,
+//   «🔊 Послушать» читает вслух голосом браузера (только по кнопке). Без дела робот иногда задумывается и философствует.
 // Не показывается, если анимации выключены кнопкой или в настройках системы.
 
 type Mode = 'hide' | 'stroll'
-type RState = 'wait' | 'enter' | 'walk' | 'peek' | 'shy' | 'wave' | 'pause' | 'cheer' | 'carry' | 'fall' | 'sleep' | 'dance' | 'five' | 'sad' | 'dizzy'
+type RState = 'wait' | 'enter' | 'walk' | 'peek' | 'shy' | 'wave' | 'pause' | 'cheer' | 'carry' | 'fall' | 'sleep' | 'dance' | 'five' | 'sad' | 'dizzy' | 'think' | 'read'
 type Brain = { x: number; y: number; tx: number; ty: number; dir: 1 | -1; look: number; state: RState; after: RState; until: number; spot: Spot | null; spots: Spot[]; last: number; nextMove: number; vy: number; act: number; hopAt: number; wokeAt: number }
 type Spot = { x: number; y: number; hideX: number; dir: 1 | -1 }
 // живые события: приходят из колокольчика уведомлений
@@ -147,6 +150,12 @@ export function RobotSvg({ skin: forced }: { skin?: RoboSkin } = {}) {
           </g>
         )}
 
+        {/* книжка со стихами — в руках, только когда читает */}
+        <g className="robo-book">
+          <path d="M36 100 Q48 96 60 101 L60 124 Q48 119 36 123 Z" fill="#FFF8EC" stroke="#C41230" strokeWidth="2.4" strokeLinejoin="round" />
+          <path d="M84 100 Q72 96 60 101 L60 124 Q72 119 84 123 Z" fill="#FFF8EC" stroke="#C41230" strokeWidth="2.4" strokeLinejoin="round" />
+          <path d="M41 106 h14 M41 111 h12 M65 106 h14 M65 111 h11 M41 116 h13 M65 116 h12" stroke="#C9C2B8" strokeWidth="1.6" strokeLinecap="round" />
+        </g>
         <g className="robo-head">
           {/* пар из ушей — когда злится */}
           <g className="robo-steam" fill="#fff" stroke="#D6D1CA" strokeWidth="1.5">
@@ -286,6 +295,13 @@ export function RobotSvg({ skin: forced }: { skin?: RoboSkin } = {}) {
         </g>
       </g>
 
+      {/* «…» — задумался */}
+      <g className="robo-think-dots" fill="var(--color-ink, #1C1B1A)">
+        <circle cx="94" cy="14" r="2.6" />
+        <circle cx="102" cy="6" r="3.4" />
+        <circle cx="111" cy="-3" r="4.4" />
+      </g>
+
       {/* звёздочки кружатся над головой */}
       <g className="robo-stars" fill="#F5C542">
         <path d="M30 2 l2 4 4 .6 -3 3 .8 4 -3.8 -2 -3.8 2 .8 -4 -3 -3 4 -.6z" />
@@ -405,6 +421,13 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
   const flung = useRef(false) // в профиле бросили с размаху — приземлится с кружащейся головой
   const fling = useRef<{ x: number; y: number; t: number }[]>([])
   const discoUntil = useRef(0)
+  const glitchUntil = useRef(0) // «сбой» как у старого компьютера (пасхалка OK Computer)
+  // стих на экране: какой, где карточка; озвучка; когда в следующий раз задуматься
+  const [poem, setPoem] = useState<{ idx: number; x: number; y: number; below: boolean; id: number } | null>(null)
+  const [speaking, setSpeaking] = useState(false)
+  const poemOpen = useRef(false)
+  const poemIdx = useRef(-1)
+  const thinkAt = useRef(0)
   // реплика рисуется поверх всего (в body), иначе её закрыли бы карточки, за которыми прячется робот
   const [bubble, setBubble] = useState<Bubble | null>(null)
   const st = useRef<Brain>({
@@ -550,6 +573,14 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
         s.until = now + 6000
         discoUntil.current = now + 6000
         sayRef.current(['robo.disco'], undefined, { ms: 4000 })
+      } else if (hit === 'okc') {
+        // OK Computer: робот «сбоит», потом отвечает фразой с названием песни; без конфетти — настроение другое
+        s.state = 'think'
+        s.until = now + 3800
+        glitchUntil.current = now + 1400
+        sayRef.current(['robo.okc1', 'robo.okc2', 'robo.okc3', 'robo.okc4'], undefined, { ms: 4200 })
+        secretRef.current(hit)
+        return
       } else {
         s.state = 'cheer'
         s.until = now + 2200
@@ -763,6 +794,7 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
     }
     window.addEventListener('scroll', onScrollHop, { passive: true })
     s.act = performance.now()
+    thinkAt.current = performance.now() + 15000 + Math.random() * 10000
 
     // засчитать «нашёл» в прятках (счётчик на этом устройстве)
     const found = () => {
@@ -862,7 +894,7 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
       }
 
       // короткие эмоции закончились — возвращаемся к своим делам
-      if ((s.state === 'cheer' || s.state === 'wave' || s.state === 'sad' || s.state === 'dance' || s.state === 'dizzy') && now > s.until && !menuOpen.current) {
+      if ((s.state === 'cheer' || s.state === 'wave' || s.state === 'sad' || s.state === 'dance' || s.state === 'dizzy' || s.state === 'think' || (s.state === 'read' && !poemOpen.current)) && now > s.until && !menuOpen.current) {
         if (mode === 'hide') {
           // выходил из-за карточки целиком — возвращается в укрытие шагом
           if (s.spot && Math.abs(s.x - s.spot.x) > 2) goto(s.spot.x, s.spot.y, 'peek')
@@ -945,9 +977,17 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
         } catch {}
       }
 
+      // без дела — иногда задумывается и философствует (не во сне, не при меню и не во время стиха)
+      if (arrived.current && !menuOpen.current && !poemOpen.current && !queue.current.length && (s.state === 'peek' || s.state === 'pause') && now > thinkAt.current) {
+        thinkAt.current = now + 45000 + Math.random() * 45000
+        s.state = 'think'
+        s.until = now + 4600
+        sayRef.current(['robo.think1', 'robo.think2', 'robo.think3', 'robo.think4', 'robo.think5', 'robo.think6', 'robo.think7', 'robo.think8'], undefined, { ms: 4400 })
+      }
+
       // на главной: при меню и эмоциях робот целиком выходит из-за карточки (а не стоит обрезанный на её краю);
       // куда — в сторону, где выглядывал; не дальше краёв видимой области
-      if (mode === 'hide' && s.spot && (menuOpen.current || ['dance', 'five', 'cheer', 'sad', 'wave', 'dizzy'].includes(s.state))) {
+      if (mode === 'hide' && s.spot && (menuOpen.current || ['dance', 'five', 'cheer', 'sad', 'wave', 'dizzy', 'read'].includes(s.state))) {
         const out = s.spot.dir === 1 ? s.spot.x + W * 0.5 : s.spot.x - W * 0.5
         const minX = 0
         const maxX = Math.max(minX, window.innerWidth - sr.left - W - 8)
@@ -963,8 +1003,9 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
       el.dataset.dir = s.dir === -1 ? 'l' : 'r'
       el.dataset.state = s.state === 'enter' ? 'walk' : walking ? 'walk' : s.state
       el.toggleAttribute('data-disco', now < discoUntil.current)
+      el.toggleAttribute('data-glitch', now < glitchUntil.current)
       // на главной во время эмоций и меню робот выходит перед карточкой, иначе танца не видно
-      el.toggleAttribute('data-front', mode === 'hide' && (menuOpen.current || ['dance', 'five', 'cheer', 'sad', 'wave', 'dizzy'].includes(s.state)))
+      el.toggleAttribute('data-front', mode === 'hide' && (menuOpen.current || ['dance', 'five', 'cheer', 'sad', 'wave', 'dizzy', 'think', 'read'].includes(s.state)))
     }
     raf = requestAnimationFrame(frame)
 
@@ -1009,6 +1050,28 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
     }
   }, [on, mode, findSpots])
 
+  // стих: робот достаёт книжку, карточка со строками — над ним (или под ним, если сверху мало места)
+  const poemTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const closePoem = useCallback((thanks = false) => {
+    clearTimeout(poemTimer.current)
+    stopSpeaking()
+    setSpeaking(false)
+    poemOpen.current = false
+    setPoem(null)
+    const s = st.current
+    if (s.state === 'read') {
+      s.state = thanks ? 'cheer' : 'wave'
+      s.until = performance.now() + 1400
+    }
+    if (thanks) sayRef.current(['robo.poem_done'])
+  }, [])
+  useEffect(() => {
+    if (!poem) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closePoem()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [poem, closePoem])
+
   // нажали на вкладку/ссылку портала — робот запрыгивает в неё (переход идёт как обычно, без задержки)
   useEffect(() => {
     if (!on) return
@@ -1024,11 +1087,12 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
       if (!el || away || st.current.state === 'wait' || st.current.state === 'carry') return
       closeMenu()
       setBubble(null)
+      if (poemOpen.current) closePoem()
       jumpInto(el, a.getBoundingClientRect())
     }
     document.addEventListener('click', onClick, true)
     return () => document.removeEventListener('click', onClick, true)
-  }, [on, away, closeMenu])
+  }, [on, away, closeMenu, closePoem])
 
   // переход из меню робота или из его реплики: он подпрыгивает и улетает вверх
   const leaveTo = (href: string) => {
@@ -1036,13 +1100,39 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
     router.push(href)
   }
 
-  // таймеры нажатий не должны пережить робота
+  // таймеры нажатий не должны пережить робота; голос — тоже
   useEffect(() => () => {
     clearTimeout(tapTimer.current)
     clearTimeout(press.current.timer)
+    stopSpeaking()
   }, [])
 
+
   if (!on) return null
+
+  function readPoem() {
+    const s = st.current
+    closeMenu()
+    setBubble(null)
+    stopSpeaking()
+    setSpeaking(false)
+    const r = root.current?.getBoundingClientRect()
+    if (!r) return
+    // по очереди: каждый раз следующий стих (первый — случайный)
+    poemIdx.current = poemIdx.current < 0 ? Math.floor(Math.random() * POEMS.length) : (poemIdx.current + 1) % POEMS.length
+    const p = POEMS[poemIdx.current]
+    poemOpen.current = true
+    s.state = 'read'
+    s.act = performance.now()
+    s.until = performance.now() + 60000
+    thinkAt.current = performance.now() + 60000 // после стиха не философствует сразу
+    const below = r.top < 260
+    const id = Date.now()
+    setPoem({ idx: poemIdx.current, id, below, x: Math.min(Math.max(r.left + r.width / 2, 170), window.innerWidth - 170), y: below ? r.bottom + 10 : r.top + 4 })
+    // сам закрывается через ~8 с после последней строки (если не включили голос)
+    clearTimeout(poemTimer.current)
+    poemTimer.current = setTimeout(() => closePoem(true), 900 + p.lines.length * LINE_MS + 8000)
+  }
 
   // одно нажатие: меню с подсказками (или просто «привет», если недавно сказали «Пока»)
   function poke() {
@@ -1106,6 +1196,8 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
     const now = performance.now()
     // только что разбудили этим же касанием (pointerdown) — само нажатие уже «потрачено» на пробуждение
     if (s.state === 'sleep' || now - s.wokeAt < 400) return
+    // открыт стих — нажатие на робота просто закрывает его
+    if (poemOpen.current) return closePoem()
     // 7 нажатий за 2,5 с — голова кружится (поверх танца и щекотки)
     rapid.current = [...rapid.current.filter((x) => now - x < 2500), now]
     if (rapid.current.length >= 7) {
@@ -1260,6 +1352,45 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
         )}
       </button>
       {confetti > 0 && createPortal(<Confetti burst={confetti} count={34} />, document.body)}
+      {poem &&
+        createPortal(
+          <div key={poem.id} className="robo-help robo-poem" data-below={poem.below || undefined} style={{ left: poem.x, top: poem.y }} role="dialog" aria-label={POEMS[poem.idx].title}>
+            <p className="robo-help-k">{t('robo.poem_k')}</p>
+            <p className="robo-poem-title">«{POEMS[poem.idx].title}»</p>
+            <div className="robo-poem-lines">
+              {POEMS[poem.idx].lines.map((line, i) => (
+                <p key={i} className="robo-poem-line" style={{ animationDelay: `${0.5 + (i * LINE_MS) / 1000}s` }}>{line}</p>
+              ))}
+            </div>
+            <div className="robo-help-row">
+              {canSpeak() && (
+                <button
+                  type="button"
+                  className="robo-help-yes"
+                  onClick={() => {
+                    if (speaking) {
+                      stopSpeaking()
+                      setSpeaking(false)
+                      return
+                    }
+                    clearTimeout(poemTimer.current) // пока читает вслух — карточку не закрываем
+                    setSpeaking(true)
+                    speakPoem(POEMS[poem.idx], () => {
+                      setSpeaking(false)
+                      clearTimeout(poemTimer.current)
+                      poemTimer.current = setTimeout(() => closePoem(true), 4000)
+                    })
+                  }}
+                >
+                  {t(speaking ? 'robo.poem_stop' : 'robo.poem_listen')}
+                </button>
+              )}
+              <button type="button" className="robo-help-no" onClick={readPoem}>{t('robo.poem_next')}</button>
+              <button type="button" className="robo-help-no" onClick={() => closePoem()} aria-label={t('robo.poem_close')}>✕</button>
+            </div>
+          </div>,
+          document.body,
+        )}
       {bubble &&
         createPortal(
           bubble.href ? (
@@ -1315,6 +1446,9 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
                   {t('robo.menu_more')}
                 </button>
               )}
+              <button type="button" className="robo-help-no" onClick={readPoem}>
+                {t('robo.menu_poem')}
+              </button>
             </div>
             <div className="robo-help-row">
               {ai && (
