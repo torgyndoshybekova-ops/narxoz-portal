@@ -864,8 +864,12 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
       // короткие эмоции закончились — возвращаемся к своим делам
       if ((s.state === 'cheer' || s.state === 'wave' || s.state === 'sad' || s.state === 'dance' || s.state === 'dizzy') && now > s.until && !menuOpen.current) {
         if (mode === 'hide') {
-          s.state = s.spot ? 'peek' : 'pause'
-          if (s.spot) s.dir = s.spot.dir
+          // выходил из-за карточки целиком — возвращается в укрытие шагом
+          if (s.spot && Math.abs(s.x - s.spot.x) > 2) goto(s.spot.x, s.spot.y, 'peek')
+          else {
+            s.state = s.spot ? 'peek' : 'pause'
+            if (s.spot) s.dir = s.spot.dir
+          }
         } else if (s.state !== 'wave') {
           s.state = 'pause'
           s.until = now + 1200
@@ -939,6 +943,18 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
             setTimeout(() => sayRef.current([night() ? 'robo.night' : `splash.${greetNow()}`]), 400)
           }
         } catch {}
+      }
+
+      // на главной: при меню и эмоциях робот целиком выходит из-за карточки (а не стоит обрезанный на её краю);
+      // куда — в сторону, где выглядывал; не дальше краёв видимой области
+      if (mode === 'hide' && s.spot && (menuOpen.current || ['dance', 'five', 'cheer', 'sad', 'wave', 'dizzy'].includes(s.state))) {
+        const out = s.spot.dir === 1 ? s.spot.x + W * 0.5 : s.spot.x - W * 0.5
+        const minX = 0
+        const maxX = Math.max(minX, window.innerWidth - sr.left - W - 8)
+        const fx = Math.min(Math.max(out, minX), maxX)
+        s.x += (fx - s.x) * Math.min(1, dt * 9)
+        s.tx = s.x
+        s.dir = s.spot.dir
       }
 
       const walking = s.state === 'walk' || s.state === 'enter' || (s.state === 'shy' && Math.abs(s.tx - s.x) > 1)
