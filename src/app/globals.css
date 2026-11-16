@@ -2059,3 +2059,6 @@ html[data-anim='calm'] .robo.robo[data-disco] .robo-svg { animation: none; }
 }
 html[data-anim='calm'] .robo.robo[data-glitch] .robo-svg { animation: none; }
 html[data-anim='calm'] .robo[data-glitch] .robo-3d::after { display: none; }
+.robo-poem-author { margin-top: 1px; font-size: 12px; color: color-mix(in srgb, var(--color-ink) 55%, transparent); }
+/* длинный стих (8 строк) — строки плотнее */
+.robo-poem-lines:has(> :nth-child(6)) { gap: 1px; font-size: 13.5px; }

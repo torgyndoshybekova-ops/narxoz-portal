@@ -1357,6 +1357,7 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
           <div key={poem.id} className="robo-help robo-poem" data-below={poem.below || undefined} style={{ left: poem.x, top: poem.y }} role="dialog" aria-label={POEMS[poem.idx].title}>
             <p className="robo-help-k">{t('robo.poem_k')}</p>
             <p className="robo-poem-title">«{POEMS[poem.idx].title}»</p>
+            {POEMS[poem.idx].author && <p className="robo-poem-author">{POEMS[poem.idx].author}</p>}
             <div className="robo-poem-lines">
               {POEMS[poem.idx].lines.map((line, i) => (
                 <p key={i} className="robo-poem-line" style={{ animationDelay: `${0.5 + (i * LINE_MS) / 1000}s` }}>{line}</p>
