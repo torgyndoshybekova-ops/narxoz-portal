@@ -2062,3 +2062,39 @@ html[data-anim='calm'] .robo[data-glitch] .robo-3d::after { display: none; }
 .robo-poem-author { margin-top: 1px; font-size: 12px; color: color-mix(in srgb, var(--color-ink) 55%, transparent); }
 /* длинный стих (8 строк) — строки плотнее */
 .robo-poem-lines:has(> :nth-child(6)) { gap: 1px; font-size: 13.5px; }
+
+/* ===== Робот печатает вместе с человеком: капюшон и ноутбук (отсылка к «Мистеру Роботу») ===== */
+.robo-hood, .robo-hoodie, .robo-laptop { opacity: 0; transition: opacity .3s ease; }
+.robo-screen-glow { opacity: 0; }
+.robo[data-state='hack'] .robo-hood, .robo[data-state='hack'] .robo-hoodie, .robo[data-state='hack'] .robo-laptop { opacity: 1; }
+/* капюшон вместо шапки и антенны, аксессуары прячутся */
+.robo[data-state='hack'] .robo-hat, .robo[data-state='hack'] .robo-antenna, .robo[data-state='hack'] .robo-acc { opacity: 0; }
+/* смотрит в экран: голова чуть вниз, глаза прищурены, лицо подсвечено зелёным */
+.robo[data-state='hack'] .robo-head { transform: rotate(3deg) translateY(3px); transition: transform .4s ease; }
+.robo[data-state='hack'] .robo-eyes-open { animation: none; transform: translateY(3px) scaleY(.6); }
+.robo[data-state='hack'] .robo-screen-glow { animation: robo-screen 2.2s steps(6) infinite; }
+@keyframes robo-screen { 0%, 100% { opacity: .1; } 30% { opacity: .2; } 60% { opacity: .07; } }
+/* руки стучат по клавишам по очереди, огонёк мигает */
+.robo-type-l, .robo-type-r { transform-box: fill-box; transform-origin: center; }
+.robo[data-state='hack'] .robo-type-l { animation: robo-type .18s ease-in-out infinite alternate; }
+.robo[data-state='hack'] .robo-type-r { animation: robo-type .18s ease-in-out .09s infinite alternate; }
+@keyframes robo-type { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+.robo[data-state='hack'] .robo-laptop-led { animation: robo-bulb .5s steps(2) infinite; }
+/* настоящие руки на это время прижаты к телу (их место — на клавиатуре) */
+.robo[data-state='hack'] .robo-arm-l { transform: rotate(-28deg); transition: transform .3s ease; }
+.robo[data-state='hack'] .robo-arm-r { transform: rotate(28deg); transition: transform .3s ease; }
+.robo[data-state='hack'] .robo-torso { animation: none; }
+html[data-anim='calm'] .robo[data-state='hack'] .robo-screen-glow { animation: none; opacity: .12; }
+/* всплывающие 0 и 1 над ноутбуком — тихо, по очереди */
+.robo-bits text { opacity: 0; }
+.robo[data-state='hack'] .robo-bits text { animation: robo-bit 1.8s ease-out infinite; }
+.robo[data-state='hack'] .robo-bits text:nth-child(2) { animation-delay: .6s; }
+.robo[data-state='hack'] .robo-bits text:nth-child(3) { animation-delay: 1.2s; }
+@keyframes robo-bit { 0% { opacity: 0; transform: translateY(4px); } 25% { opacity: .75; } 100% { opacity: 0; transform: translateY(-12px); } }
+html[data-anim='calm'] .robo[data-state='hack'] .robo-bits text { animation: none; }
+/* в капюшоне руки не торчат по бокам — прижаты к телу под худи */
+.robo[data-state='hack'] .robo-arm-l { transform: rotate(-18deg); }
+.robo[data-state='hack'] .robo-arm-r { transform: rotate(18deg); }
+/* в капюшоне: уши спрятаны, настоящие руки убраны — по клавишам стучат руки у ноутбука */
+.robo-ear { transition: opacity .3s ease; }
+.robo[data-state='hack'] .robo-ear, .robo[data-state='hack'] .robo-arm { opacity: 0; transition: opacity .2s ease; }

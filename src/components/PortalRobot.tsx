@@ -32,10 +32,13 @@ import { foundSecrets, goldenVisit, holidayOnce, holidayToday, isWinter, markSec
 //   робот, ночной визит. Плюс поздравления с праздниками и снег зимой. Конфетти — только в режиме «Все».
 // Стихи и мысли (lib/robotPoems): кнопка «📖 Стих» в меню — робот достаёт книжку, строки проявляются по одной,
 //   «🔊 Послушать» читает вслух голосом браузера (только по кнопке). Без дела робот иногда задумывается и философствует.
+// Печатают в поле ввода — робот тихо надевает капюшон, открывает ноутбук и «печатает» вместе с человеком (отсылка
+//   к сериалу «Мистер Робот»): не говорит, не ходит, только раз за визит «Hello, friend». Текст не читается — только
+//   сам факт нажатия; в поле пароля робот не печатает, а отворачивается.
 // Не показывается, если анимации выключены кнопкой или в настройках системы.
 
 type Mode = 'hide' | 'stroll'
-type RState = 'wait' | 'enter' | 'walk' | 'peek' | 'shy' | 'wave' | 'pause' | 'cheer' | 'carry' | 'fall' | 'sleep' | 'dance' | 'five' | 'sad' | 'dizzy' | 'think' | 'read'
+type RState = 'wait' | 'enter' | 'walk' | 'peek' | 'shy' | 'wave' | 'pause' | 'cheer' | 'carry' | 'fall' | 'sleep' | 'dance' | 'five' | 'sad' | 'dizzy' | 'think' | 'read' | 'hack'
 type Brain = { x: number; y: number; tx: number; ty: number; dir: 1 | -1; look: number; state: RState; after: RState; until: number; spot: Spot | null; spots: Spot[]; last: number; nextMove: number; vy: number; act: number; hopAt: number; wokeAt: number }
 type Spot = { x: number; y: number; hideX: number; dir: 1 | -1 }
 // живые события: приходят из колокольчика уведомлений
@@ -150,6 +153,26 @@ export function RobotSvg({ skin: forced }: { skin?: RoboSkin } = {}) {
           </g>
         )}
 
+        {/* худи — только когда «хакерствует»: мягкая толстовка с карманом-«кенгуру» */}
+        <g className="robo-hoodie">
+          <path d="M30 96 Q30 82 44 80 L76 80 Q90 82 90 96 L90 120 Q90 128 82 128 L38 128 Q30 128 30 120 Z" fill="#34343F" />
+          <path d="M42 108 Q42 104 46 104 L74 104 Q78 104 78 108 L80 122 L40 122 Z" fill="#2B2B34" stroke="#3E3E4A" strokeWidth="1.2" />
+          <path d="M30 100 Q34 90 44 86 M90 100 Q86 90 76 86" fill="none" stroke="#2A2A33" strokeWidth="2" strokeLinecap="round" />
+        </g>
+        {/* ноутбук на коленях: крышка сзади, зелёный огонёк, руки стучат; над ним всплывают 0 и 1 */}
+        <g className="robo-laptop">
+          <rect x="40" y="105" width="40" height="21" rx="3" fill="#4B5260" />
+          <path d="M43 108 h34" stroke="#fff" strokeOpacity=".12" strokeWidth="1.4" strokeLinecap="round" />
+          <circle className="robo-laptop-led" cx="60" cy="115.5" r="2.2" fill="#22C55E" />
+          <rect x="35" y="125.5" width="50" height="4" rx="2" fill="#A3AAB5" />
+          <circle className="robo-type-l" cx="47" cy="126" r="4.6" style={hand} />
+          <circle className="robo-type-r" cx="73" cy="126" r="4.6" style={hand} />
+          <g className="robo-bits" fill="#22C55E" fontFamily="ui-monospace, monospace" fontSize="7" fontWeight="700">
+            <text x="52" y="103">1</text>
+            <text x="58" y="101">0</text>
+            <text x="64" y="103">1</text>
+          </g>
+        </g>
         {/* книжка со стихами — в руках, только когда читает */}
         <g className="robo-book">
           <path d="M36 100 Q48 96 60 101 L60 124 Q48 119 36 123 Z" fill="#FFF8EC" stroke="#C41230" strokeWidth="2.4" strokeLinejoin="round" />
@@ -170,8 +193,8 @@ export function RobotSvg({ skin: forced }: { skin?: RoboSkin } = {}) {
             <circle className="robo-bulb" cx="60" cy="8" r="6" fill="url(#roboGlow)" />
           </g>
           {/* уши */}
-          <rect x="11" y="40" width="10" height="22" rx="5" style={{ fill: 'var(--rc2)' }} />
-          <rect x="99" y="40" width="10" height="22" rx="5" style={{ fill: 'var(--rc3)' }} />
+          <rect className="robo-ear" x="11" y="40" width="10" height="22" rx="5" style={{ fill: 'var(--rc2)' }} />
+          <rect className="robo-ear" x="99" y="40" width="10" height="22" rx="5" style={{ fill: 'var(--rc3)' }} />
           {/* голова: тёмная «толщина» позади и светлая передняя грань */}
           <rect className="robo-depth robo-head-depth" x="22" y="24" width="80" height="54" rx="22" fill="url(#roboDepth)" />
           <rect x="17" y="20" width="80" height="54" rx="22" fill="url(#roboShell)" />
@@ -233,6 +256,34 @@ export function RobotSvg({ skin: forced }: { skin?: RoboSkin } = {}) {
               <path d="M37 37 l14 5" />
               <path d="M77 37 l-14 5" />
             </g>
+          </g>
+
+          {/* капюшон — поверх головы: мягкий, с пиком сверху, лицо в глубине и в тени; шнурки снизу */}
+          <g className="robo-hood">
+            <defs>
+              <linearGradient id="roboHood" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#3A3A46" />
+                <stop offset="1" stopColor="#24242C" />
+              </linearGradient>
+            </defs>
+            {/* ткань капюшона с вырезом для лица (evenodd) */}
+            <path
+              fillRule="evenodd"
+              fill="url(#roboHood)"
+              d="M8 88 C6 56 14 26 34 14 C44 8 52 5 58 4 C64 5 72 8 82 14 C102 26 110 56 108 88 C100 92 88 92 80 88 L36 88 C28 92 16 92 8 88 Z
+                 M23 46 C23 32 36 26 58 26 C80 26 93 32 93 46 L93 62 C93 74 80 79 58 79 C36 79 23 74 23 62 Z"
+            />
+            {/* тень внутри капюшона по краю лица — глубина */}
+            <path d="M23 46 C23 32 36 26 58 26 C80 26 93 32 93 46 L93 62 C93 74 80 79 58 79 C36 79 23 74 23 62 Z" fill="none" stroke="#0E0E13" strokeOpacity=".55" strokeWidth="4" />
+            {/* складки ткани */}
+            <path d="M58 6 Q57 16 58 25 M16 70 Q20 80 30 86 M100 70 Q96 80 86 86" fill="none" stroke="#000" strokeOpacity=".22" strokeWidth="1.8" strokeLinecap="round" />
+            {/* шнурки */}
+            <path d="M47 78 Q46 85 47 91 M69 78 Q70 85 69 91" fill="none" stroke="#E5E7EB" strokeWidth="1.8" strokeLinecap="round" />
+            <rect x="45.6" y="90" width="2.8" height="4.5" rx="1.2" fill="#9CA3AF" />
+            <rect x="67.6" y="90" width="2.8" height="4.5" rx="1.2" fill="#9CA3AF" />
+            {/* лицо в тени и зелёный отсвет экрана */}
+            <path d="M23 46 C23 32 36 26 58 26 C80 26 93 32 93 46 L93 62 C93 74 80 79 58 79 C36 79 23 74 23 62 Z" fill="#000" opacity=".18" />
+            <rect className="robo-screen-glow" x="26" y="32" width="62" height="32" rx="12" fill="#22C55E" />
           </g>
 
           {/* шапки */}
@@ -422,6 +473,7 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
   const fling = useRef<{ x: number; y: number; t: number }[]>([])
   const discoUntil = useRef(0)
   const glitchUntil = useRef(0) // «сбой» как у старого компьютера (пасхалка OK Computer)
+  const hackGreeted = useRef(false) // «Hello, friend» — один раз за визит
   // стих на экране: какой, где карточка; озвучка; когда в следующий раз задуматься
   const [poem, setPoem] = useState<{ idx: number; x: number; y: number; below: boolean; id: number } | null>(null)
   const [speaking, setSpeaking] = useState(false)
@@ -552,6 +604,53 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
     partyRef.current = party
     tRef.current = t
   }, [secret, party, t])
+
+  // печатают в поле ввода — робот в капюшоне печатает на ноутбуке; пароль — отворачивается (shy).
+  // Содержимое не читаем: только то, что нажата клавиша. Робот не говорит и не ходит — чтобы не отвлекать.
+  useEffect(() => {
+    if (!on) return
+    const onType = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null
+      if (!el) return
+      // печать в текстовом поле или просто на странице (курсор не в поле); не считаем кнопки, ссылки,
+      // списки и галочки — там пробел/Enter нажимают кнопку, а не «печатают»
+      const isField = el.isContentEditable || el.tagName === 'TEXTAREA' ||
+        (el.tagName === 'INPUT' && /^(text|search|email|url|tel|number|password|)$/.test((el as HTMLInputElement).type))
+      const isPage = el === document.body || el === document.documentElement || !el.closest('button, a, select, input, [role="button"], [role="menuitem"], [role="dialog"]')
+      if (!(isField || isPage) || e.metaKey || e.ctrlKey || e.altKey || (e.key.length !== 1 && e.key !== 'Backspace')) return
+      const s = st.current
+      const now = performance.now()
+      if (!arrived.current || menuOpen.current || poemOpen.current) return
+      // гуляет, спит, задумался — всё бросает и садится за ноутбук; не трогаем только, пока его несут,
+      // он падает, ещё не пришёл, даёт пять или читает стих
+      if (['wait', 'enter', 'carry', 'fall', 'five', 'read'].includes(s.state)) return
+      if (s.state === 'walk') {
+        s.tx = s.x
+        s.ty = s.y
+      }
+      thinkAt.current = Math.max(thinkAt.current, now + 30000) // пока печатают — не философствует
+      s.act = now
+      if ((el as HTMLInputElement).type === 'password') {
+        // пароль: на главной закрывает глаза руками (с места не убегает); в профиле просто не подглядывает
+        if (mode === 'hide' && s.spot && s.state !== 'shy') {
+          s.state = 'shy'
+          s.until = now + 1800
+          s.tx = s.x
+        }
+        return
+      }
+      if (s.state !== 'hack') {
+        s.state = 'hack'
+        if (!hackGreeted.current) {
+          hackGreeted.current = true
+          sayRef.current(['robo.hack_hi'], undefined, { ms: 2200 })
+        }
+      }
+      s.until = now + 2600 // перестали печатать ~2,6 с — снимает капюшон
+    }
+    window.addEventListener('keydown', onType, true)
+    return () => window.removeEventListener('keydown', onType, true)
+  }, [on, mode])
 
   // клавиатура: ↑↑↓↓←→←→BA — дискотека, «narxoz» — радость (не считаем набор в полях ввода)
   useEffect(() => {
@@ -894,7 +993,7 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
       }
 
       // короткие эмоции закончились — возвращаемся к своим делам
-      if ((s.state === 'cheer' || s.state === 'wave' || s.state === 'sad' || s.state === 'dance' || s.state === 'dizzy' || s.state === 'think' || (s.state === 'read' && !poemOpen.current)) && now > s.until && !menuOpen.current) {
+      if ((s.state === 'cheer' || s.state === 'wave' || s.state === 'sad' || s.state === 'dance' || s.state === 'dizzy' || s.state === 'think' || s.state === 'hack' || (s.state === 'read' && !poemOpen.current)) && now > s.until && !menuOpen.current) {
         if (mode === 'hide') {
           // выходил из-за карточки целиком — возвращается в укрытие шагом
           if (s.spot && Math.abs(s.x - s.spot.x) > 2) goto(s.spot.x, s.spot.y, 'peek')

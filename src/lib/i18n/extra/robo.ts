@@ -129,4 +129,6 @@ export const robo = {
   'robo.okc2': ['No Surprises: сегодня только хорошие оценки 📀', 'No Surprises: бүгін тек жақсы бағалар 📀', 'No Surprises: only good grades today 📀'],
   'robo.okc3': ['Karma Police уже проверяет, сдана ли домашка 👮', 'Karma Police үй тапсырмасы тапсырылғанын тексеріп жүр 👮', 'Karma Police is already checking your homework 👮'],
   'robo.okc4': ['Airbag сработал — ты в безопасности. Включаю 1997-й 💿', 'Airbag іске қосылды — сен қауіпсізсің. 1997 жылды қосамын 💿', 'Airbag deployed — you’re safe. Switching to 1997 💿'],
+  // печатают — робот в капюшоне за ноутбуком (отсылка к сериалу «Мистер Робот»); фраза одинакова на всех языках
+  'robo.hack_hi': ['Hello, friend 👋', 'Hello, friend 👋', 'Hello, friend 👋'],
 } as const satisfies Rows
