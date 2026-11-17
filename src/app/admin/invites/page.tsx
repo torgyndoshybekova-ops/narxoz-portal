@@ -69,6 +69,7 @@ const FILTERS = (t: TFn) => [
   { key: 'psychologist', label: t('role.psychologist') },
   { key: 'social_ped', label: t('role.social_ped') },
   { key: 'tech', label: t('role.tech') },
+  { key: 'janitor', label: t('role.janitor') },
   { key: 'admin', label: t('adm.47') },
 ]
 
@@ -143,6 +144,7 @@ export default async function InvitesPage({ searchParams }: { searchParams: Prom
               {!isRegistrar && <option value="psychologist">{t('role.psychologist')}</option>}
               {!isRegistrar && <option value="social_ped">{t('role.social_ped')}</option>}
               {!isRegistrar && <option value="tech">{t('role.tech')}</option>}
+              {!isRegistrar && <option value="janitor">{t('role.janitor')}</option>}
               {!isRegistrar && <option value="admin">{t('adm.1')}</option>}
             </select>
           </div>

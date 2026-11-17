@@ -8,10 +8,10 @@ import LogoButton from './LogoButton'
 import Avatar from './Avatar'
 import NotificationBell from './NotificationBell'
 import SidebarBackground from './SidebarBackground'
-import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School, HeartHandshake, IdCard, Inbox, ShieldCheck, Trophy, LifeBuoy, NotebookPen, UtensilsCrossed, ChefHat, ShoppingBag, ListChecks, BookText, Megaphone, Siren, HeartPulse, FileHeart, Brain, HandHeart, Activity, Wrench, Building2, ShieldAlert, NotebookTabs, Briefcase, BadgeCheck, MessageSquareWarning } from 'lucide-react'
+import { LayoutDashboard, GraduationCap, Users, MessageSquare, Settings, LogOut, CalendarDays, Key, ClipboardList, ClipboardCheck, BookOpenCheck, Award, FileText, History as HistoryIcon, Sparkles, BookMarked, PartyPopper, Bot, BarChart3, School, HeartHandshake, IdCard, Inbox, ShieldCheck, Trophy, LifeBuoy, NotebookPen, UtensilsCrossed, ChefHat, ShoppingBag, ListChecks, BookText, Megaphone, Siren, HeartPulse, FileHeart, Brain, HandHeart, Activity, Wrench, Building2, ShieldAlert, NotebookTabs, Briefcase, BadgeCheck, MessageSquareWarning, BrushCleaning } from 'lucide-react'
 import FeedbackButton from '@/components/FeedbackButton'
 
-type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar' | 'canteen' | 'smm' | 'nurse' | 'psychologist' | 'social_ped' | 'tech'
+type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'guard' | 'library' | 'director' | 'deputy' | 'educator' | 'registrar' | 'canteen' | 'smm' | 'nurse' | 'psychologist' | 'social_ped' | 'tech' | 'janitor'
 
 const baseNavItems = [
   { href: '/dashboard', label: 'nav.dashboard', icon: LayoutDashboard },
@@ -126,6 +126,11 @@ const techNavItems = [
   { href: '/contacts', label: 'nav.contacts', icon: Users },
   { href: '/messages', label: 'nav.messages', icon: MessageSquare },
 ]
+const janitorNavItems = [
+  { href: '/janitor', label: 'nav.janitor', icon: BrushCleaning },
+  { href: '/contacts', label: 'nav.contacts', icon: Users },
+  { href: '/messages', label: 'nav.messages', icon: MessageSquare },
+]
 const socialNavItems = [
   { href: '/social', label: 'nav.social', icon: HandHeart },
   { href: '/contacts', label: 'nav.contacts', icon: Users },
@@ -180,6 +185,7 @@ export default function Sidebar({
     role === 'psychologist' ? [...psychNavItems] :
     role === 'social_ped' ? [...socialNavItems] :
     role === 'tech' ? [...techNavItems] :
+    role === 'janitor' ? [...janitorNavItems] :
     [...baseNavItems]
 
   if (role === 'teacher') {
@@ -194,6 +200,8 @@ export default function Sidebar({
   if (role === 'teacher') navItems.splice(3, 0, { href: '/help', label: 'nav.help', icon: Siren })
   if (role === 'teacher') navItems.splice(4, 0, { href: '/tech/call', label: 'nav.tech_call', icon: Wrench })
   if (role === 'director' || role === 'deputy') navItems.push({ href: '/tech/summary', label: 'nav.tech_summary', icon: Wrench })
+  // уборка: администрация видит заявки и закупки
+  if (role === 'director' || role === 'deputy' || role === 'admin') navItems.push({ href: '/janitor', label: 'nav.janitor', icon: BrushCleaning })
   if (role === 'director' || role === 'deputy' || role === 'educator' || role === 'admin') {
     navItems.push({ href: '/health/summary', label: 'nav.health_summary', icon: Activity })
   }
@@ -300,6 +308,13 @@ export default function Sidebar({
           </div>
         </a>
         <FeedbackButton />
+        {/* «нет бумаги / мыла, мусор» — любой может сообщить уборщику */}
+        {role !== 'janitor' && (
+          <a href="/janitor/report" className="flex items-center gap-2 px-1 text-sm text-gray-500 transition-colors hover:text-[var(--color-primary)]">
+            <BrushCleaning size={16} />
+            {t('nav.janitor_report')}
+          </a>
+        )}
         <form action="/api/auth/signout" method="post" onSubmit={() => { try { sessionStorage.clear() } catch {} }}>
           <button
             type="submit"

@@ -75,6 +75,7 @@ const OTHERS = [
   { email: 'psychologist@demo.kz', name: 'Педагог-психолог', role: 'psychologist' },
   { email: 'social@demo.kz', name: 'Социальный педагог', role: 'social_ped' },
   { email: 'tech@demo.kz', name: 'Нурлан Ахметов (IT)', role: 'tech' },
+  { email: 'janitor@demo.kz', name: 'Гульсара Ибрагимова (уборка)', role: 'janitor' },
 ]
 
 // словари для вымышленных имён
@@ -1128,6 +1129,31 @@ if (techId) {
   }
 }
 
+// 12в. Уборка: заявки от студентов (часть уже выполнена), закупка, отметки «убрано»
+{
+  const { count } = await sb.from('cleaning_reports').select('id', { count: 'exact', head: true })
+  if (!count) {
+    const janitorId = await byEmail('janitor@demo.kz')
+    const H = 3600000
+    const rows = [
+      { type: 'request', item: 'paper', place: 'Туалет 2 этажа', created_by: students[0].id, ago: 0.4 },
+      { type: 'request', item: 'spill', place: 'Коридор у каб. 205', note: 'Разлили чай у окна', created_by: students[5].id, ago: 1.1 },
+      { type: 'request', item: 'soap', place: 'Туалет 3 этажа', created_by: teacherIds[2], ago: 2.5 },
+      { type: 'request', item: 'trash', place: 'Актовый зал', created_by: students[9].id, ago: 26, done: true },
+      { type: 'supply', item: 'paper', note: '20 рулонов, на складе осталось 3', created_by: janitorId, ago: 5 },
+      { type: 'cleaned', item: 'cleaning', place: 'Столовая', created_by: janitorId, ago: 3 },
+      { type: 'cleaned', item: 'cleaning', place: 'Спортзал', created_by: janitorId, ago: 22 },
+    ].filter((r) => r.created_by)
+    for (const { ago, done: isDone, ...r } of rows) {
+      const at = iso(Date.now() - ago * H)
+      const { data, error } = await sb.from('cleaning_reports').insert({ ...r, created_at: at }).select('id').single()
+      if (error) die('cleaning_reports (примените миграцию 20261117000001)', error)
+      if (isDone) await sb.from('cleaning_reports').update({ status: 'done', done_by: janitorId, done_at: iso(Date.now() - (ago - 1) * H) }).eq('id', data.id)
+    }
+    log(`уборка: ${rows.length} записей`)
+  }
+}
+
 // 13. Постоянная 2FA для демо-аккаунтов с обязательным вторым фактором (ТОЛЬКО локальная база).
 //     Один и тот же секрет у всех: добавьте его один раз в Google Authenticator — коды подходят и после supabase db reset.
 //     Секрет пишем прямо в auth.mfa_factors через psql внутри контейнера базы (API так не умеет).
@@ -1174,7 +1200,7 @@ void adminDemoId
 console.log(`Готово. Групп: ${GROUPS.length}, студентов: ${students.length}, преподавателей: ${TEACHERS.length}, родителей: ${parents.length + 1}.`)
 console.log(`Оценок: ${grd.length}, отметок посещаемости: ${att.length} (с 1 сентября по вчера, по расписанию).`)
 console.log(`Пароль у всех: ${PASSWORD}`)
-console.log('Сотрудники: admin, director, deputy, educator, registrar, canteen, smm, nurse, psychologist, social, tech, guard, library @demo.kz')
+console.log('Сотрудники: admin, director, deputy, educator, registrar, canteen, smm, nurse, psychologist, social, tech, janitor, guard, library @demo.kz')
 console.log(`Преподаватели: teacher1…teacher${TEACHERS.length}@demo.kz (teacher1–4 — кураторы ${GROUPS.map((g) => GROUP_NAME[g]).join(', ')})`)
 console.log(`Студенты: student1…student${n}@demo.kz (первый в каждой группе — староста)`)
 console.log(`Родители: parent@demo.kz (ребёнок — student1), parent2…parent${parents.length + 1}@demo.kz`)

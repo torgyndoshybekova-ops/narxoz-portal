@@ -15,7 +15,7 @@ const first = <T,>(v: One<T>): T | null => (Array.isArray(v) ? v[0] ?? null : v)
 
 const ROLE_KEY: Record<string, Key> = {
   admin: 'role.admin', teacher: 'role.teacher', student: 'role.student',
-  parent: 'role.parent', guard: 'role.guard', library: 'role.library', director: 'role.director', deputy: 'role.deputy', educator: 'role.educator', registrar: 'role.registrar', canteen: 'role.canteen', smm: 'role.smm', nurse: 'role.nurse', psychologist: 'role.psychologist', social_ped: 'role.social_ped', tech: 'role.tech',
+  parent: 'role.parent', guard: 'role.guard', library: 'role.library', director: 'role.director', deputy: 'role.deputy', educator: 'role.educator', registrar: 'role.registrar', canteen: 'role.canteen', smm: 'role.smm', nurse: 'role.nurse', psychologist: 'role.psychologist', social_ped: 'role.social_ped', tech: 'role.tech', janitor: 'role.janitor',
 }
 const ROLE_TONE: Record<string, { bg: string; fg: string }> = {
   admin: { bg: '#1C1B1A', fg: '#fff' },
@@ -34,6 +34,7 @@ const ROLE_TONE: Record<string, { bg: string; fg: string }> = {
   psychologist: { bg: 'var(--tint-blue)', fg: '#0E7490' },
   social_ped: { bg: 'var(--tint-green)', fg: '#15803D' },
   tech: { bg: 'var(--tint-blue)', fg: '#2563EB' },
+  janitor: { bg: 'var(--tint-blue)', fg: '#0E7490' },
 }
 
 export default async function UserProfilePage({ params }: { params: Promise<{ id: string }> }) {

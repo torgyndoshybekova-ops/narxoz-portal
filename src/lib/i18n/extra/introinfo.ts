@@ -130,6 +130,12 @@ export const introInfo = {
     '“Call a technician” requests from rooms|Equipment records by room',
   ],
   'ri.tech_no': ['Видеть оценки', 'Бағаларды көру', 'See grades'],
+  'ri.janitor_can': [
+    'Заявки «нет бумаги / мыла, мусор, разлили»|Отметки «убрано» и просьбы о закупке',
+    '«Қағаз / сабын жоқ, қоқыс, төгілді» өтінімдері|«Тазаланды» белгілері және сатып алу өтініштері',
+    '“Out of paper / soap, trash, spill” requests|“Cleaned” marks and supply requests',
+  ],
+  'ri.janitor_no': ['Видеть оценки и личные данные', 'Бағалар мен жеке деректерді көру', 'See grades or personal data'],
 
   'rh.title': ['Застряли? Куда обратиться', 'Қиындық болды ма? Кімге жүгіну керек', 'Stuck? Who to contact'],
   'rh.q1': ['Нет кода приглашения', 'Шақыру коды жоқ', 'No invite code'],

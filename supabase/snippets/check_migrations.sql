@@ -158,7 +158,11 @@ with checks(n, name, ok) as (values
      exists(select 1 from pg_trigger where tgname = 'retakes_scheduled_not_past')
      and exists(select 1 from pg_trigger where tgname = 'practice_sessions_not_past')
      and exists(select 1 from pg_trigger where tgname = 'theses_defense_date_guard')
-     and exists(select 1 from pg_proc where proname = 'guard_not_future'))
+     and exists(select 1 from pg_proc where proname = 'guard_not_future')),
+  (55, 'Роль «уборщик» и заявки по уборке (20261117000001)',
+     to_regclass('public.cleaning_reports') is not null
+     and exists(select 1 from pg_trigger where tgname = 'cleaning_reports_notify')
+     and pg_get_functiondef('public.can_message(uuid, uuid)'::regprocedure) like '%janitor%')
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;

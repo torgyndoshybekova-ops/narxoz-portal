@@ -28,7 +28,7 @@ const ACTION = (t: TFn): Record<string, { label: string; color: string }> => ({
   VIEW: { label: t('log.a_view'), color: '#2563EB' },
 })
 const ROLE = (t: TFn): Record<string, string> => ({
-  admin: t('log.6'), teacher: t('log.7'), student: t('log.8'), parent: t('log.9'), guard: t('log.10'), library: t('log.11'), director: t('role.director'), deputy: t('role.deputy'), educator: t('role.educator'), registrar: t('role.registrar'), canteen: t('role.canteen'), smm: t('role.smm'), nurse: t('role.nurse'), psychologist: t('role.psychologist'), social_ped: t('role.social_ped'), tech: t('role.tech'),
+  admin: t('log.6'), teacher: t('log.7'), student: t('log.8'), parent: t('log.9'), guard: t('log.10'), library: t('log.11'), director: t('role.director'), deputy: t('role.deputy'), educator: t('role.educator'), registrar: t('role.registrar'), canteen: t('role.canteen'), smm: t('role.smm'), nurse: t('role.nurse'), psychologist: t('role.psychologist'), social_ped: t('role.social_ped'), tech: t('role.tech'), janitor: t('role.janitor'),
 })
 
 type Row = {

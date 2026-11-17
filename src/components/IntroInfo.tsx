@@ -13,13 +13,13 @@ const INK = '#1C1B1A'
 const GROUPS: { key: Key; roles: string[] }[] = [
   { key: 'ri.g_study', roles: ['student', 'parent', 'teacher'] },
   { key: 'ri.g_admin', roles: ['deputy', 'director', 'educator', 'registrar', 'admin'] },
-  { key: 'ri.g_service', roles: ['nurse', 'psychologist', 'social_ped', 'library', 'canteen', 'guard', 'smm', 'tech'] },
+  { key: 'ri.g_service', roles: ['nurse', 'psychologist', 'social_ped', 'library', 'canteen', 'guard', 'smm', 'tech', 'janitor'] },
 ]
 // эти роли входят только со вторым фактором (как mfa_required_role в базе)
 const MFA = new Set(['admin', 'director', 'deputy', 'educator', 'registrar', 'nurse', 'psychologist', 'social_ped'])
 const ICON: Record<string, string> = {
   student: '🎓', parent: '👨‍👩‍👧', teacher: '👩‍🏫', deputy: '📋', director: '🏛️', educator: '🎉', registrar: '🗂️', admin: '🛡️',
-  nurse: '🩺', psychologist: '💬', social_ped: '🤝', library: '📚', canteen: '☕', guard: '🔑', smm: '📣', tech: '🛠️',
+  nurse: '🩺', psychologist: '💬', social_ped: '🤝', library: '📚', canteen: '☕', guard: '🔑', smm: '📣', tech: '🛠️', janitor: '🧹',
 }
 
 export function IntroRoles({ delay = 0 }: { delay?: number }) {
