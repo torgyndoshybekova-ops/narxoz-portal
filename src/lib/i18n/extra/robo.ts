@@ -120,9 +120,10 @@ export const robo = {
   'robo.think2': ['Интересно, роботам снятся электроовцы? 🐑', 'Роботтардың түсіне электр қойлар кіре ме екен? 🐑', 'I wonder, do robots dream of electric sheep? 🐑'],
   'robo.think3': ['Оценка — это число. А старание — нет 💭', 'Баға — сан. Ал талпыныс — сан емес 💭', 'A grade is a number. Effort isn’t 💭'],
   'robo.think4': ['Если долго смотреть в расписание, расписание смотрит в тебя 👀', 'Кестеге ұзақ қарасаң, кесте де саған қарайды 👀', 'Stare at the schedule long enough and it stares back 👀'],
-  'robo.think5': ['Каждый эксперт когда-то был новичком 🌱', 'Әр сарапшы бір кезде жаңадан бастаушы болған 🌱', 'Every expert was once a beginner 🌱'],
+  'robo.think5': ['В чём смысл учения, если за тебя уже пишут? ✍️', 'Сен үшін біреу жазып қойса, оқудың мәні неде? ✍️', 'What’s the point of studying if someone already writes for you? ✍️'],
   'robo.think6': ['Почему перемена такая короткая, а урок такой… познавательный? 🧐', 'Неге үзіліс сондай қысқа, ал сабақ сондай… танымдық? 🧐', 'Why is the break so short and the lesson so… educational? 🧐'],
   'robo.think7': ['Ошибка — это просто черновик успеха ✏️', 'Қате — табыстың жай ғана жобасы ✏️', 'A mistake is just a draft of success ✏️'],
+  'robo.think9': ['Жизнь может казаться плохой, если не вспоминать о хорошем 🌤️', 'Жақсыны есіңе алмасаң, өмір жаман болып көрінуі мүмкін 🌤️', 'Life can seem bad if you don’t remember the good 🌤️'],
   'robo.think8': ['Я думаю — значит, я робот 🤖', 'Ойлаймын — демек, мен роботпын 🤖', 'I think, therefore I am a robot 🤖'],
   // пасхалка OK Computer (Radiohead, 1997): только названия песен, без строк из песен
   'robo.okc1': ['OK, computer? Я тут! Не Paranoid Android — просто дружелюбный 🤖', 'OK, computer? Мен осындамын! Paranoid Android емес — жай достық робот 🤖', 'OK, computer? I’m here! Not a Paranoid Android — just a friendly one 🤖'],

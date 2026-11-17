@@ -2098,3 +2098,9 @@ html[data-anim='calm'] .robo[data-state='hack'] .robo-bits text { animation: non
 /* в капюшоне: уши спрятаны, настоящие руки убраны — по клавишам стучат руки у ноутбука */
 .robo-ear { transition: opacity .3s ease; }
 .robo[data-state='hack'] .robo-ear, .robo[data-state='hack'] .robo-arm { opacity: 0; transition: opacity .2s ease; }
+/* очень длинный стих (больше 8 строк) — две колонки, чтобы карточка не вытягивалась на весь экран */
+.robo-poem-lines:has(> :nth-child(9)) { display: block; column-count: 2; column-gap: 16px; font-size: 13px; }
+.robo-poem-lines:has(> :nth-child(9)) > .robo-poem-line { break-inside: avoid; margin-bottom: 2px; }
+/* после каждых 4 строк — пустая строчка между строфами */
+.robo-poem-lines:has(> :nth-child(9)) > .robo-poem-line:nth-child(4n):not(:last-child) { margin-bottom: 9px; }
+.robo-poem:has(.robo-poem-line:nth-child(9)) { width: min(380px, calc(100vw - 24px)); }

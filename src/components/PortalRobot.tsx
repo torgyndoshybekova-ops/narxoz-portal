@@ -9,7 +9,7 @@ import { greetNow } from '@/components/SplashIntro'
 import { PALETTE, useRoboSkin, type RoboSkin } from '@/lib/robotSkin'
 import type { RoboFeed, RoboEventKind } from '@/lib/robotFeed'
 import Confetti from '@/app/ai/Confetti'
-import { POEMS, LINE_MS, canSpeak, speakPoem, stopSpeaking } from '@/lib/robotPoems'
+import { POEMS, lineMs, canSpeak, speakPoem, stopSpeaking } from '@/lib/robotPoems'
 import { foundSecrets, goldenVisit, holidayOnce, holidayToday, isWinter, markSecret, owlHour, secretKeyTracker, SECRETS, type SecretId } from '@/lib/robotSecrets'
 
 // Робот-талисман портала (тот же, что на экране «Нет связи», только объёмный).
@@ -1081,7 +1081,7 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
         thinkAt.current = now + 45000 + Math.random() * 45000
         s.state = 'think'
         s.until = now + 4600
-        sayRef.current(['robo.think1', 'robo.think2', 'robo.think3', 'robo.think4', 'robo.think5', 'robo.think6', 'robo.think7', 'robo.think8'], undefined, { ms: 4400 })
+        sayRef.current(['robo.think1', 'robo.think2', 'robo.think3', 'robo.think4', 'robo.think5', 'robo.think6', 'robo.think7', 'robo.think8', 'robo.think9'], undefined, { ms: 4400 })
       }
 
       // на главной: при меню и эмоциях робот целиком выходит из-за карточки (а не стоит обрезанный на её краю);
@@ -1230,7 +1230,7 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
     setPoem({ idx: poemIdx.current, id, below, x: Math.min(Math.max(r.left + r.width / 2, 170), window.innerWidth - 170), y: below ? r.bottom + 10 : r.top + 4 })
     // сам закрывается через ~8 с после последней строки (если не включили голос)
     clearTimeout(poemTimer.current)
-    poemTimer.current = setTimeout(() => closePoem(true), 900 + p.lines.length * LINE_MS + 8000)
+    poemTimer.current = setTimeout(() => closePoem(true), 900 + p.lines.length * lineMs(p) + 8000)
   }
 
   // одно нажатие: меню с подсказками (или просто «привет», если недавно сказали «Пока»)
@@ -1459,7 +1459,7 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
             {POEMS[poem.idx].author && <p className="robo-poem-author">{POEMS[poem.idx].author}</p>}
             <div className="robo-poem-lines">
               {POEMS[poem.idx].lines.map((line, i) => (
-                <p key={i} className="robo-poem-line" style={{ animationDelay: `${0.5 + (i * LINE_MS) / 1000}s` }}>{line}</p>
+                <p key={i} className="robo-poem-line" style={{ animationDelay: `${0.5 + (i * lineMs(POEMS[poem.idx])) / 1000}s` }}>{line}</p>
               ))}
             </div>
             <div className="robo-help-row">
