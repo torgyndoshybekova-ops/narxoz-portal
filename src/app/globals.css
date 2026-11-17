@@ -2122,7 +2122,188 @@ html.pz-glitch #lang-root { animation: pz-glitch .6s steps(3, end) both; }
 .individ-hit { display: block; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .individ-sprite { background: url('/individ.png') 0 0 no-repeat; image-rendering: pixelated; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .18)); }
 /* реплика — «пиксельная» табличка: квадратные углы, моноширинный шрифт, жёсткая тень */
-.individ-say { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); white-space: nowrap; padding: 6px 10px;
-  font: 600 12px / 1.2 ui-monospace, SFMono-Regular, Menlo, monospace; color: #1C1B1A; background: #F2F0EB; border: 2px solid #1C1B1A;
-  box-shadow: 3px 3px 0 #1C1B1A; animation: individ-say 2.8s steps(1, end) both; }
-@keyframes individ-say { 0% { opacity: 0; } 4% { opacity: 1; } 92% { opacity: 1; } 100% { opacity: 0; } }
+.individ-say { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px;
+  white-space: nowrap; padding: 6px 10px; font: 600 12px / 1.2 ui-monospace, SFMono-Regular, Menlo, monospace; color: #1C1B1A; background: #F2F0EB;
+  border: 2px solid #1C1B1A; box-shadow: 3px 3px 0 #1C1B1A; animation: individ-say 6s steps(1, end) both; }
+@keyframes individ-say { 0% { opacity: 0; } 2% { opacity: 1; } 96% { opacity: 1; } 100% { opacity: 0; } }
+/* кнопка «Диалог» — тоже пиксельная */
+.individ-play { pointer-events: auto; cursor: pointer; padding: 4px 9px; font: inherit; color: #F2F0EB; background: #1C1B1A; border: 0;
+  box-shadow: 2px 2px 0 #C41230; transition: transform .1s ease; }
+.individ-play:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 #C41230; }
+.individ-play:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 #C41230; }
+
+/* ===== Пьеса «Робот и Индивид» (src/components/IndividPlay.tsx): ночь, луна, холм, субтитры ===== */
+.ip { --vh: 1vh; position: fixed; inset: 0; z-index: 9000; overflow: hidden; touch-action: none; overscroll-behavior: none; color: #EDEBF5; cursor: default; user-select: none;
+  font-family: var(--font-inter), system-ui, sans-serif; animation: ip-in 4.2s ease-in-out both; }
+/* страница уходит в ночь: сначала затемнение, потом небо, звёзды и луна по очереди */
+@keyframes ip-in { from { opacity: 0; } 35% { opacity: 1; } to { opacity: 1; } }
+/* наезд камеры: за всю пьесу мир медленно приближается к двоим на холме */
+.ip-world { position: absolute; inset: 0; transform-origin: 31% 72%; animation: ip-push 320s linear both; }
+@keyframes ip-push { from { transform: scale(1.02); } to { transform: scale(1.14); } }
+/* плёнка: чёрные полосы как в кино, виньетка, лёгкое зерно */
+/* верхняя полоса — кнопки и подпись музыки, нижняя (выше) — субтитры, как в кино */
+.ip-bar { position: absolute; left: 0; right: 0; height: calc(9 * var(--vh)); background: #000; z-index: 3; animation: ip-bar 2.4s cubic-bezier(.6, 0, .2, 1) .6s both; }
+.ip-bar-top { top: 0; transform-origin: top; }
+.ip-bar-bottom { bottom: 0; height: calc(15 * var(--vh)); transform-origin: bottom; }
+@keyframes ip-bar { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.ip-vignette { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 45% 55%, transparent 50%, rgba(0, 0, 0, .6) 100%); }
+.ip-grain { position: absolute; inset: -50%; z-index: 2; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: ip-grain .9s steps(4) infinite; }
+@keyframes ip-grain { 25% { transform: translate(-3%, 2%); } 50% { transform: translate(2%, -3%); } 75% { transform: translate(-2%, -1%); } }
+/* титр в начале: название пьесы проявляется и гаснет */
+.ip-title { position: absolute; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; pointer-events: none;
+  font: 400 italic clamp(28px, 4vw, 56px) / 1 Georgia, 'Times New Roman', serif; letter-spacing: .06em; color: #F3EEDF; text-shadow: 0 0 30px rgba(255, 240, 200, .25);
+  animation: ip-title 4.4s ease 2.2s both; }
+@keyframes ip-title { from { opacity: 0; filter: blur(8px); letter-spacing: .2em; } 30% { opacity: 1; filter: none; } 75% { opacity: 1; filter: none; } to { opacity: 0; filter: blur(4px); letter-spacing: .08em; } }
+.ip-dawn { animation: ip-out 2.6s ease-in-out both; }
+.ip-dawn.ip-quick { animation-duration: 1.3s; }
+@keyframes ip-out { from { opacity: 1; } to { opacity: 0; } }
+.ip-sky { position: absolute; inset: 0; background: linear-gradient(180deg, #03040B 0%, #070B1E 30%, #111A3E 62%, #2A2452 82%, #3D2A55 100%); }
+/* ниже холма — тёмная земля (холм поднят над нижней полосой) */
+.ip-world::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(12.5 * var(--vh)); background: #04060F; }
+.ip-stars i { position: absolute; border-radius: 50%; background: #FFF; opacity: 0; animation: ip-twinkle 3s ease-in-out infinite alternate; }
+.ip-dusk .ip-stars { animation: ip-fade 2.4s ease 1.6s both; }
+@keyframes ip-twinkle { from { opacity: .15; } to { opacity: .95; } }
+@keyframes ip-fade { from { opacity: 0; } to { opacity: 1; } }
+/* падающая звезда — раз в ~11 секунд */
+.ip-shoot { position: absolute; left: 18%; top: 10%; width: 140px; height: 2px; border-radius: 2px; opacity: 0; transform: rotate(18deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .95)); animation: ip-shoot 11s ease-in 6s infinite; }
+@keyframes ip-shoot { 0%, 90% { opacity: 0; translate: 0 0; } 92% { opacity: 1; } 100% { opacity: 0; translate: 420px 136px; } }
+/* луна: мягкое свечение, «моря» на поверхности, медленно поднимается */
+.ip-moon { position: absolute; right: 15%; top: 11%; width: clamp(90px, 15vmin, 190px); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle at 38% 36%, #FFFDF2 0%, #F4EED6 55%, #DCD3B4 100%);
+  box-shadow: 0 0 40px 12px rgba(255, 245, 210, .28), 0 0 140px 60px rgba(255, 240, 200, .1), inset -10px -8px 24px rgba(160, 145, 110, .35);
+  animation: ip-moon 5s cubic-bezier(.2, .8, .2, 1) .8s both, ip-moon-glow 6s ease-in-out 6s infinite alternate; }
+.ip-moon span { position: absolute; inset: 0; border-radius: 50%; opacity: .5;
+  background: radial-gradient(circle at 62% 30%, rgba(170, 160, 130, .5) 0 9%, transparent 10%), radial-gradient(circle at 34% 62%, rgba(170, 160, 130, .45) 0 13%, transparent 14%),
+    radial-gradient(circle at 70% 70%, rgba(170, 160, 130, .4) 0 6%, transparent 7%), radial-gradient(circle at 48% 40%, rgba(170, 160, 130, .3) 0 5%, transparent 6%); }
+@keyframes ip-moon { from { opacity: 0; transform: translateY(60px) scale(.9); } to { opacity: 1; transform: none; } }
+@keyframes ip-moon-glow { to { box-shadow: 0 0 56px 18px rgba(255, 245, 210, .34), 0 0 180px 80px rgba(255, 240, 200, .12), inset -10px -8px 24px rgba(160, 145, 110, .35); } }
+.ip-haze { position: absolute; left: 0; right: 0; bottom: 18%; height: 30%; background: radial-gradient(ellipse 70% 60% at 70% 100%, rgba(255, 210, 190, .14), transparent 70%); }
+.ip-hills { position: absolute; left: 0; bottom: calc(12 * var(--vh)); width: 100%; height: calc(34 * var(--vh)); }
+.ip-hill-far { fill: #0C1230; }
+.ip-hill-near { fill: #04060F; }
+/* светлячки над травой */
+.ip-flies i { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #FFE9A8; box-shadow: 0 0 8px 2px rgba(255, 220, 130, .6);
+  animation: ip-fly 8s ease-in-out infinite alternate; }
+@keyframes ip-fly { 0% { opacity: 0; transform: translate(0, 0); } 30% { opacity: .9; } 70% { opacity: .5; } 100% { opacity: 0; transform: translate(40px, -50px); } }
+/* двое сидят на гребне холма, лицом к луне; их освещает луна справа */
+.ip-pair { position: absolute; left: 31%; bottom: calc(calc(12 * var(--vh)) + calc(15.4 * var(--vh))); display: flex; align-items: flex-end; gap: 10px; transform: translateX(-50%);
+  animation: ip-pair 2s ease 4.6s both; }
+@keyframes ip-pair { from { opacity: 0; transform: translateX(-50%) translateY(14px); } to { opacity: 1; transform: translateX(-50%); } }
+.ip-char { position: relative; display: flex; flex-direction: column; align-items: center; transition: filter .6s ease; filter: brightness(.78) saturate(.85); }
+.ip-char.ip-talk { filter: brightness(1) saturate(1) drop-shadow(0 0 14px rgba(255, 240, 200, .35)); animation: ip-talk 1.6s ease-in-out infinite alternate; }
+@keyframes ip-talk { to { transform: translateY(-3px); } }
+.ip-char.ip-angry { animation: ip-shake .35s linear 3; }
+@keyframes ip-shake { 25% { transform: translateX(-3px) rotate(-2deg); } 75% { transform: translateX(3px) rotate(2deg); } }
+.ip-char.ip-laugh { animation: ip-laugh .4s ease-in-out 5 alternate; }
+@keyframes ip-laugh { to { transform: translateY(-9px); } }
+/* робот сидит: ноги короче (согнуты к зрителю), сам ниже; голова и взгляд поворачиваются плавно */
+.ip-robo-svg { position: relative; width: 84px; height: 112px; margin: 0 0 -13px !important; z-index: auto; }
+.ip-robo-svg .robo-leg { transform: scaleY(.42); transform-box: fill-box; transform-origin: 50% 0; }
+.ip-robo-svg .robo-shadow { transform: translateY(-19px); }
+.ip-robo-svg .robo-3d { transition: transform 1.4s cubic-bezier(.4, 0, .2, 1); }
+.ip-robo-svg .robo-visor, .ip-robo-svg .robo-eyes, .ip-robo-svg .robo-head-depth { transition: transform 1.2s cubic-bezier(.4, 0, .2, 1); }
+.ip-robo-svg .robo-head { transform-box: fill-box; transform-origin: 50% 90%; transition: transform 1.6s cubic-bezier(.4, 0, .2, 1); }
+.ip-robo-svg[data-up] .robo-head { transform: translateY(-1.5px) rotate(-4deg); }
+/* Индивид сидит (кадр «присел»), дышит и поворачивается — разворот через «ребро», как поворот головы */
+.ip-ind-face { transition: transform .7s cubic-bezier(.5, 0, .3, 1); }
+.ip-ind-sprite { background: url('/individ.png') 0 0 no-repeat; image-rendering: pixelated; margin-bottom: -10px; transform-origin: 50% 100%;
+  animation: ip-breathe 4.2s ease-in-out infinite; }
+@keyframes ip-breathe { 50% { transform: scaleY(1.03); } }
+.ip-react { position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 6px 12px; border-radius: 14px;
+  font-size: 14px; font-weight: 600; color: #1C1B1A; background: #FFF4F0; box-shadow: 0 8px 20px rgba(0, 0, 0, .35); animation: ip-react .3s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes ip-react { from { opacity: 0; transform: translateX(-50%) scale(.6); } to { opacity: 1; transform: translateX(-50%); } }
+/* субтитры: имя говорящего и слова, которые проявляются из размытия по одному */
+.ip-sub { position: absolute; left: 50%; bottom: 0; z-index: 4; width: min(860px, 92vw); height: calc(15 * var(--vh)); transform: translateX(-50%); text-align: center;
+  display: flex; flex-direction: column; justify-content: center; }
+.ip-line { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0; font-size: clamp(15px, 1.55vw, 22px); line-height: 1.4;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .7); }
+.ip-line b { font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; opacity: .75; }
+.ip-line-r b { color: #FF8C9B; }
+.ip-line-i b { color: #D9D4C8; }
+.ip-line-s { font-style: italic; opacity: .7; }
+.ip-w { display: inline-block; white-space: pre; animation: ip-word .7s ease both; }
+@keyframes ip-word { from { opacity: 0; filter: blur(6px); transform: translateY(6px); } to { opacity: 1; filter: none; transform: none; } }
+/* кнопки — в верхней чёрной полосе, подпись музыки — в нижней */
+.ip-tools { position: absolute; top: calc(calc(4.5 * var(--vh)) - 17px); right: 18px; z-index: 5; display: flex; gap: 8px; animation: ip-fade 1s ease 3s both; }
+.ip-btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+  font: 600 13px / 1 var(--font-inter), system-ui; color: #EDEBF5; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .16);
+  opacity: .65; transition: opacity .2s ease, background .2s ease; }
+.ip-btn:hover { opacity: 1; background: rgba(255, 255, 255, .14); }
+.ip-credit { position: absolute; left: 20px; top: calc(calc(4.5 * var(--vh)) - 7px); z-index: 5; max-width: calc(100vw - 260px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 500 11px / 14px var(--font-inter), system-ui; color: rgba(237, 235, 245, .4); animation: ip-fade 2s ease 5s both; }
+@media (max-width: 640px) { .ip-pair { left: 50%; bottom: calc(calc(12 * var(--vh)) + calc(14 * var(--vh))); } .ip-moon { right: 10%; top: 13%; } .ip-credit { max-width: calc(100vw - 150px); } }
+
+/* видимая высота экрана — где браузер умеет её считать */
+@supports (height: 1dvh) { .ip { --vh: 1dvh; } }
+/* вырез и «чёлка» телефона: кнопки и подписи не залезают под них */
+.ip-tools { top: max(calc(4.5 * var(--vh) - 17px), calc(env(safe-area-inset-top) + 8px)); }
+.ip-credit { top: max(calc(4.5 * var(--vh) - 7px), calc(env(safe-area-inset-top) + 18px)); }
+.ip-sub { padding-bottom: env(safe-area-inset-bottom); }
+/* телефон: полоса для субтитров повыше, текст мельче, кнопка «Остановить» — только крестиком, эффекты легче */
+@media (max-width: 760px) {
+  .ip-bar-bottom, .ip-sub { height: max(calc(15 * var(--vh)), 128px); }
+  .ip-line { font-size: 15px; gap: 4px; }
+  .ip-line b { font-size: 10px; }
+  .ip-btn-label { display: none; }
+  .ip-btn { padding: 0 10px; }
+  .ip-credit { left: 12px; max-width: calc(100vw - 130px); font-size: 10px; line-height: 12px; white-space: normal;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .ip-title { font-size: 30px; padding: 0 6vw; text-align: center; }
+  .ip-grain { display: none; }
+  .ip-stars i:nth-child(n + 71) { display: none; }
+  .ip-w { animation-name: ip-word-lite; }
+  .ip-react { font-size: 13px; }
+}
+@keyframes ip-word-lite { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* телефон боком: низкий экран — герои и холм ниже, полоса субтитров тоньше */
+@media (max-height: 500px) and (orientation: landscape) {
+  .ip-bar-top { height: 48px; }
+  .ip-bar-bottom, .ip-sub { height: 84px; }
+  .ip-line { font-size: 14px; }
+  .ip-pair { scale: .8; transform-origin: 50% 100%; }
+  .ip-tools { top: 7px; }
+  .ip-credit { top: 17px; }
+}
+
+/* ===== Загрузка при переходе: полоска сверху (NavProgress) и крутилка у нажатого пункта меню ===== */
+.nav-progress { position: fixed; top: 0; left: 0; z-index: 9999; width: 0; height: 3px; pointer-events: none; opacity: 0;
+  background: linear-gradient(90deg, var(--color-primary), #FF7A59); border-radius: 0 3px 3px 0;
+  box-shadow: 0 0 10px var(--color-primary), 0 0 4px var(--color-primary); transition: width .3s ease, opacity .3s ease; }
+.nav-progress[data-on] { opacity: 1; }
+/* яркая «искра» на конце полоски — видно, что она живая, даже когда почти стоит */
+.nav-progress::after { content: ''; position: absolute; right: 0; top: -2px; width: 60px; height: 7px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .9), transparent); animation: nav-spark 1s ease-in-out infinite alternate; }
+@keyframes nav-spark { from { opacity: .35; } to { opacity: 1; } }
+.nav-spin { width: 18px; height: 18px; flex-shrink: 0; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent;
+  opacity: .8; }
+html[data-anim='off'] .nav-progress::after { animation: none; }
+
+/* ===== «В ожидании сети» — экран «Нет связи», вариант с роботом и Индивидом (OfflineDuo) ===== */
+.od { position: relative; width: min(360px, 88vw); aspect-ratio: 360 / 200; }
+.od-world { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.od-road { fill: none; stroke: #D9D2C7; stroke-width: 3; stroke-linecap: round; }
+.od-tree path { fill: none; stroke: #4B4A47; stroke-width: 3.5; stroke-linecap: round; }
+.od-tree path:first-child { stroke-width: 6; }
+/* листок вырастает не сразу — ждать приходится долго */
+.od-leaf { fill: #22C55E; opacity: 0; transform-box: fill-box; transform-origin: 0 50%; animation: od-leaf 1.2s cubic-bezier(.3, 1.4, .5, 1) 25s both; }
+@keyframes od-leaf { from { opacity: 0; scale: 0; } to { opacity: 1; scale: 1; } }
+.od-wifi path { fill: none; stroke: #CFC8BD; stroke-width: 4; stroke-linecap: round; }
+.od-wifi circle { fill: #CFC8BD; }
+.od-wifi path:nth-child(3) { animation: od-wifi 2.4s ease-in-out infinite; }
+@keyframes od-wifi { 50% { stroke: #C41230; } }
+.od-pair { position: absolute; left: 34%; bottom: 7%; display: flex; align-items: flex-end; gap: 6px; transform: translateX(-50%); }
+.od-char { position: relative; display: flex; flex-direction: column; align-items: center; }
+.od-char.od-talk { animation: ip-talk 1.4s ease-in-out infinite alternate; }
+.od-robo { width: 84px; height: 112px; }
+.od-ind { background: url('/individ.png') 0 0 no-repeat; image-rendering: pixelated; margin-bottom: -8px; transform-origin: 50% 100%; animation: ip-breathe 4.2s ease-in-out infinite; }
+.od-say { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 5px 10px; border-radius: 12px 12px 12px 3px;
+  font-size: 13px; font-weight: 600; color: #1C1B1A; background: #fff; border: 1px solid #E7E1D8; box-shadow: 0 6px 16px rgba(0, 0, 0, .08);
+  animation: ip-react .3s cubic-bezier(.3, 1.6, .5, 1) both; }
+.od-stage { position: absolute; left: 0; right: 0; bottom: -18px; text-align: center; font-size: 12px; font-style: italic; color: #8C877F; animation: ip-fade .8s ease both; }
+/* связь вернулась: оба подпрыгивают, Индивид — кадрами прыжка */
+.od-back .od-char { animation: ip-laugh .35s ease-in-out 6 alternate; }
+.od-ind-jump { animation: od-jump .6s steps(4) 3; }
+@keyframes od-jump { from { background-position-x: -384px; } to { background-position-x: -768px; } }

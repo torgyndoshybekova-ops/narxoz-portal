@@ -1,12 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { assembleTo } from '@/lib/shatter'
 import { useI18n } from '@/lib/i18n/client'
 import type { Key } from '@/lib/i18n/dict'
 import { RobotSvg } from '@/components/PortalRobot'
 import Confetti from '@/app/ai/Confetti'
 import { P_N, P_A, P_R, P_X, P_O, P_Z } from '@/lib/brandLogo'
-import { ChevronLeft, ChevronRight, Maximize, Minimize, Lock, LockOpen, Palette, Bell, Cloud, Laptop, Smartphone, Globe, Database, Send, ExternalLink } from 'lucide-react'
+import { ChevronLeft, ChevronRight, X, Maximize, Minimize, Lock, LockOpen, Palette, Bell, Cloud, Laptop, Smartphone, Globe, Database, Send, ExternalLink } from 'lucide-react'
 import './present.css'
 
 // Презентация для защиты: 14 слайдов, все анимации — на CSS (present.css, префикс pz-).
@@ -330,7 +332,20 @@ export default function Present() {
     }
     show(next)
   }, [show])
-  const step = useCallback((d: number) => go(curRef.current + d), [go])
+  // выход: экран собирается обратно в портал (обратное «рассыпанию» при входе)
+  const router = useRouter()
+  const leaving = useRef(false)
+  const exit = useCallback(() => {
+    if (leaving.current) return
+    leaving.current = true
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+    assembleTo(() => router.push('/dashboard'))
+  }, [router])
+  // вперёд с последнего слайда («Спасибо!») — тоже выход
+  const step = useCallback((d: number) => {
+    if (d > 0 && curRef.current === SLIDES.length - 1) return exit()
+    go(curRef.current + d)
+  }, [go, exit])
 
   const toggleFull = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
@@ -342,6 +357,7 @@ export default function Present() {
       if (e.metaKey || e.ctrlKey || e.altKey) return
       if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); step(1) }
       else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); step(-1) }
+      else if (e.key === 'Escape' && !document.fullscreenElement) exit() // в полноэкранном Esc сначала выходит из него
       else if (e.key === 'Home') go(0)
       else if (e.key === 'End') go(SLIDES.length - 1)
       else if (e.key === 'f' || e.key === 'F' || e.key === 'а' || e.key === 'А') toggleFull()
@@ -365,7 +381,7 @@ export default function Present() {
       clearTimeout(idleTimer.current)
       clearTimeout(leaveTimer.current)
     }
-  }, [go, step, toggleFull, nextTheme])
+  }, [go, step, toggleFull, nextTheme, exit])
 
   const body = (s: Slide) => {
     switch (s) {
@@ -645,6 +661,7 @@ export default function Present() {
         <button type="button" onClick={() => step(1)} disabled={cur === SLIDES.length - 1} aria-label={tt('pz.next')}><ChevronRight size={20} /></button>
         <button type="button" onClick={nextTheme} aria-label={tt('pz.theme')} title={tt('pz.theme')}><Palette size={17} /> {tt(`pz.th_${theme}`)}</button>
         <button type="button" onClick={toggleFull} aria-label={tt('pz.full')}>{full ? <Minimize size={18} /> : <Maximize size={18} />}</button>
+        <button type="button" onClick={exit} aria-label={tt('pz.exit')} title={tt('pz.exit')}><X size={18} /></button>
       </nav>
       <div className="pz-progress" aria-hidden><span style={{ width: `${((cur + 1) / SLIDES.length) * 100}%` }} /></div>
     </div>

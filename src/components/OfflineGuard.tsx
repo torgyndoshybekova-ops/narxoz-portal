@@ -4,10 +4,25 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
 import OfflineRobot from './OfflineRobot'
+import OfflineDuo from './OfflineDuo'
+import { individState } from '@/lib/robotSecrets'
 
 // Следит за связью с порталом. Важно: проверяем не «есть ли интернет», а «отвечает ли наш сервер»,
 // поэтому в офлайн-режиме по локальной сети (без интернета) портал продолжает работать.
 const PING_MS = 20000
+
+// какой экран показать: робот с проводом или «В ожидании сети» (робот и Индивид).
+// Второй — только тем, кто уже нашёл Индивида; у них варианты идут по очереди.
+function pickVariant(): 'robot' | 'duo' {
+  try {
+    if (individState() !== true) return 'robot'
+    const next = localStorage.getItem('off-variant') === 'duo' ? 'robot' : 'duo'
+    localStorage.setItem('off-variant', next)
+    return next
+  } catch {
+    return 'robot'
+  }
+}
 
 async function ping(): Promise<boolean> {
   try {
@@ -27,19 +42,25 @@ export default function OfflineGuard() {
   const [back, setBack] = useState(false)
   const [checking, setChecking] = useState(false)
   const [tries, setTries] = useState(0)
+  const [variant, setVariant] = useState<'robot' | 'duo'>('robot')
   const offRef = useRef(false)
+  const variantRef = useRef<'robot' | 'duo'>('robot')
+  useEffect(() => {
+    variantRef.current = variant
+  }, [variant])
 
   const check = useCallback(async () => {
     const ok = typeof navigator !== 'undefined' && navigator.onLine === false ? false : await ping()
     if (!ok && !offRef.current) {
       offRef.current = true
+      setVariant(pickVariant())
       setOffline(true)
     } else if (ok && offRef.current) {
       offRef.current = false
       setOffline(false)
       // робот втыкает вилку, радуется «Наконец-то починили!» и убегает — экран уезжает, под ним та же страница
       setBack(true)
-      setTimeout(() => setBack(false), 2850)
+      setTimeout(() => setBack(false), variantRef.current === 'duo' ? 3200 : 2850)
     }
     return ok
   }, [])
@@ -49,6 +70,7 @@ export default function OfflineGuard() {
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})
 
     const goOff = () => {
+      if (!offRef.current) setVariant(pickVariant())
       offRef.current = true
       setOffline(true)
     }
@@ -86,12 +108,16 @@ export default function OfflineGuard() {
 
   return (
     <div className={`offline-screen${back ? ' is-back' : ''} fixed inset-0 z-[120] flex flex-col items-center justify-center px-6 text-center`} role="alertdialog" aria-live="assertive" style={{ background: '#FAF9F7', color: '#1C1B1A', colorScheme: 'light' }}>
-      <div className="relative">
-        {back && <span className="or-say">{t('off.fixed')}</span>}
-        <OfflineRobot />
-      </div>
+      {variant === 'duo' ? (
+        <OfflineDuo back={back} />
+      ) : (
+        <div className="relative">
+          {back && <span className="or-say">{t('off.fixed')}</span>}
+          <OfflineRobot />
+        </div>
+      )}
       <div className="offline-texts flex flex-col items-center">
-      <h2 className="mt-4 text-2xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>{t('off.title')}</h2>
+      <h2 className="mt-4 text-2xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>{variant === 'duo' ? t('off.duo_title') : t('off.title')}</h2>
       <p className="mt-2 max-w-sm text-sm" style={{ color: '#6B6863' }}>{t('off.text')}</p>
       <button
         onClick={retry}

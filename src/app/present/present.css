@@ -537,3 +537,78 @@ html[data-anim='off'] .pz-rainfetti, html[data-anim='off'] .pz-te { display: non
   box-shadow: inset 0 1px 0 var(--gl-hi), inset 0 -1px 0 rgba(255, 255, 255, .04), var(--gl-shadow); }
 /* в «потоке» 150 плашек — размытие у каждой тормозило бы, поэтому там просто плотное тонированное стекло */
 .pz-flood span { background: var(--gl-flood); box-shadow: inset 0 1px 0 var(--gl-hi), var(--gl-shadow); }
+
+/* ===== Телефон: всё помещается в экран, слайд можно прокрутить, кнопки не прячутся ===== */
+@media (max-width: 760px) {
+  /* высокие слайды (архитектура, день студента) прокручиваются внутри, если не влезли */
+  .pz-slide { padding: max(5vh, calc(env(safe-area-inset-top) + 16px)) 5vw calc(84px + env(safe-area-inset-bottom));
+    overflow-y: auto; overscroll-behavior: contain; align-items: safe center; -webkit-overflow-scrolling: touch; }
+  .pz-center { gap: 1.6vh; }
+  .pz-h1 { font-size: clamp(30px, 9vw, 44px); }
+  .pz-h2 { font-size: clamp(24px, 7.4vw, 36px); }
+  .pz-big { font-size: clamp(48px, 15vw, 72px); }
+  .pz-sub { font-size: 15px; }
+  .pz-kicker { letter-spacing: .3em; padding-left: .3em; font-size: 11px; }
+  .pz-word { width: 86vw; }
+  .pz-robo { display: none; }
+  /* «хаос»: чипы мельче и переносятся, чтобы не вылезать за экран */
+  .pz-chaos { width: 92vw; height: 50vh; }
+  .pz-chip { font-size: 12px; padding: .6em .85em; white-space: normal; max-width: 44vw; text-align: center; line-height: 1.25; }
+  /* сетки по два; последняя одинокая карточка — на всю ширину */
+  .pz-stats, .pz-cards { gap: 10px; }
+  .pz-stats > :last-child:nth-child(odd), .pz-cards > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .pz-stat { padding: 2vh 3vw; border-radius: 18px; }
+  .pz-stat b { font-size: 34px; }
+  .pz-card { padding: 2.2vh 3vw; border-radius: 18px; gap: 1vh; }
+  .pz-card-e { font-size: 4vh; }
+  .pz-card b { font-size: 15px; }
+  .pz-cta { font-size: 16px; }
+  /* день студента: остановки строками «значок — время — подпись» */
+  .pz-day { margin-top: 3vh; gap: 1.4vh; }
+  .pz-day-stop { flex-direction: row; justify-content: flex-start; gap: 12px; text-align: left; }
+  .pz-day-ico { width: 5.6vh; height: 5.6vh; font-size: 2.6vh; flex-shrink: 0; }
+  .pz-day-stop > span:last-child { max-width: none; }
+  /* ВСК */
+  .pz-eq { gap: 8px; margin-top: 3vh; }
+  .pz-eq-part { gap: 8px; }
+  .pz-eq-op { font-size: 22px; }
+  .pz-eq-box { min-width: 24vw; padding: 1.6vh 3vw; }
+  .pz-eq-box b, .pz-eq-res { font-size: 24px; }
+  .pz-gate { font-size: 14px; text-align: left; }
+  /* архитектура: узлы строками, провода короче */
+  .pz-arch { margin-top: 2vh; }
+  .pz-node { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 1.6vh 4vw; text-align: left; }
+  .pz-node svg { width: 4vh; height: 4vh; flex-shrink: 0; }
+  .pz-node b { font-size: 17px; }
+  .pz-wire { flex-basis: 2.6vh; }
+  .pz-arch-bot { font-size: 13px; }
+  /* уведомления */
+  .pz-fan-src { padding: 1.6vh 5vw; }
+  .pz-fan-lines { height: 9vh; }
+  .pz-chan-ico { width: 6vh; height: 6vh; }
+  /* безопасность и сеть */
+  .pz-rings { width: min(56vw, 30vh); }
+  .pz-list { font-size: 15px; gap: 1.2vh; text-align: left; }
+  .pz-net { width: 88vw; height: 26vh; }
+  /* характер */
+  .pz-char { height: 42vh; }
+  .pz-tag { font-size: 12px; }
+  /* «потоп функций» — мельче, чтобы читался */
+  .pz-flood span { font-size: 12px; }
+  /* панель — по центру внизу */
+  .pz-bar { right: 50%; transform: translateX(50%); bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .pz-count { min-width: 44px; }
+}
+/* на сенсорных экранах мыши нет — панель не прячем */
+@media (hover: none) {
+  .pz[data-idle] .pz-bar { opacity: 1; }
+  .pz[data-idle] { cursor: auto; }
+}
+/* телефон боком: низкий экран */
+@media (max-height: 500px) and (orientation: landscape) {
+  .pz-slide { padding: 3vh 5vw calc(60px + env(safe-area-inset-bottom)); overflow-y: auto; align-items: safe center; }
+  .pz-h1 { font-size: 32px; }
+  .pz-h2 { font-size: 26px; }
+  .pz-big { font-size: 56px; }
+  .pz-robo, .pz-host { display: none; }
+}

@@ -126,16 +126,12 @@ export const robo = {
   'robo.think9': ['Жизнь может казаться плохой, если не вспоминать о хорошем 🌤️', 'Жақсыны есіңе алмасаң, өмір жаман болып көрінуі мүмкін 🌤️', 'Life can seem bad if you don’t remember the good 🌤️'],
   'robo.think8': ['Я думаю — значит, я робот 🤖', 'Ойлаймын — демек, мен роботпын 🤖', 'I think, therefore I am a robot 🤖'],
   // пасхалка OK Computer (Radiohead, 1997): только названия песен, без строк из песен
-  // Индивид — секретный второй питомец (пасхалка: набрать «индивид»)
-  'robo.individ_hi': ['Кто это?.. А, это Индивид. Он молчит, но всё понимает.', 'Бұл кім?.. А, бұл — Индивид. Ол үндемейді, бірақ бәрін түсінеді.', 'Who’s that?.. Oh, it’s Individ. He’s quiet, but he understands everything.'],
-  'robo.individ_back': ['Индивид вернулся.', 'Индивид оралды.', 'Individ is back.'],
-  'robo.individ_bye': ['Индивид ушёл думать. Позови снова — набери его имя.', 'Индивид ойлануға кетті. Қайта шақыру үшін атын тер.', 'Individ went off to think. Type his name to call him back.'],
+  // Индивид — секретный второй питомец (пасхалка: набрать «индивид»). Его не объясняем.
+  'robo.individ_hi': ['Кто это?..', 'Бұл кім?..', 'Who’s that?..'],
+  'robo.individ_back': ['Опять ты?..', 'Тағы сенсің бе?..', 'You again?..'],
+  'robo.individ_bye': ['…', '…', '…'],
   'ind.label': ['Индивид', 'Индивид', 'Individ'],
-  'ind.say1': ['…', '…', '…'],
-  'ind.say2': ['Я — Индивид.', 'Мен — Индивид.', 'I am Individ.'],
-  'ind.say3': ['Камень тоже думает. Просто медленно.', 'Тас та ойлайды. Тек баяу.', 'Stone thinks too. Just slowly.'],
-  'ind.say4': ['Я не робот. Я — материал.', 'Мен робот емеспін. Мен — материалмын.', 'I’m not a robot. I’m material.'],
-  'ind.say5': ['Тише. Я слушаю.', 'Тыныш. Мен тыңдап тұрмын.', 'Quiet. I’m listening.'],
+  'ind.say': ['Я — Индивид.', 'Мен — Индивид.', 'I am Individ.'],
   'robo.okc1': ['OK, computer? Я тут! Не Paranoid Android — просто дружелюбный 🤖', 'OK, computer? Мен осындамын! Paranoid Android емес — жай достық робот 🤖', 'OK, computer? I’m here! Not a Paranoid Android — just a friendly one 🤖'],
   'robo.okc2': ['No Surprises: сегодня только хорошие оценки 📀', 'No Surprises: бүгін тек жақсы бағалар 📀', 'No Surprises: only good grades today 📀'],
   'robo.okc3': ['Karma Police уже проверяет, сдана ли домашка 👮', 'Karma Police үй тапсырмасы тапсырылғанын тексеріп жүр 👮', 'Karma Police is already checking your homework 👮'],

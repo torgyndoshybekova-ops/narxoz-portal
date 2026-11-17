@@ -1,6 +1,6 @@
 'use client'
 
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { dropPushForThisDevice } from '@/lib/pushCleanup'
 import { useI18n } from '@/lib/i18n/client'
@@ -227,6 +227,16 @@ export default function Sidebar({
   // пункты меню — обычные ссылки (страница загружается заново), поэтому прокрутку длинного меню
   // запоминаем и восстанавливаем, иначе после каждого перехода список «уезжает» к началу
   const navRef = useRef<HTMLElement>(null)
+  // пункт, на который только что нажали: вместо значка — крутилка, пока грузится новая страница
+  const [pending, setPending] = useState<string | null>(null)
+  useEffect(() => {
+    // вернулись «назад», браузер достал страницу из памяти — крутилки быть не должно
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setPending(null)
+    }
+    window.addEventListener('pageshow', onShow)
+    return () => window.removeEventListener('pageshow', onShow)
+  }, [])
   useLayoutEffect(() => {
     const nav = navRef.current
     if (!nav) return
@@ -269,12 +279,18 @@ export default function Sidebar({
         {navItems.map((item) => {
           // активен самый точный пункт: на /canteen/manage подсвечивается «Меню на сегодня», а не ещё и «Столовая»
           const isActive = item.href === activeHref
+          const isPending = pending === item.href && !isActive
 
           return (
             <a
               key={item.href}
               href={item.href}
               aria-current={isActive ? 'page' : undefined}
+              aria-busy={isPending || undefined}
+              onClick={(e) => {
+                // нажали — сразу показываем, что пункт грузится (страница с сервера может открываться секунду-другую)
+                if (!isActive && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) setPending(item.href)
+              }}
               className="relative flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors duration-200"
               style={{
                 color: isActive ? 'var(--color-primary)' : '#4B4A47',
@@ -293,7 +309,7 @@ export default function Sidebar({
                   style={{ background: 'var(--color-primary)' }}
                 />
               )}
-              <item.icon size={18} strokeWidth={2} />
+              {isPending ? <span className="nav-spin animate-spin" aria-hidden /> : <item.icon size={18} strokeWidth={2} />}
               {t(item.label as I18nKey)}
             </a>
           )

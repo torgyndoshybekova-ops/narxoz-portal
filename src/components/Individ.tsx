@@ -2,7 +2,8 @@
 
 // Индивид — второй, секретный питомец (пиксельный, 32×32, рисунок автора проекта).
 // Появляется только через пасхалку: набрать «индивид» / «individ» там, где живёт робот.
-// Ходит медленно вдоль нижнего края экрана, иногда подпрыгивает; по нажатию прыгает и молча «говорит».
+// Ходит медленно вдоль нижнего края экрана, иногда подпрыгивает; по нажатию прыгает и говорит одно: «Я — Индивид.»
+// Под репликой — кнопка «Диалог»: пьеса «Робот и Индивид» (IndividPlay).
 // Кадры в /individ.png: 1–4 — шаг, 5–8 — прыжок (присел, взлёт, вверху, приземлился).
 
 import { useEffect, useRef, useState } from 'react'
@@ -14,11 +15,10 @@ const SIZE = 32 * SCALE
 const SPEED = 38 // пикселей в секунду: камень тяжёлый
 const STEP_MS = 170 // смена кадра шага
 const JUMP_MS = 720
-const LINES = ['ind.say1', 'ind.say2', 'ind.say3', 'ind.say4', 'ind.say5'] as const
 
 type Mind = { x: number; tx: number; dir: 1 | -1; mode: 'walk' | 'idle' | 'jump'; until: number; jumpAt: number; last: number; frame: number; frameAt: number }
 
-export default function Individ() {
+export default function Individ({ onPlay, line }: { onPlay?: () => void; line?: { text: string; id: number } | null }) {
   const { t } = useI18n()
   const body = useRef<HTMLDivElement>(null)
   const sprite = useRef<HTMLDivElement>(null)
@@ -81,10 +81,10 @@ export default function Individ() {
     return () => cancelAnimationFrame(raf)
   }, [])
 
-  // реплика сама гаснет
+  // реплика (и кнопка «Диалог» под ней) сама гаснет
   useEffect(() => {
     if (!say) return
-    const id = setTimeout(() => setSay(null), 2800)
+    const id = setTimeout(() => setSay(null), 6000)
     return () => clearTimeout(id)
   }, [say])
 
@@ -94,16 +94,33 @@ export default function Individ() {
       s.mode = 'jump'
       s.jumpAt = performance.now()
     }
-    const key = LINES[sayN.current++ % LINES.length]
-    setSay({ text: t(key), id: sayN.current })
+    sayN.current += 1
+    setSay({ text: t('ind.say'), id: sayN.current })
   }
 
   return createPortal(
     <div ref={body} className="individ" style={{ width: SIZE, height: SIZE }}>
-      {say && (
-        <span key={say.id} className="individ-say">
-          {say.text}
-        </span>
+      {/* реплика в разговоре с роботом (в профиле, после пьесы) — без кнопки */}
+      {line ? (
+        <div key={`l${line.id}`} className="individ-say individ-say-talk">
+          <span>{line.text}</span>
+        </div>
+      ) : say && (
+        <div key={say.id} className="individ-say">
+          <span>{say.text}</span>
+          {onPlay && (
+            <button
+              type="button"
+              className="individ-play"
+              onClick={() => {
+                setSay(null)
+                onPlay()
+              }}
+            >
+              ▶ {t('ind.dialog')}
+            </button>
+          )}
+        </div>
       )}
       <button type="button" className="individ-hit" aria-label={t('ind.label')} onClick={poke}>
         <div ref={sprite} className="individ-sprite" style={{ width: SIZE, height: SIZE, backgroundSize: `${SIZE * 8}px ${SIZE}px` }} />

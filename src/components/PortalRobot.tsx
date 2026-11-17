@@ -12,6 +12,22 @@ import Confetti from '@/app/ai/Confetti'
 import { POEMS, lineMs, canSpeak, speakPoem, stopSpeaking } from '@/lib/robotPoems'
 import { foundSecrets, goldenVisit, holidayOnce, holidayToday, individState, isWinter, markSecret, owlHour, secretKeyTracker, setIndivid, SECRETS, type SecretId } from '@/lib/robotSecrets'
 import Individ from '@/components/Individ'
+import dynamic from 'next/dynamic'
+import { startMusic, type Music } from '@/lib/nocturne'
+// пьеса грузится только когда её запустили (и так нет круговой зависимости: она сама берёт RobotSvg отсюда)
+const IndividPlay = dynamic(() => import('@/components/IndividPlay'), { ssr: false })
+
+// После пьесы (досмотрели до конца) робот и Индивид в профиле иногда переговариваются:
+// мысли в духе экзистенциалистов — своими словами и без имён. r — робот, i — Индивид.
+// порядок: по очереди одна мысль «про выбор», другая «про абсурд»
+const TALK_START = [1, 12, 3, 14, 6, 17, 8, 19, 10, 21]
+const TALK_LEN = [2, 2, 3, 3, 2, 2, 2, 2, 2, 2]
+const talkKeys = (n: number) => Array.from({ length: TALK_LEN[n] }, (_, j) => `ind.e${String(TALK_START[n] + j).padStart(2, '0')}`)
+const TALK_WHO: ('r' | 'i')[][] = TALK_START.map((st, n) => {
+  // кто говорит каждую реплику (по тексту): e01 р, e02 и; e03 и, e04 р, e05 и; …
+  const who: Record<number, 'r' | 'i'> = { 1: 'r', 2: 'i', 3: 'i', 4: 'r', 5: 'i', 6: 'r', 7: 'i', 8: 'i', 9: 'r', 10: 'r', 11: 'i', 12: 'r', 13: 'i', 14: 'i', 15: 'r', 16: 'i', 17: 'r', 18: 'i', 19: 'i', 20: 'r', 21: 'r', 22: 'i' }
+  return Array.from({ length: TALK_LEN[n] }, (_, j) => who[st + j])
+})
 
 // Робот-талисман портала (тот же, что на экране «Нет связи», только объёмный).
 //   mode="hide"   — главная: приходит, прячется за карточками, стесняется, если к нему подвести курсор;
@@ -470,7 +486,12 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
   const [winter, setWinter] = useState(false)
   const [secretsN, setSecretsN] = useState(0)
   const [individ, setIndividOn] = useState(false) // секретный второй питомец (пасхалка «индивид»)
+  const [play, setPlay] = useState(false) // пьеса «Робот и Индивид» идёт
+  const [music, setMusic] = useState<Music | null>(null) // ноктюрн Шопена — запускаем прямо в нажатии
+  const [playDone, setPlayDone] = useState(false) // пьесу досмотрели — в профиле они переговариваются
+  const [indLine, setIndLine] = useState<{ text: string; id: number } | null>(null)
   const rapid = useRef<number[]>([]) // быстрые нажатия подряд: 7 за 2,5 с — кружится голова
+  const dizzyTaps = useRef(0) // тапать дальше, пока кружится голова: ещё 5 (всего 12) — Индивид (пасхалка для телефона)
   const flung = useRef(false) // в профиле бросили с размаху — приземлится с кружащейся головой
   const fling = useRef<{ x: number; y: number; t: number }[]>([])
   const discoUntil = useRef(0)
@@ -517,6 +538,9 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
       setWinter(isWinter())
       setSecretsN(foundSecrets().length)
       setIndividOn(individState() === true)
+      try {
+        setPlayDone(localStorage.getItem('individ-play-done') === '1')
+      } catch {}
     }, 0)
     return () => clearTimeout(id)
   }, [on])
@@ -1210,8 +1234,49 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
   // переход из меню робота или из его реплики: он подпрыгивает и улетает вверх
   const leaveTo = (href: string) => {
     if (root.current && href.split(/[?#]/)[0] !== window.location.pathname) jumpInto(root.current, null)
+    if (href.split('#')[0] !== location.pathname + location.search) window.dispatchEvent(new Event('nav-start')) // полоска загрузки сверху
     router.push(href)
   }
+
+  // после пьесы: в профиле (робот гуляет) раз в 45–80 с — короткий разговор с Индивидом
+  useEffect(() => {
+    if (!on || mode !== 'stroll' || !individ || !playDone || play || away) return
+    const timers: ReturnType<typeof setTimeout>[] = []
+    let lineId = 0
+    const run = () => {
+      if (!arrived.current || menuOpen.current || poemOpen.current) return
+      let n = 0
+      try {
+        n = Number(localStorage.getItem('individ-talk') || 0) % TALK_START.length
+        localStorage.setItem('individ-talk', String(n + 1))
+      } catch {}
+      const keys = talkKeys(n)
+      keys.forEach((k, j) => {
+        timers.push(
+          setTimeout(() => {
+            if (TALK_WHO[n][j] === 'r') sayRef.current([k], undefined, { ms: 4200 })
+            else {
+              lineId += 1
+              const id = lineId
+              setIndLine({ text: tRef.current(k as Parameters<typeof t>[0]), id })
+              timers.push(setTimeout(() => setIndLine((l) => (l?.id === id ? null : l)), 4200))
+            }
+          }, j * 4600),
+        )
+      })
+    }
+    const loop = () => {
+      timers.push(
+        setTimeout(() => {
+          run()
+          loop()
+        }, 45000 + Math.random() * 35000),
+      )
+    }
+    timers.push(setTimeout(run, 12000)) // первый разговор — вскоре после захода
+    loop()
+    return () => timers.forEach(clearTimeout)
+  }, [on, mode, individ, playDone, play, away])
 
   // таймеры нажатий не должны пережить робота; голос — тоже
   useEffect(() => () => {
@@ -1315,6 +1380,7 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
     rapid.current = [...rapid.current.filter((x) => now - x < 2500), now]
     if (rapid.current.length >= 7) {
       rapid.current = []
+      dizzyTaps.current = 0
       taps.current = []
       clearTimeout(tapTimer.current)
       closeMenu()
@@ -1326,7 +1392,22 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
       secret('dizzy')
       return
     }
-    if (s.state === 'dizzy') return
+    if (s.state === 'dizzy') {
+      // на телефоне нельзя набрать «индивид» — зато можно не останавливаться: 12 быстрых нажатий подряд
+      dizzyTaps.current += 1
+      if (dizzyTaps.current >= 5) {
+        dizzyTaps.current = 0
+        rapid.current = []
+        const was = individState()
+        const next = was !== true
+        setIndivid(next)
+        setIndividOn(next)
+        s.state = next ? 'think' : 'sad'
+        s.until = now + 2600
+        say([next ? (was === null ? 'robo.individ_hi' : 'robo.individ_back') : 'robo.individ_bye'])
+      }
+      return
+    }
     const last = taps.current[taps.current.length - 1]
     if (last && now - last > 420) taps.current = []
     taps.current.push(now)
@@ -1594,7 +1675,30 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
           </div>,
           document.body,
         )}
-      {individ && !away && <Individ />}
+      {individ && !away && !play && (
+        <Individ
+          line={indLine}
+          onPlay={() => {
+            setMusic(startMusic())
+            setPlay(true)
+          }}
+        />
+      )}
+      {play && (
+        <IndividPlay
+          music={music}
+          onClose={(finished) => {
+            setPlay(false)
+            setMusic(null)
+            if (finished) {
+              setPlayDone(true)
+              try {
+                localStorage.setItem('individ-play-done', '1')
+              } catch {}
+            }
+          }}
+        />
+      )}
     </div>
   )
 }
