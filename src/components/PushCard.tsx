@@ -33,7 +33,13 @@ export default function PushCard() {
       if (Notification.permission === 'denied') return alive && setState('denied')
       const reg = await navigator.serviceWorker.getRegistration('/sw.js').catch(() => undefined)
       const sub = await reg?.pushManager.getSubscription().catch(() => null)
-      if (alive) setState(sub ? 'on' : 'off')
+      // браузер подписан — но на меня ли? (на общем компьютере подписка могла остаться от другого)
+      let mine = false
+      if (sub) {
+        const { data } = await createClient().from('push_subscriptions').select('id').eq('endpoint', sub.endpoint).maybeSingle()
+        mine = !!data
+      }
+      if (alive) setState(mine ? 'on' : 'off')
     })()
     return () => { alive = false }
   }, [])
@@ -49,10 +55,9 @@ export default function PushCard() {
       const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(KEY) }))
       const j = sub.toJSON()
       const supabase = createClient()
-      // эта же подписка могла остаться от прошлого входа — сначала убираем свою старую запись
-      await supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint)
-      const { error } = await supabase.from('push_subscriptions').insert({
-        endpoint: sub.endpoint, p256dh: j.keys?.p256dh ?? '', auth: j.keys?.auth ?? '', user_agent: navigator.userAgent.slice(0, 300),
+      // подписка этого браузера переходит ко мне (старая запись — моя или прошлого пользователя — удаляется в базе)
+      const { error } = await supabase.rpc('push_subscribe', {
+        p_endpoint: sub.endpoint, p_p256dh: j.keys?.p256dh ?? '', p_auth: j.keys?.auth ?? '', p_ua: navigator.userAgent.slice(0, 300),
       })
       if (error) { await sub.unsubscribe().catch(() => {}); notifyError(dbMsg(error.message, t)); return }
       setState('on')

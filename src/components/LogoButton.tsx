@@ -1,18 +1,23 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import Logo from './Logo'
 import NarxozIntro from './NarxozIntro'
 import { playSplash } from './SplashIntro'
 import LogoRobotHint from './LogoRobotHint'
+import { shatterTo } from '@/lib/shatter'
 
-// Логотип в меню: по нажатию открывает заставку NARXOZ 👀, а тройное нажатие — заставку NC (пасхалка).
-// Одиночный клик ждёт ~0,26 с, не последуют ли ещё два.
+// Логотип в меню: по нажатию открывает заставку NARXOZ 👀, тройное нажатие — заставку NC (пасхалка),
+// пять нажатий — презентацию /present: экран рассыпается на пиксели и цифры (lib/shatter).
+// Одиночный клик ждёт ~0,26 с, не последуют ли ещё; после третьего — ~0,4 с, не будет ли пятого.
+
 export default function LogoButton({ dark = false, guide = false }: { dark?: boolean; guide?: boolean }) {
   const ref = useRef<HTMLButtonElement>(null)
   const [from, setFrom] = useState<{ left: number; top: number; width: number; height: number } | null>(null)
   const [clicked, setClicked] = useState(false)
   const clicks = useRef<{ n: number; t: ReturnType<typeof setTimeout> | null }>({ n: 0, t: null })
+  const router = useRouter()
 
   function open() {
     const img = ref.current?.querySelector('img')
@@ -25,9 +30,18 @@ export default function LogoButton({ dark = false, guide = false }: { dark?: boo
     const c = clicks.current
     c.n += 1
     if (c.t) clearTimeout(c.t)
-    if (c.n >= 3) {
+    if (c.n >= 5) {
       c.n = 0
-      playSplash({ kind: 'full' })
+      const r = (ref.current?.querySelector('img') ?? ref.current)?.getBoundingClientRect()
+      shatterTo(r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: 0, y: 0 }, () => router.push('/present'))
+      return
+    }
+    if (c.n >= 3) {
+      // ждём чуть дольше: вдруг это не три, а пять нажатий
+      c.t = setTimeout(() => {
+        c.n = 0
+        playSplash({ kind: 'full' })
+      }, 400)
       return
     }
     c.t = setTimeout(() => {

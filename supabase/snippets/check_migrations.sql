@@ -162,7 +162,12 @@ with checks(n, name, ok) as (values
   (55, 'Роль «уборщик» и заявки по уборке (20261117000001)',
      to_regclass('public.cleaning_reports') is not null
      and exists(select 1 from pg_trigger where tgname = 'cleaning_reports_notify')
-     and pg_get_functiondef('public.can_message(uuid, uuid)'::regprocedure) like '%janitor%')
+     and pg_get_functiondef('public.can_message(uuid, uuid)'::regprocedure) like '%janitor%'),
+  (56, 'Аудит №9: антиспам с серверным временем, push только на сервисы браузеров, ответы ИИ-уроков закрыты (20261117000002)',
+     pg_get_functiondef('public.enforce_rate_limit()'::regprocedure) like '%jsonb_populate_record%'
+     and exists(select 1 from pg_constraint where conname = 'push_subscriptions_endpoint_host')
+     and exists(select 1 from pg_proc where proname = 'push_subscribe')
+     and not has_column_privilege('authenticated', 'public.ai_lessons', 'steps', 'SELECT'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;

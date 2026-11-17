@@ -1,0 +1,539 @@
+/* ===== Презентация для защиты (/present). Три темы на переменных: night (по умолчанию), paper, red.
+   Фон — медленно перетекающие «облака света» и тонкая сетка точек; заголовки поднимаются по словам;
+   переход — шторка: новый слайд прорезается из-за края, старый уходит вглубь. ===== */
+.pz { --bg: #0B0B0F; --fg: #F5F3F0; --muted: rgba(245, 243, 240, .62); --accent: #E11D48; --accent-2: #FF7A59;
+  --solid: rgba(255, 255, 255, .07); --solid-fg: #F5F3F0; --solid-border: rgba(255, 255, 255, .16); --glass: rgba(255, 255, 255, .05);
+  --gl-hi: rgba(255, 255, 255, .28); --gl-shadow: 0 14px 40px rgba(0, 0, 0, .28); --gl-flood: rgba(30, 28, 36, .72);
+  --blob-1: #C41230; --blob-2: #6E0A1F; --blob-3: #FF5A3C; --blob-4: #7C1D6F; --blob-5: #E11D48; --blob-o: .55; --blend: screen; --grid: rgba(255, 255, 255, .07);
+  --face: #FFFFFF; --depth: #5A0A18; --line: rgba(255, 255, 255, .16); --data: #FF6B81; --shadow: 0 18px 50px rgba(0, 0, 0, .45);
+  position: fixed; inset: 0; z-index: 50; overflow: hidden; color: var(--fg); background: var(--bg); user-select: none;
+  font-family: var(--font-inter), system-ui, sans-serif; -webkit-tap-highlight-color: transparent; transition: background-color .6s ease, color .6s ease; }
+.pz[data-theme='paper'] { --bg: #F6F2EC; --fg: #1C1B1A; --muted: #6B6660; --accent: #C41230; --accent-2: #E8452C;
+  --solid: rgba(255, 255, 255, .45); --solid-fg: #1C1B1A; --solid-border: rgba(255, 255, 255, .75); --glass: rgba(255, 255, 255, .7);
+  --gl-hi: rgba(255, 255, 255, .9); --gl-shadow: 0 12px 34px rgba(60, 30, 20, .1); --gl-flood: rgba(255, 255, 255, .82);
+  --blob-1: #FFC9D3; --blob-2: #FDE2CC; --blob-3: #F7B8C6; --blob-4: #E9D5FF; --blob-5: #FFD9B8; --blob-o: .85; --blend: multiply; --grid: rgba(28, 27, 26, .07);
+  --face: #C41230; --depth: #7A0A1C; --line: #D9D2C7; --data: #C41230; --shadow: 0 16px 40px rgba(60, 30, 20, .12); }
+.pz[data-theme='red'] { --bg: #A90F28; --fg: #FFFFFF; --muted: rgba(255, 255, 255, .78); --accent: #FFD25A; --accent-2: #FFB020;
+  --solid: rgba(255, 255, 255, .13); --solid-fg: #FFFFFF; --solid-border: rgba(255, 255, 255, .3); --glass: rgba(255, 255, 255, .1);
+  --gl-hi: rgba(255, 255, 255, .45); --gl-shadow: 0 14px 38px rgba(60, 0, 10, .25); --gl-flood: rgba(120, 10, 30, .78);
+  --blob-1: #E8304F; --blob-2: #6A0818; --blob-3: #FF7A45; --blob-4: #8E0C3A; --blob-5: #FFB020; --blob-o: .6; --blend: normal; --grid: rgba(255, 255, 255, .08);
+  --face: #FFFFFF; --depth: #6A0818; --line: rgba(255, 255, 255, .35); --data: #FFD25A; --shadow: 0 18px 45px rgba(60, 0, 10, .35); }
+.pz[data-idle] { cursor: none; }
+
+/* фон: пять размытых облаков света перетекают друг в друга по сложным траекториям;
+   на каждом слайде облака переезжают на новые места (.pz-blob-at, translate из кода) */
+.pz-bg { position: absolute; inset: 0; pointer-events: none; }
+.pz-blob-at { position: absolute; inset: 0; transition: translate 1.8s cubic-bezier(.45, 0, .2, 1); }
+.pz-blob { position: absolute; width: 52vmax; height: 52vmax; border-radius: 50%; filter: blur(80px); opacity: var(--blob-o); mix-blend-mode: var(--blend); transition: background-color .8s ease; }
+.pz-blob.b1 { background: var(--blob-1); left: -14vmax; top: -18vmax; animation: pz-f1 14s ease-in-out infinite; }
+.pz-blob.b2 { background: var(--blob-2); right: -16vmax; bottom: -20vmax; animation: pz-f2 18s ease-in-out infinite; }
+.pz-blob.b3 { background: var(--blob-3); left: 38%; top: 40%; width: 34vmax; height: 34vmax; animation: pz-f3 12s ease-in-out infinite; }
+.pz-blob.b4 { background: var(--blob-4); right: 5%; top: -10vmax; width: 40vmax; height: 40vmax; animation: pz-f4 16s ease-in-out infinite; }
+.pz-blob.b5 { background: var(--blob-5); left: 5%; bottom: -12vmax; width: 38vmax; height: 38vmax; animation: pz-f5 20s ease-in-out infinite; }
+@keyframes pz-f1 { 0%, 100% { transform: translate(0, 0) scale(1); } 33% { transform: translate(24vw, 10vh) scale(1.2); } 66% { transform: translate(8vw, 28vh) scale(.9); } }
+@keyframes pz-f2 { 0%, 100% { transform: translate(0, 0) scale(1); } 40% { transform: translate(-26vw, -14vh) scale(.85); } 70% { transform: translate(-10vw, -30vh) scale(1.15); } }
+@keyframes pz-f3 { 0%, 100% { transform: translate(0, 0) scale(1); } 25% { transform: translate(-22vw, -18vh) scale(1.3); } 50% { transform: translate(14vw, -26vh) scale(.8); } 75% { transform: translate(20vw, 10vh) scale(1.1); } }
+@keyframes pz-f4 { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-30vw, 30vh) scale(1.25); } }
+@keyframes pz-f5 { 0%, 100% { transform: translate(0, 0) scale(1); } 30% { transform: translate(26vw, -20vh) scale(1.2); } 65% { transform: translate(40vw, 4vh) scale(.9); } }
+.pz-grid { position: absolute; inset: 0; background-image: radial-gradient(var(--grid) 1.2px, transparent 1.2px); background-size: 26px 26px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 50%, #000 30%, transparent 100%); mask-image: radial-gradient(ellipse 70% 60% at 50% 50%, #000 30%, transparent 100%); }
+
+/* переход: новый слайд проявляется мягкой волной (маска с размытым краем, без обрезанных букв),
+   старый быстро тает на месте — его анимации не перезапускаются */
+.pz-slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 6vh 6vw 12vh; }
+.pz-enter { -webkit-mask-image: linear-gradient(90deg, #000 0 40%, transparent 60% 100%); mask-image: linear-gradient(90deg, #000 0 40%, transparent 60% 100%);
+  -webkit-mask-size: 250% 100%; mask-size: 250% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  animation: pz-reveal .85s cubic-bezier(.65, 0, .25, 1) both, pz-unmask 0s linear .85s forwards; }
+.pz-enter[data-dir='-1'] { -webkit-mask-image: linear-gradient(270deg, #000 0 40%, transparent 60% 100%); mask-image: linear-gradient(270deg, #000 0 40%, transparent 60% 100%);
+  animation-name: pz-reveal-back, pz-unmask; }
+.pz-leave { animation: pz-recede .45s cubic-bezier(.4, 0, 1, 1) both; pointer-events: none; }
+@keyframes pz-reveal { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; transform: translateX(2vw); } to { -webkit-mask-position: 0 0; mask-position: 0 0; transform: none; } }
+@keyframes pz-reveal-back { from { -webkit-mask-position: 0 0; mask-position: 0 0; transform: translateX(-2vw); } to { -webkit-mask-position: 100% 0; mask-position: 100% 0; transform: none; } }
+@keyframes pz-recede { to { opacity: 0; transform: scale(.96); } }
+/* после проявления маску снимаем: под маской браузер не размывает фон за «стеклянными» карточками */
+@keyframes pz-unmask { to { -webkit-mask-image: none; mask-image: none; } }
+
+.pz-center { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2.2vh; width: min(1200px, 100%); }
+.pz-row { flex-direction: row; justify-content: center; gap: 6vw; text-align: left; }
+.pz-col { display: flex; flex-direction: column; gap: 2.4vh; align-items: flex-start; }
+.pz-h1 { font: 700 clamp(34px, 5.6vw, 88px) / 1.04 var(--font-display); letter-spacing: -.035em; }
+.pz-h2 { font: 700 clamp(28px, 4.2vw, 66px) / 1.06 var(--font-display); letter-spacing: -.03em; }
+.pz-big { font-size: clamp(56px, 10vw, 156px); }
+.pz-sub { font-size: clamp(16px, 1.6vw, 24px); color: var(--muted); max-width: 46ch; }
+.pz-kicker { font: 600 clamp(12px, 1.1vw, 17px) / 1 var(--font-inter), system-ui; letter-spacing: .6em; padding-left: .6em; color: var(--muted); }
+.pz-accent { color: var(--accent); }
+
+/* заголовки: слова поднимаются по одному из-под невидимой линии */
+.pz-words { display: inline; }
+.pz-w { display: inline-block; overflow: hidden; vertical-align: bottom; padding: 0 .05em .12em; margin: 0 -.05em -.12em; }
+.pz-w > span { display: inline-block; animation: pz-rise .9s cubic-bezier(.2, .9, .1, 1) both; }
+@keyframes pz-rise { from { transform: translateY(115%) rotate(4deg); } }
+
+/* общие появления */
+.pz-up { animation: pz-up .8s cubic-bezier(.2, .9, .1, 1) both; }
+@keyframes pz-up { from { opacity: 0; transform: translateY(22px); filter: blur(4px); } }
+.pz-pop { animation: pz-pop .9s cubic-bezier(.3, 1.6, .5, 1) .15s both; }
+@keyframes pz-pop { 0% { opacity: 0; transform: scale(.3); } 60% { opacity: 1; transform: scale(1.06); } 100% { transform: none; } }
+
+/* 1. титул: буквы NARXOZ проявляются сверху вниз с лёгким размытием */
+.pz-word { width: min(74vw, 820px); height: auto; overflow: visible; }
+.pz-letter { transform-box: fill-box; transform-origin: 50% 100%; animation: pz-letter 1s cubic-bezier(.2, .9, .1, 1) both; }
+.pz-face { fill: var(--face); transition: fill .6s ease; }
+.pz-depth { fill: var(--depth); transition: fill .6s ease; }
+@keyframes pz-letter { from { opacity: 0; transform: translateY(40%); filter: blur(8px); } }
+.pz-robo { position: absolute; right: -2vw; bottom: -14vh; width: 84px; height: 112px; transform: scale(1.4); transform-origin: 100% 100%;
+  animation: pz-robo-in .9s cubic-bezier(.3, 1.4, .5, 1) 1.5s both; }
+.pz-robo .robo-svg { width: 84px; height: 112px; filter: drop-shadow(0 14px 22px rgba(0, 0, 0, .35)); }
+@keyframes pz-robo-in { from { opacity: 0; transform: translate(120px, 40px) scale(1.4); } to { transform: scale(1.4); } }
+.pz-robo[data-state='wave'] .robo-arm-r { animation: robo-wave .5s ease-in-out 2s 6 alternate; }
+
+/* 2. проблема: карточки влетают и покачиваются в беспорядке */
+.pz-chaos { position: relative; width: min(1000px, 92vw); height: 44vh; }
+.pz-chip { position: absolute; padding: .75em 1.15em; border-radius: 16px; font: 600 clamp(14px, 1.5vw, 23px) / 1 var(--font-inter), system-ui;
+  background: var(--solid); color: var(--solid-fg); border: 1px solid var(--solid-border); box-shadow: var(--shadow); white-space: nowrap; }
+.pz-fly { animation: pz-fly .9s cubic-bezier(.3, 1.3, .5, 1) both, pz-wobble 3s ease-in-out 1.3s infinite alternate; }
+@keyframes pz-fly { from { opacity: 0; transform: translate(calc((var(--i) - 2.5) * 26vw), -55vh) rotate(60deg) scale(.5); filter: blur(6px); } to { transform: rotate(var(--r)); } }
+@keyframes pz-wobble { from { transform: rotate(var(--r)) translateY(0); } to { transform: rotate(calc(var(--r) * -1)) translateY(-8px); } }
+
+/* 3. решение: «N» в центре, 17 ролей по орбите */
+.pz-orbit-wrap { position: relative; width: min(44vh, 70vw); aspect-ratio: 1; margin-bottom: 1vh; }
+.pz-orbit { position: absolute; inset: 0; animation: pz-spin 48s linear infinite; }
+.pz-orbit::before { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 1px dashed var(--line); }
+.pz-role { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform: rotate(var(--a)) translateY(calc(min(44vh, 70vw) / -2)); }
+.pz-role > span { display: flex; align-items: center; justify-content: center; width: 5vh; height: 5vh; margin: -2.5vh 0 0 -2.5vh; border-radius: 50%;
+  background: var(--solid); border: 1px solid var(--solid-border); font-size: 2.5vh; box-shadow: var(--shadow);
+  transform: rotate(calc(var(--a) * -1)); animation: pz-role-in .6s cubic-bezier(.3, 1.6, .5, 1) both, pz-unspin 48s linear infinite; animation-delay: inherit; }
+@keyframes pz-role-in { from { opacity: 0; scale: 0; } }
+@keyframes pz-spin { to { transform: rotate(360deg); } }
+@keyframes pz-unspin { to { rotate: -360deg; } }
+.pz-hub { position: absolute; inset: 30%; border-radius: 28%; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(140deg, var(--accent), var(--depth)); box-shadow: 0 0 0 10px var(--glass), var(--shadow);
+  animation: pz-pop .9s cubic-bezier(.3, 1.6, .5, 1) both, pz-pulse 3.2s ease-in-out 1s infinite; }
+.pz-hub-n { width: 50%; height: auto; }
+@keyframes pz-pulse { 50% { box-shadow: 0 0 0 24px var(--glass), var(--shadow); } }
+
+/* 4. цифры: стеклянные карточки, числа считаются */
+.pz-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.4vw; width: 100%; margin-top: 2.5vh; }
+.pz-stat { display: flex; flex-direction: column; gap: 1vh; padding: 3.4vh 1vw; border-radius: 24px; background: var(--glass);
+  border: 1px solid var(--solid-border); backdrop-filter: blur(10px); animation: pz-up .8s cubic-bezier(.2, .9, .1, 1) both; }
+.pz-stat b { font: 700 clamp(36px, 5vw, 82px) / 1 var(--font-display); letter-spacing: -.03em; font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, var(--fg), var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.pz-stat span { font-size: clamp(13px, 1.25vw, 19px); color: var(--muted); }
+
+/* 5. как устроено: узлы и «провода», по которым бегут данные */
+.pz-arch { display: flex; align-items: stretch; width: 100%; margin-top: 3vh; }
+.pz-node { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1.2vh; padding: 3vh 1.4vw; border-radius: 24px;
+  background: var(--solid); color: var(--solid-fg); border: 1px solid var(--solid-border); box-shadow: var(--shadow); animation: pz-up .8s cubic-bezier(.2, .9, .1, 1) both; }
+.pz-node svg { width: 4.6vh; height: 4.6vh; color: var(--accent); }
+.pz-node b { font: 700 clamp(18px, 2vw, 30px) / 1.1 var(--font-display); }
+.pz-node span { font-size: clamp(12px, 1.05vw, 16px); opacity: .65; }
+.pz-node-main { box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
+.pz-wire { position: relative; flex: 0 0 6vw; align-self: center; height: 2px; background: var(--line); transform-origin: 0 50%; animation: pz-wire .6s ease both; }
+.pz-wire i { position: absolute; top: -4px; left: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--data); box-shadow: 0 0 14px var(--data);
+  animation: pz-data 1.6s cubic-bezier(.5, 0, .5, 1) infinite; animation-delay: inherit; }
+.pz-wire i + i { animation-delay: .8s; }
+@keyframes pz-wire { from { transform: scaleX(0); } }
+@keyframes pz-data { from { left: 0; opacity: 0; } 20%, 80% { opacity: 1; } to { left: calc(100% - 10px); opacity: 0; } }
+.pz-arch-bot { display: inline-flex; align-items: center; gap: .6em; margin-top: 2vh; padding: .6em 1.2em; border-radius: 999px;
+  background: var(--glass); border: 1px solid var(--solid-border); font-size: clamp(14px, 1.35vw, 20px); color: var(--muted); }
+.pz-arch-bot svg { color: var(--accent); }
+
+/* 6. безопасность: кольца прорисовываются по кругу, замок защёлкивается */
+.pz-rings { position: relative; width: min(42vh, 40vw); aspect-ratio: 1; flex-shrink: 0; }
+.pz-rings svg.pz-ring-svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.pz-ring-svg circle { fill: none; stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: pz-draw 1.1s cubic-bezier(.6, 0, .2, 1) forwards; }
+.pz-ring-svg circle:nth-child(1) { stroke-width: .8; opacity: .35; animation-delay: .4s; }
+.pz-ring-svg circle:nth-child(2) { stroke-width: 1; opacity: .6; animation-delay: .75s; }
+.pz-ring-svg circle:nth-child(3) { stroke-width: 1.4; animation-delay: 1.1s; }
+@keyframes pz-draw { to { stroke-dashoffset: 0; } }
+.pz-lock { position: absolute; inset: 37%; display: flex; align-items: center; justify-content: center; color: var(--fg); }
+.pz-lock svg { position: absolute; width: 100%; height: 100%; }
+.pz-lock-open { animation: pz-lock-open 2.4s ease both; }
+.pz-lock-shut { animation: pz-lock-shut 2.4s cubic-bezier(.3, 1.8, .5, 1) both; color: var(--accent); }
+@keyframes pz-lock-open { 0%, 75% { opacity: 1; } 80%, 100% { opacity: 0; } }
+@keyframes pz-lock-shut { 0%, 77% { opacity: 0; transform: scale(1); } 88% { opacity: 1; transform: scale(1.22); } 100% { opacity: 1; transform: scale(1); } }
+.pz-list { display: flex; flex-direction: column; gap: 1.7vh; font-size: clamp(16px, 1.75vw, 26px); }
+.pz-list li { position: relative; padding-left: 1.5em; }
+.pz-list li::before { content: ''; position: absolute; left: 0; top: .42em; width: .62em; height: .62em; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--glass); }
+
+/* 7. без интернета: облако гаснет, ноутбук колледжа раздаёт сеть, телефоны загораются */
+.pz-net { position: relative; width: min(70vh, 80vw); height: 30vh; margin-bottom: 2vh; }
+.pz-cloud { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 8vh; height: 8vh; color: var(--muted); animation: pz-cloud-off 2s ease .3s both; }
+.pz-cloud svg { width: 100%; height: 100%; }
+.pz-cloud::after { content: ''; position: absolute; left: -12%; right: -12%; top: 50%; height: 3px; background: var(--accent); border-radius: 2px;
+  transform: rotate(-30deg) scaleX(0); animation: pz-strike .45s ease 1.2s forwards; }
+@keyframes pz-cloud-off { to { opacity: .4; } }
+@keyframes pz-strike { to { transform: rotate(-30deg) scaleX(1); } }
+.pz-lan { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 10vh; height: 10vh; display: flex; align-items: center; justify-content: center; }
+.pz-lan svg { position: relative; z-index: 1; width: 100%; height: 100%; color: var(--fg); animation: pz-pop .8s cubic-bezier(.3, 1.6, .5, 1) 1.4s both; }
+.pz-lan i { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--accent); opacity: 0; animation: pz-wave 2.4s ease-out infinite; }
+.pz-lan i:first-of-type { animation-delay: 1.8s; }
+.pz-lan i:nth-of-type(2) { animation-delay: 2.6s; }
+.pz-lan i:nth-of-type(3) { animation-delay: 3.4s; }
+@keyframes pz-wave { 0% { opacity: .8; transform: scale(1); } 100% { opacity: 0; transform: scale(3.6); } }
+.pz-phone { position: absolute; bottom: 1vh; width: 5vh; height: 5vh; color: var(--muted); opacity: .3; left: calc(8% + var(--i) * 26%);
+  animation: pz-phone-on .5s ease both; animation-delay: calc(2.2s + var(--i) * .25s); }
+.pz-phone:nth-of-type(n + 4) { bottom: 9vh; }
+.pz-phone svg { width: 100%; height: 100%; }
+@keyframes pz-phone-on { to { opacity: 1; color: var(--fg); filter: drop-shadow(0 0 12px var(--accent)); } }
+
+/* 8. живой показ: карточки ролей переворачиваются в кадр, кнопка в портал */
+.pz-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.4vw; width: 100%; margin-top: 2vh; perspective: 900px; }
+.pz-card { display: flex; flex-direction: column; align-items: center; gap: 1.4vh; padding: 3.4vh 1vw; border-radius: 24px;
+  background: var(--solid); color: var(--solid-fg); border: 1px solid var(--solid-border); box-shadow: var(--shadow);
+  animation: pz-card .9s cubic-bezier(.2, .9, .1, 1) both; transition: transform .25s ease; }
+.pz-card:hover { transform: translateY(-6px); }
+.pz-card-e { font-size: 5vh; line-height: 1; }
+.pz-card b { font: 600 clamp(14px, 1.45vw, 22px) / 1.2 var(--font-display); }
+@keyframes pz-card { from { opacity: 0; transform: translateY(40px) rotateX(55deg); } }
+.pz-cta { display: inline-flex; align-items: center; gap: .6em; margin-top: 3vh; padding: .95em 1.8em; border-radius: 999px; color: #fff;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)); font: 700 clamp(16px, 1.55vw, 23px) / 1 var(--font-display);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--accent) 45%, transparent); transition: transform .15s ease; }
+.pz[data-theme='red'] .pz-cta { color: #6A0818; }
+.pz-cta:hover { transform: translateY(-2px) scale(1.02); }
+
+/* 9. что дальше: линия прорисовывается, остановки выпрыгивают */
+.pz-road { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3vw; width: 100%; margin-top: 5vh; }
+.pz-road-line { position: absolute; left: 16%; right: 16%; top: 3vh; height: 2px; background: var(--line); transform-origin: 0 50%; animation: pz-wire 1.4s ease .2s both; }
+.pz-stop { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1.2vh; animation: pz-up .8s cubic-bezier(.2, .9, .1, 1) both; }
+.pz-dot { display: flex; align-items: center; justify-content: center; width: 6vh; height: 6vh; border-radius: 50%; color: #fff;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)); font: 700 2.5vh / 1 var(--font-display); box-shadow: 0 0 0 8px var(--glass); }
+.pz[data-theme='red'] .pz-dot { color: #6A0818; }
+.pz-stop b { font: 700 clamp(18px, 2vw, 30px) / 1.1 var(--font-display); }
+.pz-stop > span:last-child { font-size: clamp(13px, 1.25vw, 19px); color: var(--muted); max-width: 26ch; }
+
+/* панель управления и прогресс — прячутся, когда мышь не двигается */
+.pz-bar { position: absolute; right: 2vw; bottom: 2.6vh; display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: 14px;
+  background: var(--glass); border: 1px solid var(--solid-border); backdrop-filter: blur(10px); transition: opacity .4s ease; }
+.pz-bar button { display: flex; height: 36px; min-width: 36px; padding: 0 8px; gap: 6px; align-items: center; justify-content: center; border-radius: 10px; color: var(--fg); font-size: 13px; }
+.pz-bar button:hover:not(:disabled) { background: var(--glass); }
+.pz-bar button:disabled { opacity: .3; }
+.pz-count { min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted); }
+.pz[data-idle] .pz-bar { opacity: 0; }
+.pz-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--line); }
+.pz-progress span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .8s cubic-bezier(.2, .9, .1, 1); }
+
+/* на презентации кнопки портала (ИИ, тема) не нужны */
+html[data-present] .floating-tools { display: none !important; }
+
+/* телефон */
+@media (max-width: 760px) {
+  .pz-stats, .pz-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pz-arch { flex-direction: column; }
+  .pz-wire { flex: 0 0 4vh; width: 2px; height: auto; align-self: center; transform-origin: 50% 0; }
+  .pz-wire i { display: none; }
+  .pz-row { flex-direction: column; text-align: center; }
+  .pz-col { align-items: center; }
+  .pz-road { grid-template-columns: 1fr; gap: 3vh; }
+  .pz-road-line { display: none; }
+}
+
+/* без движения: сразу итоговый вид */
+@media (prefers-reduced-motion: reduce) {
+  .pz *, .pz *::before, .pz *::after { animation: none !important; transition: none !important; }
+  .pz-lock-open, .pz-wire i, .pz-lan i { display: none; }
+  .pz-ring-svg circle { stroke-dashoffset: 0; }
+  .pz-cloud::after { transform: rotate(-30deg) scaleX(1); }
+  .pz-phone { opacity: 1; }
+}
+html[data-anim='off'] .pz-lock-open { opacity: 0; }
+
+/* 4. один день студента: точка бежит по линии дня, остановки загораются по очереди */
+.pz-day { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); width: 100%; margin-top: 6vh; }
+.pz-day-line, .pz-day-run { position: absolute; left: 10%; right: 10%; top: 3.6vh; height: 2px; border-radius: 2px; }
+.pz-day-line { background: var(--line); }
+.pz-day-run { background: linear-gradient(90deg, var(--accent), var(--accent-2)); transform-origin: 0 50%; animation: pz-run 3.6s cubic-bezier(.45, 0, .55, 1) .6s both; }
+.pz-day-run::after { content: ''; position: absolute; right: -7px; top: -6px; width: 14px; height: 14px; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 18px var(--accent-2); }
+@keyframes pz-run { from { transform: scaleX(0); } }
+.pz-day-stop { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1vh; opacity: .35; filter: grayscale(1);
+  animation: pz-stop-on .5s ease both; animation-delay: calc(.6s + var(--i) * .85s); }
+@keyframes pz-stop-on { to { opacity: 1; filter: none; } }
+.pz-day-ico { display: flex; align-items: center; justify-content: center; width: 7.2vh; height: 7.2vh; border-radius: 50%; font-size: 3.4vh;
+  background: var(--solid); border: 1px solid var(--solid-border); box-shadow: var(--shadow); }
+.pz-day-stop b { font: 700 clamp(16px, 1.7vw, 26px) / 1 var(--font-display); font-variant-numeric: tabular-nums; }
+.pz-day-stop > span:last-child { font-size: clamp(12px, 1.15vw, 18px); color: var(--muted); max-width: 16ch; }
+
+/* 6. ВСК: блоки падают в формулу, результат выпрыгивает, ниже — замок допуска */
+.pz-eq { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 1vw; margin-top: 5vh; }
+.pz-eq-part { display: inline-flex; align-items: center; gap: 1vw; animation: pz-drop .7s cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes pz-drop { from { opacity: 0; transform: translateY(-40vh) rotate(-8deg); } }
+.pz-eq-op { font: 700 clamp(26px, 3vw, 46px) / 1 var(--font-display); color: var(--muted); font-style: normal; }
+.pz-eq-box { display: flex; flex-direction: column; align-items: center; gap: .8vh; min-width: 11vw; padding: 2.4vh 1.2vw; border-radius: 20px;
+  background: var(--solid); color: var(--solid-fg); border: 1px solid var(--solid-border); box-shadow: var(--shadow); }
+.pz-eq-box b { font: 700 clamp(26px, 3vw, 48px) / 1 var(--font-display); color: var(--accent); }
+.pz-eq-box span { font-size: clamp(12px, 1.1vw, 17px); opacity: .7; }
+.pz-eq-res { padding: 2.6vh 2vw; border-radius: 20px; color: #fff; font: 700 clamp(26px, 3vw, 48px) / 1 var(--font-display);
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 10px 30px color-mix(in srgb, var(--accent) 45%, transparent); }
+.pz[data-theme='red'] .pz-eq-res { color: #6A0818; }
+.pz-gate { display: inline-flex; align-items: center; gap: .6em; margin-top: 4vh; padding: .8em 1.4em; border-radius: 999px;
+  background: var(--glass); border: 1px solid var(--solid-border); font-size: clamp(15px, 1.5vw, 22px); }
+.pz-gate svg { color: var(--accent); }
+
+/* 8. уведомления: карточка по центру, линии к трём каналам прорисовываются, по ним бегут импульсы, вспыхивает «+1» */
+.pz-fan { display: flex; flex-direction: column; align-items: center; width: min(820px, 88vw); margin-top: 3vh; }
+.pz-fan-src { display: flex; flex-direction: column; align-items: center; gap: .6vh; padding: 2vh 2.6vw; border-radius: 22px;
+  background: var(--solid); color: var(--solid-fg); border: 1px solid var(--solid-border); box-shadow: var(--shadow);
+  animation: pz-pop .8s cubic-bezier(.3, 1.6, .5, 1) .3s both; }
+.pz-fan-src span { font-size: clamp(12px, 1.1vw, 17px); opacity: .65; }
+.pz-fan-src b { font: 700 clamp(34px, 4vw, 60px) / 1 var(--font-display); color: #16A34A; }
+.pz-fan-lines { width: 100%; height: 14vh; overflow: visible; }
+.pz-fan-path, .pz-fan-pulse { fill: none; vector-effect: non-scaling-stroke; }
+.pz-fan-path { stroke: var(--line); stroke-width: 2; stroke-dasharray: 100; stroke-dashoffset: 100; animation: pz-draw .7s ease forwards; }
+.pz-fan-pulse { stroke: var(--accent-2); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 8 92; stroke-dashoffset: 100; opacity: 0;
+  filter: drop-shadow(0 0 6px var(--accent-2)); animation: pz-pulse-run 1.6s cubic-bezier(.5, 0, .5, 1) infinite; }
+@keyframes pz-pulse-run { 0% { stroke-dashoffset: 100; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { stroke-dashoffset: 8; opacity: 0; } }
+.pz-fan-row { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
+.pz-chan { display: flex; flex-direction: column; align-items: center; gap: 1vh; }
+.pz-chan-ico { position: relative; display: flex; align-items: center; justify-content: center; width: 7.4vh; height: 7.4vh; border-radius: 50%;
+  background: var(--solid); color: var(--accent); border: 1px solid var(--solid-border); box-shadow: var(--shadow);
+  animation: pz-pop .6s cubic-bezier(.3, 1.6, .5, 1) both; animation-delay: calc(1.3s + var(--i) * .2s); }
+.pz-chan-ico svg { width: 45%; height: 45%; }
+.pz-chan-ico em { position: absolute; top: -.6vh; right: -1.4vh; padding: .25em .55em; border-radius: 999px; background: var(--accent); color: #fff;
+  font: 700 1.6vh / 1 var(--font-inter), system-ui; font-style: normal; animation: pz-plus 1.2s ease both; animation-delay: calc(1.9s + var(--i) * .35s); }
+.pz[data-theme='red'] .pz-chan-ico em { color: #6A0818; }
+@keyframes pz-plus { 0% { opacity: 0; transform: translateY(8px) scale(.5); } 30% { opacity: 1; transform: translateY(-4px) scale(1.15); } 100% { opacity: 1; transform: none; } }
+.pz-chan small { font-size: clamp(13px, 1.2vw, 18px); color: var(--muted); animation: pz-up .5s ease both; animation-delay: calc(1.5s + var(--i) * .2s); }
+.pz-fan + .pz-sub { margin-top: 3vh; }
+
+/* 11. характер: робот танцует, вокруг всплывают ярлыки */
+.pz-char { position: relative; width: min(900px, 90vw); height: 46vh; margin-top: 1vh; }
+.pz-char-robo { position: absolute; left: 50%; top: 50%; width: 84px; height: 112px; margin: -56px 0 0 -42px; transform: scale(2); animation: pz-pop .8s cubic-bezier(.3, 1.6, .5, 1) .3s both; }
+.pz-char-robo .robo-svg { width: 84px; height: 112px; filter: drop-shadow(0 14px 22px rgba(0, 0, 0, .35)); }
+@keyframes pz-char-pop { from { opacity: 0; transform: scale(.5); } to { transform: scale(2); } }
+.pz-char-robo { animation-name: pz-char-pop; }
+.pz-tag { position: absolute; padding: .6em 1em; border-radius: 999px; white-space: nowrap; font: 600 clamp(13px, 1.3vw, 20px) / 1 var(--font-inter), system-ui;
+  background: var(--solid); color: var(--solid-fg); border: 1px solid var(--solid-border); box-shadow: var(--shadow);
+  animation: pz-pop .6s cubic-bezier(.3, 1.6, .5, 1) both, pz-bob 3s ease-in-out infinite alternate; animation-delay: calc(.8s + var(--i) * .3s), calc(1.5s + var(--i) * .4s); }
+.pz-tag:nth-of-type(1) { left: 6%; top: 10%; }
+.pz-tag:nth-of-type(2) { right: 4%; top: 6%; }
+.pz-tag:nth-of-type(3) { left: 0; bottom: 18%; }
+.pz-tag:nth-of-type(4) { right: 2%; bottom: 24%; }
+.pz-tag:nth-of-type(5) { left: 50%; bottom: 0; transform: translateX(-50%); }
+@keyframes pz-bob { to { translate: 0 -8px; } }
+
+@media (max-width: 760px) {
+  .pz-day { grid-template-columns: 1fr; gap: 2vh; }
+  .pz-day-line, .pz-day-run { display: none; }
+  .pz-eq-box { min-width: 30vw; }
+}
+@media (prefers-reduced-motion: reduce) { .pz-day-stop { opacity: 1; filter: none; } }
+
+/* «цифровой дождь» на слайде «В цифрах» — поверх фона, под содержимым */
+.pz-rain { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pz-stat b { font-family: var(--font-display); }
+.pz-stats .pz-stat b { min-width: 2ch; }
+
+/* ===== Робот-ведущий: левый нижний угол, на каждом слайде своё действие и реплика ===== */
+.pz-host { position: absolute; left: 2.4vw; bottom: 3vh; z-index: 3; pointer-events: none; }
+.pz-host-in { position: relative; display: flex; align-items: flex-end; animation: pz-host-hop .7s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes pz-host-hop { 0% { opacity: 0; transform: translateY(30px) scale(.8); } 60% { opacity: 1; transform: translateY(-10px) scale(1.04); } 100% { transform: none; } }
+.pz-host-robo { position: relative; width: 84px; height: 112px; }
+.pz-host-robo .robo-svg { width: 84px; height: 112px; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .35)); }
+/* шаги на месте и танец — не только в портале, но и здесь */
+.pz-host-robo[data-state='walk'] .robo-torso { animation: robo-bob .25s ease-in-out infinite alternate; }
+.pz-host-say { position: absolute; left: 70px; bottom: 96px; padding: .55em .95em; border-radius: 16px 16px 16px 4px; white-space: nowrap;
+  font: 600 clamp(12px, 1.05vw, 16px) / 1.2 var(--font-inter), system-ui; background: var(--solid); color: var(--solid-fg);
+  border: 1px solid var(--solid-border); box-shadow: var(--shadow); animation: pz-say 3.6s ease .5s both; transform-origin: 0 100%; }
+@keyframes pz-say { 0% { opacity: 0; transform: scale(.6); } 12% { opacity: 1; transform: scale(1.05); } 18%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
+
+/* ===== Эксперимент: курсоры «соавторов» вписывают строки на слайде «Безопасность» ===== */
+.pz-cur { position: absolute; display: inline-flex; align-items: flex-start; gap: 2px; pointer-events: none; z-index: 2; }
+.pz-cur svg { width: 18px; height: 22px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .3)); }
+.pz-cur b { margin-top: 14px; padding: .25em .55em; border-radius: 6px; background: var(--c); color: #fff; white-space: nowrap;
+  font: 600 12px / 1 var(--font-inter), system-ui; box-shadow: 0 2px 6px rgba(0, 0, 0, .25); }
+
+/* строки: курсор подлетает к началу строки, «щёлкает», текст печатается за ним, курсор отходит и тает */
+.pz-typed-list li { position: relative; width: fit-content; }
+.pz-typed-list li::before { transform: scale(0); animation: pz-dot-in .4s cubic-bezier(.3, 1.8, .5, 1) both; animation-delay: calc(var(--d) + 1.05s); }
+@keyframes pz-dot-in { to { transform: scale(1); } }
+.pz-typed { display: inline-block; clip-path: inset(0 100% 0 0); animation: pz-type .75s steps(24, end) both; animation-delay: calc(var(--d) + .35s); }
+@keyframes pz-type { to { clip-path: inset(0 0 0 0); } }
+.pz-typed-list .pz-cur { left: 1.5em; top: .1em; opacity: 0; animation: pz-cur-run 2.2s cubic-bezier(.45, 0, .2, 1) both; animation-delay: var(--d); }
+@keyframes pz-cur-run {
+  0% { opacity: 0; left: 1.5em; transform: translate(40vw, -30vh) rotate(-20deg); }
+  14% { opacity: 1; left: 1.5em; transform: none; }
+  16% { left: 1.5em; transform: scale(.85); }   /* «щелчок» */
+  18% { left: 1.5em; transform: none; }
+  48% { opacity: 1; left: 100%; transform: none; }  /* доехал до последней буквы вместе с печатью */
+  70% { opacity: 1; left: calc(100% + 2em); transform: translateY(1.2em); }
+  100% { opacity: 0; left: calc(100% + 4em); transform: translateY(2.4em); }
+}
+
+/* гостевые курсоры кружат вокруг колец защиты */
+.pz-guest { position: absolute; width: 0; height: 0; opacity: 0; animation: pz-guest-in .5s ease both; }
+.pz-guest .pz-cur { position: static; }
+.pz-guest.g1 { left: 8%; top: 10%; animation: pz-guest-in .5s ease 1.6s both, pz-guest-1 7s ease-in-out 2.1s infinite; }
+.pz-guest.g2 { right: 22%; bottom: 6%; animation: pz-guest-in .5s ease 2.2s both, pz-guest-2 8s ease-in-out 2.7s infinite; }
+@keyframes pz-guest-in { to { opacity: 1; } }
+@keyframes pz-guest-1 { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(18vh, -4vh); } 50% { transform: translate(26vh, 14vh); } 75% { transform: translate(6vh, 20vh); } }
+@keyframes pz-guest-2 { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(-22vh, -6vh); } 60% { transform: translate(-12vh, -24vh); } 85% { transform: translate(4vh, -12vh); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pz-typed { clip-path: none; }
+  .pz-typed-list .pz-cur, .pz-guest { display: none; }
+  .pz-typed-list li::before { transform: none; }
+}
+@media (max-width: 760px) { .pz-host { display: none; } }
+
+/* ===== «Потоп функций» (переход с «Характера» на «Живой показ») ===== */
+.pz-flood { position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: hidden;
+  animation: pz-flood-out .7s cubic-bezier(.5, 0, .75, 0) 2.25s forwards; }
+.pz-flood span { position: absolute; transform: translate(-50%, -50%) rotate(var(--r)); white-space: nowrap; padding: .4em .8em; border-radius: 999px;
+  font-weight: 600; background: var(--solid); color: var(--solid-fg); border: 1px solid var(--solid-border); box-shadow: var(--shadow);
+  animation: pz-flood-in .32s cubic-bezier(.3, 1.6, .5, 1) both; }
+.pz-flood span.pz-fl-acc { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; border-color: transparent; }
+.pz[data-theme='red'] .pz-flood span.pz-fl-acc { color: #6A0818; }
+@keyframes pz-flood-in { from { opacity: 0; transform: translate(-50%, -50%) rotate(var(--r)) scale(.2); } }
+@keyframes pz-flood-out { to { opacity: 0; transform: scale(1.4); filter: blur(12px); } }
+
+/* ===== Финал «Спасибо!» — мини-история ~14 с (ThanksScene) ===== */
+.pz-ty { position: static; --k: 1.6; } /* темп финала: 1 = 14 с, 1.6 ≈ 22 с (в Present.tsx — THANKS_K, должен совпадать) */
+/* конфетти падает с неба */
+.pz-rainfetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 4; }
+.pz-rainfetti i { position: absolute; top: -4vh; width: 9px; height: 14px; border-radius: 2px; opacity: 0;
+  background: var(--accent); animation: pz-rainfall linear both; }
+.pz-rainfetti i:nth-child(4n+1) { background: var(--accent-2); }
+.pz-rainfetti i:nth-child(4n+2) { background: #FFD25A; border-radius: 50%; width: 9px; height: 9px; }
+.pz-rainfetti i:nth-child(4n+3) { background: var(--fg); width: 6px; height: 16px; }
+@keyframes pz-rainfall { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: .9; transform: translate(calc((var(--drift) - 1.5) * 6vw), 112vh) rotate(720deg); } }
+
+/* буквы: появление «желе» по одной, потом вся история (pz-tl-play, с 2,6 с до 14 с) */
+.pz-ty-title { position: relative; z-index: 2; display: flex; justify-content: center; }
+.pz-ty-sp { display: inline-block; width: .3em; }
+.pz-tl { position: relative; display: inline-block; transform-origin: 50% 100%;
+  animation: pz-tl-in calc(.8s * var(--k)) cubic-bezier(.3, 1.6, .5, 1) both, pz-tl-play calc(11.4s * var(--k)) ease-in-out forwards;
+  animation-delay: calc((1.2s + var(--i) * .12s) * var(--k)), calc((2.6s + var(--i) * .05s) * var(--k)); }
+@keyframes pz-tl-in {
+  0% { opacity: 0; transform: translateY(-70vh) scale(.8, 1.3); }
+  60% { opacity: 1; transform: translateY(0) scale(1.25, .7); }
+  80% { transform: translateY(-10px) scale(.92, 1.1); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes pz-tl-play {
+  /* 2,6–4 с: играют — волна «желе» */
+  0% { transform: none; }
+  3% { transform: translateY(-16px) scale(.9, 1.14); }
+  6% { transform: translateY(0) scale(1.18, .84); }
+  9% { transform: translateY(-8px) scale(.96, 1.05); }
+  12% { transform: none; }
+  /* 4–5 с: открыли глаза, тянутся к роботу справа */
+  18% { transform: rotate(7deg) translateX(6px); }
+  /* 5 с: робот испугался — буквы вздрагивают */
+  22% { transform: translateY(-22px) rotate(4deg); }
+  24% { transform: none; }
+  /* 5–7,5 с: следят, как он мечется, качаются за ним */
+  30% { transform: rotate(-8deg) translateX(-6px); }
+  36% { transform: rotate(8deg) translateX(6px); }
+  41% { transform: rotate(-5deg); }
+  43% { transform: none; }
+  /* 7,5–8,3 с: уходят за левый край */
+  50% { transform: translate(calc(-75vw - var(--i) * 3vw), -8vh) rotate(-30deg); }
+  /* 8,3–10,5 с: их нет, робот отдыхает */
+  69% { transform: translate(calc(-75vw - var(--i) * 3vw), 20vh) rotate(-10deg) scale(.45); }
+  /* 10,5–11,8 с: возвращаются и догоняют робота (внизу по центру) */
+  80% { transform: translate(calc(var(--c) * -.3em), 30vh) scale(.42); }
+  /* 11,8–12,4 с: дружба — прыгают вокруг него */
+  83% { transform: translate(calc(var(--c) * -.3em), calc(30vh - 1.2em)) scale(.42) rotate(-8deg); }
+  86% { transform: translate(calc(var(--c) * -.3em), 30vh) scale(.42) rotate(8deg); }
+  /* 12,4–13,4 с: возвращаются на место в «Спасибо!» */
+  95% { transform: translateY(-14px) scale(.94, 1.08); }
+  100% { transform: none; }
+}
+.pz-tl-body { display: inline-block; }
+
+/* глаза у букв — живые: контур и блик, каждая буква моргает в своём ритме, зрачки «бегают»;
+   эмоции по ходу истории: удивление (робот испугался), обида (уходят), радость (дружба) */
+.pz-te { position: absolute; left: 50%; top: 14%; display: flex; gap: .05em; transform: translateX(-50%); opacity: 0; pointer-events: none;
+  animation: pz-te-mood calc(14s * var(--k)) ease-in-out forwards; animation-delay: calc(var(--i) * .05s); }
+.pz-te i { position: relative; width: .25em; height: .3em; border-radius: 50%; background: #fff; overflow: hidden;
+  box-shadow: 0 0 0 .028em #1C1B1A, 0 .03em .06em rgba(0, 0, 0, .35);
+  /* моргание: у каждой буквы свой ритм */
+  animation: pz-te-blink calc(3.2s + var(--i) * .23s) ease-in-out infinite; animation-delay: calc(var(--i) * .41s); }
+/* зрачок с бликом: следит за роботом и всё время чуть «бегает» */
+.pz-te i::after { content: ''; position: absolute; left: 24%; top: 26%; width: 54%; height: 50%; border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #fff 0 16%, #1C1B1A 19%);
+  animation: pz-te-look calc(14s * var(--k)) ease-in-out forwards, pz-te-jitter 1.7s steps(4, end) infinite; }
+/* веко: прикрывается от обиды и сонно в конце; при радости глаз щурится */
+.pz-te i::before { content: ''; position: absolute; left: -5%; right: -5%; top: 0; height: 0; z-index: 1; background: currentColor; /* веко — цвета самой буквы */
+  border-bottom: .028em solid #1C1B1A; animation: pz-te-lid calc(14s * var(--k)) ease-in-out forwards; }
+@keyframes pz-te-blink { 0%, 90%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.08); } }
+@keyframes pz-te-jitter { 0% { translate: 0 0; } 25% { translate: 6% -4%; } 50% { translate: -4% 3%; } 75% { translate: 3% 5%; } }
+@keyframes pz-te-mood {
+  0%, 27% { opacity: 0; transform: translateX(-50%) scale(.3); }
+  31% { opacity: 1; transform: translateX(-50%) scale(1.15); }      /* открыли глаза */
+  33% { transform: translateX(-50%) scale(1); }
+  35% { transform: translateX(-50%) scale(1); }
+  37% { transform: translateX(-50%) scale(1.4); }                   /* удивились: робот испугался */
+  40% { transform: translateX(-50%) scale(1.1); }
+  80% { transform: translateX(-50%) scale(1); }
+  83% { transform: translateX(-50%) scale(1.05, .55) translateY(.05em); }  /* радость: щурятся в улыбке */
+  90% { transform: translateX(-50%) scale(1.05, .55) translateY(.05em); }
+  93% { opacity: 1; transform: translateX(-50%) scale(1); }
+  97%, 100% { opacity: 0; transform: translateX(-50%) scale(.4); }
+}
+@keyframes pz-te-look {
+  0%, 30% { transform: none; }
+  33% { transform: translate(40%, 18%); }    /* на робота справа */
+  40% { transform: translate(-40%, 18%); }   /* мечется влево… */
+  45% { transform: translate(40%, 18%); }    /* …вправо */
+  50% { transform: translate(-45%, -10%); }  /* уходят, задрав нос */
+  76% { transform: translate(40%, 35%); }    /* догоняют */
+  86% { transform: translate(0, 25%); }
+  100% { transform: none; }
+}
+@keyframes pz-te-lid {
+  0%, 42% { height: 0; }
+  45%, 52% { height: 46%; }                  /* обиделись */
+  58%, 100% { height: 0; }
+}
+/* робот: выходит справа, мечется, отдыхает по центру, дружит */
+.pz-ty-bot { position: absolute; left: 50%; bottom: 7vh; width: 84px; height: 112px; margin-left: -42px; z-index: 3;
+  animation: pz-ty-bot calc(14s * var(--k)) ease-in-out forwards; }
+@keyframes pz-ty-bot {
+  0%, 27% { transform: translateX(60vw); }
+  31% { transform: translateX(28vw); }                     /* вышел, машет */
+  35% { transform: translateX(28vw); }
+  36% { transform: translate(28vw, -40px); }               /* испугался! */
+  37% { transform: translateX(28vw); }
+  40% { transform: translateX(-30vw); }                    /* бегает туда… */
+  45% { transform: translateX(24vw); }                     /* …и сюда */
+  50% { transform: translateX(-18vw); }
+  54% { transform: translateX(0); }                        /* выдохся */
+  56%, 75% { transform: translateY(10px); }                /* отдыхает, засыпает */
+  77% { transform: translate(0, -36px); }                  /* вздрогнул: догнали */
+  79%, 84% { transform: none; }
+  86% { transform: translateY(-24px); }                    /* прыгают вместе */
+  88%, 100% { transform: none; }
+}
+.pz-ty-face { animation: pz-ty-face calc(14s * var(--k)) steps(1, end) forwards; }
+@keyframes pz-ty-face {
+  0% { transform: scaleX(-1); }     /* идёт влево — смотрит влево */
+  31% { transform: none; }
+  37% { transform: scaleX(-1); }
+  40% { transform: none; }
+  45% { transform: scaleX(-1); }
+  50% { transform: none; }
+  100% { transform: none; }
+}
+.pz-ty-robo { width: 84px; height: 112px; transform: scale(1.6); transform-origin: 50% 100%; }
+.pz-ty-robo .robo-svg { width: 84px; height: 112px; filter: drop-shadow(0 14px 22px rgba(0, 0, 0, .35)); }
+.pz-ty-robo[data-state='walk'] .robo-leg-l, .pz-ty-robo[data-state='walk'] .robo-arm-r { animation: robo-step .25s ease-in-out infinite; }
+.pz-ty-robo[data-state='walk'] .robo-leg-r, .pz-ty-robo[data-state='walk'] .robo-arm-l { animation: robo-step .25s ease-in-out infinite reverse; }
+
+/* подпись — в самом конце */
+.pz-ty-sub { position: relative; z-index: 2; opacity: 0; animation: pz-up .8s cubic-bezier(.2, .9, .1, 1) calc(13.6s * var(--k)) forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pz-rainfetti, .pz-te { display: none; }
+  .pz-ty-sub { opacity: 1; }
+  .pz-ty-bot { transform: none; }
+}
+html[data-anim='off'] .pz-rainfetti, html[data-anim='off'] .pz-te { display: none; }
+
+/* ===== «Стекло» как у Apple: все карточки, чипы и пузыри полупрозрачные — сквозь них видно
+   размытый фон, сверху тонкий блик. Цвета берутся из темы (--solid, --gl-hi, --gl-shadow). ===== */
+.pz-chip, .pz-role > span, .pz-node, .pz-card, .pz-day-ico, .pz-eq-box, .pz-fan-src, .pz-chan-ico, .pz-tag, .pz-host-say, .pz-stat {
+  -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
+  box-shadow: inset 0 1px 0 var(--gl-hi), inset 0 -1px 0 rgba(255, 255, 255, .04), var(--gl-shadow); }
+/* в «потоке» 150 плашек — размытие у каждой тормозило бы, поэтому там просто плотное тонированное стекло */
+.pz-flood span { background: var(--gl-flood); box-shadow: inset 0 1px 0 var(--gl-hi), var(--gl-shadow); }

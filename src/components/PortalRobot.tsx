@@ -10,7 +10,8 @@ import { PALETTE, useRoboSkin, type RoboSkin } from '@/lib/robotSkin'
 import type { RoboFeed, RoboEventKind } from '@/lib/robotFeed'
 import Confetti from '@/app/ai/Confetti'
 import { POEMS, lineMs, canSpeak, speakPoem, stopSpeaking } from '@/lib/robotPoems'
-import { foundSecrets, goldenVisit, holidayOnce, holidayToday, isWinter, markSecret, owlHour, secretKeyTracker, SECRETS, type SecretId } from '@/lib/robotSecrets'
+import { foundSecrets, goldenVisit, holidayOnce, holidayToday, individState, isWinter, markSecret, owlHour, secretKeyTracker, setIndivid, SECRETS, type SecretId } from '@/lib/robotSecrets'
+import Individ from '@/components/Individ'
 
 // Робот-талисман портала (тот же, что на экране «Нет связи», только объёмный).
 //   mode="hide"   — главная: приходит, прячется за карточками, стесняется, если к нему подвести курсор;
@@ -468,6 +469,7 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
   const [golden, setGolden] = useState(false) // редкий золотой робот в этом визите
   const [winter, setWinter] = useState(false)
   const [secretsN, setSecretsN] = useState(0)
+  const [individ, setIndividOn] = useState(false) // секретный второй питомец (пасхалка «индивид»)
   const rapid = useRef<number[]>([]) // быстрые нажатия подряд: 7 за 2,5 с — кружится голова
   const flung = useRef(false) // в профиле бросили с размаху — приземлится с кружащейся головой
   const fling = useRef<{ x: number; y: number; t: number }[]>([])
@@ -514,6 +516,7 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
       setGolden(goldenVisit())
       setWinter(isWinter())
       setSecretsN(foundSecrets().length)
+      setIndividOn(individState() === true)
     }, 0)
     return () => clearTimeout(id)
   }, [on])
@@ -667,6 +670,17 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
       setMenu(null)
       s.act = now
       if (mode === 'hide') s.tx = s.x
+      if (hit === 'individ') {
+        // Индивид: первый раз — робот удивляется, дальше — позвать / отпустить
+        const was = individState()
+        const next = was !== true
+        setIndivid(next)
+        setIndividOn(next)
+        s.state = next ? 'think' : 'sad'
+        s.until = now + 2600
+        sayRef.current([next ? (was === null ? 'robo.individ_hi' : 'robo.individ_back') : 'robo.individ_bye'], undefined, { ms: 4200 })
+        return
+      }
       if (hit === 'konami') {
         s.state = 'dance'
         s.until = now + 6000
@@ -1580,6 +1594,7 @@ export default function PortalRobot({ mode, ai = false, feed }: { mode: Mode; ai
           </div>,
           document.body,
         )}
+      {individ && !away && <Individ />}
     </div>
   )
 }

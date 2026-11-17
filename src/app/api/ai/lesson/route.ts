@@ -63,7 +63,11 @@ export async function GET(req: Request) {
   if (!(await aiRoleAllowed(supabase, user.id))) return Response.json({ error: 'forbidden' }, { status: 403 })
   const id = new URL(req.url).searchParams.get('id')
   if (!id) return Response.json({ error: 'bad_request' }, { status: 400 })
-  const { data } = await supabase.from('ai_lessons').select('*').eq('id', id).maybeSingle()
+  // сначала права: RLS пропустит только свой урок, ребёнка, своего задания или админа (столбец steps клиенту закрыт)
+  const { data: seen } = await supabase.from('ai_lessons').select('id').eq('id', id).maybeSingle()
+  if (!seen) return Response.json({ error: 'not_found' }, { status: 404 })
+  // ответы (steps) читает только сервер — а наружу отдаём, как и раньше, без ответов до решения
+  const { data } = await createAdminClient().from('ai_lessons').select('*').eq('id', id).maybeSingle()
   if (!data) return Response.json({ error: 'not_found' }, { status: 404 })
   const lesson = publicLesson(data as LessonRow)
   // чужой урок полностью (с ответами) — преподавателю и админу; родителю — только завершённый,

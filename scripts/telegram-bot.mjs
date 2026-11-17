@@ -531,6 +531,9 @@ async function scheduleLoop() {
 }
 
 // ---------- 4. Web Push: уведомления портала → браузер/телефон ----------
+// отправляем только на адреса push-сервисов браузеров (так же проверяет база) и не дольше 10 с:
+// иначе подписка с чужим адресом заставила бы бота ходить куда угодно или подвесила бы очередь
+const PUSH_HOST = /^https:\/\/(fcm\.googleapis\.com|android\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)\//
 async function pushLoop() {
   for (;;) {
     try {
@@ -538,8 +541,12 @@ async function pushLoop() {
       if (error && !/Could not find|does not exist|PGRST202/.test(error.message)) console.error('[push]', error.message)
       for (const n of data || []) {
         const payload = JSON.stringify({ title: trNotifTitle(n.title, 'ru'), body: n.message ? clean(n.message) : '', link: n.link || '/dashboard', tag: `n${n.id}` })
+        if (!PUSH_HOST.test(n.endpoint || '')) {
+          await db.from('push_subscriptions').delete().eq('endpoint', n.endpoint)
+          continue
+        }
         try {
-          await webpush.sendNotification({ endpoint: n.endpoint, keys: { p256dh: n.p256dh, auth: n.auth } }, payload, { TTL: 86400 })
+          await webpush.sendNotification({ endpoint: n.endpoint, keys: { p256dh: n.p256dh, auth: n.auth } }, payload, { TTL: 86400, timeout: 10000 })
         } catch (e) {
           // подписка больше не действует (браузер отписался) — удаляем
           if (e?.statusCode === 404 || e?.statusCode === 410) await db.from('push_subscriptions').delete().eq('endpoint', n.endpoint)

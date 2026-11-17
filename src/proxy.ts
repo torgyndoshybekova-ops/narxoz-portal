@@ -51,7 +51,8 @@ export async function proxy(request: NextRequest) {
   const withCsp = <T extends NextResponse>(res: T) => { res.headers.set('Content-Security-Policy', csp); return res }
   let supabaseResponse = next()
   const path = request.nextUrl.pathname
-  const free = /^\/(mfa|login|register|forgot-password|reset-password|offline|api\/auth|api\/health)(\/|$)/.test(path)
+  // present — презентация для защиты: личных данных нет, открывается без входа
+  const free = /^\/(mfa|login|register|forgot-password|reset-password|offline|present|api\/auth|api\/health)(\/|$)/.test(path)
 
   try {
     const supabase = createServerClient(

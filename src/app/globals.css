@@ -2104,3 +2104,25 @@ html[data-anim='calm'] .robo[data-state='hack'] .robo-bits text { animation: non
 /* после каждых 4 строк — пустая строчка между строфами */
 .robo-poem-lines:has(> :nth-child(9)) > .robo-poem-line:nth-child(4n):not(:last-child) { margin-bottom: 9px; }
 .robo-poem:has(.robo-poem-line:nth-child(9)) { width: min(380px, calc(100vw - 24px)); }
+
+/* переход в презентацию (5 нажатий на логотип, lib/shatter): сбой страницы, затем холст с распадом на пиксели и цифры */
+html.pz-glitch #lang-root { animation: pz-glitch .6s steps(3, end) both; }
+@keyframes pz-glitch {
+  0% { transform: none; filter: none; }
+  20% { transform: translate(-6px, 2px) skewX(-2deg); filter: drop-shadow(4px 0 0 rgba(0, 220, 255, .7)) drop-shadow(-4px 0 0 rgba(255, 0, 80, .7)); }
+  40% { transform: translate(5px, -3px); clip-path: inset(10% 0 30% 0); }
+  60% { transform: translate(-3px, 4px) skewX(3deg); filter: drop-shadow(-5px 0 0 rgba(0, 220, 255, .7)) drop-shadow(5px 0 0 rgba(255, 0, 80, .7)); clip-path: none; }
+  80% { transform: translate(2px, -1px); clip-path: inset(40% 0 10% 0); }
+  100% { transform: none; filter: none; clip-path: none; }
+}
+.pz-shatter { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 10000; pointer-events: none; }
+
+/* ===== Индивид — секретный пиксельный питомец (src/components/Individ.tsx) ===== */
+.individ { position: fixed; left: 0; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 29; pointer-events: none; will-change: transform; }
+.individ-hit { display: block; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.individ-sprite { background: url('/individ.png') 0 0 no-repeat; image-rendering: pixelated; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .18)); }
+/* реплика — «пиксельная» табличка: квадратные углы, моноширинный шрифт, жёсткая тень */
+.individ-say { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); white-space: nowrap; padding: 6px 10px;
+  font: 600 12px / 1.2 ui-monospace, SFMono-Regular, Menlo, monospace; color: #1C1B1A; background: #F2F0EB; border: 2px solid #1C1B1A;
+  box-shadow: 3px 3px 0 #1C1B1A; animation: individ-say 2.8s steps(1, end) both; }
+@keyframes individ-say { 0% { opacity: 0; } 4% { opacity: 1; } 92% { opacity: 1; } 100% { opacity: 0; } }

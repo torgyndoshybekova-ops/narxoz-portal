@@ -7,6 +7,8 @@
 //   owl    — зайти в портал глубокой ночью (00:00–04:59)
 //   okc    — набрать «ok computer» / «radiohead» / «ок компьютер»: отсылка к альбому OK Computer (1997) —
 //            только названия песен и свои фразы (без строк из песен и без обложки), робот «глючит»
+// Отдельно от семи секретов (не входит в счётчик): набрать «индивид» / «individ» — приходит Индивид,
+// второй (пиксельный) питомец; набрать ещё раз — уходит. Помним в этом браузере.
 
 export const SECRETS = ['konami', 'word', 'dizzy', 'fling', 'golden', 'owl', 'okc'] as const
 export type SecretId = (typeof SECRETS)[number]
@@ -36,12 +38,13 @@ export function markSecret(id: SecretId): { isNew: boolean; n: number; total: nu
 const KONAMI = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a']
 const WORDS = ['narxoz', 'нархоз']
 const OKC = ['okcomputer', 'ok computer', 'radiohead', 'ок компьютер', 'окей компьютер']
+const INDIVID = ['индивид', 'individ']
 
 // следит за нажатыми клавишами и говорит, что набрали секрет
 export function secretKeyTracker() {
   let keys: string[] = []
   let text = ''
-  return (key: string, code: string): 'konami' | 'word' | 'okc' | null => {
+  return (key: string, code: string): 'konami' | 'word' | 'okc' | 'individ' | null => {
     // B и A — по физической клавише, чтобы работало и в русской раскладке (И/Ф)
     const k = code === 'KeyB' ? 'b' : code === 'KeyA' ? 'a' : key.toLowerCase()
     keys = [...keys, k].slice(-KONAMI.length)
@@ -54,6 +57,10 @@ export function secretKeyTracker() {
       if (OKC.some((w) => text.endsWith(w))) {
         text = ''
         return 'okc'
+      }
+      if (INDIVID.some((w) => text.endsWith(w))) {
+        text = ''
+        return 'individ'
       }
       if (WORDS.some((w) => text.endsWith(w))) {
         text = ''
@@ -117,4 +124,20 @@ export function holidayOnce(h: Holiday): boolean {
     localStorage.setItem('robo-holiday', key)
   } catch {}
   return true
+}
+
+// Индивид: позван ли (true), прогнан (false) или ещё не найден (null)
+const IND_KEY = 'robo-individ'
+export function individState(): boolean | null {
+  try {
+    const v = localStorage.getItem(IND_KEY)
+    return v === '1' ? true : v === '0' ? false : null
+  } catch {
+    return null
+  }
+}
+export function setIndivid(v: boolean) {
+  try {
+    localStorage.setItem(IND_KEY, v ? '1' : '0')
+  } catch {}
 }

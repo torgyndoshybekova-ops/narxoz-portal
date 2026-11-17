@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
+import { dropPushForThisDevice } from '@/lib/pushCleanup'
 import { useI18n } from '@/lib/i18n/client'
 import type { Key as I18nKey } from '@/lib/i18n/dict'
 import LogoButton from './LogoButton'
@@ -315,7 +316,17 @@ export default function Sidebar({
             {t('nav.janitor_report')}
           </a>
         )}
-        <form action="/api/auth/signout" method="post" onSubmit={() => { try { sessionStorage.clear() } catch {} }}>
+        <form
+          action="/api/auth/signout"
+          method="post"
+          onSubmit={(e) => {
+            // сначала отвязываем push-уведомления этого браузера, потом выходим
+            e.preventDefault()
+            const form = e.currentTarget
+            try { sessionStorage.clear() } catch {}
+            void dropPushForThisDevice().finally(() => form.submit())
+          }}
+        >
           <button
             type="submit"
             className="flex items-center gap-2 text-sm text-gray-500 hover:text-red-600 transition-colors px-1"

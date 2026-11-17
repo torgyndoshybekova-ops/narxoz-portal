@@ -16,6 +16,8 @@ export const auth = {
 
   'reset.err_short': ['Пароль должен быть не короче 8 символов', 'Құпиясөз кемінде 8 таңбадан тұруы керек', 'The password must be at least 8 characters'],
   'reset.err_mismatch': ['Пароли не совпадают', 'Құпиясөздер сәйкес келмейді', 'Passwords do not match'],
+  'reset.use_profile': ['Вы уже вошли в портал. Пароль меняется в профиле — там нужно ввести текущий пароль (так безопаснее, если компьютер остался открытым).', 'Сіз порталға кірдіңіз. Құпиясөз профильде өзгертіледі — онда қазіргі құпиясөзді енгізу керек (компьютер ашық қалса, бұл қауіпсізірек).', 'You are already signed in. Change your password in your profile — it asks for the current password (safer if the computer is left open).'],
+  'reset.to_profile': ['Перейти в профиль →', 'Профильге өту →', 'Go to profile →'],
   'reset.err_link': ['Ссылка недействительна или устарела. Запросите новую.', 'Сілтеме жарамсыз немесе ескірген. Жаңасын сұраңыз.', 'The link is invalid or has expired. Request a new one.'],
   'reset.title': ['Новый пароль', 'Жаңа құпиясөз', 'New password'],
   'reset.lead': ['Придумайте новый пароль для входа', 'Кіру үшін жаңа құпиясөз ойлап табыңыз', 'Choose a new password to sign in'],
