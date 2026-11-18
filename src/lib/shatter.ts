@@ -20,6 +20,38 @@ const THEME: Record<string, { bg: string; p: string[] }> = {
 
 type P = { x: number; y: number; vx: number; vy: number; ch: string | null; c: string; born: number; s: number }
 
+// Холст на весь экран — с запасом по высоте (на телефоне панели браузера прячутся при прокрутке,
+// и видимая высота меняется), размер задаём в пикселях, а не 100vh, чтобы рисунок не растягивался.
+// Пока идёт эффект, страница не прокручивается: иначе по краям и между квадратиками видны полосы.
+function makeCanvas() {
+  const cv = document.createElement('canvas')
+  cv.className = 'pz-shatter'
+  const W = window.innerWidth
+  const H = Math.max(window.innerHeight, document.documentElement.clientHeight, window.screen?.height || 0) + 2
+  const dpr = Math.min(2, window.devicePixelRatio || 1)
+  cv.width = Math.ceil(W * dpr)
+  cv.height = Math.ceil(H * dpr)
+  cv.style.width = `${W}px`
+  cv.style.height = `${H}px`
+  document.body.appendChild(cv)
+  const html = document.documentElement
+  const prevOverflow = html.style.overflow
+  html.style.overflow = 'hidden'
+  const stop = (e: Event) => e.preventDefault()
+  window.addEventListener('wheel', stop, { passive: false })
+  window.addEventListener('touchmove', stop, { passive: false })
+  let done = false
+  const remove = () => {
+    if (done) return
+    done = true
+    cv.remove()
+    html.style.overflow = prevOverflow
+    window.removeEventListener('wheel', stop)
+    window.removeEventListener('touchmove', stop)
+  }
+  return { cv, W, H, dpr, remove }
+}
+
 export function shatterTo(origin: { x: number; y: number }, go: () => void) {
   const html = document.documentElement
   if (html.dataset.anim === 'off' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return go()
@@ -30,16 +62,9 @@ export function shatterTo(origin: { x: number; y: number }, go: () => void) {
   // 1) сбой
   html.classList.add('pz-glitch')
 
-  const cv = document.createElement('canvas')
-  cv.className = 'pz-shatter'
-  document.body.appendChild(cv)
-  const dpr = Math.min(2, window.devicePixelRatio || 1)
-  const W = window.innerWidth
-  const H = window.innerHeight
-  cv.width = W * dpr
-  cv.height = H * dpr
+  const { cv, W, H, dpr, remove } = makeCanvas()
   const ctx = cv.getContext('2d')
-  if (!ctx) { cv.remove(); html.classList.remove('pz-glitch'); return go() }
+  if (!ctx) { remove(); html.classList.remove('pz-glitch'); return go() }
   ctx.scale(dpr, dpr)
 
   // сетка квадратиков; у каждого — момент исчезновения: чем дальше от логотипа, тем позже (+ немного случайности)
@@ -83,7 +108,8 @@ export function shatterTo(origin: { x: number; y: number }, go: () => void) {
     ctx.clearRect(0, 0, W, H)
     ctx.fillStyle = T.bg
     ctx.globalAlpha = opened ? Math.max(0, 1 - (now - fadeFrom) / 450) : 1
-    for (const cell of cells) if (cell.done) ctx.fillRect(cell.x, cell.y, S + 0.5, S + 0.5)
+    if (holdUntil) ctx.fillRect(0, 0, W, H) // всё «съедено» — сплошной фон, без стыков
+    else for (const cell of cells) if (cell.done) ctx.fillRect(cell.x, cell.y, S + 1, S + 1)
     // частицы летят, падают и тают за ~0,9 с
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
@@ -108,7 +134,7 @@ export function shatterTo(origin: { x: number; y: number }, go: () => void) {
       go()
     }
     if (opened && now - fadeFrom > 750) {
-      cv.remove()
+      remove()
       return
     }
     raf = requestAnimationFrame(frame)
@@ -119,7 +145,7 @@ export function shatterTo(origin: { x: number; y: number }, go: () => void) {
     cancelAnimationFrame(raf)
     html.classList.remove('pz-glitch')
     if (!opened) go()
-    cv.remove()
+    remove()
   }, GLITCH + SPREAD + 500 + HOLD + 3000)
 }
 
@@ -140,16 +166,9 @@ export function assembleTo(go: () => void) {
   try { theme = localStorage.getItem('pz-theme') || 'night' } catch {}
   const T = THEME[theme] ?? THEME.night
 
-  const cv = document.createElement('canvas')
-  cv.className = 'pz-shatter'
-  document.body.appendChild(cv)
-  const dpr = Math.min(2, window.devicePixelRatio || 1)
-  const W = window.innerWidth
-  const H = window.innerHeight
-  cv.width = W * dpr
-  cv.height = H * dpr
+  const { cv, W, H, dpr, remove } = makeCanvas()
   const ctx = cv.getContext('2d')
-  if (!ctx) { cv.remove(); return go() }
+  if (!ctx) { remove(); return go() }
   ctx.scale(dpr, dpr)
   ctx.fillStyle = T.bg
   ctx.fillRect(0, 0, W, H)
@@ -203,6 +222,9 @@ export function assembleTo(go: () => void) {
   const frame = (now: number) => {
     // ждём, пока откроется страница портала (адрес сменился) + чуть-чуть, чтобы она отрисовалась
     if (!t0) {
+      ctx.globalAlpha = 1
+      ctx.fillStyle = T.bg
+      ctx.fillRect(0, 0, W, H)
       if (!ready && location.pathname !== from) ready = now
       if ((ready && now - ready > 350) || now - start > WAIT_MAX) {
         prepare()
@@ -219,7 +241,7 @@ export function assembleTo(go: () => void) {
     let left = 0
     for (const cell of cells) {
       if (!cell.done && t >= cell.t) cell.done = true
-      if (!cell.done) { ctx.fillRect(cell.x, cell.y, S + 0.5, S + 0.5); left++ }
+      if (!cell.done) { ctx.fillRect(cell.x, cell.y, S + 1, S + 1); left++ }
     }
     // частицы летят к своим квадратикам (замедляясь у цели) и гаснут, когда долетели
     ctx.textAlign = 'center'
@@ -247,7 +269,7 @@ export function assembleTo(go: () => void) {
       html.classList.add('pz-glitch')
     }
     if (glitchAt && now - glitchAt > 250) {
-      cv.remove()
+      remove()
       setTimeout(() => html.classList.remove('pz-glitch'), 350)
       return
     }
@@ -257,7 +279,7 @@ export function assembleTo(go: () => void) {
   // страховка: что бы ни случилось — убрать покрытие
   setTimeout(() => {
     cancelAnimationFrame(raf)
-    cv.remove()
+    remove()
     html.classList.remove('pz-glitch')
   }, WAIT_MAX + FLY + ASSEMBLE + 2500)
 }

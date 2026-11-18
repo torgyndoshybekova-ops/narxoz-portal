@@ -2115,7 +2115,8 @@ html.pz-glitch #lang-root { animation: pz-glitch .6s steps(3, end) both; }
   80% { transform: translate(2px, -1px); clip-path: inset(40% 0 10% 0); }
   100% { transform: none; filter: none; clip-path: none; }
 }
-.pz-shatter { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 10000; pointer-events: none; }
+/* размер холста задаёт lib/shatter (в пикселях, с запасом по высоте); пока идёт эффект — нажатия не проходят */
+.pz-shatter { position: fixed; left: 0; top: 0; z-index: 10000; touch-action: none; }
 
 /* ===== Индивид — секретный пиксельный питомец (src/components/Individ.tsx) ===== */
 .individ { position: fixed; left: 0; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 29; pointer-events: none; will-change: transform; }
