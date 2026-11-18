@@ -62,16 +62,33 @@ export default function NavProgress() {
       if (url.pathname === location.pathname && url.search === location.search) return
       start()
     }
+    // обычная ссылка (не переход Next без перезагрузки): Safari на iPhone перестаёт рисовать страницу,
+    // как только начался переход, — полоска и крутилка в меню не успевают появиться. Поэтому такой переход
+    // откладываем на пару кадров (~70 мс): сначала индикатор на экране, потом загрузка.
+    // Ссылки Next (Link) сами отменяют обычный переход — их не трогаем (defaultPrevented).
+    const onNative = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null
+      if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return
+      const url = new URL(a.href, location.href)
+      if (url.origin !== location.origin) return
+      if (url.pathname === location.pathname && url.search === location.search) return
+      e.preventDefault()
+      start()
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => location.assign(url.href), 40)))
+    }
     const onStart = () => start()
     // вернулись «назад» и браузер достал страницу из памяти — полоски быть не должно
     const onShow = (e: PageTransitionEvent) => {
       if (e.persisted) done()
     }
     document.addEventListener('click', onClick, true)
+    window.addEventListener('click', onNative) // после всех обработчиков страницы
     window.addEventListener('nav-start', onStart)
     window.addEventListener('pageshow', onShow)
     return () => {
       document.removeEventListener('click', onClick, true)
+      window.removeEventListener('click', onNative)
       window.removeEventListener('nav-start', onStart)
       window.removeEventListener('pageshow', onShow)
       clearInterval(tick)
