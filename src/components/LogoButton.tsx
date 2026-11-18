@@ -10,7 +10,11 @@ import { shatterTo } from '@/lib/shatter'
 
 // Логотип в меню: по нажатию открывает заставку NARXOZ 👀, тройное нажатие — заставку NC (пасхалка),
 // пять нажатий — презентацию /present: экран рассыпается на пиксели и цифры (lib/shatter).
-// Одиночный клик ждёт ~0,26 с, не последуют ли ещё; после третьего — ~0,4 с, не будет ли пятого.
+// После нажатия ждём следующее: до третьего — 0,42 с, после третьего — 0,55 с (не будет ли пятого).
+// Раньше ждали 0,26 с — при обычном темпе нажатий счёт обрывался и вместо презентации открывалось окно логотипа.
+
+const GAP = 420 // мс — ждём следующее нажатие (1–2 нажатия)
+const GAP_LONG = 550 // мс — после третьего: вдруг будет пять
 
 export default function LogoButton({ dark = false, guide = false }: { dark?: boolean; guide?: boolean }) {
   const ref = useRef<HTMLButtonElement>(null)
@@ -41,13 +45,13 @@ export default function LogoButton({ dark = false, guide = false }: { dark?: boo
       c.t = setTimeout(() => {
         c.n = 0
         playSplash({ kind: 'full' })
-      }, 400)
+      }, GAP_LONG)
       return
     }
     c.t = setTimeout(() => {
       c.n = 0
       open()
-    }, 260)
+    }, GAP)
   }
 
   return (

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { assembleTo } from '@/lib/shatter'
+import Countdown from './Countdown'
 import { useI18n } from '@/lib/i18n/client'
 import type { Key } from '@/lib/i18n/dict'
 import { RobotSvg } from '@/components/PortalRobot'
@@ -277,6 +278,28 @@ export default function Present() {
   const idleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const touch = useRef<number | null>(null)
   const [theme, setTheme] = useState<Theme>('night')
+  // вступление «часы на бумаге: 00:05 → N:OW»; пока оно идёт, слайды не создаются (их анимации начнутся после)
+  const [intro, setIntro] = useState(true) // слайдов ещё нет
+  const [introShown, setIntroShown] = useState(true) // лист ещё на экране (переворачивается над первым слайдом)
+  const introRef = useRef(true)
+  // лист начал переворачиваться — под ним создаём первый слайд
+  const revealIntro = useCallback(() => {
+    introRef.current = false
+    setIntro(false)
+  }, [])
+  // конец вступления (или пропустили)
+  const endIntro = useCallback(() => {
+    introRef.current = false
+    setIntro(false)
+    setIntroShown(false)
+  }, [])
+  useEffect(() => {
+    // без движения — сразу к презентации
+    const id = setTimeout(() => {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.anim === 'off') endIntro()
+    }, 0)
+    return () => clearTimeout(id)
+  }, [endIntro])
 
   // тема — из этого браузера; на время презентации прячем кнопки портала (html[data-present])
   useEffect(() => {
@@ -343,9 +366,10 @@ export default function Present() {
   }, [router])
   // вперёд с последнего слайда («Спасибо!») — тоже выход
   const step = useCallback((d: number) => {
+    if (introRef.current) return endIntro() // во время вступления — пропустить его
     if (d > 0 && curRef.current === SLIDES.length - 1) return exit()
     go(curRef.current + d)
-  }, [go, exit])
+  }, [go, exit, endIntro])
 
   const toggleFull = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
@@ -355,6 +379,7 @@ export default function Present() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (introRef.current) { e.preventDefault(); endIntro(); return } // любая клавиша — пропустить вступление
       if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); step(1) }
       else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); step(-1) }
       else if (e.key === 'Escape' && !document.fullscreenElement) exit() // в полноэкранном Esc сначала выходит из него
@@ -381,7 +406,7 @@ export default function Present() {
       clearTimeout(idleTimer.current)
       clearTimeout(leaveTimer.current)
     }
-  }, [go, step, toggleFull, nextTheme, exit])
+  }, [go, step, toggleFull, nextTheme, exit, endIntro])
 
   const body = (s: Slide) => {
     switch (s) {
@@ -620,6 +645,7 @@ export default function Present() {
       className="pz"
       data-theme={theme}
       data-idle={idle || undefined}
+      data-intro={intro || undefined}
       onClick={(e) => {
         // клик по пустому месту — следующий слайд (кнопки и ссылки работают как обычно)
         if ((e.target as HTMLElement).closest('a, button')) return
@@ -643,16 +669,19 @@ export default function Present() {
         <span className="pz-grid" />
       </div>
 
-      {prev !== null && (
+      {introShown && <Countdown onReveal={revealIntro} onDone={endIntro} slogan={tt('pz.slogan')} />}
+      {!intro && prev !== null && (
         <section key={`s${prev.i}-${prev.k}`} className="pz-slide pz-leave" data-dir={dir} aria-hidden>
           {body(SLIDES[prev.i])}
         </section>
       )}
-      <section key={`s${cur}-${curKey}`} className="pz-slide pz-enter" data-dir={dir} aria-live="polite">
-        {body(SLIDES[cur])}
-      </section>
+      {!intro && (
+        <section key={`s${cur}-${curKey}`} className="pz-slide pz-enter" data-dir={dir} aria-live="polite">
+          {body(SLIDES[cur])}
+        </section>
+      )}
 
-      <HostRobot slide={SLIDES[cur]} text={HOST[SLIDES[cur]] ? tt(`pz.rb_${SLIDES[cur]}`) : ''} k={curKey} />
+      {!intro && <HostRobot slide={SLIDES[cur]} text={HOST[SLIDES[cur]] ? tt(`pz.rb_${SLIDES[cur]}`) : ''} k={curKey} />}
       {flood > 0 && <Flood key={flood} items={tt('pz.flood').split('|')} />}
 
       <nav className="pz-bar" aria-label={tt('pz.nav')}>

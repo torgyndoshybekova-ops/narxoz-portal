@@ -11,6 +11,8 @@ export const present = {
   'pz.th_red': ['Красный', 'Қызыл', 'Red'],
   'pz.full': ['Во весь экран', 'Толық экран', 'Full screen'],
   'pz.exit': ['Выйти из презентации', 'Презентациядан шығу', 'Exit presentation'],
+  // вступление: надпись со стены колледжа — одинаково на всех языках
+  'pz.slogan': ['The best time to start is', 'The best time to start is', 'The best time to start is'],
   'pz.s1_t': ['Портал колледжа', 'Колледж порталы', 'College portal'],
   'pz.s1_sub': ['Курсовая работа · Программное обеспечение · 2026', 'Курстық жұмыс · Бағдарламалық қамтамасыз ету · 2026', 'Course project · Software engineering · 2026'],
   'pz.s2_t': ['Сейчас всё разбросано', 'Қазір бәрі шашыраңқы', 'Right now everything is scattered'],
