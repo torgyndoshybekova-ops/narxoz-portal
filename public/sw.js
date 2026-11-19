@@ -36,7 +36,12 @@ self.addEventListener('push', (e) => {
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close()
-  const url = new URL(e.notification.data?.link || '/dashboard', self.location.origin).href
+  // открываем только страницы своего портала: внешний адрес в уведомлении (если когда-нибудь попадёт) — на главную
+  let url = new URL('/dashboard', self.location.origin).href
+  try {
+    const u = new URL(e.notification.data?.link || '/dashboard', self.location.origin)
+    if (u.origin === self.location.origin) url = u.href
+  } catch {}
   e.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     const same = all.find((c) => new URL(c.url).origin === self.location.origin)
