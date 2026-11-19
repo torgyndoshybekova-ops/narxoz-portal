@@ -92,6 +92,17 @@ export default function RobotGuard() {
     later(900, () => setG((v) => (v && v.phase === 'hey' ? { ...v, phase: 'angry' } : v)))
   }
 
+  // пытаются сдвинуть или нажать кнопки, пока он их закрывает, — тоже «Эй!»
+  const pokeRef = useRef(poke)
+  useEffect(() => {
+    pokeRef.current = poke
+  })
+  useEffect(() => {
+    const f = () => pokeRef.current()
+    window.addEventListener('robo-guard-poke', f)
+    return () => window.removeEventListener('robo-guard-poke', f)
+  }, [])
+
   if (!g) return null
   const state = g.phase === 'run' || g.phase === 'leave' ? 'walk' : g.phase === 'calm' ? 'peek' : g.phase
   return (

@@ -22,6 +22,14 @@ export default function FloatingTools() {
   const [pos, setPos] = useState<Pos | null>(null)
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null)
   const justDragged = useRef(false)
+  // пока обиженный робот стоит перед кнопкой — плашку нельзя ни сдвинуть, ни нажать (иначе в нём нет смысла)
+  const [guarded, setGuarded] = useState(false)
+  useEffect(() => {
+    const f = (e: Event) => setGuarded(!!(e as CustomEvent<boolean>).detail)
+    window.addEventListener('robo-guard', f)
+    return () => window.removeEventListener('robo-guard', f)
+  }, [])
+  const pokeGuard = () => window.dispatchEvent(new Event('robo-guard-poke')) // робот отвечает «Эй!»
 
   useEffect(() => {
     let p: Pos = { side: 'right', y: 0 }
@@ -47,6 +55,11 @@ export default function FloatingTools() {
   // слушаем движение на всём окне: мышь может быстро «соскочить» с плашки
   function down(e: React.PointerEvent) {
     if (e.button !== 0 && e.pointerType === 'mouse') return
+    if (guarded) {
+      e.preventDefault()
+      pokeGuard()
+      return
+    }
     const r = box.current!.getBoundingClientRect()
     const s = { sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top, moved: false, last: null as { x: number; y: number } | null }
     const id = e.pointerId
@@ -92,11 +105,12 @@ export default function FloatingTools() {
     <>
     <div
       ref={box}
-      className={`floating-tools no-print${drag ? ' is-dragging' : ''}`}
+      className={`floating-tools no-print${drag ? ' is-dragging' : ''}${guarded ? ' is-guarded' : ''}`}
       title={t('tools.drag')}
       onPointerDown={down}
+      aria-disabled={guarded || undefined}
       onClickCapture={(e) => {
-        if (justDragged.current) {
+        if (justDragged.current || guarded) {
           e.preventDefault()
           e.stopPropagation()
         }

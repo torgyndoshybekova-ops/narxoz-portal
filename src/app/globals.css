@@ -2310,3 +2310,6 @@ html[data-anim='off'] .nav-progress::after { animation: none; }
 @keyframes od-jump { from { background-position-x: -384px; } to { background-position-x: -768px; } }
 /* на телефоне полоску загрузки делаем чуть толще — так её лучше видно */
 @media (max-width: 1023px) { .nav-progress { height: 4px; } }
+/* робот закрывает кнопки — их нельзя ни сдвинуть, ни нажать */
+.floating-tools.is-guarded { cursor: not-allowed; }
+.floating-tools.is-guarded > * { pointer-events: none; }
