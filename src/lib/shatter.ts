@@ -27,7 +27,8 @@ function makeCanvas() {
   const cv = document.createElement('canvas')
   cv.className = 'pz-shatter'
   const W = window.innerWidth
-  const H = Math.max(window.innerHeight, document.documentElement.clientHeight, window.screen?.height || 0) + 2
+  // +160: в новых iOS панель Safari внизу полупрозрачная — под ней тоже должно быть закрыто
+  const H = Math.max(window.innerHeight, document.documentElement.clientHeight, window.outerHeight || 0, window.screen?.height || 0) + 160
   const dpr = Math.min(2, window.devicePixelRatio || 1)
   cv.width = Math.ceil(W * dpr)
   cv.height = Math.ceil(H * dpr)

@@ -215,6 +215,8 @@
 
 /* на презентации кнопки портала (ИИ, тема) не нужны */
 html[data-present] .floating-tools { display: none !important; }
+/* под панелью Safari внизу (она полупрозрачная) — цвет презентации, а не страницы портала */
+html[data-present], html[data-present] body { background: var(--present-bg, #0B0B0F) !important; }
 
 /* телефон */
 @media (max-width: 760px) {

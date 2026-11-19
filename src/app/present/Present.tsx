@@ -314,6 +314,15 @@ export default function Present() {
     }, 0)
     return () => { clearTimeout(id); delete html.dataset.present }
   }, [])
+  // фон самой страницы — в цвет презентации (во время вступления — цвет бумаги):
+  // в новых iOS он просвечивает под полупрозрачной панелью Safari внизу
+  useEffect(() => {
+    const bg = intro ? '#ECE6DA' : theme === 'paper' ? '#F6F2EC' : theme === 'red' ? '#A90F28' : '#0B0B0F'
+    document.documentElement.style.setProperty('--present-bg', bg)
+    return () => {
+      document.documentElement.style.removeProperty('--present-bg')
+    }
+  }, [theme, intro])
   const nextTheme = useCallback(() => {
     setTheme((th) => {
       const n = THEMES[(THEMES.indexOf(th) + 1) % THEMES.length]
