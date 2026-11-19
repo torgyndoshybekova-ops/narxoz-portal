@@ -13,6 +13,13 @@ export const present = {
   'pz.exit': ['Выйти из презентации', 'Презентациядан шығу', 'Exit presentation'],
   // вступление: надпись со стены колледжа — одинаково на всех языках
   'pz.slogan': ['The best time to start is', 'The best time to start is', 'The best time to start is'],
+  // слайд с QR-кодами
+  'pz.qr_t': ['Попробуйте сами', 'Өзіңіз байқап көріңіз', 'Try it yourself'],
+  'pz.qr_web': ['Интернет · Vercel', 'Интернет · Vercel', 'Internet · Vercel'],
+  'pz.qr_web_hint': ['Откроется с любого телефона', 'Кез келген телефоннан ашылады', 'Opens on any phone'],
+  'pz.qr_lan': ['Локальная сеть · Docker', 'Жергілікті желі · Docker', 'Local network · Docker'],
+  'pz.qr_lan_hint': ['Сначала подключитесь к той же сети Wi-Fi', 'Алдымен сол Wi-Fi желісіне қосылыңыз', 'First join the same Wi-Fi network'],
+  'pz.rb_qr': ['Наведите камеру!', 'Камераны бағыттаңыз!', 'Point your camera!'],
   'pz.s1_t': ['Портал колледжа', 'Колледж порталы', 'College portal'],
   'pz.s1_sub': ['Курсовая работа · Программное обеспечение · 2026', 'Курстық жұмыс · Бағдарламалық қамтамасыз ету · 2026', 'Course project · Software engineering · 2026'],
   'pz.s2_t': ['Сейчас всё разбросано', 'Қазір бәрі шашыраңқы', 'Right now everything is scattered'],

@@ -685,3 +685,21 @@ html[data-anim='off'] .pz-rainfetti, html[data-anim='off'] .pz-te { display: non
 @media (max-width: 760px) {
   .pz-cd-stage { width: 92vw; gap: 2vh; }
 }
+
+/* ===== Слайд «Попробуйте сами»: два QR-кода собираются из частиц ===== */
+.pz-qrs { display: flex; justify-content: center; gap: 4vw; margin-top: 3vh; flex-wrap: wrap; }
+.pz-qr { display: flex; flex-direction: column; align-items: center; gap: 1vh; padding: 2.2vh 2vw 2.6vh; border-radius: 26px;
+  background: var(--solid); color: var(--solid-fg); border: 1px solid var(--solid-border); box-shadow: var(--shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%); }
+/* сам код — всегда на белом, иначе камера его не прочитает */
+.pz-qr-canvas { display: block; width: min(260px, 30vh) !important; height: auto !important; aspect-ratio: 1; padding: 6px; border-radius: 18px; background: #fff;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .18); }
+.pz-qr b { display: inline-flex; align-items: center; gap: .45em; margin-top: .6vh; font: 700 clamp(16px, 1.6vw, 24px) / 1.2 var(--font-display); }
+.pz-qr b svg { color: var(--accent); }
+.pz-qr code { font: 600 clamp(12px, 1.1vw, 16px) / 1.2 ui-monospace, Menlo, monospace; opacity: .8; }
+.pz-qr span { font-size: clamp(12px, 1.05vw, 15px); color: var(--muted); max-width: 30ch; text-align: center; }
+@media (max-width: 760px) {
+  .pz-qrs { flex-direction: column; align-items: center; gap: 2vh; }
+  .pz-qr { padding: 1.6vh 5vw 2vh; }
+  .pz-qr-canvas { width: min(200px, 26vh) !important; }
+}

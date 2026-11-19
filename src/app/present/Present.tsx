@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { assembleTo } from '@/lib/shatter'
 import Countdown from './Countdown'
+import QrAssemble from './QrAssemble'
 import { useI18n } from '@/lib/i18n/client'
 import type { Key } from '@/lib/i18n/dict'
 import { RobotSvg } from '@/components/PortalRobot'
@@ -17,7 +18,7 @@ import './present.css'
 // Каждый раз, когда слайд открывается, его содержимое создаётся заново (key) — анимации проигрываются снова.
 // Три темы оформления (T или кнопка на панели): night — тёмная, paper — светлая, red — фирменный красный.
 
-const SLIDES = ['title', 'problem', 'solution', 'day', 'numbers', 'vsk', 'arch', 'notify', 'security', 'offline', 'robot', 'demo', 'next', 'thanks'] as const
+const SLIDES = ['title', 'problem', 'solution', 'day', 'numbers', 'vsk', 'arch', 'notify', 'security', 'offline', 'robot', 'demo', 'qr', 'next', 'thanks'] as const
 type Slide = (typeof SLIDES)[number]
 
 const LETTERS = [{ d: P_N }, { d: P_A, even: true }, { d: P_R, even: true }, { d: P_X }, { d: P_O, even: true }, { d: P_Z }]
@@ -70,7 +71,7 @@ function Robo({ state }: { state: 'wave' | 'cheer' }) {
 // На титуле, «Характере» и «Спасибо» свой робот уже есть — угловой там прячется.
 const HOST: Partial<Record<Slide, string>> = {
   problem: 'dizzy', solution: 'cheer', day: 'walk', numbers: 'hack', vsk: 'read', arch: 'think',
-  notify: 'wave', security: 'shy', offline: 'five', demo: 'point', next: 'cheer',
+  notify: 'wave', security: 'shy', offline: 'five', demo: 'point', qr: 'wave', next: 'cheer',
 }
 function HostRobot({ slide, text, k }: { slide: Slide; text: string; k: number }) {
   const state = HOST[slide]
@@ -598,6 +599,27 @@ export default function Present() {
             </div>
             <h2 className="pz-h2"><Words text={tt('pz.s7_t')} delay={0.3} /></h2>
             <p className="pz-sub pz-up" style={{ animationDelay: '.5s' }}>{tt('pz.s7_sub')}</p>
+          </div>
+        )
+      case 'qr':
+        // два QR-кода собираются из частиц: портал в интернете (Vercel) и в локальной сети (Docker)
+        return (
+          <div className="pz-center">
+            <h2 className="pz-h2"><Words text={tt('pz.qr_t')} delay={0.1} /></h2>
+            <div className="pz-qrs">
+              <div className="pz-qr pz-up" style={{ animationDelay: '.3s' }}>
+                <QrAssemble text="https://narxoz-portal.vercel.app/" delay={0.5} />
+                <b><Globe size={18} /> {tt('pz.qr_web')}</b>
+                <code>narxoz-portal.vercel.app</code>
+                <span>{tt('pz.qr_web_hint')}</span>
+              </div>
+              <div className="pz-qr pz-up" style={{ animationDelay: '.6s' }}>
+                <QrAssemble text="https://narxoz.local:4443" delay={1.4} />
+                <b><Laptop size={18} /> {tt('pz.qr_lan')}</b>
+                <code>narxoz.local:4443</code>
+                <span>{tt('pz.qr_lan_hint')}</span>
+              </div>
+            </div>
           </div>
         )
       case 'demo':
