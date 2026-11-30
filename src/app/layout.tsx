@@ -9,6 +9,7 @@ import { getLang, getI18n } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import GlobalBackground from "@/components/GlobalBackground";
 import NavProgress from "@/components/NavProgress";
+import CallProvider from "@/components/calls/CallProvider";
 import { Suspense } from "react";
 import { normalizeSettings, normalizeType } from "@/lib/background";
 
@@ -67,9 +68,12 @@ export default async function RootLayout({
           {/* заставка NC: когда и какую показать, решил скрипт выше (первый заход, раз в день, праздник) */}
           <SplashIntro />
           {bg && <GlobalBackground initial={bg} />}
-          <div id="lang-root">{children}</div>
-          <FloatingTools />
-          <OfflineGuard />
+          {/* звонки (голос и видео): стоят здесь, чтобы разговор не обрывался при переходе между страницами */}
+          <CallProvider>
+            <div id="lang-root">{children}</div>
+            <FloatingTools />
+            <OfflineGuard />
+          </CallProvider>
         </LangProvider>
       </body>
     </html>

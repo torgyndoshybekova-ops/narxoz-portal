@@ -1,0 +1,33 @@
+import type { Rows } from './types'
+
+// Звонки в портале (голос и видео один на один): кнопки в личном чате и окно звонка
+export const call = {
+  'call.audio': ['Позвонить', 'Қоңырау шалу', 'Call'],
+  'call.video': ['Видеозвонок', 'Бейнеқоңырау', 'Video call'],
+  'call.calling': ['Вызов…', 'Шақырылуда…', 'Calling…'],
+  'call.incoming': ['Входящий звонок', 'Кіріс қоңырау', 'Incoming call'],
+  'call.incoming_video': ['Входящий видеозвонок', 'Кіріс бейнеқоңырау', 'Incoming video call'],
+  'call.accept': ['Принять', 'Қабылдау', 'Accept'],
+  'call.accept_video': ['С видео', 'Бейнемен', 'With video'],
+  'call.decline': ['Отклонить', 'Қабылдамау', 'Decline'],
+  'call.hangup': ['Завершить', 'Аяқтау', 'Hang up'],
+  'call.mute': ['Выключить микрофон', 'Микрофонды өшіру', 'Mute'],
+  'call.unmute': ['Включить микрофон', 'Микрофонды қосу', 'Unmute'],
+  'call.cam_on': ['Включить камеру', 'Камераны қосу', 'Turn camera on'],
+  'call.cam_off': ['Выключить камеру', 'Камераны өшіру', 'Turn camera off'],
+  'call.flip': ['Сменить камеру', 'Камераны ауыстыру', 'Switch camera'],
+  'call.minimize': ['Свернуть', 'Кішірейту', 'Minimize'],
+  'call.expand': ['Развернуть звонок', 'Қоңырауды ашу', 'Open call'],
+  'call.connecting': ['Соединение…', 'Қосылуда…', 'Connecting…'],
+  'call.reconnecting': ['Связь пропала, ждём…', 'Байланыс үзілді, күтеміз…', 'Connection lost, waiting…'],
+  'call.ended': ['Звонок завершён', 'Қоңырау аяқталды', 'Call ended'],
+  'call.declined': ['Звонок отклонён', 'Қоңырау қабылданбады', 'Call declined'],
+  'call.busy': ['Собеседник сейчас разговаривает', 'Әңгімелесуші қазір сөйлесіп жатыр', 'The other person is on another call'],
+  'call.no_answer': ['Не отвечает', 'Жауап бермейді', 'No answer'],
+  'call.failed': ['Не удалось соединиться. Попробуйте другую сеть.', 'Қосылу мүмкін болмады. Басқа желіні қолданып көріңіз.', 'Could not connect. Try another network.'],
+  'call.no_mic': ['Нет доступа к микрофону. Разрешите его в настройках браузера.', 'Микрофонға рұқсат жоқ. Браузер баптауларында рұқсат етіңіз.', 'No microphone access. Allow it in your browser settings.'],
+  'call.no_cam': ['Нет доступа к камере', 'Камераға рұқсат жоқ', 'No camera access'],
+  'call.in_call': ['У вас уже идёт звонок', 'Сізде қоңырау жүріп жатыр', 'You are already on a call'],
+  'call.unsupported': ['Этот браузер не поддерживает звонки', 'Бұл браузер қоңырауды қолдамайды', 'This browser does not support calls'],
+  'call.error': ['Не получилось позвонить', 'Қоңырау шалу мүмкін болмады', 'Could not place the call'],
+} as const satisfies Rows

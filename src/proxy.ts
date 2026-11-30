@@ -178,7 +178,8 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
+  // /.well-known/ — без проверки входа: там assetlinks.json для Android-приложения (TWA), Google читает его без авторизации
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|api/health|sw.js|offline.html|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp3)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|api/health|sw.js|offline.html|manifest.webmanifest|\\.well-known/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp3)$).*)',
   ],
 }

@@ -26,6 +26,7 @@ import type { Lang, TFn } from '@/lib/i18n/dict'
 import { fmtHM, fmtDayMonth } from '@/lib/i18n/units'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { privateChannel } from '@/lib/privateChannel'
+import { CallButtons } from '@/components/calls/CallProvider'
 
 type Reaction = {
   emoji: string
@@ -504,7 +505,9 @@ export default function DmRoom({
             {contactRole && <p className="text-[11px] text-gray-300 truncate">{contactRole}</p>}
           </div>
         </a>
-        <button type="button" onClick={() => setShowStarred(true)} className="ml-auto rounded-full p-2 text-gray-300 hover:bg-white/10 hover:text-white" title={t('chat.starred')} aria-label={t('chat.starred')}>
+        {/* звонок: база пустит, только если этому человеку можно писать */}
+        <CallButtons peer={{ id: contactId, name: contactName, role: contactRole }} className="ml-auto" />
+        <button type="button" onClick={() => setShowStarred(true)} className="rounded-full p-2 text-gray-300 hover:bg-white/10 hover:text-white" title={t('chat.starred')} aria-label={t('chat.starred')}>
           <Star size={18} />
         </button>
       </div>

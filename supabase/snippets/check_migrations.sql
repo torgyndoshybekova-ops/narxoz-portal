@@ -167,7 +167,13 @@ with checks(n, name, ok) as (values
      pg_get_functiondef('public.enforce_rate_limit()'::regprocedure) like '%jsonb_populate_record%'
      and exists(select 1 from pg_constraint where conname = 'push_subscriptions_endpoint_host')
      and exists(select 1 from pg_proc where proname = 'push_subscribe')
-     and not has_column_privilege('authenticated', 'public.ai_lessons', 'steps', 'SELECT'))
+     and not has_column_privilege('authenticated', 'public.ai_lessons', 'steps', 'SELECT')),
+  (57, 'Звонки в портале: таблица calls, правила статусов, закрытый канал call:<id> (20261130000001)',
+     to_regclass('public.calls') is not null
+     and exists(select 1 from pg_trigger where tgname = 'calls_guard')
+     and exists(select 1 from pg_trigger where tgname = 'calls_rate')
+     and exists(select 1 from pg_policy where polname = 'mfa_gate' and polrelid = 'public.calls'::regclass)
+     and exists(select 1 from pg_proc where proname = 'call_topic_ok'))
 )
 select n as "№", case when ok then '✅ есть' else '❌ НЕТ' end as "статус", name as "что проверяем"
 from checks order by n;

@@ -44,9 +44,10 @@ import { introInfo } from './introinfo'
 import { authHelp } from './authhelp'
 import { dberr2 } from './dberr2'
 import { groupBase } from './groupbase'
+import { call } from './call'
 
 // Все дополнительные строки: ключ -> [ru, kk, en]. Новые разделы подключаются здесь.
-export const EXTRA = { ...present, ...cleaning, ...weeks, ...profSec, ...groupBase, ...dberr2, ...authHelp, ...introInfo, ...appeals, ...push, ...portfolio, ...practice, ...gradeKinds, ...record, ...names, ...alertTexts, ...story, ...tech, ...report, ...poll, ...child, ...health, ...splash, ...chatx, ...upd, ...robo, ...individ, ...mfa, ...tg, ...ev2, ...vk, ...lg, ...co, ...cn, ...edu, ...ai, ...auth, ...prof, ...dberr, ...log, ...th, ...ev, ...msg, ...adm, ...sched, ...grades } as const
+export const EXTRA = { ...call, ...present, ...cleaning, ...weeks, ...profSec, ...groupBase, ...dberr2, ...authHelp, ...introInfo, ...appeals, ...push, ...portfolio, ...practice, ...gradeKinds, ...record, ...names, ...alertTexts, ...story, ...tech, ...report, ...poll, ...child, ...health, ...splash, ...chatx, ...upd, ...robo, ...individ, ...mfa, ...tg, ...ev2, ...vk, ...lg, ...co, ...cn, ...edu, ...ai, ...auth, ...prof, ...dberr, ...log, ...th, ...ev, ...msg, ...adm, ...sched, ...grades } as const
 export type ExtraKey = keyof typeof EXTRA
 
 const pick = (i: 0 | 1 | 2) =>
