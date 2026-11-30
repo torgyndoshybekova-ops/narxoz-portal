@@ -29,5 +29,12 @@ export const call = {
   'call.no_cam': ['Нет доступа к камере', 'Камераға рұқсат жоқ', 'No camera access'],
   'call.in_call': ['У вас уже идёт звонок', 'Сізде қоңырау жүріп жатыр', 'You are already on a call'],
   'call.unsupported': ['Этот браузер не поддерживает звонки', 'Бұл браузер қоңырауды қолдамайды', 'This browser does not support calls'],
+  'call.tab': ['Звонки', 'Қоңыраулар', 'Calls'],
+  'call.in': ['Входящий', 'Кіріс', 'Incoming'],
+  'call.out': ['Исходящий', 'Шығыс', 'Outgoing'],
+  'call.missed': ['Пропущенный', 'Өткізіп алынған', 'Missed'],
+  'call.rejected': ['Отклонён', 'Қабылданбады', 'Declined'],
+  'call.none': ['Звонков пока нет. Позвонить можно из личного чата.', 'Әзірге қоңырау жоқ. Жеке чаттан қоңырау шалуға болады.', 'No calls yet. You can call from a direct chat.'],
+  'call.back': ['Перезвонить', 'Қайта қоңырау шалу', 'Call back'],
   'call.error': ['Не получилось позвонить', 'Қоңырау шалу мүмкін болмады', 'Could not place the call'],
 } as const satisfies Rows

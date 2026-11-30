@@ -217,6 +217,8 @@ export default function CallProvider({ children }: { children: React.ReactNode }
     setStartedAt(null)
     setFacing('user')
     if (reason) notify(reason)
+    // вкладка «Звонки» обновит историю (чуть позже — когда база запишет итоговый статус)
+    window.setTimeout(() => window.dispatchEvent(new Event('calls-changed')), 1200)
   }
 
   // пользователь сам завершил / отклонил / отменил

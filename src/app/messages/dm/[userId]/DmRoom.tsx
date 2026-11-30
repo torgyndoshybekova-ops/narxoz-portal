@@ -506,10 +506,12 @@ export default function DmRoom({
           </div>
         </a>
         {/* звонок: база пустит, только если этому человеку можно писать */}
-        <CallButtons peer={{ id: contactId, name: contactName, role: contactRole }} className="ml-auto" />
-        <button type="button" onClick={() => setShowStarred(true)} className="rounded-full p-2 text-gray-300 hover:bg-white/10 hover:text-white" title={t('chat.starred')} aria-label={t('chat.starred')}>
-          <Star size={18} />
-        </button>
+        <div className="ml-auto flex shrink-0 items-center gap-0.5">
+          <CallButtons peer={{ id: contactId, name: contactName, role: contactRole }} />
+          <button type="button" onClick={() => setShowStarred(true)} className="rounded-full p-2 text-gray-300 hover:bg-white/10 hover:text-white" title={t('chat.starred')} aria-label={t('chat.starred')}>
+            <Star size={18} />
+          </button>
+        </div>
       </div>
       )}
 

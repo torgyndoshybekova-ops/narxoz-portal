@@ -9,6 +9,7 @@ import { fmtDM, fmtHM } from '@/lib/i18n/units'
 import Avatar from '@/components/Avatar'
 import { privateChannel } from '@/lib/privateChannel'
 import { DELETED_MARK, messagePreview } from '@/lib/events'
+import CallLog from '@/components/calls/CallLog'
 
 export type ChatItem = {
   kind: 'dm' | 'group'
@@ -21,10 +22,17 @@ export type ChatItem = {
   last: { content: string; created_at: string; mine: boolean; sender?: string | null; status?: 'read' | 'delivered' | 'sent' } | null
 }
 
-type Filter = 'all' | 'dm' | 'group' | 'unread'
+type Filter = 'all' | 'dm' | 'group' | 'unread' | 'calls'
 type Typing = Record<string, { name: string; at: number }>
 
 const key = (k: ChatItem['kind'], id: string) => `${k}:${id}`
+
+// открыли вкладку «Звонки» — пропущенные до этого момента больше не подсвечиваем
+function markCallsSeen() {
+  try {
+    localStorage.setItem('calls-seen', String(Date.now()))
+  } catch {}
+}
 
 function Dots() {
   return (
@@ -41,6 +49,35 @@ export default function ChatList({ me, myName, items: initial }: { me: string; m
   const [items, setItems] = useState(initial)
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
+  // пропущенные звонки с прошлого открытия вкладки «Звонки» (момент открытия хранится в браузере)
+  const [missed, setMissed] = useState(0)
+  useEffect(() => {
+    let alive = true
+    let seen = Date.now() - 7 * 864e5
+    try {
+      seen = Math.max(seen, Number(localStorage.getItem('calls-seen')) || 0)
+    } catch {}
+    void createClient()
+      .from('calls')
+      .select('id', { count: 'exact', head: true })
+      .eq('callee_id', me)
+      .is('answered_at', null)
+      .neq('status', 'declined')
+      .gt('created_at', new Date(seen).toISOString())
+      .then(({ count }) => {
+        if (alive) setMissed(count ?? 0)
+      })
+    return () => {
+      alive = false
+    }
+  }, [me])
+  const pick = (f: Filter) => {
+    setFilter(f)
+    if (f === 'calls') {
+      setMissed(0)
+      markCallsSeen()
+    }
+  }
   const [typing, setTyping] = useState<Typing>({})
   const [flash, setFlash] = useState<string | null>(null)
   const [today] = useState(() => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Almaty' }))
@@ -179,7 +216,7 @@ export default function ChatList({ me, myName, items: initial }: { me: string; m
   }, [items, q, filter])
 
   const total = items.reduce((s, i) => s + i.unread, 0)
-  const counts = { all: items.length, dm: items.filter((i) => i.kind === 'dm').length, group: items.filter((i) => i.kind === 'group').length, unread: items.filter((i) => i.unread > 0).length }
+  const counts: Record<Filter, number> = { calls: missed, all: items.length, dm: items.filter((i) => i.kind === 'dm').length, group: items.filter((i) => i.kind === 'group').length, unread: items.filter((i) => i.unread > 0).length }
   const when = (iso: string) => (new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Almaty' }) === today ? fmtHM(iso) : fmtDM(iso))
 
   return (
@@ -213,10 +250,10 @@ export default function ChatList({ me, myName, items: initial }: { me: string; m
           )}
         </label>
         <div className="flex gap-1.5 overflow-x-auto">
-          {(['all', 'dm', 'group', 'unread'] as Filter[]).map((f) => (
+          {(['all', 'dm', 'group', 'unread', 'calls'] as Filter[]).map((f) => (
             <button
               key={f}
-              onClick={() => setFilter(f)}
+              onClick={() => pick(f)}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors"
               style={
                 filter === f
@@ -224,17 +261,27 @@ export default function ChatList({ me, myName, items: initial }: { me: string; m
                   : { borderColor: 'var(--color-border)', background: 'var(--color-surface)' }
               }
             >
-              {t(`chat.f_${f}`)}
-              <span className="rounded-full px-1.5 text-[10px]" style={{ background: filter === f ? 'rgba(255,255,255,.25)' : 'var(--color-bg)' }}>
-                {counts[f]}
-              </span>
+              {f === 'calls' ? t('call.tab') : t(`chat.f_${f}`)}
+              {(f !== 'calls' || counts.calls > 0) && (
+                <span
+                  className="rounded-full px-1.5 text-[10px]"
+                  style={
+                    f === 'calls' && filter !== f
+                      ? { background: '#DC2626', color: '#fff' }
+                      : { background: filter === f ? 'rgba(255,255,255,.25)' : 'var(--color-bg)' }
+                  }
+                >
+                  {counts[f]}
+                </span>
+              )}
             </button>
           ))}
         </div>
       </div>
 
       <div className="overflow-hidden rounded-2xl border" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
-        {shown.map((it, i) => {
+        {filter === 'calls' && <CallLog me={me} />}
+        {filter !== 'calls' && shown.map((it, i) => {
           const k = key(it.kind, it.id)
           const ty = typing[k]
           const href = it.kind === 'dm' ? `/messages/dm/${it.id}` : `/messages/${it.id}`
@@ -308,7 +355,7 @@ export default function ChatList({ me, myName, items: initial }: { me: string; m
             </Link>
           )
         })}
-        {shown.length === 0 && (
+        {filter !== 'calls' && shown.length === 0 && (
           <div className="flex flex-col items-center gap-2 px-4 py-12 text-center text-sm text-gray-500">
             <MessageSquare size={28} className="text-gray-300" />
             {q ? t('chat.nothing') : filter === 'unread' ? t('msg.5') : t('msg.10')}
